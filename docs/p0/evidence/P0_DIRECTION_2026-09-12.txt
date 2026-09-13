@@ -1,0 +1,386 @@
+We have enough production traffic evidence for the current architecture and capacity-planning phase.
+
+From this point forward, do **not block P0 or architecture work on additional production traffic/logging discovery unless the missing evidence would materially change a concrete architecture decision**.
+
+Record unresolved logging/runtime details as deferred/unknown where necessary.
+
+The objective is no longer to precisely reproduce the current Searchia request rate.
+
+---
+
+# 1. Primary migration constraint: minimal TapsiShop backend change
+
+This is a **hard architecture constraint**.
+
+The new search platform must integrate with the current TapsiShop backend architecture with the **minimum practical amount of backend change**.
+
+Do not use this project as an excuse to redesign the existing TapsiShop backend.
+
+Do not require broad changes across:
+
+* QuickCommerce BFF
+* GeneralData controllers
+* GeneralData application handlers
+* Catalog controllers
+* Catalog handlers
+* existing internal API routes
+* existing caller DTOs
+* unrelated microservices
+
+unless a specific change is technically necessary and cannot reasonably be isolated behind an adapter/compatibility boundary.
+
+The current backend architecture should remain fundamentally intact.
+
+Prefer this migration model:
+
+```text
+Existing QuickCommerce / Backend callers
+        ↓
+Existing controller / handler / service contracts
+        ↓
+Existing GeneralData or Catalog search abstraction
+        ↓
+Compatibility / translation adapter
+        ↓
+New Search Platform
+```
+
+The search platform itself may have a completely new internal architecture.
+
+The backend should not need to understand:
+
+* OpenSearch
+* vector retrieval
+* embeddings
+* reranking
+* internal search indexes
+* ranking pipelines
+* new storage choices
+* internal search-service topology
+
+Those concerns belong behind the search-platform boundary.
+
+---
+
+# 2. Preserve the current proven abstraction boundaries
+
+Backend source analysis showed two current search integration boundaries:
+
+* GeneralData `ISearchiaService`
+* Catalog `ISearchiaService`
+
+These should be treated as the preferred migration boundaries.
+
+Where practical, replace the implementation **behind these contracts** rather than propagating changes upward.
+
+This does not mean the new platform must clone Searchia's internal API.
+
+It means the compatibility layer should translate between the existing backend contract and the new platform contract.
+
+---
+
+# 3. Compatibility requirements
+
+The following caller-visible behavior should be preserved where practical:
+
+* ordered product IDs / ranking order
+* pagination
+* total-hit semantics
+* grouping behavior
+* category facets
+* brand facets
+* vendor facets
+* price facets
+* attribute facets
+* suggestion text
+* suggestion category IDs
+* recommendation ordering
+* pinned state if still consumed
+* user/personalization token behavior where required
+* existing hydration flow
+* existing route contracts
+* existing DTO contracts
+* existing null/error behavior unless deliberately changed
+
+These are higher-priority compatibility concerns than Searchia-specific wire details.
+
+---
+
+# 4. Searchia-specific internals do NOT need preservation
+
+The replacement does NOT need to preserve Searchia-specific implementation details such as:
+
+* Searchia `bulkSearch` HTTP shape
+* ApiKey header format
+* Searchia endpoint naming
+* one-element request arrays
+* Searchia-specific serialized filter syntax internally
+* Searchia-specific response envelope
+
+Translate these behind the compatibility layer where possible.
+
+---
+
+# 5. Known compatibility leaks
+
+The existing abstraction is not perfect.
+
+Source analysis identified:
+
+* BFF currently calls Searchia-named GeneralData routes/DTOs.
+* Catalog matching handlers construct some Searchia-specific filter syntax.
+* provider switching explicitly refers to Searchia.
+* GeneralData and Catalog have separate search interfaces.
+
+Do not require immediate cleanup/refactoring merely for architectural purity.
+
+Prefer compatibility translation first.
+
+Refactor only where it produces clear value or is necessary for replacement correctness.
+
+---
+
+# 6. Backend-change budget
+
+Treat backend changes using this priority order:
+
+### Preferred
+
+`No caller change`
+
+Replace behavior behind the existing service abstraction.
+
+### Acceptable
+
+`Small localized adapter/configuration change`
+
+For example:
+
+* swap implementation registration
+* change downstream base URL
+* translate request/response DTOs inside adapter
+* introduce a compatibility adapter
+
+### Avoid unless necessary
+
+`Controller/application-service changes`
+
+### Strongly avoid
+
+`Cross-microservice redesign or widespread DTO/API migration`
+
+If Astra recommends a backend change beyond the adapter/service boundary, explicitly explain:
+
+1. why the existing abstraction cannot support the requirement,
+2. what breaks if we do not change it,
+3. which exact callers must change,
+4. whether a compatibility adapter could avoid the change.
+
+---
+
+# 7. Current backend architecture should remain the operating model
+
+The current TapsiShop path should remain conceptually:
+
+```text
+Client
+→ QuickCommerce Gateway/BFF
+→ GeneralData / Catalog
+→ search abstraction
+→ New Search Platform
+```
+
+Do not move search-specific logic into the BFF.
+
+Do not make QuickCommerce directly depend on OpenSearch or ML/inference services.
+
+Do not require unrelated services to know the new search platform internals.
+
+The new search platform should be independently deployable and horizontally scalable while fitting behind the existing backend call flow.
+
+---
+
+# 8. Capacity planning rule
+
+Use explicit qualification targets instead of current production traffic as the primary sizing requirement.
+
+Each primary search-platform API operation must individually sustain at least:
+
+`50 QPS`
+
+on a **single Search API pod**
+
+under representative production-like workload while meeting the defined latency and error SLOs.
+
+This includes primary synchronous operations such as:
+
+* product search
+* suggestion/autocomplete where applicable
+* store search where applicable
+* other final search APIs retained in scope
+
+50 QPS is a **qualification requirement**, not an estimate of current traffic.
+
+---
+
+# 9. Mixed workload and horizontal scaling
+
+Also benchmark representative mixed workload.
+
+Use:
+
+* `50 QPS` — minimum single-pod qualification
+* `100 QPS` — normal multi-pod qualification
+* `250 QPS` — campaign/scaling qualification
+* `500 QPS` — high-stress qualification
+* `1000 QPS` — optional breaking-point characterization
+
+Do not assume linear scaling.
+
+Measure bottlenecks in:
+
+* Search API
+* OpenSearch
+* embedding inference
+* Redis if used
+* projection/control storage
+* network
+* CPU
+* memory
+* connection pools
+
+Known campaigns should support pre-scaling and warm-up rather than relying only on reactive HPA.
+
+---
+
+# 10. Future service horizon
+
+The platform should be designed with the expectation that it may later serve:
+
+* additional TapsiShop backend services
+* additional internal applications
+* additional commerce products
+* other internal consumers
+
+Therefore do not hard-code architectural assumptions such as:
+
+* only QuickCommerce will ever call search
+* today's QPS is the permanent ceiling
+* only one consumer/service will ever exist
+* current Searchia routes define the long-term platform API
+
+However, do NOT build a complex multi-tenant platform now.
+
+No unnecessary:
+
+* tenant management
+* billing
+* complex quota systems
+* elaborate per-consumer isolation
+
+unless later required.
+
+The goal is simply to avoid architectural dead ends.
+
+---
+
+# 11. API evolution rule
+
+The new platform should expose a clean internal search API suitable for future consumers.
+
+However, current TapsiShop callers should preferably NOT be forced to migrate to that new contract immediately.
+
+Use compatibility translation:
+
+```text
+Existing TapsiShop contract
+        ↓
+Compatibility Adapter
+        ↓
+New Search Platform API
+```
+
+Future consumers may call the cleaner platform API directly.
+
+This allows:
+
+* minimal disruption now
+* cleaner API evolution later
+* gradual migration
+* independent search-platform growth
+
+---
+
+# 12. Traffic evidence status
+
+Treat current traffic evidence as sufficient for the present architecture phase.
+
+Production traffic is a sanity check, not the capacity ceiling.
+
+The previous `2M/day` assumption remains unsupported.
+
+Do not continue requesting increasingly detailed production logging analysis solely to refine traffic counts.
+
+Only request more runtime evidence if:
+
+1. a concrete architecture or benchmark decision depends on it, and
+2. the 50/100/250/500 QPS qualification model cannot answer that decision.
+
+Otherwise mark it deferred.
+
+---
+
+# 13. P0 completion rule
+
+Review remaining P0 tasks.
+
+If a remaining task:
+
+* does not materially affect architecture correctness,
+* does not affect migration safety,
+* does not affect catalog/update contracts,
+* does not affect ranking/relevance evaluation,
+* and does not affect benchmark validity,
+
+defer it instead of blocking progress.
+
+Do not prolong P0 for observability completeness alone.
+
+---
+
+# 14. Decision priority
+
+When architecture choices conflict, use this order:
+
+1. Search correctness and relevance
+2. Safe migration
+3. Minimal TapsiShop backend change
+4. Availability and graceful degradation
+5. Performance and horizontal scalability
+6. Operational simplicity
+7. Future extensibility
+8. Architectural purity
+
+Do not sacrifice migration safety or force broad backend changes just to obtain a cleaner theoretical architecture.
+
+---
+
+# Next action
+
+Update the P0 decision register and benchmark specification with these constraints.
+
+Explicitly record:
+
+* minimal-backend-change as a hard migration requirement,
+* GeneralData and Catalog search abstractions as preferred compatibility boundaries,
+* 50 QPS per primary API operation per pod,
+* future multi-consumer extensibility,
+* current traffic measurements as baseline rather than capacity ceiling.
+
+Then review remaining P0 work.
+
+Defer low-value evidence collection.
+
+Proceed to the next task that materially affects implementation readiness.
+
+Give me only that next high-value task.

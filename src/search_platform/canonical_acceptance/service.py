@@ -1,0 +1,242 @@
+"""Explicit four-record acceptance transaction. No projection side effects."""
+
+import hashlib
+import json
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+from uuid import uuid4
+
+from sqlalchemy import Engine, RowMapping, text
+
+from search_platform.contracts.acceptance import (
+    AcceptanceResponse,
+    AcceptanceResult,
+    AcceptedEntity,
+    ItemCreate,
+    ReceiptResponse,
+    ReceiptResult,
+)
+from search_platform.contracts.errors import AcceptanceError
+from search_platform.tenancy.authentication import Claims, authenticated_transaction
+
+
+def normalized_content(mutation: ItemCreate) -> tuple[str, str]:
+    # IDs remain case-sensitive/exact. Title is NFC; timestamps are UTC. Echo and trace
+    # are nonsemantic. Defaults are included so omitted/null trace never changes identity.
+    body = mutation.model_dump(mode="json", exclude={"tenant_id", "trace"})
+    canonical = json.dumps(
+        body, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
+    return canonical, "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def response_from_row(row: RowMapping, duplicate: bool) -> AcceptanceResponse:
+    receipt = str(row["receipt_id"])
+    return AcceptanceResponse(
+        request_id=row["request_id"],
+        receipt_id=receipt,
+        duplicate=duplicate,
+        normalized_hash=row["normalized_hash"],
+        entity=AcceptedEntity(type="item", id=row["item_id"], incarnation=str(row["incarnation"])),
+        result=AcceptanceResult(
+            head_revision=row["head_revision"],
+            domain_revision=row["domain_revision"],
+            scope_epoch=row["scope_epoch"],
+        ),
+        progress_url=f"/v1/receipts/{receipt}",
+        accepted_at=row["accepted_at"],
+    )
+
+
+def accept_item(
+    engine: Engine,
+    claims: Claims,
+    mutation: ItemCreate,
+    request_id: str,
+    *,
+    checkpoint: Callable[[str], None] | None = None,
+) -> AcceptanceResponse:
+    canonical, normalized_hash = normalized_content(mutation)
+    with authenticated_transaction(engine, claims) as (connection, tenant):
+        if mutation.source_id != tenant.source_id or mutation.tenant_id not in (
+            None,
+            tenant.tenant_id,
+        ):
+            raise AcceptanceError(403, "AUTHORIZATION_FAILED", "Tenant/source is not authorized.")
+        params: dict[str, Any] = {
+            "tenant": tenant.tenant_id,
+            "source": tenant.source_id,
+            "event": mutation.event_id,
+        }
+        # One whole-item ownership scope in this slice. Its lock serializes duplicates,
+        # authority/fence changes and its mutation revision. Partition unique keys remain
+        # the independent final constraint. Finer concurrency is a measured later change.
+        scope = (
+            connection.execute(
+                text(
+                    "SELECT * FROM platform.ownership_scope "
+                    "WHERE tenant_id=:tenant AND source_id=:source AND entity_type='item' "
+                    "AND domain='metadata' FOR UPDATE"
+                ),
+                params,
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if scope is None or not scope["lifecycle_allowed"]:
+            raise AcceptanceError(
+                403, "AUTHORIZATION_FAILED", "Item lifecycle and metadata authority required."
+            )
+        placement = (
+            connection.execute(
+                text(
+                    "SELECT placement_bucket, placement_epoch FROM platform.tenant "
+                    "WHERE tenant_id=:tenant"
+                ),
+                params,
+            )
+            .mappings()
+            .one()
+        )
+        params["bucket"] = placement["placement_bucket"]
+        existing = (
+            connection.execute(
+                text(
+                    "SELECT * FROM platform.mutation_receipt "
+                    "WHERE placement_bucket=:bucket AND tenant_id=:tenant AND source_id=:source AND event_id=:event"
+                ),
+                params,
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if existing is not None:
+            if existing["normalized_hash"] != normalized_hash:
+                raise AcceptanceError(
+                    409,
+                    "IDEMPOTENCY_CONFLICT",
+                    "Event identity already has different content.",
+                    receipt_id=str(existing["receipt_id"]),
+                )
+            result = response_from_row(existing, True)
+        else:
+            if mutation.authority_generation != scope["authority_generation"]:
+                raise AcceptanceError(
+                    403, "AUTHORIZATION_FAILED", "Authority generation is not current."
+                )
+            if mutation.scope_epoch != scope["scope_epoch"]:
+                raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Scope epoch is not current.")
+            if (
+                mutation.ordering.expected_head_revision != 0
+                or mutation.ordering.expected_domain_revision != 0
+            ):
+                raise AcceptanceError(
+                    409, "REVISION_CONFLICT", "Create requires zero head and domain revisions."
+                )
+            accepted_at = connection.execute(text("SELECT clock_timestamp()")).scalar_one()
+            assert isinstance(accepted_at, datetime)
+            params.update(
+                item=mutation.entity.id,
+                incarnation=uuid4(),
+                receipt=uuid4(),
+                work=uuid4(),
+                normalized_hash=normalized_hash,
+                canonical=canonical,
+                metadata=json.dumps(mutation.payload.model_dump(), ensure_ascii=False),
+                scope=scope["scope_id"],
+                authority=scope["authority_generation"],
+                epoch=scope["scope_epoch"],
+                placement_epoch=placement["placement_epoch"],
+                at=accepted_at,
+                request=request_id,
+                principal=claims.sub,
+            )
+            inserted = connection.execute(
+                text("""INSERT INTO platform.canonical_item
+                (placement_bucket,tenant_id,source_id,item_id,incarnation,head_revision,domain_revision,
+                 metadata,scope_id,authority_generation,scope_epoch,created_at)
+                VALUES (:bucket,:tenant,:source,:item,:incarnation,1,1,CAST(:metadata AS jsonb),
+                        :scope,:authority,:epoch,:at)
+                ON CONFLICT (placement_bucket,tenant_id,item_id) DO NOTHING RETURNING item_id"""),
+                params,
+            ).scalar_one_or_none()
+            if inserted is None:
+                raise AcceptanceError(
+                    409, "REVISION_CONFLICT", "Item identity is already retained."
+                )
+            if checkpoint:
+                checkpoint("canonical")
+            row = (
+                connection.execute(
+                    text("""INSERT INTO platform.mutation_receipt
+                (placement_bucket,tenant_id,source_id,receipt_id,event_id,normalized_hash,item_id,
+                 incarnation,head_revision,domain_revision,scope_epoch,accepted_at,request_id,principal_id)
+                VALUES (:bucket,:tenant,:source,:receipt,:event,:normalized_hash,:item,:incarnation,
+                        1,1,:epoch,:at,:request,:principal) RETURNING *"""),
+                    params,
+                )
+                .mappings()
+                .one()
+            )
+            if checkpoint:
+                checkpoint("receipt")
+            connection.execute(
+                text("""INSERT INTO platform.mutation_journal
+                (placement_bucket,tenant_id,source_id,receipt_id,accepted_at,normalized_request,
+                 normalized_hash,principal_id,request_id)
+                VALUES (:bucket,:tenant,:source,:receipt,:at,CAST(:canonical AS jsonb),
+                        :normalized_hash,:principal,:request)"""),
+                params,
+            )
+            if checkpoint:
+                checkpoint("journal")
+            connection.execute(
+                text("""INSERT INTO platform.outbox
+                (placement_bucket,tenant_id,source_id,work_id,receipt_id,kind,item_id,incarnation,
+                 target_head_revision,placement_epoch,created_at)
+                VALUES (:bucket,:tenant,:source,:work,:receipt,'item_projection_requested',:item,
+                        :incarnation,1,:placement_epoch,:at)"""),
+                params,
+            )
+            connection.execute(
+                text(
+                    "UPDATE platform.ownership_scope SET mutation_revision=mutation_revision+1 "
+                    "WHERE tenant_id=:tenant AND scope_id=:scope"
+                ),
+                params,
+            )
+            if checkpoint:
+                checkpoint("before_commit")
+            result = response_from_row(row, False)
+    # Both result paths cross Engine.begin's successful COMMIT before returning.
+    return result
+
+
+def read_receipt(engine: Engine, claims: Claims, receipt_id: str) -> ReceiptResponse:
+    with authenticated_transaction(engine, claims) as (connection, tenant):
+        row = (
+            connection.execute(
+                text(
+                    "SELECT * FROM platform.mutation_receipt WHERE "
+                    "tenant_id=:tenant AND source_id=:source AND receipt_id=CAST(:receipt AS uuid)"
+                ),
+                {"tenant": tenant.tenant_id, "source": tenant.source_id, "receipt": receipt_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Receipt not found.")
+        result = ReceiptResponse(
+            receipt_id=str(row["receipt_id"]),
+            event_id=row["event_id"],
+            source_id=row["source_id"],
+            normalized_hash=row["normalized_hash"],
+            result=ReceiptResult(
+                head_revision=row["head_revision"],
+                domain_revision=row["domain_revision"],
+                incarnation=str(row["incarnation"]),
+            ),
+        )
+    return result

@@ -1,0 +1,311 @@
+{
+  "settings": {
+    "analysis": {
+      "char_filter": {
+        "zwnj_space": {
+          "type": "mapping",
+          "mappings": [
+            "\\u200C=>\\u0020"
+          ]
+        }
+      },
+      "analyzer": {
+        "catalog_text_v1": {
+          "type": "custom",
+          "char_filter": [
+            "zwnj_space"
+          ],
+          "tokenizer": "standard",
+          "filter": [
+            "lowercase",
+            "decimal_digit",
+            "arabic_normalization",
+            "persian_normalization"
+          ]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "_source": {
+      "enabled": true
+    },
+    "properties": {
+      "schema_version": {
+        "type": "keyword"
+      },
+      "tenant_id": {
+        "type": "keyword"
+      },
+      "item_id": {
+        "type": "keyword"
+      },
+      "lifecycle": {
+        "type": "keyword"
+      },
+      "group_id": {
+        "type": "keyword"
+      },
+      "group_key": {
+        "type": "keyword"
+      },
+      "grouping_revision": {
+        "type": "keyword"
+      },
+      "brand_id": {
+        "type": "keyword"
+      },
+      "category_ids": {
+        "type": "keyword"
+      },
+      "category_ancestor_ids": {
+        "type": "keyword"
+      },
+      "identifiers_exact": {
+        "type": "keyword"
+      },
+      "identifiers_normalized": {
+        "type": "keyword"
+      },
+      "content_hash": {
+        "type": "keyword"
+      },
+      "normalizer_revision": {
+        "type": "keyword"
+      },
+      "feature_revision": {
+        "type": "keyword"
+      },
+      "incarnation": {
+        "type": "long",
+        "coerce": false
+      },
+      "projection_revision": {
+        "type": "long",
+        "coerce": false
+      },
+      "group_incarnation": {
+        "type": "long",
+        "coerce": false
+      },
+      "searchable": {
+        "type": "boolean"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "catalog_text_v1",
+        "search_analyzer": "catalog_text_v1",
+        "fields": {
+          "exact": {
+            "type": "keyword"
+          }
+        }
+      },
+      "description": {
+        "type": "text",
+        "analyzer": "catalog_text_v1",
+        "search_analyzer": "catalog_text_v1"
+      },
+      "aliases": {
+        "type": "text",
+        "analyzer": "catalog_text_v1",
+        "search_analyzer": "catalog_text_v1"
+      },
+      "brand_name": {
+        "type": "text",
+        "analyzer": "catalog_text_v1",
+        "search_analyzer": "catalog_text_v1"
+      },
+      "category_labels": {
+        "type": "text",
+        "analyzer": "catalog_text_v1",
+        "search_analyzer": "catalog_text_v1"
+      },
+      "attribute_text": {
+        "type": "text",
+        "analyzer": "catalog_text_v1",
+        "search_analyzer": "catalog_text_v1"
+      },
+      "keywords": {
+        "type": "text",
+        "analyzer": "catalog_text_v1",
+        "search_analyzer": "catalog_text_v1"
+      },
+      "created_at": {
+        "type": "date",
+        "format": "strict_date_optional_time"
+      },
+      "assembled_at": {
+        "type": "date",
+        "format": "strict_date_optional_time"
+      },
+      "projection_hash": {
+        "type": "keyword",
+        "index": false,
+        "doc_values": false
+      },
+      "dependency_manifest": {
+        "type": "object",
+        "enabled": false
+      },
+      "ranking": {
+        "type": "object",
+        "dynamic": "strict",
+        "properties": {
+          "popularity": {
+            "type": "double",
+            "coerce": false
+          },
+          "business_score": {
+            "type": "double",
+            "coerce": false
+          },
+          "sales": {
+            "type": "long",
+            "coerce": false
+          },
+          "views": {
+            "type": "long",
+            "coerce": false
+          }
+        }
+      },
+      "attributes": {
+        "type": "nested",
+        "dynamic": "strict",
+        "properties": {
+          "key": {
+            "type": "keyword"
+          },
+          "kind": {
+            "type": "keyword"
+          },
+          "value_ids": {
+            "type": "keyword"
+          },
+          "unit": {
+            "type": "keyword"
+          },
+          "value_labels": {
+            "type": "text",
+            "analyzer": "catalog_text_v1"
+          },
+          "numeric_scaled": {
+            "type": "long",
+            "coerce": false
+          },
+          "numeric_scale": {
+            "type": "integer",
+            "coerce": false
+          },
+          "boolean_value": {
+            "type": "boolean"
+          }
+        }
+      },
+      "offers": {
+        "type": "nested",
+        "dynamic": "strict",
+        "properties": {
+          "offer_id": {
+            "type": "keyword"
+          },
+          "seller_id": {
+            "type": "keyword"
+          },
+          "market": {
+            "type": "keyword"
+          },
+          "lifecycle": {
+            "type": "keyword"
+          },
+          "currency": {
+            "type": "keyword"
+          },
+          "inventory_id": {
+            "type": "keyword"
+          },
+          "stock_state": {
+            "type": "keyword"
+          },
+          "quantity_unit": {
+            "type": "keyword"
+          },
+          "service_area_ids": {
+            "type": "keyword"
+          },
+          "payment_methods": {
+            "type": "keyword"
+          },
+          "delivery_methods": {
+            "type": "keyword"
+          },
+          "condition_codes": {
+            "type": "keyword"
+          },
+          "incarnation": {
+            "type": "long",
+            "coerce": false
+          },
+          "price_amount": {
+            "type": "long",
+            "coerce": false
+          },
+          "inventory_incarnation": {
+            "type": "long",
+            "coerce": false
+          },
+          "commercial_revision": {
+            "type": "long",
+            "coerce": false
+          },
+          "inventory_revision": {
+            "type": "long",
+            "coerce": false
+          },
+          "amount_scale": {
+            "type": "integer",
+            "coerce": false
+          },
+          "delivery_minutes": {
+            "type": "integer",
+            "coerce": false
+          },
+          "discount_bps": {
+            "type": "integer",
+            "coerce": false
+          },
+          "commercial_valid_from": {
+            "type": "date",
+            "format": "strict_date_optional_time"
+          },
+          "commercial_valid_until": {
+            "type": "date",
+            "format": "strict_date_optional_time"
+          },
+          "commercial_verified_until": {
+            "type": "date",
+            "format": "strict_date_optional_time"
+          },
+          "stock_verified_until": {
+            "type": "date",
+            "format": "strict_date_optional_time"
+          },
+          "commercial_eligible": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "keyword",
+            "index": false,
+            "doc_values": false
+          },
+          "pickup_point": {
+            "type": "geo_point",
+            "ignore_malformed": false
+          }
+        }
+      }
+    }
+  }
+}

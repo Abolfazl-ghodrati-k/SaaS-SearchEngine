@@ -1,0 +1,65 @@
+name: search-platform
+x-app: &app
+  image: search-platform-dev:local
+  build: .
+  init: true
+  environment: &environment
+    AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY:?Add AUTH_SIGNING_KEY from .env.example}
+    DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD:?Copy .env.example to .env}@postgres:5432/search
+    OPENSEARCH_URL: ${OPENSEARCH_URL:-http://opensearch:9200}
+    OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://object-storage:9000}
+    OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-search-artifacts}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+services:
+  postgres:
+    image: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
+    environment:
+      POSTGRES_DB: search
+      POSTGRES_USER: search_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Copy .env.example to .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U search_admin -d search']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    environment:
+      AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY}
+      DATABASE_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@postgres:5432/search
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: [alembic, upgrade, head]
+    restart: "no"
+  api:
+    <<: *app
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *app
+    command: [python, -m, search_platform.projection.worker]
+    healthcheck:
+      test: [CMD, python, -m, search_platform.projection.worker, --healthcheck]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  tests:
+    <<: *app
+    profiles: [test]
+    environment:
+      <<: *environment
+      TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@postgres:5432/search
+    command: [sh, -c, "ruff format --check src tests migrations && ruff check src tests migrations && mypy && pytest -q -p no:cacheprovider"]
+volumes:
+  postgres-data:

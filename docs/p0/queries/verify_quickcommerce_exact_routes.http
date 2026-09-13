@@ -1,0 +1,263 @@
+GET nginxlogs-production-*/_search
+{
+  "size": 0,
+  "track_total_hits": false,
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "range": {
+            "@timestamp": {
+              "gte": "2026-08-31T00:00:00Z",
+              "lt": "2026-09-07T00:00:00Z"
+            }
+          }
+        },
+        {
+          "term": {
+            "host.keyword": "qcommercegw.tapsi.shop"
+          }
+        }
+      ]
+    }
+  },
+  "aggs": {
+    "routes": {
+      "filters": {
+        "filters": {
+          "searchview_v1": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "request_method.keyword": "GET"
+                  }
+                },
+                {
+                  "bool": {
+                    "should": [
+                      {
+                        "term": {
+                          "request_uri.keyword": "/View/SearchView"
+                        }
+                      },
+                      {
+                        "prefix": {
+                          "request_uri.keyword": "/View/SearchView?"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1
+                  }
+                }
+              ]
+            }
+          },
+          "searchview_v2": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "request_method.keyword": "GET"
+                  }
+                },
+                {
+                  "bool": {
+                    "should": [
+                      {
+                        "term": {
+                          "request_uri.keyword": "/View/v2/SearchView"
+                        }
+                      },
+                      {
+                        "prefix": {
+                          "request_uri.keyword": "/View/v2/SearchView?"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1
+                  }
+                }
+              ]
+            }
+          },
+          "searchview_store": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "request_method.keyword": "GET"
+                  }
+                },
+                {
+                  "bool": {
+                    "should": [
+                      {
+                        "term": {
+                          "request_uri.keyword": "/View/SearchView-Store"
+                        }
+                      },
+                      {
+                        "prefix": {
+                          "request_uri.keyword": "/View/SearchView-Store?"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1
+                  }
+                }
+              ]
+            }
+          },
+          "storeview_search_v1": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "request_method.keyword": "GET"
+                  }
+                },
+                {
+                  "bool": {
+                    "should": [
+                      {
+                        "term": {
+                          "request_uri.keyword": "/View/StoreView-Search"
+                        }
+                      },
+                      {
+                        "prefix": {
+                          "request_uri.keyword": "/View/StoreView-Search?"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1
+                  }
+                }
+              ]
+            }
+          },
+          "storeview_search_v2": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "request_method.keyword": "POST"
+                  }
+                },
+                {
+                  "bool": {
+                    "should": [
+                      {
+                        "term": {
+                          "request_uri.keyword": "/View/v2/StoreView-Search"
+                        }
+                      },
+                      {
+                        "prefix": {
+                          "request_uri.keyword": "/View/v2/StoreView-Search?"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1
+                  }
+                }
+              ]
+            }
+          },
+          "searchview_v3": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "request_method.keyword": "POST"
+                  }
+                },
+                {
+                  "bool": {
+                    "should": [
+                      {
+                        "term": {
+                          "request_uri.keyword": "/View/v3/SearchView"
+                        }
+                      },
+                      {
+                        "prefix": {
+                          "request_uri.keyword": "/View/v3/SearchView?"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1
+                  }
+                }
+              ]
+            }
+          },
+          "suggestion": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "request_method.keyword": "GET"
+                  }
+                },
+                {
+                  "bool": {
+                    "should": [
+                      {
+                        "term": {
+                          "request_uri.keyword": "/Product/Search/Suggestion"
+                        }
+                      },
+                      {
+                        "prefix": {
+                          "request_uri.keyword": "/Product/Search/Suggestion?"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1
+                  }
+                }
+              ]
+            }
+          },
+          "suggestion_prefix_other": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "request_method.keyword": "GET"
+                  }
+                },
+                {
+                  "prefix": {
+                    "request_uri.keyword": "/Product/Search/Suggestion"
+                  }
+                }
+              ],
+              "must_not": [
+                {
+                  "bool": {
+                    "should": [
+                      {
+                        "term": {
+                          "request_uri.keyword": "/Product/Search/Suggestion"
+                        }
+                      },
+                      {
+                        "prefix": {
+                          "request_uri.keyword": "/Product/Search/Suggestion?"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,381 @@
+{
+  "task": "P0 Task 09 correctness",
+  "generated_at": "2026-09-12T17:43:33.432Z",
+  "status": "PASS",
+  "hard_same_offer_gate": "PASS",
+  "cases": [
+    {
+      "id": "I01",
+      "name": "shared strict mapping for both customers",
+      "status": "PASS",
+      "duration_ms": 12,
+      "evidence": {
+        "total": {
+          "value": 7,
+          "relation": "eq"
+        },
+        "tenants": [
+          {
+            "key": "t-b",
+            "doc_count": 4
+          },
+          {
+            "key": "t-a",
+            "doc_count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "I02",
+      "name": "same-offer negative gate",
+      "status": "PASS",
+      "duration_ms": 10,
+      "evidence": {
+        "ids": [
+          "b:78"
+        ]
+      }
+    },
+    {
+      "id": "I03",
+      "name": "same-offer positive sorting and facets",
+      "status": "PASS",
+      "duration_ms": 10,
+      "evidence": {
+        "ids": [
+          "b:78",
+          "b:77"
+        ],
+        "selected_offer_ids": [
+          "b:green",
+          "b:blue"
+        ],
+        "min": 1100,
+        "max": 1200,
+        "seller_item_counts": {
+          "blue": 1,
+          "green": 1,
+          "red": 0
+        }
+      }
+    },
+    {
+      "id": "I04",
+      "name": "seller exclusion stays correlated",
+      "status": "PASS",
+      "duration_ms": 15,
+      "evidence": {
+        "ids": [
+          "b:78"
+        ]
+      }
+    },
+    {
+      "id": "I05",
+      "name": "multiple offers count distinct root items",
+      "status": "PASS",
+      "duration_ms": 1840,
+      "evidence": {
+        "nested_offers": 2,
+        "root_items": 1
+      }
+    },
+    {
+      "id": "I06",
+      "name": "currency and exact amount boundary",
+      "status": "PASS",
+      "duration_ms": 7,
+      "evidence": {
+        "cross_currency_hits": 0,
+        "exact_profile_rejects_above": 9007199254740991
+      }
+    },
+    {
+      "id": "I07",
+      "name": "attribute key/value correlation",
+      "status": "PASS",
+      "duration_ms": 11,
+      "evidence": {
+        "color_red_hits": 3,
+        "size_red_hits": 0
+      }
+    },
+    {
+      "id": "I08",
+      "name": "optional groups and singleton keys",
+      "status": "PASS",
+      "duration_ms": 7,
+      "evidence": {
+        "groups": {
+          "value": 2
+        },
+        "items": {
+          "doc_count": 3
+        }
+      }
+    },
+    {
+      "id": "I09",
+      "name": "group plus configured attribute deterministic recipe",
+      "status": "PASS",
+      "duration_ms": 6,
+      "evidence": {
+        "collapsed_hits": 1,
+        "group_key": "G5:a:g10"
+      }
+    },
+    {
+      "id": "I10",
+      "name": "item total differs from exact group enumeration",
+      "status": "PASS",
+      "duration_ms": 7,
+      "evidence": {
+        "items": {
+          "value": 2,
+          "relation": "eq"
+        },
+        "groups": 1
+      }
+    },
+    {
+      "id": "I11",
+      "name": "conjunctive versus disjunctive price scope",
+      "status": "PASS",
+      "duration_ms": 21,
+      "evidence": {
+        "conjunctive_items": 1,
+        "price_disjunctive_items": 2
+      }
+    },
+    {
+      "id": "I12",
+      "name": "distributed terms expose bounded result metadata",
+      "status": "PASS",
+      "duration_ms": 7,
+      "evidence": {
+        "sum_other_doc_count": 2,
+        "doc_count_error_upper_bound": 0
+      }
+    },
+    {
+      "id": "I13",
+      "name": "unpublish tombstone stale-write recreate safety",
+      "status": "PASS",
+      "duration_ms": 3128,
+      "evidence": {
+        "stale_write": 409,
+        "recreated_incarnation": 2,
+        "visible_hits": 0
+      }
+    },
+    {
+      "id": "I14",
+      "name": "inventory dependency rewrite changes every referencing offer",
+      "status": "PASS",
+      "duration_ms": 1836,
+      "evidence": {
+        "suppressed_item": "b:77"
+      }
+    },
+    {
+      "id": "I15",
+      "name": "freshness expiry is query-time",
+      "status": "PASS",
+      "duration_ms": 5,
+      "evidence": {
+        "hits_after_expiry": 0
+      }
+    },
+    {
+      "id": "I16",
+      "name": "browse supports no offer while purchasable does not",
+      "status": "PASS",
+      "duration_ms": 13,
+      "evidence": {
+        "browse": 1,
+        "purchasable": 0
+      }
+    },
+    {
+      "id": "I17",
+      "name": "tenant isolation for repeated item identity",
+      "status": "PASS",
+      "duration_ms": 9,
+      "evidence": {
+        "a_id": "Mzp0LWE0OmI6Nzc",
+        "b_id": "Mzp0LWI0OmI6Nzc"
+      }
+    },
+    {
+      "id": "I18",
+      "name": "offset and PIT/search_after pagination",
+      "status": "PASS",
+      "duration_ms": 25,
+      "evidence": {
+        "offset_formula": 3,
+        "first": "b:77",
+        "second": "b:78"
+      }
+    },
+    {
+      "id": "I19",
+      "name": "group/pin ordering cannot bypass hard filters",
+      "status": "PASS",
+      "duration_ms": 11,
+      "evidence": {
+        "grouped_hits": 1,
+        "representative": "a:101"
+      }
+    },
+    {
+      "id": "I20",
+      "name": "empty differs from engine/facet failure",
+      "status": "PASS",
+      "duration_ms": 12,
+      "evidence": {
+        "valid_empty": 0,
+        "failure_status": 400,
+        "failure_type": "search_phase_execution_exception"
+      }
+    },
+    {
+      "id": "I21",
+      "name": "strict mapping and type rejection",
+      "status": "PASS",
+      "duration_ms": 11,
+      "evidence": {
+        "unknown": "strict_dynamic_mapping_exception",
+        "wrong_type": "mapper_parsing_exception"
+      }
+    },
+    {
+      "id": "I22",
+      "name": "Persian analyzer and identifier preservation",
+      "status": "PASS",
+      "duration_ms": 7,
+      "evidence": {
+        "tokens": [
+          "مي",
+          "كنم",
+          "كالا",
+          "123"
+        ],
+        "leading_zero_identifier_query_preserved": true
+      }
+    },
+    {
+      "id": "I23",
+      "name": "generation rebuild rejects stale replay",
+      "status": "PASS",
+      "duration_ms": 2121,
+      "evidence": {
+        "stored_version": 20,
+        "title": "New generation value"
+      }
+    },
+    {
+      "id": "I24",
+      "name": "lexical mapping has no vector dependency",
+      "status": "PASS",
+      "duration_ms": 12,
+      "evidence": {
+        "vector_fields": 0,
+        "lexical_hits": 2
+      }
+    },
+    {
+      "id": "I25",
+      "name": "sort/constraint profile fields are explicit and searchable",
+      "status": "PASS",
+      "duration_ms": 5,
+      "evidence": {
+        "required_fields": [
+          "ranking.popularity",
+          "ranking.sales",
+          "ranking.business_score",
+          "ranking.views",
+          "created_at",
+          "offers.delivery_minutes",
+          "offers.discount_bps",
+          "offers.payment_methods",
+          "offers.delivery_methods",
+          "offers.condition_codes"
+        ]
+      }
+    }
+  ],
+  "environment": {
+    "system": {
+      "platform": "win32",
+      "release": "10.0.26200",
+      "arch": "x64",
+      "cpus": [
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K",
+        "12th Gen Intel(R) Core(TM) i7-12700K"
+      ],
+      "logical_cpu_count": 20,
+      "total_memory_bytes": 34088599552,
+      "node": "v24.14.0"
+    },
+    "opensearch": {
+      "name": "task09-node-1",
+      "cluster_name": "task09-disposable",
+      "cluster_uuid": "EyBBuORUTtaoNeuaIG80Ww",
+      "version": {
+        "distribution": "opensearch",
+        "number": "3.8.0",
+        "build_type": "tar",
+        "build_hash": "e5a3c5691be87af6c12dbe3e158c59c04ee72973",
+        "build_date": "2026-08-01T18:48:00.452816924Z",
+        "build_snapshot": false,
+        "lucene_version": "10.5.0",
+        "minimum_wire_compatibility_version": "2.19.0",
+        "minimum_index_compatibility_version": "2.0.0"
+      },
+      "tagline": "The OpenSearch Project: https://opensearch.org/"
+    },
+    "cluster": {
+      "cluster_name": "task09-disposable",
+      "status": "yellow",
+      "timed_out": false,
+      "number_of_nodes": 1,
+      "number_of_data_nodes": 1,
+      "discovered_master": true,
+      "discovered_cluster_manager": true,
+      "active_primary_shards": 5,
+      "active_shards": 5,
+      "relocating_shards": 0,
+      "initializing_shards": 0,
+      "unassigned_shards": 3,
+      "delayed_unassigned_shards": 0,
+      "number_of_pending_tasks": 0,
+      "number_of_in_flight_fetch": 0,
+      "task_max_waiting_in_queue_millis": 0,
+      "active_shards_percent_as_number": 62.5
+    }
+  },
+  "inputs": {
+    "mapping_sha256": "952a7a3e9f0bbdf66e07e17ec8a85a478c67b190c10a309458689520047ea81e",
+    "documents_sha256": "9d89fde57ed45435e32a448ed5c17098dc2bcc29b00b8347a8d23a73bbce9188",
+    "query_sha256": "e547fa282881b296c5319b41c51c5fa6bc9717ae5ef11bbf6ad8dadd4fdb171b"
+  }
+}

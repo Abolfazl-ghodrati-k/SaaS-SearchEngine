@@ -1,0 +1,344 @@
+{
+  "size": 10,
+  "track_total_hits": true,
+  "_source": [
+    "tenant_id",
+    "item_id",
+    "incarnation",
+    "projection_revision",
+    "group_id",
+    "group_key",
+    "title"
+  ],
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "term": {
+            "tenant_id": "t-b"
+          }
+        },
+        {
+          "term": {
+            "lifecycle": "active"
+          }
+        },
+        {
+          "term": {
+            "searchable": true
+          }
+        },
+        {
+          "nested": {
+            "path": "offers",
+            "score_mode": "none",
+            "query": {
+              "bool": {
+                "filter": [
+                  {
+                    "term": {
+                      "offers.lifecycle": "active"
+                    }
+                  },
+                  {
+                    "term": {
+                      "offers.commercial_eligible": true
+                    }
+                  },
+                  {
+                    "term": {
+                      "offers.market": "market-1"
+                    }
+                  },
+                  {
+                    "term": {
+                      "offers.currency": "USD"
+                    }
+                  },
+                  {
+                    "term": {
+                      "offers.amount_scale": 2
+                    }
+                  },
+                  {
+                    "term": {
+                      "offers.stock_state": "in_stock"
+                    }
+                  },
+                  {
+                    "term": {
+                      "offers.service_area_ids": "area-1"
+                    }
+                  },
+                  {
+                    "range": {
+                      "offers.commercial_valid_from": {
+                        "lte": "2026-09-12T10:00:10Z"
+                      }
+                    }
+                  },
+                  {
+                    "range": {
+                      "offers.commercial_valid_until": {
+                        "gt": "2026-09-12T10:00:10Z"
+                      }
+                    }
+                  },
+                  {
+                    "range": {
+                      "offers.commercial_verified_until": {
+                        "gt": "2026-09-12T10:00:10Z"
+                      }
+                    }
+                  },
+                  {
+                    "range": {
+                      "offers.price_amount": {
+                        "lte": 1300
+                      }
+                    }
+                  },
+                  {
+                    "range": {
+                      "offers.stock_verified_until": {
+                        "gt": "2026-09-12T10:00:10Z"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "inner_hits": {
+              "name": "selected_offer",
+              "size": 1,
+              "sort": [
+                {
+                  "offers.price_amount": "asc"
+                },
+                {
+                  "offers.offer_id": "asc"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "sort": [
+    {
+      "offers.price_amount": {
+        "order": "asc",
+        "mode": "min",
+        "missing": "_last",
+        "nested": {
+          "path": "offers",
+          "filter": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "offers.lifecycle": "active"
+                  }
+                },
+                {
+                  "term": {
+                    "offers.commercial_eligible": true
+                  }
+                },
+                {
+                  "term": {
+                    "offers.market": "market-1"
+                  }
+                },
+                {
+                  "term": {
+                    "offers.currency": "USD"
+                  }
+                },
+                {
+                  "term": {
+                    "offers.amount_scale": 2
+                  }
+                },
+                {
+                  "term": {
+                    "offers.stock_state": "in_stock"
+                  }
+                },
+                {
+                  "term": {
+                    "offers.service_area_ids": "area-1"
+                  }
+                },
+                {
+                  "range": {
+                    "offers.commercial_valid_from": {
+                      "lte": "2026-09-12T10:00:10Z"
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "offers.commercial_valid_until": {
+                      "gt": "2026-09-12T10:00:10Z"
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "offers.commercial_verified_until": {
+                      "gt": "2026-09-12T10:00:10Z"
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "offers.price_amount": {
+                      "lte": 1300
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "offers.stock_verified_until": {
+                      "gt": "2026-09-12T10:00:10Z"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "item_id": "asc"
+    }
+  ],
+  "aggs": {
+    "offer_scope": {
+      "nested": {
+        "path": "offers"
+      },
+      "aggs": {
+        "eligible": {
+          "filter": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "offers.lifecycle": "active"
+                  }
+                },
+                {
+                  "term": {
+                    "offers.commercial_eligible": true
+                  }
+                },
+                {
+                  "term": {
+                    "offers.market": "market-1"
+                  }
+                },
+                {
+                  "term": {
+                    "offers.currency": "USD"
+                  }
+                },
+                {
+                  "term": {
+                    "offers.amount_scale": 2
+                  }
+                },
+                {
+                  "term": {
+                    "offers.stock_state": "in_stock"
+                  }
+                },
+                {
+                  "term": {
+                    "offers.service_area_ids": "area-1"
+                  }
+                },
+                {
+                  "range": {
+                    "offers.commercial_valid_from": {
+                      "lte": "2026-09-12T10:00:10Z"
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "offers.commercial_valid_until": {
+                      "gt": "2026-09-12T10:00:10Z"
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "offers.commercial_verified_until": {
+                      "gt": "2026-09-12T10:00:10Z"
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "offers.price_amount": {
+                      "lte": 1300
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "offers.stock_verified_until": {
+                      "gt": "2026-09-12T10:00:10Z"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "aggs": {
+            "price_min": {
+              "min": {
+                "field": "offers.price_amount"
+              }
+            },
+            "price_max": {
+              "max": {
+                "field": "offers.price_amount"
+              }
+            },
+            "sellers": {
+              "filters": {
+                "filters": {
+                  "red": {
+                    "term": {
+                      "offers.seller_id": "red"
+                    }
+                  },
+                  "blue": {
+                    "term": {
+                      "offers.seller_id": "blue"
+                    }
+                  },
+                  "green": {
+                    "term": {
+                      "offers.seller_id": "green"
+                    }
+                  }
+                }
+              },
+              "aggs": {
+                "items": {
+                  "reverse_nested": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

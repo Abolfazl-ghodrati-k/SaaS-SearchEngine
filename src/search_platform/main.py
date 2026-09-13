@@ -1,0 +1,124 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from search_platform.canonical_acceptance.api import router
+from search_platform.configuration.settings import Settings
+from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse, FieldError
+from search_platform.contracts.errors import AcceptanceError
+from search_platform.infrastructure.database import build_engine, check_database
+from search_platform.infrastructure.http_boundary import HttpBoundary
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    logging.basicConfig(level=logging.INFO)
+    engine = build_engine(Settings())
+    app.state.engine = engine
+    try:
+        yield
+    finally:
+        engine.dispose()
+
+
+app = FastAPI(title="Search Platform", lifespan=lifespan)
+app.add_middleware(HttpBoundary)
+app.include_router(router)
+logger = logging.getLogger("search_platform.audit")
+
+
+def error_response(request: Request, status: int, error: ErrorDetail) -> JSONResponse:
+    claims = getattr(request.state, "claims", None)
+    logger.warning(
+        "request_rejected code=%s request_id=%s tenant=%s source=%s",
+        error.code,
+        request.state.request_id,
+        claims.tenant_id if claims else None,
+        claims.source_id if claims else None,
+    )
+    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else {}
+    if error.retryable:
+        headers["Retry-After"] = "1"
+    return JSONResponse(
+        ErrorResponse(request_id=request.state.request_id, error=error).model_dump(mode="json"),
+        status_code=status,
+        headers=headers,
+    )
+
+
+@app.exception_handler(AcceptanceError)
+async def acceptance_error(request: Request, exc: AcceptanceError) -> JSONResponse:
+    return error_response(request, exc.status, exc.error)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Do not echo Pydantic inputs, credentials or unbounded client field names.
+    fields = [
+        FieldError(
+            path="/"
+            + "/".join(
+                str(x).replace("~", "~0").replace("/", "~1")[:128] for x in issue["loc"][1:]
+            ),
+            code=issue["type"][:64],
+        )
+        for issue in exc.errors()[:16]
+    ]
+    return error_response(
+        request,
+        400,
+        ErrorDetail(
+            code="INVALID_REQUEST"
+            if any(issue["type"] == "json_invalid" for issue in exc.errors())
+            else "SCHEMA_VALIDATION_FAILED",
+            message="Request does not match the supported item-create schema.",
+            field_errors=fields,
+        ),
+    )
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_failure(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    return error_response(
+        request,
+        503,
+        ErrorDetail(
+            code="DURABILITY_UNAVAILABLE",
+            message="Canonical durability is unavailable; retry the identical event and body.",
+            retryable=True,
+            retry_after_ms=1000,
+        ),
+    )
+
+
+@app.exception_handler(Exception)
+async def internal_failure(request: Request, exc: Exception) -> JSONResponse:
+    return error_response(
+        request,
+        500,
+        ErrorDetail(
+            code="INTERNAL_FAILURE",
+            message="Request failed; retry the identical event and body.",
+            retryable=True,
+            retry_after_ms=1000,
+        ),
+    )
+
+
+@app.get("/health/live")
+def live() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/health/ready")
+def ready(request: Request) -> JSONResponse:
+    try:
+        check_database(request.app.state.engine)
+    except Exception:
+        return JSONResponse({"status": "unavailable"}, status_code=503)
+    return JSONResponse({"status": "ready"})

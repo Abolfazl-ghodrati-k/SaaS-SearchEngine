@@ -1,0 +1,469 @@
+# Phase 0 — Current Searchia Integration Evidence Report
+
+Date: 2026-09-09  
+Scope supplied for review:
+
+- `D:\Hit\HIT.Hastim.Catalog`
+- `D:\Hit\HIT.Hastim.GeneralData`
+- `D:\Hit\HIT.Hastim.Gateway.QuickCommerce`
+
+This is an analysis-only report. No source code or runtime configuration was changed. Secret values are intentionally omitted. The investigation followed Searchia adapters/interfaces outward to their concrete callers, routes, jobs, and BFF entry points. Targeted searches were then used for Insight, caching, resilience, background work, messaging, and the 2M/day claim.
+
+Evidence labels used throughout:
+
+- `CONFIRMED_FROM_CODE`: directly established by source or checked-in configuration.
+- `RUNTIME_CONFIG_REQUIRED`: code defines the behavior but deployed values or switches are external.
+- `UNKNOWN`: not provable from the supplied repositories.
+
+## 1. Microservice inventory
+
+| deployable/service area | repository | search relevance | classification |
+|---|---|---|---|
+| Catalog Admin API | HIT.Hastim.Catalog | Direct Searchia product search, text matching, detail matching, and visual/image matching. Searchia store and suggestion methods exist but no caller was found. | Direct Searchia integration |
+| Catalog Web API / App API | HIT.Hastim.Catalog | No caller of the current `ISearchiaService` was found from these endpoint projects. The App API has older Dolphin search code, which is not Searchia. | No confirmed Searchia dependency |
+| Catalog BackgroundJobs / Subscribers | HIT.Hastim.Catalog | No Searchia caller found. | No confirmed Searchia dependency |
+| GeneralData Web API | HIT.Hastim.GeneralData | Main online Searchia integration: product search, optional store search, suggestion, and recommendation. Also exposes provider-neutral `/Search/*` routes whose provider is selected from distributed settings. | Direct Searchia integration |
+| GeneralData Admin API | HIT.Hastim.GeneralData | Searchia-backed admin search route and provider-selected `/Search/*` routes. | Direct Searchia integration |
+| GeneralData Subscribers | HIT.Hastim.GeneralData | Consumes Insight product-view events and stores them in MongoDB. No Searchia API call. | Insight data dependency; no direct Searchia call |
+| GeneralData recurring/hosted jobs | HIT.Hastim.GeneralData | Persists recommendation cache entries every minute and aggregates Insight-originated product-view counts on a schedule. Neither job calls Searchia. | Search-adjacent background data work |
+| QuickCommerce Gateway/BFF | HIT.Hastim.Gateway.QuickCommerce | Indirect Searchia caller through GeneralData. SearchView, StoreView-Search, and Product suggestion can select Searchia at runtime. Ocelot also transparently proxies `/Insight/{everything}`. | Indirect Searchia dependency; generic Insight proxy |
+| Insight microservice | Not present in supplied workspace | Only its domain-contract package and gateway route are present. Its implementation cannot be inspected. | `UNKNOWN` implementation |
+
+The three supplied repositories are the complete microservice scope of this report. Project files inside a repository are reported separately only where they represent distinct deployables or workloads.
+
+## 2. Current search architecture
+
+### Proven online Searchia flow through the BFF
+
+```text
+Client
+  -> QuickCommerce Gateway controller
+  -> HomePageViewService / StoreViewService / ProductService
+  -> typed GeneralDataWebApiClient
+  -> POST Web/GeneralData/Searchia/search or /suggestion
+  -> GeneralData Web API SearchiaController
+  -> MediatR SearchiaSearchQueryHandler / SearchiaSuggestionQueryHandler
+  -> GeneralData ISearchiaService
+  -> Searchia HTTP API
+```
+
+The BFF first reads `SearchDistributedOptions` from distributed cache. Searchia is used only when `SearchService == "Searchia"`; otherwise IPlus or the Mongo/facet flow is selected. This provider switch is therefore `RUNTIME_CONFIG_REQUIRED`.
+
+### Direct GeneralData API flow
+
+```text
+Caller
+  -> POST /Searchia/search | /suggestion | /recommendation
+  -> MediatR handler
+  -> GeneralData ISearchiaService
+  -> Searchia
+```
+
+Provider-neutral `/Search/autocomplete`, `/Search/search`, and `/Search/universal-search` routes use the same handlers only when the distributed search setting selects Searchia.
+
+### Catalog admin flow
+
+```text
+Admin/back-to-back caller
+  -> Catalog Admin API route
+  -> MediatR query handler
+  -> Catalog ISearchiaService
+  -> Searchia bulkSearch or image-search endpoint
+```
+
+Catalog and GeneralData contain separate `ISearchiaService` interfaces and separate adapters. They are not one shared implementation.
+
+## 3. Searchia implementations
+
+| microservice | interface | implementation | operation | outbound endpoint | code_reference |
+|---|---|---|---|---|---|
+| Catalog | `Catalog.Application.Contracts.Search.Searchia.ISearchiaService` | `Catalog.Search.Searchia.SearchiaService` | `SearchStoreAsync` | `POST {SearchServiceUrl}/{SearchPath}`; one-item JSON array | `HIT.Hastim.Catalog.Search/Searchia/SearchiaService.cs:39-114` |
+| Catalog | same | same | `SearchProductAsync` | `POST {SearchServiceUrl}/{SearchPath}`; one-item JSON array | `SearchiaService.cs:116-242` |
+| Catalog | same | same | `SuggestionQueryAsync` | `GET {SearchServiceUrl}/{SuggestionPath}/{ProductIndexName}?…` | `SearchiaService.cs:244-298` |
+| Catalog | same | same | `BulkSearch` | `POST {SearchServiceUrl}/{SearchPath}`; one-item JSON array | `SearchiaService.cs:300-372` |
+| Catalog | same | same | `SearchByImageAsync` | `POST {SearchImageServiceUrl}` multipart | `SearchiaService.cs:375-430` |
+| Catalog | same | same | `GetSearchOptionalFilters` | No outbound call; builds Searchia optional-filter syntax locally | `SearchiaService.cs:433-449` |
+| GeneralData | `Queries.QueryACL.Searchia.ISearchiaService` | `Queries.QueryACL.Searchia.SearchiaService` | `SearchProductAsync` | `POST {SearchServiceUrl}/{SearchPath}`; one-item JSON array | `SearchiaService.cs:140-317` |
+| GeneralData | same | same | `SearchStoreAsync` | `POST {SearchServiceUrl}/{SearchPath}`; one-item JSON array | `SearchiaService.cs:33-138` |
+| GeneralData | same | same | `SuggestionQueryAsync` | `GET {SearchServiceUrl}/{SuggestionPath}/{ProductIndexName}?…` | `SearchiaService.cs:319-370` |
+| GeneralData | same | same | `RecommendationAsync` | `GET {SearchServiceUrl}/{RecommendationPath}?…` | `SearchiaService.cs:372-409` |
+
+Checked-in development configuration confirms `SearchPath=bulkSearch` and `SuggestionPath=qs/index` in both services. GeneralData development configuration additionally confirms a recommendation path. Base URLs, index names, facet names, and all credentials are configuration-driven; deployed values require runtime confirmation.
+
+## 4. Current Backend ↔ Searchia contract
+
+### 4.1 Shared bulk product search
+
+Status: `CONFIRMED_FROM_CODE`, except deployed configuration values.
+
+- Method/path: `POST {SearchServiceUrl}/{SearchPath}`; checked-in development `SearchPath` is `bulkSearch`.
+- Authentication: request header named `ApiKey`; value comes from `Searchia:ApiKey`. The value is not reproduced.
+- Content: `application/json` from `JsonContent.Create`; the body is an array containing exactly one search object.
+- Pagination: `from = (PageNumber - 1) * PageSize`; `size = PageSize`.
+- Core JSON fields: `indexName`, `query`, `userToken` (GeneralData), `from`, `size`, `lat`, `lon`, `fl`, `optionalFilters`, `filters`, `facetFilters`, `facets`, `sorts`, `groupingEnabled`, `groupingFields`, `analyticsTags`, `enablePersonalization` (GeneralData).
+- GeneralData `fl`: `['id']`.
+- GeneralData default `optionalFilters`: `is_available<score=1>`.
+- GeneralData product grouping: enabled; fields are `parent_id`, `attributeId`, `attributeValueId`.
+- GeneralData personalization: `enablePersonalization=true`. `userToken` is taken from the incoming Authorization JWT subject, falling back to `guestId`; parse failures produce null.
+- Search handler request fields include query, product/category/vendor/excluded-vendor/brand IDs, acceptable-condition types, city/lat/lon, price, availability, BNPL, in-person delivery, attribute filters, sort, user/session fields, requested facets, and analytics tags. `SessionId` and the handler-level `UserId` are accepted but are not forwarded by the adapter; actual `userToken` comes from the JWT.
+- Required filters produced by GeneralData include publication, brand publication-or-none, acceptable express determination, plus supplied category/vendor/excluded-vendor/brand/product/condition/availability/BNPL/city/in-person constraints.
+- Price and attribute constraints are serialized into `facetFilters`.
+- Sort strings confirmed in GeneralData: fastest shipping, most discounted, most popular (`ratings`), most expensive, cheapest, bestselling (`salesNumber`), most VIP score, newest, and most visited (`views`), each as explicit Searchia sort syntax.
+- Results expected from Searchia: top-level `statusType`; `entity[]`; nested `entity.totalHits`, `searchTime`, `queryId`, `results[]`, `facets[]`. Product result entries require `documentId` and optionally expose `pinned`. Facets use `facetName`, `fieldName`, `facetLabel`, `min`, `max`, and `facetRecords[]` with `name`, `label`, `count`, and retrieved fields for category/brand/seller IDs.
+- Backend-visible result: ordered product IDs, pinned flag, total count, query ID, category/brand/vendor IDs, min/max price, attribute options/counts, and acceptable-condition values. GeneralData then hydrates full entities from MongoDB and preserves Searchia product order.
+
+Catalog's regular product operation is a narrower variant of this contract and has no confirmed route caller in the supplied code. Catalog's admin `BulkSearch` operation uses caller-provided `query`, `optionalFilters`, and `filters`, forces `docInfo=true` and the configured bulk index, and maps `documentInfo.score * 100` (ceiling) to a similarity percentage.
+
+### 4.2 Store search
+
+- Method/path/auth/body wrapper: same POST bulk-search contract.
+- GeneralData index: configured `StoreFullIndexName`.
+- `fl`: `['seller.id']`.
+- Grouping: enabled by `seller.id`.
+- Fixed analytics tag: `v2:stores`.
+- Searchia result entries are expected to include `source.seller.id` and `pinned`; the adapter returns ordered `{StoreId, Pinned}` and `TotalStores`.
+- Empty query: GeneralData returns `{TotalStores: 0, Stores: []}` without calling Searchia.
+- Store search is conditional on `SearchFacet.Stores` or `StoresProductsSelection`; product search still runs unconditionally in the same handler.
+- Current-code quirk: although `AcceptableCondtitionTypes` is populated, `SearchStoreParameters_V1.Filters` builds the `AcceptableConditionType` clause from `ProductIds`, not from that property. This behavior is confirmed from code and should be treated explicitly during compatibility testing rather than silently assumed to be intended.
+
+### 4.3 Query suggestion
+
+- Method/path: `GET {SearchServiceUrl}/{SuggestionPath}/{ProductIndexName}`.
+- Header: `ApiKey`.
+- Query parameters: `query`, `inContent=true`, `spellCheckEnabled=false`, `includeDocCount=true`, `objectCategoryIdFieldName=category.id`, generated `filter`, and `analyticsTags` string representation. The converter URL-escapes each value.
+- Filters may include category path, vendor, brand, product IDs, plus `is_published:true` and `seller.final_express_determination!:5`.
+- Current-code quirk: the reflection-based query-string converter calls `ToString()` on `IEnumerable<string> AnalyticsTags`; the exact emitted value is therefore the runtime collection's string representation, not an explicitly joined list. The effective server interpretation is `UNKNOWN`.
+- Expected response: `statusType`, `details`, `path`, and `entity` with `topQuerySuggestions`, `topQuerySuggestionsIncludeDocCount`, `topQuerySuggestionsIncludeCategory`, and `searchTime`.
+- Backend consumes query strings and category IDs; GeneralData hydrates category metadata from MongoDB.
+
+### 4.4 Recommendation
+
+- Method/path: `GET {SearchServiceUrl}/{RecommendationPath}`.
+- Header: `ApiKey`.
+- Query parameters: `docIds`, `groupingEnabled=true`, `subGroupingEnabled=false`, `subGroupMaxSize=1`, `docInfoFlag=false`, `from=1`, `size=1000`, `optionalFilters=is_available<score=1>`, `groupingFields=_ai_similarId,parent_id,attributeId,attributeValueId`, and optional `filters=parent_id!:{ParentId}`.
+- Expected response: `Entity.Results[].DocumentId`. Unlike product/suggestion search, the adapter does not inspect `StatusType`; a non-null entity is sufficient.
+
+### 4.5 Image search
+
+- Method/path: `POST {SearchImageServiceUrl}`; the URL is entirely configuration-driven and absent from the checked development configuration inspected, so deployed value is `RUNTIME_CONFIG_REQUIRED`.
+- Authentication: `Authorization: Bearer {AuthorizationKey}`.
+- Body: `multipart/form-data`; part name `file`, supplied filename or `a.jpg`, content type `application/octet-stream`.
+- Expected response: `{status, total_time, results:[{pid, score}]}`. Backend returns product IDs and `ceil(score * 100)`.
+
+### 4.6 Serialization, errors, and empty results
+
+- Search request JSON uses `System.Text.Json` property annotations. Response parsing is case-insensitive and includes a custom long-to-string converter.
+- Search/suggestion success requires HTTP 2xx plus Searchia `statusType == 'SUCCESS'`. Missing entity, non-success status, non-2xx, deserialization errors, and most exceptions collapse to `null` in both adapters.
+- GeneralData's higher search handler returns null if product search returns null; controllers generally wrap mapped/null results in their normal API envelope.
+- Catalog admin search maps a null adapter response to an empty result object. Catalog image search maps non-2xx to null but, unlike the other Catalog operations, has no encompassing `try/catch`; transport/deserialization exceptions can propagate.
+- No explicit Searchia-specific status-code mapping, retry, circuit breaker, fallback provider, or timeout is present inside either adapter.
+
+### 4.7 Connection behavior
+
+| behavior | finding | status |
+|---|---|---|
+| Searchia client construction | Both adapters use `IHttpClientFactory.CreateClient(nameof(SearchiaService))`. | `CONFIRMED_FROM_CODE` |
+| Matching named registration | No `AddHttpClient(nameof(SearchiaService), …)` registration was found in the supplied repositories. The factory therefore appears to use default-client configuration unless registered by an external package/runtime module. | `CONFIRMED_FROM_CODE` for absence; external registration `UNKNOWN` |
+| Direct Searchia timeout | No timeout assignment found. Effective default/runtime factory configuration is unknown. | `UNKNOWN` |
+| Direct Searchia retries/circuit breaker | None attached in the supplied code. | `CONFIRMED_FROM_CODE` |
+| Pooling/handler lifetime/DNS policy | No Searchia-specific setting found. | `UNKNOWN` |
+| BFF → GeneralData timeout | Typed client sets timeout from `FacetSettingOptions.FacetTimeOut`. Value requires runtime configuration. | `RUNTIME_CONFIG_REQUIRED` |
+| BFF → GeneralData retry | Polly transient-error/`HttpRequestException`/`TaskCanceledException` retry, 3 retries with no coded delay. Thus up to 4 GeneralData attempts. | `CONFIRMED_FROM_CODE` |
+
+## 5. Complete caller inventory
+
+| caller_route_or_job | purpose | call_conditions_and_fanout | cache_before_call | retry_policy | in_replacement_scope | owner_or_code_reference |
+|---|---|---|---|---|---|---|
+| Catalog Admin `POST /simple-products/search` | Admin product search | Always 1 `SearchProductAsync`. | None found | No direct Searchia retry | `IN_SCOPE` | `SimpleProductController.cs:89-102`; `SearchProductsQueryHandler.cs:19-45` |
+| Catalog Admin `POST /simple-products/get-matching-product` and inherited configurable-products equivalent | Text/attribute product matching | Always 1 `BulkSearch`; local optional-filter generation is not HTTP. | None found | No direct Searchia retry | `IN_SCOPE` | `BaseProductController.cs:506-517`; `SearchMatchingProductsQueryHandler.cs:52-130` |
+| Catalog Admin `POST /simple-products/get-matching-product-file` and inherited configurable-products equivalent | Visual product matching | Always 1 image-search call. | None found | No direct Searchia retry | `IN_SCOPE` | `BaseProductController.cs:519-530`; handler `:22-50` |
+| Catalog Admin `POST /simple-products/get-matching-product-detail` and inherited configurable-products equivalent | Resolve one selected candidate and score | 1 `BulkSearch` only when `SearchProductCandidate != null`; otherwise 0. | None found | No direct Searchia retry | `IN_SCOPE` | `BaseProductController.cs:532-543`; `SearchMatchingProductQueryHandler.cs:22-71` |
+| GeneralData Web `POST /Searchia/search` and `/Searchia/v{version}/search` | Explicit Searchia search | Always 1 product call; +1 store call when Stores/StoresProductsSelection flag is set. Maximum 2. | Redis read in handler when enabled; hit prevents all Searchia calls | No direct retry | `IN_SCOPE` | `SearchiaController.v1.cs:32-74`; handler `:110-123,322-398` |
+| GeneralData Web `POST /Searchia/suggestion` and version alias | Explicit Searchia suggestion | 1 suggestion call after local collection/geo filtering; can return early with 0. | Redis read when enabled; hit prevents Searchia | No direct retry | `IN_SCOPE` | `SearchiaController.v1.cs:76-104`; suggestion handler `:58-71,208-215` |
+| GeneralData Web `POST /Searchia/recommendation` and version alias | Similar product recommendation | Mongo cache hit: 0; cache miss + existing product: 1; missing product: 0. | Mongo recommendation cache, freshness `< 1 day`; hit prevents Searchia | No direct retry | `IN_SCOPE` | controller `:106-123`; recommendation handler `:56-99` |
+| GeneralData Web `POST /Search/{autocomplete|v1/autocomplete|v2/autocomplete}` | Provider-neutral autocomplete | 1 suggestion call only when distributed setting selects Searchia; otherwise 0. | Provider setting cache; then Searchia handler Redis cache | No direct retry | `IN_SCOPE` | `SearchController.v1.cs:28-43`; v2 controller; `SearchServiceV1.cs:36-44`; `SearchServiceV2.cs:35-43` |
+| GeneralData Web `POST /Search/{search|v1/search|v2/search}` | Provider-neutral search | If Searchia selected: 1 product + optional 1 store, based on request facets. | Provider setting cache; then handler Redis cache | No direct retry | `IN_SCOPE` | controller `:45-60`; v2 controller; V1 service `:79-90`; V2 service `:58-79` |
+| GeneralData Web `POST /Search/{universal-search|v1/universal-search|v2/universal-search}` | Provider-neutral universal search | If Searchia selected: 1 product + optional 1 store. | Same as above | No direct retry | `IN_SCOPE` | controller `:62-77`; v2 controller; V1 service `:92-109`; V2 service `:81-109` |
+| GeneralData Admin `POST /Searchia/search` | Explicit admin Searchia search | 1 product + optional 1 store from flags. | Handler Redis cache when enabled | No direct retry | `IN_SCOPE` | Admin `SearchiaController.v1.cs:29-67` |
+| GeneralData Admin `POST /Search/{autocomplete|search|universal-search}` | Provider-neutral admin search | Searchia only when distributed setting selects it; same per-handler fan-out. | Provider setting + handler Redis cache | No direct retry | `IN_SCOPE` | Admin `SearchController.v1.cs:22-53`; Admin `SearchServiceV1.cs` |
+| BFF `GET /View/SearchView` | Search result view | Searchia selected and term length >1: one GeneralData Searchia request; page 1 requests Stores, producing 2 direct Searchia calls; later pages produce 1. | BFF only caches provider/settings; GeneralData may cache result | BFF→GeneralData up to 3 retries; each retried request can reproduce its direct Searchia fan-out | `IN_SCOPE` | `ViewController.cs:149-155`; `HomePageViewService.cs:250-320`; mapper `:1244-1265` |
+| BFF `GET /View/v2/SearchView` | Search result/filter view | Term >1 and Searchia selected. Depending `SearchOption`, 1-2 GeneralData search requests plus optional suggestion. Maximum direct Searchia calls: 4. | Same | Same | `IN_SCOPE` | controller `:158-164`; service `:345-350,1306-1375` |
+| BFF `POST /View/v3/SearchView` | Same service implementation as v2 | Same as v2; maximum 4. | Same | Same | `IN_SCOPE` | controller `:166-170`; service `:1306-1375` |
+| BFF `GET /View/SearchView-Store` | Store-only search view | Searchia selected and term length >1: 1 GeneralData search request whose handler always does product search plus conditional store search = 2 direct calls. | Same | Same | `IN_SCOPE` | controller `:182-187`; service `:456-529` |
+| BFF `GET /View/StoreView-Search` | Search within store | Searchia selected and term length >1: 2 parallel GeneralData search requests, each product-only = 2 direct Searchia calls. | Same | Same | `IN_SCOPE` | controller `:235-241`; `StoreViewService.cs:355-404`; mapper `:411-457` |
+| BFF `POST /View/v2/StoreView-Search` | Same as prior route | Same, maximum 2. | Same | Same | `IN_SCOPE` | controller `:243-247`; same service |
+| BFF `GET /Product/Search/Suggestion` | Product/category suggestions | Searchia selected: 1 GeneralData suggestion request → 1 Searchia call, subject to handler early exits/cache. | Provider cache + GeneralData suggestion cache | BFF→GeneralData 3 retries | `IN_SCOPE` | `ProductController.cs:38-44`; `ProductService.cs:85-125` |
+| GeneralData hosted `SearchiaRecommendationCacheHostedService` | Flush in-memory recommendation results into MongoDB | Runs every minute; **0 Searchia calls**. | Reads memory cache | N/A | `OUT_OF_SCOPE` as traffic; cache behavior is dependency | hosted service `:16-53` |
+| GeneralData Hangfire `SyncProductViewCount` | Aggregate Insight-originated product views into Product view-count fields | Default hourly; **0 Searchia calls**. | MongoDB source data | Hangfire interface has automatic retry attempts 0 | `NEEDS_CONFIRMATION` data dependency | job registration `ServiceCollectionExtensions.cs:39-45,77-85`; service `SyncProductViewCountService.cs:24-32` |
+
+The BaseProductController actions are inherited by both `SimpleProductController` (`/simple-products`) and `ConfigurableProductController` (`/configurable-products`). Exact external gateway prefixes for Catalog Admin are not defined by those controllers and are `UNKNOWN`.
+
+## 6. HTTP route classification
+
+| microservice | route_or_feature | classification | Searchia operation | evidence |
+|---|---|---|---|---|
+| BFF | `GET /View/SearchView` | `CONFIRMED_SEARCHIA` conditionally | GeneralData search → product + optional store | Runtime provider branch in `HomePageViewService.cs:284-320` |
+| BFF | `GET /View/v2/SearchView` | `CONFIRMED_SEARCHIA` conditionally | Product/facet search and optional suggestion | `HomePageViewService.cs:1306-1375` |
+| BFF | `POST /View/v3/SearchView` | `CONFIRMED_SEARCHIA` conditionally | Same implementation as v2 | `ViewController.cs:166-170` |
+| BFF | `GET /Product/Search/Suggestion` | `CONFIRMED_SEARCHIA` conditionally | Suggestion | `ProductService.cs:90-125` |
+| BFF | ProductWidget (v1/v2) | `NOT_SEARCHIA` | None | Uses `GetProductFacets`, not Searchia (`HomePageViewService.cs:636-732`) |
+| BFF | CategoryWidget | `NOT_SEARCHIA` | None | Uses `GetProductFacets` (`:757-768`) |
+| BFF | VendorWidget | `NOT_SEARCHIA` | None | Uses one or two `GetProductFacets` calls (`:606-634`) |
+| BFF | BrandWidget | `NOT_SEARCHIA` | None | Uses `GetProductFacets` (`:770-780`) |
+| BFF | HomePageView v1/v2/v3 | `NOT_SEARCHIA` | None found in the traced implementations | No Searchia references in these methods; they use facet/other service flows |
+| BFF | StoreView-Search v1/v2 | `CONFIRMED_SEARCHIA` conditionally | Two GeneralData Searchia searches | `StoreViewService.cs:355-404` |
+| GeneralData | `/Search/*` | `INDIRECT_SEARCHIA` | Search/suggestion handlers selected by runtime setting | `SearchServiceV1/V2` |
+| GeneralData | `/Searchia/*` | `CONFIRMED_SEARCHIA` | Explicit search/suggestion/recommendation | `SearchiaController.v1.cs` |
+
+## 7. Cross-microservice call graphs
+
+### BFF SearchView v2/v3 maximum branch
+
+```text
+GET /View/v2/SearchView or POST /View/v3/SearchView
+  -> QuickCommerce HomePageViewService.GetSearchService
+  -> [parallel]
+       (A) GeneralData POST /Searchia/search, Products facet
+           -> SearchiaSearchQueryHandler
+           -> Searchia product bulkSearch                         [1]
+       (B) GeneralData POST /Searchia/search, filter/store facets
+           -> SearchiaSearchQueryHandler
+           -> Searchia product bulkSearch                         [2]
+           -> Searchia store bulkSearch, when Stores requested    [3]
+       (C) GeneralData POST /Searchia/suggestion, when unfiltered
+           -> SearchiaSuggestionQueryHandler
+           -> Searchia suggestion GET                             [4]
+```
+
+### BFF SearchView v1 first page
+
+```text
+GET /View/SearchView
+  -> GeneralData POST /Searchia/search (Products|Categories|Stores)
+  -> product bulkSearch + store bulkSearch
+```
+
+### Catalog matching
+
+```text
+POST /{simple-products|configurable-products}/get-matching-product
+  -> SearchMatchingProductsQueryHandler
+  -> local optional-filter builder
+  -> Searchia bulkSearch
+  -> Catalog Mongo/EF hydration
+```
+
+### Insight-originated data
+
+```text
+Insight ProductViewEvent (or legacy event name)
+  -> integration-event transport (technology/topic unknown)
+  -> GeneralData ProductViewIntegrationEventHandler
+  -> MongoDB UserProductView
+  -> hourly/default Hangfire SyncProductViewCount
+  -> MongoDB Product.ViewsCount and time-window counts
+  -> any export/index propagation to Searchia: UNKNOWN
+```
+
+## 8. Insight ↔ Searchia integration
+
+### Direct calls
+
+No direct `Insight -> Searchia` or `GeneralData/Catalog/BFF -> Insight` call was found in the online search handlers. The supplied workspace does not contain Insight source, so internal Insight calls remain `UNKNOWN`.
+
+### Reverse dependency
+
+The BFF Ocelot configuration exposes a transparent `/Insight/{everything}` proxy to the Insight Web API. This proves generic routability, not a Searchia/search-flow dependency.
+
+GeneralData references `HIT.Hastim.Insight.Domain.Contract` and registers a consumer for `ProductViewEvent`. It also supports the legacy full event name `HIT.Hastim.Insight.Domain.Contract.Activities.Events.CustomerCommonJourneys.HastiCdpProductViewEvent`. The consumer stores user/session/product/path/IP/timestamp view data in MongoDB.
+
+### Online search dependency
+
+No synchronous call to Insight appears in SearchView, GeneralData Searchia handlers, or either Searchia adapter. Classification: `NO_CONFIRMED_DEPENDENCY` for the online request path.
+
+### Ranking/behavior data
+
+Insight-originated product views are aggregated into `ViewsCount`, `ViewsCountInLast30Days`, `ViewsCountInLast15Days`, `ViewsCountInLast7Days`, and `ViewsCountInLast1Days` on GeneralData product documents. The Searchia sort contract includes `MostVisited -> views<order=desc>`. This establishes a plausible relationship, but the supplied code does not prove how GeneralData's view fields reach Searchia or that they populate Searchia's `views` field. Therefore:
+
+- Insight → GeneralData product-view data: `CONFIRMED_FROM_CODE`.
+- GeneralData view counts → Searchia index/ranking: `UNKNOWN`.
+- Insight directly → Searchia: `UNKNOWN` (Insight source absent), with no evidence in supplied callers/config.
+
+Overall dependency classification: `DATA_DEPENDENCY` for product-view behavior data; not a confirmed hard synchronous dependency.
+
+### Analytics/events
+
+Confirmed event: `Insight ProductViewEvent -> event framework -> GeneralData subscriber -> UserProductView MongoDB`. Broker/topic/queue names are not exposed in the reviewed code and are `UNKNOWN`. No search-query, result-impression, result-click, add-to-cart, purchase, or recommendation event tied to Searchia was found in the traced source.
+
+## 9. Fan-out summary
+
+- Maximum confirmed direct Searchia calls per incoming HTTP request before retries: **4**, from BFF `/View/v2/SearchView` or `/View/v3/SearchView` when Searchia is selected, `SearchOption.Both` creates two search requests, the facet request includes Stores, and the unfiltered term condition enables suggestions.
+- `/View/SearchView` page 1: 2; later page: 1.
+- `/View/SearchView-Store`: 2, because the GeneralData handler always performs product search and conditionally also store search.
+- `/View/StoreView-Search` and v2: 2 parallel product-search calls.
+- `/Product/Search/Suggestion`: at most 1.
+- Direct GeneralData `/Searchia/search`: 1 product + conditional 1 store = maximum 2.
+- Direct Catalog routes: maximum 1 per action.
+- Cross-service fan-out: BFF first fans out to up to 3 GeneralData requests; GeneralData search can fan out again to 2 Searchia calls.
+- Retry-generated traffic: the BFF typed GeneralData client has 3 retries, so a failed GeneralData request can be attempted up to 4 times. In the worst structural branch, repeated GeneralData attempts could reproduce direct Searchia calls. Exact maximum depends on which attempt fails before/after its internal calls and is not safely reducible to one fixed runtime number.
+- Unknown fan-out: external callers of GeneralData/Catalog routes, deployment-side retries, proxies/service mesh, and any Insight-owned jobs.
+
+## 10. Cache summary
+
+| microservice | flow | cache before Searchia | key/TTL | hit effect |
+|---|---|---|---|---|
+| GeneralData | Searchia search | Distributed Redis cache in `SearchiaSearchQueryHandler` | `SearchCache:Search:{SHA256(JSON request)}`; TTL from `SearchCache:Search:CacheTimeInMinutes` | Returns cached final hydrated result; prevents product and store Searchia calls |
+| GeneralData | Suggestion | Distributed Redis cache | `SearchCache:CategorySuggestion:{SHA256(JSON request)}`; configured TTL | Prevents suggestion call |
+| GeneralData | Recommendation | MongoDB cache by product ID, accepted when created within last day | Product ID; one-day freshness rule | Prevents recommendation call |
+| GeneralData | Recommendation write-behind | In-memory `Recommendation` dictionary, flushed to Mongo every minute | No explicit memory expiration shown | Does not prevent the first call; supports later Mongo hits |
+| BFF | Provider and presentation settings | Distributed cache | Framework/config keys | Selects provider but does not cache final Searchia response in BFF |
+| Catalog | All Searchia flows | None found before adapter | N/A | No suppression |
+
+Checked-in GeneralData test settings set both Search caches disabled with a 5-minute TTL. Development settings inspected do not define them. Effective deployed state is `RUNTIME_CONFIG_REQUIRED`.
+
+## 11. Retry/timeout/resilience summary
+
+- Direct Searchia adapters: no explicit retry, circuit breaker, timeout, or fallback. Exceptions are usually caught and mapped to null.
+- BFF → GeneralData: 3 immediate Polly retries for transient HTTP errors, `HttpRequestException`, and `TaskCanceledException`; typed-client timeout comes from `FacetSettingOptions.FacetTimeOut` (`RUNTIME_CONFIG_REQUIRED`).
+- GeneralData's separate Polly policies shown for Catalog/CMS typed clients do not apply to its Searchia factory client.
+- Cancellation tokens are not consistently propagated: BFF Searchia client calls use `CancellationToken.None`; adapter calls use HttpClient overloads without a caller token.
+- Service mesh, ingress, DNS, and deployment-level resilience: `UNKNOWN`.
+
+## 12. Background/internal Searchia workloads
+
+No background job in the supplied repositories directly calls Searchia.
+
+Search-adjacent workloads:
+
+| workload | trigger/frequency | Searchia calls | purpose |
+|---|---|---:|---|
+| `SearchiaRecommendationCacheHostedService` | Continuous loop, one-minute delay | 0 | Flush recommendation results from memory to MongoDB |
+| `ISyncProductViewCountService.SyncProductViewCount` | Configured cron; default `0 0 * * *`, Iran time | 0 | Aggregate Insight-originated product views into GeneralData Product counters |
+
+Any Searchia indexing, synchronization, analytics export, or recommendation-generation workload outside these repositories is `UNKNOWN`.
+
+## 13. Messaging/data flows
+
+| producer | event/topic/queue | consumer | purpose | relation |
+|---|---|---|---|---|
+| Insight | `ProductViewEvent`; transport/topic unknown | GeneralData `ProductViewIntegrationEventHandler` | Store user/session product-view activity | Insight behavior data; no direct Searchia call |
+| Legacy Insight | Original event full name recorded in `OldUserProductViewEvent` | GeneralData legacy handler | Same product-view persistence | Insight behavior data |
+| Catalog and other domain services | Product/category/brand/vendor/pricing/inventory/campaign events registered in GeneralData subscriber | GeneralData Mongo projection handlers | Maintain GeneralData read models used to hydrate search results | Search-adjacent; no Searchia call proven |
+
+No Kafka topic or RabbitMQ queue name was established from the traced source. The abstraction is `Hasti.Framework.Events`; concrete transport is `UNKNOWN`.
+
+## 14. Replacement compatibility matrix
+
+| current_behavior | code_dependency | compatibility_importance | likely_change_boundary |
+|---|---|---|---|
+| `ISearchiaService` product/store/suggestion/recommendation return contracts | GeneralData handlers consume IDs, order, pinned, totals, query ID and facets | HIGH | `SHOULD_PRESERVE_IF_PRACTICAL`; alternatively adapt in GeneralData Searchia adapter |
+| One-item array request to bulkSearch and ApiKey header | Contained entirely inside adapters | LOW | `CAN_BE_ADAPTED_IN_EXISTING_SEARCH_ADAPTER` |
+| Searchia filter/sort/facet string syntax | Built inside SearchProduct/Store parameter classes and Catalog callers | MEDIUM | `CAN_BE_ADAPTED_IN_EXISTING_SEARCH_ADAPTER`, but Catalog matching callers currently construct Searchia-specific strings |
+| Result ordering/ranking | Higher handlers reorder hydrated Mongo products/vendors according to returned ID order | HIGH | `SHOULD_PRESERVE_IF_PRACTICAL`; changing semantics affects callers |
+| Product grouping by parent/attributes | Adapter request and downstream result assumptions | HIGH | Preserve behavior or translate inside adapter |
+| Pagination offset and total-hit semantics | BFF and APIs expose page/size and total counts | HIGH | `SHOULD_PRESERVE_IF_PRACTICAL` |
+| Category/brand/vendor/price/attribute facets | GeneralData maps named facets to public filter DTOs | HIGH | Preserve equivalent data; adapter can translate field names |
+| Query ID | Propagated through GeneralData response | MEDIUM | Preserve if tracking consumers need it; business use beyond response is not shown |
+| `pinned` flags | Preserved in internal product/store results | MEDIUM | Preserve or explicitly adapt |
+| `userToken` personalization from JWT | Searchia adapter-specific extraction | MEDIUM/HIGH | Can remain in adapter, but replacement must accept equivalent signal or behavior changes |
+| Suggestion strings + category IDs | BFF and API mapping depend on both | HIGH | `SHOULD_PRESERVE_IF_PRACTICAL` |
+| Recommendation ordered product IDs | Handler hydrates products in returned order and caches them | HIGH | Preserve adapter return contract |
+| Null-on-provider-failure behavior | Handlers/controllers currently tolerate/map null inconsistently | HIGH | Preserve deliberately or change callers/error contract |
+| Image result `{pid, score}` converted to percentage | Catalog matching logic consumes IDs/scores | HIGH | Translate inside Catalog adapter |
+| Catalog caller-generated `filters`/`optionalFilters` | Searchia syntax leaks above adapter into query handlers | HIGH | `WOULD_REQUIRE_BACKEND_CALLER_CHANGE` unless compatibility parser/translation remains behind adapter |
+| Runtime Searchia/IPlus/facet provider switches | BFF and GeneralData branch on enum/string `Searchia` | MEDIUM | A replacement behind current adapter can retain switch semantics; renaming/removing requires caller/config changes |
+| Direct `/Searchia/*` API routes and Searchia-named BFF DTOs | External/internal clients call these concrete routes | HIGH | Route/DTO change is `WOULD_REQUIRE_BACKEND_CALLER_CHANGE`; retaining them minimizes migration scope |
+
+## 15. Best existing migration/abstraction boundary
+
+The best proven boundary is the `ISearchiaService` implementation in each owning microservice:
+
+- GeneralData: `HIT.Hastim.GeneralData.Queries.QueryACL.Searchia.ISearchiaService`.
+- Catalog: `HIT.Hastim.Catalog.Application.Contracts.Search.Searchia.ISearchiaService`.
+
+A new provider implementation could theoretically be substituted behind each interface while preserving handler/controller/BFF behavior. However, this is not a single global boundary: there are two independent interfaces and DTO sets. GeneralData callers largely depend on provider-neutral handler results, but the BFF calls `/Searchia/*` and uses Searchia-named DTOs. Catalog matching handlers also construct Searchia filter syntax. Those leaks mean a pure adapter swap is feasible only if the new implementation translates the existing Searchia-shaped inputs and outputs.
+
+No implementation change is proposed here; this is only the source-supported change boundary.
+
+## 16. Replacement scope
+
+### `IN_SCOPE`
+
+- Both Searchia adapters and their outbound product/store/suggestion/recommendation/bulk/image operations.
+- All confirmed HTTP routes in section 5 that can produce Searchia traffic.
+- Searchia-specific DTO/filter/facet/order/null semantics required by those callers.
+- GeneralData recommendation cache behavior insofar as it suppresses replacement traffic.
+
+### `NEEDS_CONFIRMATION`
+
+- Insight-originated product-view data and whether it feeds the current Searchia `views` ranking field.
+- Any external Searchia indexing/export pipeline not present in the supplied repositories.
+- Whether direct `/Searchia/*` routes are used by callers other than this BFF.
+- Runtime provider flags, cache enablement/TTL, real index/path values, and client timeouts.
+
+### `OUT_OF_SCOPE`
+
+- Replacing Insight itself; evidence supports treating it as an independent data producer.
+- BFF widget/home-page facet routes that do not call Searchia.
+- GeneralData's non-Searchia IPlus and Mongo/facet implementations, except as runtime alternatives relevant to call conditions.
+- Recommendation cache flush and product-view aggregation as direct traffic sources; both make zero Searchia calls.
+
+## 17. Additional routes that should be measured in Elasticsearch
+
+These are confirmed Searchia-backed HTTP ingress routes and should be measured in addition to `POST /View/v3/SearchView`:
+
+| HTTP method | exact route | owning microservice | Searchia fan-out before retries | reason |
+|---|---|---|---:|---|
+| GET | `/View/SearchView` | QuickCommerce BFF | 1-2 | Legacy search view still conditionally uses Searchia |
+| GET | `/View/v2/SearchView` | QuickCommerce BFF | 1-4 | Same implementation family as v3 and maximum confirmed fan-out |
+| GET | `/View/SearchView-Store` | QuickCommerce BFF | 2 | Store view triggers mandatory product plus store search |
+| GET | `/View/StoreView-Search` | QuickCommerce BFF | 2 | Two parallel Searchia-backed GeneralData calls |
+| POST | `/View/v2/StoreView-Search` | QuickCommerce BFF | 2 | POST equivalent |
+| GET | `/Product/Search/Suggestion` | QuickCommerce BFF | 0-1 | Searchia suggestions when provider selected |
+| POST | `/Searchia/search` (+ version alias) | GeneralData Web | 1-2 | Direct internal/external Searchia endpoint |
+| POST | `/Searchia/suggestion` (+ version alias) | GeneralData Web | 0-1 | Direct suggestion endpoint |
+| POST | `/Searchia/recommendation` (+ version alias) | GeneralData Web | 0-1 | Cache-dependent Searchia traffic |
+| POST | `/Search/search`, `/Search/v1/search`, `/Search/v2/search` | GeneralData Web | 0-2 | Provider-neutral route can select Searchia |
+| POST | `/Search/universal-search`, versioned aliases | GeneralData Web | 0-2 | Provider-neutral route can select Searchia |
+| POST | `/Search/autocomplete`, versioned aliases | GeneralData Web | 0-1 | Provider-neutral autocomplete can select Searchia |
+| POST | `/simple-products/search` | Catalog Admin | 1 | Direct Catalog product search |
+| POST | `/{simple-products|configurable-products}/get-matching-product` | Catalog Admin | 1 | Text matching |
+| POST | `/{simple-products|configurable-products}/get-matching-product-file` | Catalog Admin | 1 | Visual search |
+| POST | `/{simple-products|configurable-products}/get-matching-product-detail` | Catalog Admin | 0-1 | Conditional candidate scoring |
+
+Admin API routes may be invisible in a public-ingress-only dashboard or have environment-specific prefixes. Exact deployment prefixes require routing configuration confirmation.
+
+## 18. Traffic hidden from external ingress
+
+- BFF → GeneralData internal requests (`Web/GeneralData/Searchia/search` and `/suggestion`) are hidden if measurement exists only at the public NGINX boundary.
+- GeneralData → Searchia direct calls are hidden from ingress and must be measured at GeneralData egress/Searchia/replacement ingress.
+- Catalog Admin → Searchia calls may be absent from public QuickCommerce NGINX metrics.
+- BFF retry attempts multiply internal GeneralData requests without creating new public ingress requests.
+- Redis/Mongo cache hits reduce direct Searchia traffic and cannot be inferred reliably from public route count alone.
+- No direct Searchia-calling background worker was found. The recommendation cache flush and Insight view aggregation are hidden internal workloads but create zero Searchia calls.
+- Any external indexer, Searchia-owned analytics job, or Insight-owned job is `UNKNOWN` because its source is not present.
+
+## 19. 2M/day evidence
+
+No code-level evidence found for the previous 2M/day assumption across the scanned backend microservices.
+
+The only numeric text match resembling `2000000` was product price fixture data in a Catalog benchmark payload; it is unrelated to requests, traffic, QPS, or RPS. No relevant metric, Prometheus rule, Grafana dashboard, load test, comment, or document supporting 2M Searchia requests/day was found in the supplied repositories.
+
+## 20. Remaining unknowns
+
+1. Effective production values for provider selection, Searchia URLs/paths/indexes, cache enablement and TTLs, BFF timeout, and credentials.
+2. Whether an external DI package or deployment layer configures the named `SearchiaService` HttpClient, timeout, pooling, or resilience.
+3. Searchia service-side defaults, rate limits, status/error schema beyond the DTOs consumed here, and exact null/missing-field behavior.
+4. All callers outside the supplied repositories, especially direct consumers of GeneralData `/Searchia/*` and Catalog Admin routes.
+5. Concrete integration-event transport, topic/queue names, delivery guarantees, retries, and dead-letter behavior.
+6. Insight implementation details, its own event producers, and any direct Searchia API/index access.
+7. The export/indexing path that populates Searchia product/store indexes from Catalog/GeneralData data.
+8. Whether Insight-derived view counts populate Searchia's `views` field used by the MostVisited sort.
+9. Deployment-level retries or service-mesh behavior that can further multiply calls.
+10. Actual cache hit ratios and the runtime distribution of SearchOption/facet flags, which are required to turn route RPS into Searchia RPS.
+11. External route prefixes for Admin APIs and which routes are exposed through public versus internal ingress.
+12. Whether unreferenced Catalog `SearchStoreAsync` and `SuggestionQueryAsync` are intentionally dormant, reflection-invoked, or obsolete.
+
+## Bottom line
+
+The current online ecommerce Searchia path is centered in GeneralData, with the QuickCommerce BFF acting as an indirect, conditionally switched caller. Catalog owns a second, separate Searchia adapter for admin and product-matching workflows. The narrowest source-supported replacement boundary is to preserve both existing `ISearchiaService` contracts and translate behind them. The most important compatibility surfaces are ordered IDs, grouping, pagination/totals, facets, suggestions, recommendation ordering, personalization token behavior, and existing null/error semantics. The maximum confirmed online fan-out is four direct Searchia calls per one BFF SearchView v2/v3 request before retries.
