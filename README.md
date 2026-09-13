@@ -8,7 +8,7 @@ docker compose up --build -d --wait
 docker compose --profile test run --rm tests
 ```
 
-Only Docker with Compose is required to build, migrate, run and test the application. Canonical item creation and receipt reads are implemented. Search and projection processing remain disabled.
+Only Docker with Compose is required to build, migrate, run and test the application. Canonical item creation and receipt reads are implemented. Durable projection processing is implemented; search and OpenSearch writes remain disabled. See the [projection worker guide](docs/p1/DURABLE_PROJECTION.md).
 
 ---
 

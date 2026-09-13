@@ -32,6 +32,7 @@ services:
     <<: *app
     environment:
       AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?Add WORKER_DB_PASSWORD to .env}
       DATABASE_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@postgres:5432/search
     depends_on:
       postgres:
@@ -48,18 +49,62 @@ services:
       retries: 12
   worker:
     <<: *app
+    environment:
+      <<: *environment
+      DATABASE_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+      WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-30}
+      WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-1}
     command: [python, -m, search_platform.projection.worker]
     healthcheck:
       test: [CMD, python, -m, search_platform.projection.worker, --healthcheck]
       interval: 5s
       timeout: 5s
       retries: 12
+  test-postgres:
+    profiles: [test]
+    image: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
+    environment:
+      POSTGRES_DB: search_test
+      POSTGRES_USER: search_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - test-postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U search_admin -d search_test']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  test-migrate:
+    <<: *app
+    profiles: [test]
+    environment:
+      AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+      DATABASE_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@test-postgres:5432/search_test
+    depends_on:
+      test-postgres:
+        condition: service_healthy
+    command: [alembic, upgrade, head]
   tests:
+    <<: *app
+    profiles: [test]
+    depends_on:
+      test-migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *environment
+      DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@test-postgres:5432/search_test
+      TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@test-postgres:5432/search_test
+      TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@test-postgres:5432/search_test
+    command: [sh, -c, "ruff format --check src tests migrations && ruff check src tests migrations && mypy && pytest -q -p no:cacheprovider"]
+  probe:
     <<: *app
     profiles: [test]
     environment:
       <<: *environment
       TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@postgres:5432/search
-    command: [sh, -c, "ruff format --check src tests migrations && ruff check src tests migrations && mypy && pytest -q -p no:cacheprovider"]
 volumes:
   postgres-data:
+  test-postgres-data:

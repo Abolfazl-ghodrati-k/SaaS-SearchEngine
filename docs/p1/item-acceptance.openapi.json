@@ -725,17 +725,49 @@
         "properties": {
           "status": {
             "type": "string",
-            "const": "pending",
+            "enum": [
+              "pending",
+              "processing",
+              "retry_wait",
+              "complete",
+              "superseded"
+            ],
             "title": "Status",
             "default": "pending"
           },
           "revision": {
-            "type": "null",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Revision"
           },
           "completed_at": {
-            "type": "null",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Completed At"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
           }
         },
         "additionalProperties": false,

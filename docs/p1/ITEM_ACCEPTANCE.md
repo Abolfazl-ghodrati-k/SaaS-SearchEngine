@@ -1,5 +1,7 @@
 # P1.1 Task 1: authenticated item acceptance
 
+This records Task 1. [Task 2](DURABLE_PROJECTION.md) now consumes outbox work and reports durable projection progress; indexing remains pending. The test service now uses isolated PostgreSQL, while the restart probe exercises the live API/worker.
+
 Implements the bounded first write path in frozen Task 13 and Task 15. New items start unpublished. Acceptance means PostgreSQL committed canonical state, receipt, journal, outbox and the ownership scope mutation revision. Projection/indexing remain pending. There are no OpenSearch writes or projection handlers.
 
 ## Run and make a request

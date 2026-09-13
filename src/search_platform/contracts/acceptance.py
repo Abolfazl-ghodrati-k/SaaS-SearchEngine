@@ -89,9 +89,10 @@ class ReceiptResult(Contract):
 
 
 class ProjectionProgress(Contract):
-    status: Literal["pending"] = "pending"
-    revision: None = None
-    completed_at: None = None
+    status: Literal["pending", "processing", "retry_wait", "complete", "superseded"] = "pending"
+    revision: int | None = None
+    completed_at: datetime | None = None
+    last_error_code: str | None = None
 
 
 class IndexProgress(Contract):

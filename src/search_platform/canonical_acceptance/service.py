@@ -14,6 +14,7 @@ from search_platform.contracts.acceptance import (
     AcceptanceResult,
     AcceptedEntity,
     ItemCreate,
+    ProjectionProgress,
     ReceiptResponse,
     ReceiptResult,
 )
@@ -218,8 +219,11 @@ def read_receipt(engine: Engine, claims: Claims, receipt_id: str) -> ReceiptResp
         row = (
             connection.execute(
                 text(
-                    "SELECT * FROM platform.mutation_receipt WHERE "
-                    "tenant_id=:tenant AND source_id=:source AND receipt_id=CAST(:receipt AS uuid)"
+                    "SELECT r.*, o.state AS projection_state, o.projected_revision, o.projected_head_revision, "
+                    "o.completed_at, o.last_error_code FROM platform.mutation_receipt r "
+                    "JOIN platform.outbox o ON o.placement_bucket=r.placement_bucket AND o.tenant_id=r.tenant_id "
+                    "AND o.source_id=r.source_id AND o.receipt_id=r.receipt_id "
+                    "WHERE r.tenant_id=:tenant AND r.source_id=:source AND r.receipt_id=CAST(:receipt AS uuid)"
                 ),
                 {"tenant": tenant.tenant_id, "source": tenant.source_id, "receipt": receipt_id},
             )
@@ -228,7 +232,22 @@ def read_receipt(engine: Engine, claims: Claims, receipt_id: str) -> ReceiptResp
         )
         if row is None:
             raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Receipt not found.")
+        progress = row["projection_state"]
+        if progress == "completed":
+            progress = (
+                "superseded"
+                if row["projected_head_revision"] > row["head_revision"]
+                else "complete"
+            )
         result = ReceiptResponse(
+            projection=ProjectionProgress.model_validate(
+                {
+                    "status": progress,
+                    "revision": row["projected_revision"],
+                    "completed_at": row["completed_at"],
+                    "last_error_code": row["last_error_code"],
+                }
+            ),
             receipt_id=str(row["receipt_id"]),
             event_id=row["event_id"],
             source_id=row["source_id"],

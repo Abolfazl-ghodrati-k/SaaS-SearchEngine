@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import time
 
 import httpx
 from sqlalchemy import create_engine, text
@@ -10,7 +11,13 @@ from sqlalchemy import create_engine, text
 from search_platform.configuration.settings import Settings
 from search_platform.infrastructure.local_provision import issue_token, provision
 
-TABLES = ("outbox", "mutation_journal", "mutation_receipt", "canonical_item")
+TABLES = (
+    "item_materialization",
+    "outbox",
+    "mutation_journal",
+    "mutation_receipt",
+    "canonical_item",
+)
 
 
 def main():
@@ -68,18 +75,31 @@ def main():
                             text("SELECT state FROM platform.outbox WHERE tenant_id=:tenant"),
                             {"tenant": tenant},
                         ).scalar_one()
-                        == "pending"
+                        == "completed"
                     )
                 receipt = client.get(f"/v1/receipts/{sys.argv[3]}", headers=headers)
                 assert receipt.status_code == 200, receipt.text
                 assert receipt.json()["receipt_id"] == sys.argv[3]
-                assert receipt.json()["projection"]["status"] == "pending"
+                assert receipt.json()["projection"]["status"] == "complete"
             response = client.post("/v1/canonical/mutations", json=body, headers=headers)
             assert response.status_code == (202 if mode == "prepare" else 200), response.text
             receipt_id = response.json()["receipt_id"]
             if mode == "verify":
                 assert receipt_id == sys.argv[3]
                 assert response.json()["duplicate"] is True
+            # The running worker, not this probe, must assemble the accepted item.
+            deadline = time.monotonic() + 20
+            while True:
+                progress_response = client.get(f"/v1/receipts/{receipt_id}", headers=headers)
+                assert progress_response.status_code == 200, progress_response.text
+                progress = progress_response.json()
+                if progress["projection"]["status"] == "complete":
+                    break
+                if time.monotonic() >= deadline:
+                    raise AssertionError("Live worker did not complete projection")
+                time.sleep(0.2)
+            assert progress["projection"]["revision"] == 1
+            assert progress["indexing"]["status"] == "pending"
             print(
                 json.dumps(
                     {
@@ -88,12 +108,19 @@ def main():
                         "receipt_id": receipt_id,
                         "status": "passed",
                         "duplicate": response.json()["duplicate"],
+                        "projection_revision": progress["projection"]["revision"],
                     }
                 )
             )
         if mode == "verify":
             with admin.begin() as connection:
-                for table in (*TABLES, "ownership_scope", "source_registration", "tenant"):
+                for table in (
+                    "projection_transition",
+                    *TABLES,
+                    "ownership_scope",
+                    "source_registration",
+                    "tenant",
+                ):
                     connection.execute(
                         text(f"DELETE FROM platform.{table} WHERE tenant_id=:tenant"),
                         {"tenant": tenant},
