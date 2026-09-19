@@ -6,7 +6,7 @@ x-app: &app
   environment: &environment
     AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY:?Add AUTH_SIGNING_KEY from .env.example}
     DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD:?Copy .env.example to .env}@postgres:5432/search
-    OPENSEARCH_URL: ${OPENSEARCH_URL:-http://opensearch:9200}
+    OPENSEARCH_URL: ${OPENSEARCH_URL:-https://opensearch:9200}
     OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://object-storage:9000}
     OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-search-artifacts}
   depends_on:
@@ -41,6 +41,10 @@ services:
     restart: "no"
   api:
     <<: *app
+    environment:
+      <<: *environment
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=3)"]
@@ -60,6 +64,61 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+  opensearch: &opensearch
+    image: opensearchproject/opensearch:3.8.0@sha256:bcc1797519726ceb6d651d4a3e60b7c30da91793914a8dfe75fd441d4f641509
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: "true"
+      action.auto_create_index: "false"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_PASSWORD:?Add OPENSEARCH_PASSWORD to .env}
+    ulimits:
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 65536, hard: 65536}
+    volumes: [opensearch-data:/usr/share/opensearch/data]
+    healthcheck:
+      test: [CMD-SHELL, 'curl --silent --fail --insecure -u "admin:$$OPENSEARCH_INITIAL_ADMIN_PASSWORD" "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s" | grep -Eq ''"status":"(green|yellow)"''']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+  indexer:
+    <<: *app
+    environment:
+      <<: *environment
+      DATABASE_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
+    command: [python, -m, search_platform.indexing.worker]
+    healthcheck:
+      test: [CMD, python, -m, search_platform.indexing.worker, --healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  reconciler:
+    <<: *app
+    environment:
+      <<: *environment
+      DATABASE_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
+    command: [python, -m, search_platform.reconciliation.worker]
+    healthcheck:
+      test: [CMD, python, -m, search_platform.reconciliation.worker, --healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  generations:
+    <<: *app
+    profiles: [tools]
+    environment:
+      <<: *environment
+      DATABASE_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@postgres:5432/search
+    entrypoint: [python, -m, search_platform.indexing.generations]
+  test-opensearch:
+    <<: *opensearch
+    profiles: [test]
+    volumes: [test-opensearch-data:/usr/share/opensearch/data]
   test-postgres:
     profiles: [test]
     image: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
@@ -91,6 +150,8 @@ services:
     <<: *app
     profiles: [test]
     depends_on:
+      test-opensearch:
+        condition: service_healthy
       test-migrate:
         condition: service_completed_successfully
     environment:
@@ -98,6 +159,9 @@ services:
       DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@test-postgres:5432/search_test
       TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@test-postgres:5432/search_test
       TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@test-postgres:5432/search_test
+      OPENSEARCH_URL: https://test-opensearch:9200
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
     command: [sh, -c, "ruff format --check src tests migrations && ruff check src tests migrations && mypy && pytest -q -p no:cacheprovider"]
   probe:
     <<: *app
@@ -105,6 +169,11 @@ services:
     environment:
       <<: *environment
       TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@postgres:5432/search
+      TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
 volumes:
+  opensearch-data:
+  test-opensearch-data:
   postgres-data:
   test-postgres-data:

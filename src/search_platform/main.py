@@ -7,28 +7,39 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from search_platform.canonical_acceptance.api import router
+from search_platform.canonical_acceptance.api import router as canonical_router
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse, FieldError
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.infrastructure.database import build_engine, check_database
 from search_platform.infrastructure.http_boundary import HttpBoundary
+from search_platform.infrastructure.opensearch import OpenSearch
+from search_platform.publication.api import router as publication_router
+from search_platform.search.api import router as search_router
+from search_platform.snapshot.api import router as snapshot_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logging.basicConfig(level=logging.INFO)
-    engine = build_engine(Settings())
+    settings = Settings()
+    engine = build_engine(settings)
+    search_engine = OpenSearch(settings)
     app.state.engine = engine
+    app.state.search_engine = search_engine
     try:
         yield
     finally:
+        search_engine.close()
         engine.dispose()
 
 
 app = FastAPI(title="Search Platform", lifespan=lifespan)
 app.add_middleware(HttpBoundary)
-app.include_router(router)
+app.include_router(canonical_router)
+app.include_router(publication_router)
+app.include_router(search_router)
+app.include_router(snapshot_router)
 logger = logging.getLogger("search_platform.audit")
 
 
@@ -76,7 +87,7 @@ async def invalid_request(request: Request, exc: RequestValidationError) -> JSON
             code="INVALID_REQUEST"
             if any(issue["type"] == "json_invalid" for issue in exc.errors())
             else "SCHEMA_VALIDATION_FAILED",
-            message="Request does not match the supported item-create schema.",
+            message="Request does not match the supported API schema.",
             field_errors=fields,
         ),
     )

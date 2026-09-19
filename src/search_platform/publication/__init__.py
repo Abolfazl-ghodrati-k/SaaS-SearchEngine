@@ -1,0 +1,1 @@
+"""Atomic canonical publication boundary."""

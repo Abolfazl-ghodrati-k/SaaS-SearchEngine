@@ -1,0 +1,219 @@
+"""Generation-bound durable indexing intents and fenced PostgreSQL progress."""
+
+import hashlib
+from collections.abc import Callable
+from typing import Any
+from uuid import UUID, uuid4
+
+from sqlalchemy import Connection, Engine, text
+
+from search_platform.indexing.document import canonical_json, convert
+from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+from search_platform.projection.store import LeaseLost, worker_transaction
+
+
+def lock_tenant(connection: Connection, tenant: str) -> None:
+    connection.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"),
+        {"key": "index-generation:" + tenant},
+    )
+
+
+def enqueue(connection: Connection, tenant: str, item: str | None = None) -> None:
+    # Caller holds the tenant generation lock. Immutable snapshots survive newer materializations.
+    connection.execute(
+        text("""INSERT INTO platform.index_work
+        (placement_bucket,tenant_id,generation_id,item_id,projection_revision,generation_epoch,
+         incarnation,canonical_revision,materialization,materialization_hash)
+        SELECT m.placement_bucket,m.tenant_id,g.generation_id,m.item_id,m.projection_revision,g.epoch,
+               m.incarnation,m.source_head_revision,m.document,m.content_hash
+        FROM platform.item_materialization m JOIN platform.search_generation g
+          ON g.tenant_id=m.tenant_id AND g.placement_bucket=m.placement_bucket
+        WHERE m.tenant_id=:tenant AND (CAST(:item AS text) IS NULL OR m.item_id=:item)
+          AND g.state IN ('building','active') ON CONFLICT DO NOTHING"""),
+        {"tenant": tenant, "item": item},
+    )
+
+
+KEY = "placement_bucket=:placement_bucket AND tenant_id=:tenant_id AND generation_id=:generation_id AND item_id=:item_id AND projection_revision=:projection_revision"
+OWNED = (
+    KEY + " AND state='processing' AND lease_token=:lease_token AND lease_until>clock_timestamp()"
+)
+
+
+def transition(connection: Connection, work: dict[str, Any], state: str, reason: str) -> None:
+    connection.execute(
+        text("""INSERT INTO platform.index_transition
+        (placement_bucket,tenant_id,generation_id,item_id,projection_revision,attempt,state,actor,reason)
+        VALUES (:placement_bucket,:tenant_id,:generation_id,:item_id,:projection_revision,
+                :attempts,:state,:worker_id,:reason)"""),
+        {**work, "state": state, "reason": reason},
+    )
+
+
+def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str, Any] | None:
+    if not 1 <= lease <= 300:
+        raise ValueError("Invalid lease duration")
+    with worker_transaction(engine, tenant) as connection:
+        row = (
+            connection.execute(
+                text("""WITH candidate AS (
+            SELECT w.placement_bucket,w.tenant_id,w.generation_id,w.item_id,w.projection_revision
+            FROM platform.index_work w JOIN platform.search_generation g
+            USING (placement_bucket,tenant_id,generation_id)
+            WHERE w.tenant_id=:tenant AND g.state IN ('building','active') AND g.epoch=w.generation_epoch
+              AND ((w.state IN ('pending','retry_wait') AND w.next_attempt_at<=clock_timestamp())
+                   OR (w.state='processing' AND w.lease_until<=clock_timestamp()))
+            ORDER BY w.next_attempt_at,w.item_id,w.projection_revision
+            FOR UPDATE OF w SKIP LOCKED LIMIT 1)
+            UPDATE platform.index_work w SET state='processing',worker_id=:worker,lease_token=:token,
+              lease_until=clock_timestamp()+:lease*interval '1 second',attempts=w.attempts+1
+            FROM candidate c WHERE w.placement_bucket=c.placement_bucket AND w.tenant_id=c.tenant_id
+              AND w.generation_id=c.generation_id AND w.item_id=c.item_id
+              AND w.projection_revision=c.projection_revision RETURNING w.*"""),
+                {"tenant": tenant, "worker": worker, "token": uuid4(), "lease": lease},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            return None
+        work = dict(row)
+        transition(connection, work, "processing", "claimed")
+        return work
+
+
+def finish(
+    engine: Engine,
+    work: dict[str, Any],
+    document: dict[str, Any],
+    checkpoint: Callable[[], None] | None = None,
+) -> None:
+    with worker_transaction(engine, work["tenant_id"]) as connection:
+        lock_tenant(connection, work["tenant_id"])
+        generation = connection.execute(
+            text("""SELECT 1 FROM platform.search_generation
+            WHERE tenant_id=:tenant_id AND placement_bucket=:placement_bucket AND generation_id=:generation_id
+              AND epoch=:generation_epoch AND state IN ('building','active')"""),
+            work,
+        ).scalar_one_or_none()
+        owned = connection.execute(
+            text("SELECT 1 FROM platform.index_work WHERE " + OWNED + " FOR UPDATE"), work
+        ).scalar_one_or_none()
+        if generation is None or owned is None:
+            raise LeaseLost()
+        connection.execute(
+            text("""INSERT INTO platform.index_progress
+            (placement_bucket,tenant_id,generation_id,item_id,projection_revision,canonical_revision,
+             incarnation,materialization_hash,indexed_at)
+            VALUES (:placement_bucket,:tenant_id,:generation_id,:item_id,:projection_revision,
+                    :canonical_revision,:incarnation,:materialization_hash,clock_timestamp())
+            ON CONFLICT (placement_bucket,tenant_id,generation_id,item_id) DO UPDATE SET
+              projection_revision=excluded.projection_revision,canonical_revision=excluded.canonical_revision,
+              incarnation=excluded.incarnation,materialization_hash=excluded.materialization_hash,indexed_at=excluded.indexed_at
+            WHERE platform.index_progress.projection_revision<excluded.projection_revision"""),
+            work,
+        )
+        connection.execute(
+            text("""INSERT INTO platform.visibility_work
+            (placement_bucket,tenant_id,generation_id,item_id,projection_revision,generation_epoch,
+             incarnation,canonical_revision,materialization_hash,document_hash)
+            VALUES (:placement_bucket,:tenant_id,:generation_id,:item_id,:projection_revision,
+                    :generation_epoch,:incarnation,:canonical_revision,:materialization_hash,:document_hash)
+            ON CONFLICT DO NOTHING"""),
+            {
+                **work,
+                "document_hash": "sha256:"
+                + hashlib.sha256(canonical_json(document).encode()).hexdigest(),
+            },
+        )
+        completed = connection.execute(
+            text(
+                "UPDATE platform.index_work SET state='completed',completed_at=clock_timestamp(),worker_id=NULL,lease_token=NULL,lease_until=NULL,last_error_code=NULL WHERE "
+                + OWNED
+                + " RETURNING 1"
+            ),
+            work,
+        ).scalar_one_or_none()
+        if completed is None:
+            raise LeaseLost()
+        refresh_progress(connection, work["tenant_id"])
+        transition(connection, work, "completed", "engine_acknowledged")
+        if checkpoint:
+            checkpoint()
+
+
+def refresh_progress(connection: Connection, tenant: str) -> None:
+    connection.execute(
+        text("""UPDATE platform.item_materialization m SET indexing_state=CASE WHEN
+        EXISTS (SELECT FROM platform.search_generation g WHERE g.tenant_id=m.tenant_id AND g.state IN ('building','active'))
+        AND NOT EXISTS (SELECT FROM platform.search_generation g LEFT JOIN platform.index_progress p
+          ON p.tenant_id=g.tenant_id AND p.placement_bucket=g.placement_bucket AND p.generation_id=g.generation_id
+          AND p.item_id=m.item_id AND p.projection_revision>=m.projection_revision AND p.incarnation=m.incarnation
+          WHERE g.tenant_id=m.tenant_id AND g.state IN ('building','active') AND p.item_id IS NULL)
+        THEN 'indexed' ELSE 'pending' END WHERE m.tenant_id=:tenant"""),
+        {"tenant": tenant},
+    )
+
+
+def retry(engine: Engine, work: dict[str, Any], code: str, terminal: bool = False) -> None:
+    state = "quarantined" if terminal else "retry_wait"
+    delay = min(60, 2 ** min(work["attempts"], 6))
+    with worker_transaction(engine, work["tenant_id"]) as connection:
+        changed = connection.execute(
+            text(
+                "UPDATE platform.index_work SET state=:state,last_error_code=:code,next_attempt_at=clock_timestamp()+:delay*interval '1 second',worker_id=NULL,lease_token=NULL,lease_until=NULL WHERE "
+                + OWNED
+                + " RETURNING 1"
+            ),
+            {**work, "state": state, "code": code[:64], "delay": delay},
+        ).scalar_one_or_none()
+        if changed:
+            transition(connection, work, state, code[:64])
+
+
+def process(
+    engine: Engine,
+    adapter: OpenSearch,
+    work: dict[str, Any],
+    after_write: Callable[[], None] | None = None,
+    before_commit: Callable[[], None] | None = None,
+) -> bool:
+    try:
+        with worker_transaction(engine, work["tenant_id"]) as connection:
+            owned = connection.execute(
+                text("SELECT 1 FROM platform.index_work WHERE " + OWNED), work
+            ).scalar_one_or_none()
+            eligible = connection.execute(
+                text("""SELECT 1 FROM platform.search_generation WHERE tenant_id=:tenant_id
+                    AND placement_bucket=:placement_bucket AND generation_id=:generation_id
+                    AND epoch=:generation_epoch AND state IN ('building','active')"""),
+                work,
+            ).scalar_one_or_none()
+            if owned is None or eligible is None:
+                raise LeaseLost()
+        document = convert(
+            work["materialization"],
+            work["tenant_id"],
+            work["item_id"],
+            work["incarnation"],
+            work["canonical_revision"],
+            work["projection_revision"],
+            work["materialization_hash"],
+        )
+        adapter.ready()
+        adapter.write(UUID(str(work["generation_id"])), document)
+        if after_write:
+            after_write()
+        finish(engine, work, document, before_commit)
+        return True
+    except LeaseLost:
+        return False
+    except Exception as exc:
+        retry(
+            engine,
+            work,
+            exc.code if isinstance(exc, EngineFailure) else "INDEX_PROCESSING_FAILED",
+            isinstance(exc, EngineFailure) and exc.terminal,
+        )
+        return False

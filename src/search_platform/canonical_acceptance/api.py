@@ -10,7 +10,7 @@ from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import (
     AcceptanceResponse,
     ErrorResponse,
-    ItemCreate,
+    ItemMutation,
     ReceiptResponse,
 )
 from search_platform.contracts.errors import AcceptanceError
@@ -46,7 +46,7 @@ errors["4XX"] = {"model": ErrorResponse}
     responses={**errors, 200: {"model": AcceptanceResponse}},
 )
 def create(
-    mutation: ItemCreate,
+    mutation: ItemMutation,
     request: Request,
     response: Response,
     claims: Annotated[Claims, Depends(authenticate)],

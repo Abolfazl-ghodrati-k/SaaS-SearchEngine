@@ -18,6 +18,15 @@ from search_platform.main import app
 from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
 
 TABLES = ("outbox", "mutation_journal", "mutation_receipt", "canonical_item")
+CLEANUP_TABLES = (
+    "outbox",
+    "mutation_journal",
+    "mutation_receipt",
+    "publication_journal",
+    "publication_item",
+    "publication",
+    "canonical_item",
+)
 
 
 def body(**changes):
@@ -65,7 +74,7 @@ def setup():
             "client": client,
         }
     with admin.begin() as connection:
-        for table in (*TABLES, "ownership_scope", "source_registration", "tenant"):
+        for table in (*CLEANUP_TABLES, "ownership_scope", "source_registration", "tenant"):
             connection.execute(
                 text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
                 {"a": tenants[0], "b": tenants[1]},

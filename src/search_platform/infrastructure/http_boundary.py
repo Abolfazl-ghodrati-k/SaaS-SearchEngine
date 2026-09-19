@@ -8,6 +8,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse
 
 MAX_BODY_BYTES = 16384
+MAX_SNAPSHOT_CHUNK_BYTES = 262144
 
 
 class HttpBoundary:
@@ -20,18 +21,24 @@ class HttpBoundary:
             return
         request_id = str(uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
-        if scope["path"] == "/v1/canonical/mutations" and scope["method"] == "POST":
+        is_chunk = scope["path"].startswith("/v1/snapshots/") and "/chunks/" in scope["path"]
+        limit = MAX_SNAPSHOT_CHUNK_BYTES if is_chunk else MAX_BODY_BYTES
+        bounded = scope["path"] == "/v1/canonical/mutations" or scope["path"].startswith(
+            "/v1/snapshots"
+        )
+        if bounded and scope["method"] in ("POST", "PUT"):
             body = bytearray()
             while True:
                 message = await receive()
                 if message["type"] == "http.disconnect":
                     return
                 body.extend(message.get("body", b""))
-                if len(body) > MAX_BODY_BYTES:
+                if len(body) > limit:
                     error = ErrorResponse(
                         request_id=request_id,
                         error=ErrorDetail(
-                            code="PAYLOAD_TOO_LARGE", message="Request body exceeds 16384 bytes."
+                            code="PAYLOAD_TOO_LARGE",
+                            message=f"Request body exceeds {limit} bytes.",
                         ),
                     )
                     await JSONResponse(error.model_dump(mode="json"), status_code=413)(

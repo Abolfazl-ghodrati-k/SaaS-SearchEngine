@@ -54,18 +54,19 @@ class Snapshot:
     head_revision: int
     domain_revision: int
     lifecycle: str
-    title: str
+    title: str | None
     placement_epoch: int
 
     def document(self, claim: Claim) -> dict[str, Any]:
         # Internal canonical materialization, not an OpenSearch mapping/document.
+        metadata = {} if self.lifecycle == "tombstoned" else {"title": self.title}
         return {
             "schema_version": "item-title-v1",
             "tenant_id": claim.tenant_id,
             "item_id": claim.item_id,
             "incarnation": str(self.incarnation),
             "lifecycle": self.lifecycle,
-            "metadata": {"title": self.title},
+            "metadata": metadata,
         }
 
 
@@ -171,10 +172,15 @@ def renew_claim(engine: Engine, claim: Claim, lease_seconds: int = 30) -> bool:
 
 
 def snapshot_from_row(row: RowMapping) -> Snapshot:
-    try:
-        title = ItemMetadata.model_validate(row["metadata"]).title
-    except ValidationError as exc:
-        raise ProjectionFailure("INVALID_CANONICAL_METADATA") from exc
+    if row["lifecycle"] == "tombstoned":
+        if row["metadata"] != {}:
+            raise ProjectionFailure("INVALID_TOMBSTONE")
+        title = None
+    else:
+        try:
+            title = ItemMetadata.model_validate(row["metadata"]).title
+        except ValidationError as exc:
+            raise ProjectionFailure("INVALID_CANONICAL_METADATA") from exc
     return Snapshot(
         incarnation=row["incarnation"],
         head_revision=row["head_revision"],
@@ -198,10 +204,9 @@ def read_snapshot(engine: Engine, claim: Claim) -> Snapshot:
         snapshot = snapshot_from_row(row)
         if snapshot.placement_epoch != claim.placement_epoch:
             raise ProjectionFailure("PLACEMENT_FENCE_CONFLICT")
-        if (
-            snapshot.incarnation != claim.incarnation
-            or snapshot.head_revision < claim.target_head_revision
-        ):
+        if snapshot.incarnation != claim.incarnation:
+            raise ProjectionFailure("INCARNATION_SUPERSEDED")
+        if snapshot.head_revision < claim.target_head_revision:
             raise ProjectionFailure("CANONICAL_REVISION_CONFLICT")
     return snapshot
 
@@ -219,6 +224,9 @@ def complete_work(
     content_hash = "sha256:" + hashlib.sha256(document.encode()).hexdigest()
     params = claim.parameters()
     with worker_transaction(engine, claim.tenant_id) as connection:
+        from search_platform.indexing.store import enqueue, lock_tenant
+
+        lock_tenant(connection, claim.tenant_id)
         active = connection.execute(
             text("SELECT work_id FROM platform.outbox WHERE " + ACTIVE + " FOR UPDATE"), params
         ).scalar_one_or_none()
@@ -307,6 +315,7 @@ def complete_work(
                 ),
                 params,
             )
+        enqueue(connection, claim.tenant_id, claim.item_id)
         if checkpoint:
             checkpoint("materialized")
         # Check DB time again after assembly and locks. If expired, ALL writes roll back.
@@ -346,3 +355,27 @@ def retry_work(
         if result is not None:
             record_transition(connection, claim, "retry_wait", code[:64])
     return result is not None
+
+
+def supersede_work(engine: Engine, claim: Claim) -> bool:
+    """Close old-incarnation work without producing a materialization."""
+    with worker_transaction(engine, claim.tenant_id) as connection:
+        current_head = connection.execute(
+            text("""SELECT head_revision FROM platform.canonical_item
+            WHERE placement_bucket=:bucket AND tenant_id=:tenant AND item_id=:item"""),
+            claim.parameters(),
+        ).scalar_one_or_none()
+        if current_head is None:
+            return False
+        completed = connection.execute(
+            text(
+                "UPDATE platform.outbox SET state='superseded',completed_at=clock_timestamp(),"
+                "projected_head_revision=:head,worker_id=NULL,lease_token=NULL,lease_until=NULL "
+                "WHERE " + ACTIVE + " RETURNING work_id"
+            ),
+            {**claim.parameters(), "head": current_head},
+        ).scalar_one_or_none()
+        if completed is None:
+            return False
+        record_transition(connection, claim, "superseded", "incarnation_superseded")
+    return True

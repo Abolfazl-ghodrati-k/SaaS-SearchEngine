@@ -1,5 +1,7 @@
 # P1 local development bootstrap
 
+Historical slice record. For the current services, indexing and startup instructions, see [P1.1 generation indexing](GENERATION_INDEXING.md).
+
 This records the P1.0 foundation. The current [durable worker and isolated-test setup](DURABLE_PROJECTION.md) is documented separately. For the current authenticated item-create API, credential setup and request example, see [P1.1 item acceptance](ITEM_ACCEPTANCE.md).
 
 P0 Tasks 05–14 remain frozen. This bootstrap prepares the Task 15 first acceptance slice; it does not implement a canonical mutation endpoint or claim the P1.1 vertical slice is complete.

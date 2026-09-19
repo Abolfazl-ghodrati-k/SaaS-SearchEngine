@@ -5,7 +5,7 @@ import json
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, RowMapping, text
 
@@ -13,7 +13,11 @@ from search_platform.contracts.acceptance import (
     AcceptanceResponse,
     AcceptanceResult,
     AcceptedEntity,
+    IndexProgress,
     ItemCreate,
+    ItemDelete,
+    ItemMutation,
+    ItemPatchMutation,
     ProjectionProgress,
     ReceiptResponse,
     ReceiptResult,
@@ -22,7 +26,7 @@ from search_platform.contracts.errors import AcceptanceError
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 
-def normalized_content(mutation: ItemCreate) -> tuple[str, str]:
+def normalized_content(mutation: ItemMutation) -> tuple[str, str]:
     # IDs remain case-sensitive/exact. Title is NFC; timestamps are UTC. Echo and trace
     # are nonsemantic. Defaults are included so omitted/null trace never changes identity.
     body = mutation.model_dump(mode="json", exclude={"tenant_id", "trace"})
@@ -53,7 +57,7 @@ def response_from_row(row: RowMapping, duplicate: bool) -> AcceptanceResponse:
 def accept_item(
     engine: Engine,
     claims: Claims,
-    mutation: ItemCreate,
+    mutation: ItemMutation,
     request_id: str,
     *,
     checkpoint: Callable[[str], None] | None = None,
@@ -128,23 +132,14 @@ def accept_item(
                 )
             if mutation.scope_epoch != scope["scope_epoch"]:
                 raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Scope epoch is not current.")
-            if (
-                mutation.ordering.expected_head_revision != 0
-                or mutation.ordering.expected_domain_revision != 0
-            ):
-                raise AcceptanceError(
-                    409, "REVISION_CONFLICT", "Create requires zero head and domain revisions."
-                )
             accepted_at = connection.execute(text("SELECT clock_timestamp()")).scalar_one()
             assert isinstance(accepted_at, datetime)
             params.update(
                 item=mutation.entity.id,
-                incarnation=uuid4(),
                 receipt=uuid4(),
                 work=uuid4(),
                 normalized_hash=normalized_hash,
                 canonical=canonical,
-                metadata=json.dumps(mutation.payload.model_dump(), ensure_ascii=False),
                 scope=scope["scope_id"],
                 authority=scope["authority_generation"],
                 epoch=scope["scope_epoch"],
@@ -153,18 +148,130 @@ def accept_item(
                 request=request_id,
                 principal=claims.sub,
             )
-            inserted = connection.execute(
-                text("""INSERT INTO platform.canonical_item
-                (placement_bucket,tenant_id,source_id,item_id,incarnation,head_revision,domain_revision,
-                 metadata,scope_id,authority_generation,scope_epoch,created_at)
-                VALUES (:bucket,:tenant,:source,:item,:incarnation,1,1,CAST(:metadata AS jsonb),
-                        :scope,:authority,:epoch,:at)
-                ON CONFLICT (placement_bucket,tenant_id,item_id) DO NOTHING RETURNING item_id"""),
-                params,
-            ).scalar_one_or_none()
-            if inserted is None:
-                raise AcceptanceError(
-                    409, "REVISION_CONFLICT", "Item identity is already retained."
+            if isinstance(mutation, ItemCreate):
+                if (
+                    mutation.ordering.expected_head_revision != 0
+                    or mutation.ordering.expected_domain_revision != 0
+                ):
+                    raise AcceptanceError(
+                        409, "REVISION_CONFLICT", "Create requires zero head and domain revisions."
+                    )
+                params.update(
+                    incarnation=uuid4(),
+                    head=1,
+                    domain_revision=1,
+                    metadata=json.dumps(mutation.payload.model_dump(), ensure_ascii=False),
+                )
+                inserted = connection.execute(
+                    text("""INSERT INTO platform.canonical_item
+                    (placement_bucket,tenant_id,source_id,item_id,incarnation,head_revision,
+                     domain_revision,metadata,scope_id,authority_generation,scope_epoch,created_at)
+                    VALUES (:bucket,:tenant,:source,:item,:incarnation,:head,:domain_revision,
+                      CAST(:metadata AS jsonb),:scope,:authority,:epoch,:at)
+                    ON CONFLICT (placement_bucket,tenant_id,item_id) DO NOTHING RETURNING item_id"""),
+                    params,
+                ).scalar_one_or_none()
+                if inserted is None:
+                    retained = connection.execute(
+                        text("""SELECT lifecycle FROM platform.canonical_item
+                        WHERE tenant_id=:tenant AND item_id=:item"""),
+                        params,
+                    ).scalar_one_or_none()
+                    code = "ENTITY_TOMBSTONED" if retained == "tombstoned" else "REVISION_CONFLICT"
+                    raise AcceptanceError(409, code, "Item identity is already retained.")
+            else:
+                current = (
+                    connection.execute(
+                        text("""SELECT * FROM platform.lock_canonical_item(
+                          :tenant,:source,:scope,:item)"""),
+                        params,
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                if current is None:
+                    raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Canonical item not found.")
+                if current["authority_generation"] != scope["authority_generation"]:
+                    raise AcceptanceError(
+                        403, "AUTHORIZATION_FAILED", "Item authority generation is not current."
+                    )
+                if current["scope_epoch"] != scope["scope_epoch"]:
+                    raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Item scope is not current.")
+                if mutation.incarnation != current["incarnation"]:
+                    raise AcceptanceError(
+                        409, "INCARNATION_CONFLICT", "Item incarnation is not current."
+                    )
+                if (
+                    mutation.ordering.expected_head_revision != current["head_revision"]
+                    or mutation.ordering.expected_domain_revision != current["domain_revision"]
+                ):
+                    raise AcceptanceError(
+                        409, "REVISION_CONFLICT", "Mutation revision precondition did not match."
+                    )
+                if current["lifecycle"] == "tombstoned" and mutation.operation != "recreate":
+                    raise AcceptanceError(
+                        409, "ENTITY_TOMBSTONED", "Explicit recreate is required."
+                    )
+                if mutation.operation == "recreate" and current["lifecycle"] != "tombstoned":
+                    raise AcceptanceError(
+                        409, "REVISION_CONFLICT", "Recreate requires a tombstoned item."
+                    )
+                old_incarnation = UUID(str(current["incarnation"]))
+                new_incarnation = uuid4() if mutation.operation == "recreate" else old_incarnation
+                new_head = int(current["head_revision"]) + 1
+                new_domain = int(current["domain_revision"])
+                new_generation = int(current["incarnation_generation"])
+                new_lifecycle = str(current["lifecycle"])
+                deletion_floor = int(current["deletion_head_revision"])
+                deleted_at: datetime | None = None
+                if isinstance(mutation, ItemDelete):
+                    metadata: dict[str, Any] = {}
+                    new_lifecycle = "tombstoned"
+                    deletion_floor = new_head
+                    deleted_at = accepted_at
+                else:
+                    new_domain += 1
+                    if isinstance(mutation, ItemPatchMutation):
+                        metadata = dict(current["metadata"])
+                        assert mutation.payload.title is not None
+                        metadata["title"] = mutation.payload.title
+                    else:
+                        metadata = mutation.payload.model_dump()
+                    if mutation.operation == "recreate":
+                        new_generation += 1
+                        new_lifecycle = "unpublished"
+                changed = connection.execute(
+                    text("""SELECT platform.apply_canonical_item_mutation(
+                      :operation,:bucket,:tenant,:source,:item,:old_incarnation,:incarnation,
+                      :old_generation,:new_generation,:old_head,:head,:old_domain,:domain_revision,
+                      :old_lifecycle,:new_lifecycle,CAST(:metadata AS jsonb),:deletion_floor,:deleted_at)"""),
+                    {
+                        **params,
+                        "operation": mutation.operation,
+                        "old_incarnation": old_incarnation,
+                        "incarnation": new_incarnation,
+                        "old_generation": current["incarnation_generation"],
+                        "new_generation": new_generation,
+                        "old_head": current["head_revision"],
+                        "head": new_head,
+                        "old_domain": current["domain_revision"],
+                        "domain_revision": new_domain,
+                        "old_lifecycle": current["lifecycle"],
+                        "new_lifecycle": new_lifecycle,
+                        "metadata": json.dumps(metadata, ensure_ascii=False),
+                        "deletion_floor": deletion_floor,
+                        "deleted_at": deleted_at,
+                    },
+                ).scalar_one()
+                if not changed:
+                    raise AcceptanceError(
+                        409, "REVISION_CONFLICT", "Canonical item changed during mutation."
+                    )
+                params.update(
+                    incarnation=new_incarnation,
+                    head=new_head,
+                    domain_revision=new_domain,
+                    metadata=json.dumps(metadata, ensure_ascii=False),
                 )
             if checkpoint:
                 checkpoint("canonical")
@@ -174,7 +281,7 @@ def accept_item(
                 (placement_bucket,tenant_id,source_id,receipt_id,event_id,normalized_hash,item_id,
                  incarnation,head_revision,domain_revision,scope_epoch,accepted_at,request_id,principal_id)
                 VALUES (:bucket,:tenant,:source,:receipt,:event,:normalized_hash,:item,:incarnation,
-                        1,1,:epoch,:at,:request,:principal) RETURNING *"""),
+                        :head,:domain_revision,:epoch,:at,:request,:principal) RETURNING *"""),
                     params,
                 )
                 .mappings()
@@ -197,7 +304,7 @@ def accept_item(
                 (placement_bucket,tenant_id,source_id,work_id,receipt_id,kind,item_id,incarnation,
                  target_head_revision,placement_epoch,created_at)
                 VALUES (:bucket,:tenant,:source,:work,:receipt,'item_projection_requested',:item,
-                        :incarnation,1,:placement_epoch,:at)"""),
+                        :incarnation,:head,:placement_epoch,:at)"""),
                 params,
             )
             connection.execute(
@@ -239,7 +346,47 @@ def read_receipt(engine: Engine, claims: Claims, receipt_id: str) -> ReceiptResp
                 if row["projected_head_revision"] > row["head_revision"]
                 else "complete"
             )
+        coverage = (
+            connection.execute(
+                text("""SELECT g.generation_id,
+            (p.projection_revision >= :revision AND p.incarnation=:incarnation) AS covered,
+            (v.projection_revision >= :revision AND v.incarnation=:incarnation
+              AND v.materialization_hash=p.materialization_hash) AS visible,
+            v.visible_at
+            FROM platform.search_generation g LEFT JOIN platform.index_progress p
+              ON p.placement_bucket=g.placement_bucket AND p.tenant_id=g.tenant_id
+              AND p.generation_id=g.generation_id AND p.item_id=:item
+            LEFT JOIN platform.visibility_progress v
+              ON v.placement_bucket=g.placement_bucket AND v.tenant_id=g.tenant_id
+              AND v.generation_id=g.generation_id AND v.item_id=:item
+            WHERE g.tenant_id=:tenant AND g.state IN ('building','active') ORDER BY g.generation_id"""),
+                {
+                    "tenant": tenant.tenant_id,
+                    "item": row["item_id"],
+                    "revision": row["projected_revision"],
+                    "incarnation": row["incarnation"],
+                },
+            )
+            .mappings()
+            .all()
+        )
+        required = [str(entry["generation_id"]) for entry in coverage]
+        completed = [str(entry["generation_id"]) for entry in coverage if entry["covered"]]
+        visible = [entry for entry in coverage if entry["visible"]]
+        status = "pending"
+        visible_at = None
+        if required and required == completed:
+            status = "indexed"
+        if required and len(visible) == len(required):
+            status = "visible"
+            visible_at = max(entry["visible_at"] for entry in visible)
         result = ReceiptResponse(
+            indexing=IndexProgress(
+                status=status,
+                required_generations=required,
+                completed_generations=completed,
+                visible_at=visible_at,
+            ),
             projection=ProjectionProgress.model_validate(
                 {
                     "status": progress,

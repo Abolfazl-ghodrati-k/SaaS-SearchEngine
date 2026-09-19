@@ -1,6 +1,6 @@
 # Search Platform
 
-P0 architecture is frozen. P1.1 Task 1 now supports [authenticated canonical item acceptance](docs/p1/ITEM_ACCEPTANCE.md); start with the [local development guide](docs/p1/LOCAL_DEVELOPMENT.md).
+P0 architecture is frozen. P1 now supports [durable resumable snapshot staging](docs/p1/SNAPSHOT_INGESTION.md), [complete canonical item lifecycle mutations](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), [canonical projection reconciliation](docs/p1/RECONCILIATION.md), [atomic bounded-scope publication](docs/p1/ATOMIC_PUBLICATION.md), durable materialization, generation-bound OpenSearch indexing, search visibility acknowledgement, and [public tenant-aware lexical search](docs/p1/PUBLIC_SEARCH.md).
 
 ```powershell
 Copy-Item .env.example .env
@@ -8,7 +8,7 @@ docker compose up --build -d --wait
 docker compose --profile test run --rm tests
 ```
 
-Only Docker with Compose is required to build, migrate, run and test the application. Canonical item creation and receipt reads are implemented. Durable projection processing is implemented; search and OpenSearch writes remain disabled. See the [projection worker guide](docs/p1/DURABLE_PROJECTION.md).
+Only Docker with Compose is required to build, migrate, run and test the application. Canonical item create/replace/patch/delete/recreate, atomic publication, receipt reads, durable projection, generation-bound indexing, visibility acknowledgement, and title-only public search are implemented. See the [lifecycle guide](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), [verification report](docs/p1/CANONICAL_MUTATION_VERIFICATION.md), [publication guide](docs/p1/ATOMIC_PUBLICATION.md), [public search guide](docs/p1/PUBLIC_SEARCH.md), [indexing guide](docs/p1/GENERATION_INDEXING.md), and [projection worker guide](docs/p1/DURABLE_PROJECTION.md).
 
 ---
 

@@ -1,5 +1,7 @@
 # P1.1 Task 2 — Durable projection and materialization
 
+Historical slice record. For the current services, indexing and startup instructions, see [P1.1 generation indexing](GENERATION_INDEXING.md).
+
 The running worker now consumes PostgreSQL outbox intent and persists a revisioned internal item materialization. Canonical acceptance remains unchanged: committed receipt/journal/state/work precede acknowledgement. OpenSearch, public search, generation configuration and connectors remain unimplemented.
 
 ## Run locally

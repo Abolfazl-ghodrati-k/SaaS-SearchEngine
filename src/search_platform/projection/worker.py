@@ -21,6 +21,7 @@ from search_platform.projection.store import (
     complete_work,
     read_snapshot,
     retry_work,
+    supersede_work,
     tenants_after,
 )
 
@@ -42,8 +43,20 @@ def process_claim(engine: Engine, claim: Claim, settings: Settings) -> bool:
     except LeaseLost:
         logger.info("projection_lease_lost work=%s", claim.work_id)
         return False
-    except Exception as exc:
-        code = exc.code if isinstance(exc, ProjectionFailure) else "PROJECTION_PROCESSING_FAILED"
+    except ProjectionFailure as exc:
+        if exc.code == "INCARNATION_SUPERSEDED":
+            return supersede_work(engine, claim)
+        logger.warning("projection_retry work=%s code=%s", claim.work_id, exc.code)
+        retry_work(
+            engine,
+            claim,
+            exc.code,
+            base_seconds=settings.worker_retry_base_seconds,
+            max_seconds=settings.worker_retry_max_seconds,
+        )
+        return False
+    except Exception:
+        code = "PROJECTION_PROCESSING_FAILED"
         logger.warning("projection_retry work=%s code=%s", claim.work_id, code)
         # If DB is down, this also fails; the committed lease still permits recovery.
         retry_work(

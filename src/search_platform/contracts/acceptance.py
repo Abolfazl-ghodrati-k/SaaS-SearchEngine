@@ -1,10 +1,11 @@
-"""Bounded Task 13 wire contracts for item-create only."""
+"""Bounded canonical item mutation and receipt contracts."""
 
 import unicodedata
 from datetime import datetime, timezone
 from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 OpaqueId = Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[^\x00-\x1f\x7f]+$")]
 Revision = Annotated[int, Field(strict=True, ge=0, le=9223372036854775807)]
@@ -34,22 +35,29 @@ class ItemMetadata(Contract):
         return unicodedata.normalize("NFC", value)
 
 
+class ItemPatch(Contract):
+    title: str | None = Field(default=None, min_length=1, max_length=1024, pattern=r"^[^\x00]+$")
+
+    @field_validator("title")
+    @classmethod
+    def normalize_title(cls, value: str | None) -> str | None:
+        return None if value is None else unicodedata.normalize("NFC", value)
+
+
 class Trace(Contract):
     connector_run_id: OpaqueId | None = None
 
 
-class ItemCreate(Contract):
+class MutationBase(Contract):
     schema_version: Literal["1.0"]
     event_id: OpaqueId
     source_id: OpaqueId
     tenant_id: OpaqueId | None = None
     entity: CreateEntity
     domain: Literal["metadata"]
-    operation: Literal["create"]
     authority_generation: Annotated[int, Field(strict=True, ge=1, le=9223372036854775807)]
     scope_epoch: Annotated[int, Field(strict=True, ge=1, le=9223372036854775807)]
     ordering: Ordering
-    payload: ItemMetadata
     observed_at: AwareDatetime
     trace: Trace | None = None
 
@@ -57,6 +65,51 @@ class ItemCreate(Contract):
     @classmethod
     def utc_timestamp(cls, value: datetime) -> datetime:
         return value.astimezone(timezone.utc)
+
+
+class ItemCreate(MutationBase):
+    operation: Literal["create"]
+    payload: ItemMetadata
+
+
+class ExistingMutation(MutationBase):
+    incarnation: UUID
+
+
+class ItemReplace(ExistingMutation):
+    operation: Literal["replace"]
+    payload: ItemMetadata
+
+
+class ItemPatchMutation(ExistingMutation):
+    operation: Literal["patch"]
+    field_mask: Annotated[list[Literal["title"]], Field(min_length=1, max_length=16)]
+    payload: ItemPatch
+
+    @model_validator(mode="after")
+    def exact_mask(self) -> "ItemPatchMutation":
+        mask = set(self.field_mask)
+        supplied = self.payload.model_fields_set
+        if len(mask) != len(self.field_mask) or mask != supplied:
+            raise ValueError("field_mask must exactly name supplied patch fields")
+        if self.payload.title is None:
+            raise ValueError("title is not nullable")
+        return self
+
+
+class ItemDelete(ExistingMutation):
+    operation: Literal["delete"]
+
+
+class ItemRecreate(ExistingMutation):
+    operation: Literal["recreate"]
+    payload: ItemMetadata
+
+
+ItemMutation = Annotated[
+    ItemCreate | ItemReplace | ItemPatchMutation | ItemDelete | ItemRecreate,
+    Field(discriminator="operation"),
+]
 
 
 class AcceptedEntity(CreateEntity):
@@ -96,10 +149,10 @@ class ProjectionProgress(Contract):
 
 
 class IndexProgress(Contract):
-    status: Literal["pending"] = "pending"
+    status: Literal["pending", "indexed", "visible"] = "pending"
     required_generations: list[str] = Field(default_factory=list)
     completed_generations: list[str] = Field(default_factory=list)
-    visible_at: None = None
+    visible_at: datetime | None = None
 
 
 class ReceiptResponse(Contract):

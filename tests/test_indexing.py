@@ -1,0 +1,317 @@
+import multiprocessing
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from pydantic import SecretStr
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+from test_acceptance import post
+from test_acceptance import setup as setup
+from test_projection import claim as projection_claim
+from test_projection import finish, revision_two, rows
+from test_projection import projection as projection
+
+from search_platform.configuration.settings import Settings
+from search_platform.indexing.document import convert, index_name
+from search_platform.indexing.generations import activate, create, prepare, retire, seed
+from search_platform.indexing.store import claim, process
+from search_platform.infrastructure.database import build_engine
+from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+from search_platform.projection.store import worker_transaction
+
+
+@pytest.fixture
+def indexing(projection):
+    adapter = OpenSearch(Settings())
+    adapter.ready()
+    projection["adapter"] = adapter
+    yield projection
+    with projection["admin"].begin() as connection:
+        params = {"a": projection["tenants"][0], "b": projection["tenants"][1]}
+        generations = list(
+            connection.execute(
+                text(
+                    "SELECT generation_id FROM platform.search_generation WHERE tenant_id IN (:a,:b)"
+                ),
+                params,
+            ).scalars()
+        )
+        for table in (
+            "visibility_transition",
+            "visibility_progress",
+            "visibility_work",
+            "index_transition",
+            "index_progress",
+            "index_work",
+            "generation_transition",
+            "search_generation",
+        ):
+            connection.execute(
+                text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"), params
+            )
+    for generation in set(generations):
+        response = adapter.request("DELETE", "/" + index_name(generation))
+        assert response.status_code in (200, 404)
+    adapter.close()
+
+
+def generation(f, tenant=None, identifier=None):
+    tenant = tenant or f["tenants"][0]
+    identifier = create(f["admin"], tenant, identifier)
+    prepare(f["worker"], f["adapter"], tenant, identifier)
+    seed(f["worker"], tenant, identifier)
+    return identifier
+
+
+def materialize(f):
+    accepted = post(f)
+    assert accepted.status_code == 202, accepted.text
+    finish(f, projection_claim(f))
+    return accepted.json()
+
+
+def take(f, lease=30):
+    work = claim(f["worker"], f["tenants"][0], "test-indexer", lease)
+    assert work is not None
+    return work
+
+
+def document(work):
+    return convert(
+        work["materialization"],
+        work["tenant_id"],
+        work["item_id"],
+        work["incarnation"],
+        work["canonical_revision"],
+        work["projection_revision"],
+        work["materialization_hash"],
+    )
+
+
+def make_due(f):
+    with f["admin"].begin() as connection:
+        connection.execute(
+            text(
+                "UPDATE platform.index_work SET next_attempt_at=clock_timestamp() WHERE tenant_id=:tenant"
+            ),
+            {"tenant": f["tenants"][0]},
+        )
+
+
+def test_indexed_receipt_and_duplicate(indexing):
+    f = indexing
+    gen = generation(f)
+    accepted = materialize(f)
+    work = take(f)
+    assert process(f["worker"], f["adapter"], work)
+    stored = f["adapter"].get(gen, f["tenants"][0], "same-item")
+    assert stored["_version"] == 1 and stored["_source"] == document(work)
+    assert rows(f, "item_materialization")[0]["indexing_state"] == "indexed"
+    assert rows(f, "index_work")[0]["state"] == "completed"
+    # Replay after HTTP success: strict external conflict must prove the original content.
+    assert f["adapter"].write(gen, document(work)) == 1
+    assert not process(f["worker"], f["adapter"], work)
+    assert len(rows(f, "index_progress")) == 1
+    receipt = (
+        f["client"]
+        .get(accepted["progress_url"], headers={"Authorization": f"Bearer {f['tokens'][0]}"})
+        .json()
+    )
+    assert receipt["indexing"] == {
+        "status": "indexed",
+        "required_generations": [str(gen)],
+        "completed_generations": [str(gen)],
+        "visible_at": None,
+    }
+    activate(f["admin"], f["tenants"][0], gen)
+
+
+def test_stale_revision_and_equal_revision_conflict(indexing):
+    f = indexing
+    gen = generation(f)
+    materialize(f)
+    old = take(f)
+    revision_two(f)
+    finish(f, projection_claim(f))
+    new = take(f)
+    assert new["projection_revision"] == 2
+    assert process(f["worker"], f["adapter"], new)
+    assert process(f["worker"], f["adapter"], old)
+    assert f["adapter"].get(gen, f["tenants"][0], "same-item")["_source"]["title"] == "New title"
+    assert rows(f, "index_progress")[0]["projection_revision"] == 2
+    conflicting = {**document(new), "title": "corrupt"}
+    with pytest.raises(EngineFailure, match="VERSION_CONTENT_CONFLICT"):
+        f["adapter"].write(gen, conflicting)
+
+
+def test_generation_isolation_rebuild_and_retirement(indexing):
+    f = indexing
+    first = generation(f)
+    materialize(f)
+    assert process(f["worker"], f["adapter"], take(f))
+    activate(f["admin"], f["tenants"][0], first)
+    second = generation(f)
+    assert f["adapter"].get(second, f["tenants"][0], "same-item") is None
+    with pytest.raises(ValueError, match="caught up"):
+        activate(f["admin"], f["tenants"][0], second)
+    assert process(f["worker"], f["adapter"], take(f))
+    activate(f["admin"], f["tenants"][0], second)
+    assert f["adapter"].get(first, f["tenants"][0], "same-item")["_version"] == 1
+    assert f["adapter"].get(second, f["tenants"][0], "same-item")["_version"] == 1
+    assert rows(f, "index_progress")[0]["projection_revision"] == 1
+    with worker_transaction(f["worker"], f["tenants"][0]) as connection:
+        states = dict(
+            connection.execute(
+                text("SELECT generation_id,state FROM platform.search_generation")
+            ).all()
+        )
+    assert states[first] == "retired" and states[second] == "active"
+
+
+def test_tenant_isolation_in_shared_generation(indexing):
+    f = indexing
+    gen = generation(f)
+    generation(f, f["tenants"][1], gen)
+    materialize(f)
+    assert process(f["worker"], f["adapter"], take(f))
+    assert post(f, token=f["tokens"][1]).status_code == 202
+    from search_platform.projection.store import claim_work, complete_work, read_snapshot
+
+    work = claim_work(f["worker"], f["tenants"][1], "tenant-b", 30)
+    complete_work(f["worker"], work, read_snapshot(f["worker"], work))
+    other = claim(f["worker"], f["tenants"][1], "tenant-b")
+    assert process(f["worker"], f["adapter"], other)
+    a = f["adapter"].get(gen, f["tenants"][0], "same-item")
+    b = f["adapter"].get(gen, f["tenants"][1], "same-item")
+    assert a["_id"] != b["_id"]
+    with worker_transaction(f["worker"], f["tenants"][0]) as connection:
+        assert (
+            connection.execute(
+                text("SELECT count(*) FROM platform.index_progress WHERE tenant_id=:other"),
+                {"other": f["tenants"][1]},
+            ).scalar_one()
+            == 0
+        )
+        assert (
+            connection.execute(
+                text(
+                    "UPDATE platform.index_work SET last_error_code='forbidden' WHERE tenant_id=:other"
+                ),
+                {"other": f["tenants"][1]},
+            ).rowcount
+            == 0
+        )
+
+
+def test_concurrent_claims_and_retired_lease(indexing):
+    f = indexing
+    gen = generation(f)
+    materialize(f)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        claims = list(pool.map(lambda i: claim(f["worker"], f["tenants"][0], str(i)), range(4)))
+    owned = [work for work in claims if work]
+    assert len(owned) == 1
+    retire(f["admin"], f["tenants"][0], gen)
+    assert not process(f["worker"], f["adapter"], owned[0])
+    assert rows(f, "index_progress") == []
+    assert rows(f, "index_work")[0]["state"] == "cancelled"
+
+
+def crash_after_http(url, tenant):
+    engine = build_engine(Settings(database_url=SecretStr(url)))
+    adapter = OpenSearch(Settings())
+    work = claim(engine, tenant, "crashing-process", 1)
+    assert work is not None
+    process(engine, adapter, work, after_write=lambda: os._exit(23))
+    raise SystemExit(2)
+
+
+def test_worker_process_restart_after_engine_ack(indexing):
+    f = indexing
+    gen = generation(f)
+    materialize(f)
+    child = multiprocessing.get_context("spawn").Process(
+        target=crash_after_http, args=(os.environ["TEST_WORKER_URL"], f["tenants"][0])
+    )
+    child.start()
+    child.join(30)
+    assert child.exitcode == 23
+    assert f["adapter"].get(gen, f["tenants"][0], "same-item")["_version"] == 1
+    assert rows(f, "index_progress") == []
+    time.sleep(1.1)
+    work = take(f)
+    assert work["attempts"] == 2
+    assert process(f["worker"], f["adapter"], work)
+    assert rows(f, "item_materialization")[0]["indexing_state"] == "indexed"
+
+
+def test_actual_postgresql_commit_failure_after_engine_ack(indexing):
+    f = indexing
+    gen = generation(f)
+    materialize(f)
+    # Deferred constraint trigger executes at COMMIT, after HTTP and progress SQL succeed.
+    with f["admin"].begin() as connection:
+        connection.execute(
+            text("""CREATE FUNCTION platform.test_index_commit_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN IF current_setting('test.fail_index_commit',true)='yes' THEN RAISE EXCEPTION 'injected commit failure'; END IF; RETURN NEW; END $$""")
+        )
+        connection.execute(
+            text("""CREATE CONSTRAINT TRIGGER test_index_commit_failure AFTER INSERT OR UPDATE ON platform.index_progress
+          DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION platform.test_index_commit_failure()""")
+        )
+    # Set a transaction-local failure switch through a real SQL checkpoint on finish's connection.
+    from sqlalchemy import event
+
+    def arm(connection):
+        connection.execute(text("SELECT set_config('test.fail_index_commit','yes',true)"))
+
+    event.listen(f["worker"], "begin", arm)
+    try:
+        assert not process(f["worker"], f["adapter"], take(f))
+    finally:
+        event.remove(f["worker"], "begin", arm)
+        with f["admin"].begin() as connection:
+            connection.execute(
+                text("DROP TRIGGER test_index_commit_failure ON platform.index_progress")
+            )
+            connection.execute(text("DROP FUNCTION platform.test_index_commit_failure()"))
+    assert f["adapter"].get(gen, f["tenants"][0], "same-item")["_version"] == 1
+    assert rows(f, "index_progress") == []
+    assert rows(f, "item_materialization")[0]["indexing_state"] == "pending"
+    assert rows(f, "index_work")[0]["state"] == "retry_wait"
+    make_due(f)
+    assert process(f["worker"], f["adapter"], take(f))
+
+
+def test_missing_index_quarantined_without_false_progress(indexing):
+    f = indexing
+    gen = generation(f)
+    materialize(f)
+    f["adapter"].request("DELETE", "/" + index_name(gen))
+    assert not process(f["worker"], f["adapter"], take(f))
+    work = rows(f, "index_work")[0]
+    assert work["state"] == "quarantined" and work["last_error_code"] == "GENERATION_INDEX_MISSING"
+    assert rows(f, "index_progress") == []
+    assert rows(f, "canonical_item")[0]["head_revision"] == 1
+
+
+def test_database_permissions(indexing):
+    f = indexing
+    gen = generation(f)
+    materialize(f)
+    with pytest.raises(DBAPIError):
+        with f["runtime"].begin() as connection:
+            connection.execute(text("DELETE FROM platform.index_work"))
+    with pytest.raises(DBAPIError):
+        with worker_transaction(f["worker"], f["tenants"][0]) as connection:
+            connection.execute(text("UPDATE platform.index_work SET materialization='{}'"))
+    with pytest.raises(DBAPIError):
+        with worker_transaction(f["worker"], f["tenants"][0]) as connection:
+            connection.execute(
+                text(
+                    "UPDATE platform.search_generation SET state='active',version=version+1 WHERE generation_id=:generation"
+                ),
+                {"generation": gen},
+            )
