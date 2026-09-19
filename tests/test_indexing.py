@@ -45,6 +45,10 @@ def indexing(projection):
             "index_transition",
             "index_progress",
             "index_work",
+            "generation_rebuild_item",
+            "generation_rebuild",
+            "reconciliation_work",
+            "reconciliation_cursor",
             "generation_transition",
             "search_generation",
         ):

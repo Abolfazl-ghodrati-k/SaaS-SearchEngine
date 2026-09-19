@@ -12,6 +12,9 @@ from sqlalchemy import text
 
 from search_platform.configuration.settings import Settings
 from search_platform.indexing.generations import prepare, seed
+from search_platform.indexing.rebuild import claim as claim_rebuild
+from search_platform.indexing.rebuild import process as process_rebuild
+from search_platform.indexing.rebuild import retry as retry_rebuild
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index
 from search_platform.indexing.visibility import claim as claim_visibility
@@ -54,7 +57,13 @@ def main() -> None:
                         generations = list(
                             connection.execute(
                                 text(
-                                    "SELECT generation_id FROM platform.search_generation WHERE tenant_id=:tenant AND (state='creating' OR (state='building' AND NOT seeding_complete)) ORDER BY created_at LIMIT 8"
+                                    """SELECT g.generation_id FROM platform.search_generation g
+                                    WHERE g.tenant_id=:tenant AND (g.state='creating' OR
+                                      (g.state='building' AND NOT g.seeding_complete AND NOT EXISTS
+                                        (SELECT FROM platform.generation_rebuild r
+                                         WHERE r.tenant_id=g.tenant_id
+                                           AND r.generation_id=g.generation_id)))
+                                    ORDER BY g.created_at LIMIT 8"""
                                 ),
                                 {"tenant": tenant},
                             ).scalars()
@@ -70,6 +79,17 @@ def main() -> None:
                                 generation,
                             )
                         HEARTBEAT.touch()
+                    rebuild = claim_rebuild(engine, tenant, worker, settings.worker_lease_seconds)
+                    if rebuild is not None:
+                        try:
+                            process_rebuild(engine, rebuild)
+                        except Exception:
+                            retry_rebuild(engine, rebuild, "REBUILD_PROCESSING_FAILED")
+                            logging.warning(
+                                "Generation rebuild deferred tenant=%s generation=%s",
+                                tenant,
+                                rebuild["generation_id"],
+                            )
                     work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
                     if work is not None:
                         process_index(engine, adapter, work)

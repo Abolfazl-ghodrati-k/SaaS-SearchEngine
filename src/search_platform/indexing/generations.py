@@ -79,6 +79,15 @@ def seed(engine: Engine, tenant: str, generation: UUID) -> None:
             .mappings()
             .one()
         )
+        managed = connection.execute(
+            text("""SELECT 1 FROM platform.generation_rebuild
+            WHERE tenant_id=:tenant AND generation_id=:generation"""),
+            {"tenant": tenant, "generation": generation},
+        ).scalar_one_or_none()
+        # Older generations keep the legacy materialization seeder.  Once a rebuild
+        # job exists, it is the sole baseline controller for that generation.
+        if managed is not None:
+            return
         if row["state"] != "building" or row["seeding_complete"]:
             return
         items = list(
@@ -113,6 +122,17 @@ def activate(engine: Engine, tenant: str, generation: UUID) -> None:
             {"tenant": tenant},
         )
         params = {"tenant": tenant, "generation": generation}
+        managed = connection.execute(
+            text("""SELECT status FROM platform.generation_rebuild
+            WHERE tenant_id=:tenant AND generation_id=:generation FOR UPDATE"""),
+            params,
+        ).scalar_one_or_none()
+        if managed is not None:
+            if managed != "rebuilt":
+                raise ValueError("Generation baseline rebuild is incomplete")
+            # Task 6A proves only baseline indexing. Catch-up and serving validation
+            # are later gates, so even a rebuilt managed generation cannot activate yet.
+            raise ValueError("Generation catch-up and validation are not implemented")
         ready = connection.execute(
             text("""SELECT 1 FROM platform.search_generation g
             WHERE g.tenant_id=:tenant AND g.generation_id=:generation AND g.state='building' AND g.seeding_complete

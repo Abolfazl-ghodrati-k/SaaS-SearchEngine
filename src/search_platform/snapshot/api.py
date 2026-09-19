@@ -11,6 +11,10 @@ from search_platform.contracts.snapshot import (
     SnapshotCreate,
     SnapshotStatus,
 )
+from search_platform.contracts.snapshot_apply import SnapshotApplyStatus
+from search_platform.contracts.snapshot_apply_diagnostics import SnapshotApplyDiagnostics
+from search_platform.snapshot.apply import read_apply, request_apply
+from search_platform.snapshot.observability import read_diagnostics
 from search_platform.snapshot.service import complete, create, read, upload_chunk
 from search_platform.tenancy.authentication import Claims
 
@@ -80,3 +84,44 @@ def get_snapshot(
     claims: Annotated[Claims, Depends(authenticate)],
 ) -> SnapshotStatus:
     return read(request.app.state.engine, claims, snapshot_id)
+
+
+@router.post(
+    "/v1/snapshots/{snapshot_id}/apply",
+    response_model=SnapshotApplyStatus,
+    status_code=202,
+    responses={**errors, 200: {"model": SnapshotApplyStatus}},
+)
+def apply_snapshot(
+    snapshot_id: str,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> SnapshotApplyStatus:
+    result = request_apply(request.app.state.engine, claims, snapshot_id)
+    response.status_code = 200 if result.duplicate else 202
+    return result
+
+
+@router.get(
+    "/v1/snapshots/{snapshot_id}/apply",
+    response_model=SnapshotApplyStatus,
+    responses=errors,
+)
+def get_snapshot_apply(
+    snapshot_id: str,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> SnapshotApplyStatus:
+    return read_apply(request.app.state.engine, claims, snapshot_id)
+
+
+@router.get(
+    "/v1/snapshot-apply/diagnostics",
+    response_model=SnapshotApplyDiagnostics,
+    responses=errors,
+)
+def snapshot_apply_diagnostics(
+    request: Request, claims: Annotated[Claims, Depends(authenticate)]
+) -> SnapshotApplyDiagnostics:
+    return read_diagnostics(request.app.state.engine, claims)

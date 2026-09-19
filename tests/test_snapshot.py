@@ -13,7 +13,7 @@ setup = setup_fixture
 def snapshot_setup(setup):
     yield setup
     with setup["admin"].begin() as connection:
-        for table in ("snapshot_item", "snapshot_chunk", "snapshot"):
+        for table in ("snapshot_apply", "snapshot_item", "snapshot_chunk", "snapshot"):
             connection.execute(
                 text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
                 {"a": setup["tenants"][0], "b": setup["tenants"][1]},

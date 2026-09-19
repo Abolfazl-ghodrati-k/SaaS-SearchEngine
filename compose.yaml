@@ -108,6 +108,19 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+  snapshot-applier:
+    <<: *app
+    environment:
+      <<: *environment
+      DATABASE_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+      WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-30}
+      WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-1}
+    command: [python, -m, search_platform.snapshot.worker]
+    healthcheck:
+      test: [CMD, python, -m, search_platform.snapshot.worker, --healthcheck]
+      interval: 5s
+      timeout: 5s
+      retries: 12
   generations:
     <<: *app
     profiles: [tools]

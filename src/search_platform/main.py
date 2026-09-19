@@ -11,6 +11,7 @@ from search_platform.canonical_acceptance.api import router as canonical_router
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse, FieldError
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.indexing.api import router as indexing_router
 from search_platform.infrastructure.database import build_engine, check_database
 from search_platform.infrastructure.http_boundary import HttpBoundary
 from search_platform.infrastructure.opensearch import OpenSearch
@@ -40,6 +41,7 @@ app.include_router(canonical_router)
 app.include_router(publication_router)
 app.include_router(search_router)
 app.include_router(snapshot_router)
+app.include_router(indexing_router)
 logger = logging.getLogger("search_platform.audit")
 
 
