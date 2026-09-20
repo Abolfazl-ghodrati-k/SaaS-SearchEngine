@@ -111,7 +111,7 @@ def test_noop_catchup_is_idempotent_and_activation_remains_blocked(indexing):
     try:
         activate(indexing["admin"], indexing["tenants"][0], generation)
     except ValueError as error:
-        assert str(error) == "Generation validation is not implemented"
+        assert str(error) == "Generation validation is incomplete"
     else:
         raise AssertionError("activation unexpectedly succeeded without validation")
 

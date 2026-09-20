@@ -20,10 +20,13 @@ from search_platform.indexing.rebuild import process as process_rebuild
 from search_platform.indexing.rebuild import retry as retry_rebuild
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index
+from search_platform.indexing.validation import claim as claim_validation
+from search_platform.indexing.validation import process as process_validation
+from search_platform.indexing.validation import retry as retry_validation
 from search_platform.indexing.visibility import claim as claim_visibility
 from search_platform.indexing.visibility import process as process_visibility
 from search_platform.infrastructure.database import build_engine, check_database
-from search_platform.infrastructure.opensearch import OpenSearch
+from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
 from search_platform.projection.store import tenants_after, worker_transaction
 
 HEARTBEAT = Path("/tmp/search-indexer-heartbeat")
@@ -103,6 +106,26 @@ def main() -> None:
                                 "Generation catch-up deferred tenant=%s generation=%s",
                                 tenant,
                                 catchup["generation_id"],
+                            )
+                    validation = claim_validation(
+                        engine, tenant, worker, settings.worker_lease_seconds
+                    )
+                    if validation is not None:
+                        try:
+                            process_validation(engine, adapter, validation)
+                        except EngineFailure as exc:
+                            retry_validation(engine, validation, exc.code, terminal=exc.terminal)
+                            logging.warning(
+                                "Generation validation deferred tenant=%s generation=%s",
+                                tenant,
+                                validation["generation_id"],
+                            )
+                        except Exception:
+                            retry_validation(engine, validation, "VALIDATION_PROCESSING_FAILED")
+                            logging.warning(
+                                "Generation validation deferred tenant=%s generation=%s",
+                                tenant,
+                                validation["generation_id"],
                             )
                     work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
                     if work is not None:

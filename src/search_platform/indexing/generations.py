@@ -137,7 +137,14 @@ def activate(engine: Engine, tenant: str, generation: UUID) -> None:
             ).scalar_one_or_none()
             if catchup != "caught_up":
                 raise ValueError("Generation catch-up is incomplete")
-            raise ValueError("Generation validation is not implemented")
+            validation = connection.execute(
+                text("""SELECT status FROM platform.generation_validation
+                  WHERE tenant_id=:tenant AND generation_id=:generation FOR UPDATE"""),
+                params,
+            ).scalar_one_or_none()
+            if validation != "validated":
+                raise ValueError("Generation validation is incomplete")
+            raise ValueError("Generation is validated; safe activation is not implemented")
         ready = connection.execute(
             text("""SELECT 1 FROM platform.search_generation g
             WHERE g.tenant_id=:tenant AND g.generation_id=:generation AND g.state='building' AND g.seeding_complete

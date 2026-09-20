@@ -6,7 +6,7 @@ from uuid import UUID
 import httpx
 
 from search_platform.configuration.settings import Settings
-from search_platform.indexing.document import identity, index_name, mapping
+from search_platform.indexing.document import canonical_json, identity, index_name, mapping
 
 
 class EngineFailure(Exception):
@@ -58,6 +58,112 @@ class OpenSearch:
         actual = response.json().get(index_name(generation), {}).get("mappings", {})
         if any(actual.get(key) != expected[key] for key in ("dynamic", "properties", "_meta")):
             raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
+
+    def verify_validation_structure(self, generation: UUID) -> None:
+        """Verify mapping, analyzers/settings and absence of serving aliases."""
+        self.ready()
+        self.verify(generation)
+        name = index_name(generation)
+        response = self.request("GET", f"/{name}/_settings")
+        if response.status_code == 404:
+            raise EngineFailure("GENERATION_INDEX_MISSING", True)
+        if response.status_code != 200:
+            raise EngineFailure("ENGINE_UNAVAILABLE")
+        actual = response.json().get(name, {}).get("settings", {}).get("index", {})
+        expected = mapping(generation)["settings"]
+        if (
+            str(actual.get("number_of_shards")) != str(expected["number_of_shards"])
+            or str(actual.get("number_of_replicas")) != str(expected["number_of_replicas"])
+            or canonical_json(actual.get("analysis", {})) != canonical_json(expected["analysis"])
+        ):
+            raise EngineFailure("GENERATION_SETTINGS_MISMATCH", True)
+        aliases = self.request("GET", f"/{name}/_alias")
+        if aliases.status_code != 200:
+            raise EngineFailure("ENGINE_UNAVAILABLE")
+        if aliases.json().get(name, {}).get("aliases"):
+            raise EngineFailure("GENERATION_ALIAS_EXPOSURE", True)
+
+    def mget(self, generation: UUID, ids: list[str]) -> list[dict[str, Any]]:
+        if not ids or len(ids) > 1000:
+            raise ValueError("Invalid validation read batch")
+        response = self.request("POST", f"/{index_name(generation)}/_mget", json={"ids": ids})
+        if response.status_code == 404:
+            raise EngineFailure("GENERATION_INDEX_MISSING", True)
+        if response.status_code != 200:
+            raise EngineFailure("ENGINE_READ_FAILED")
+        documents = response.json().get("docs")
+        if not isinstance(documents, list) or len(documents) != len(ids):
+            raise EngineFailure("ENGINE_READ_INCOMPLETE")
+        return documents
+
+    def search_documents(self, generation: UUID, ids: list[str]) -> list[dict[str, Any]]:
+        """Bulk proof that exact documents are visible through the search path."""
+        if not ids or len(ids) > 1000:
+            raise ValueError("Invalid validation search batch")
+        response = self.request(
+            "POST",
+            f"/{index_name(generation)}/_search",
+            json={
+                "size": len(ids),
+                "version": True,
+                "query": {"ids": {"values": ids}},
+                "sort": [{"_id": "asc"}],
+            },
+        )
+        if response.status_code == 404:
+            raise EngineFailure("GENERATION_INDEX_MISSING", True)
+        if response.status_code != 200:
+            raise EngineFailure("ENGINE_SEARCH_FAILED")
+        payload = response.json()
+        if payload.get("timed_out") or payload.get("_shards", {}).get("failed", 0):
+            raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
+        hits = payload.get("hits", {}).get("hits")
+        if not isinstance(hits, list):
+            raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
+        return hits
+
+    def validation_counts(self, generation: UUID) -> dict[str, Any]:
+        response = self.request(
+            "POST",
+            f"/{index_name(generation)}/_search",
+            json={
+                "size": 0,
+                "track_total_hits": True,
+                "query": {"match_all": {}},
+                "aggs": {
+                    "lifecycles": {"terms": {"field": "lifecycle", "size": 10}},
+                    "tenants": {"terms": {"field": "tenant_id", "size": 10}},
+                    "schemas": {"terms": {"field": "schema_version", "size": 10}},
+                    "searchable": {"filter": {"term": {"searchable": True}}},
+                },
+            },
+        )
+        if response.status_code == 404:
+            raise EngineFailure("GENERATION_INDEX_MISSING", True)
+        if response.status_code != 200:
+            raise EngineFailure("ENGINE_SEARCH_FAILED")
+        payload = response.json()
+        if payload.get("timed_out") or payload.get("_shards", {}).get("failed", 0):
+            raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
+
+        def buckets(name: str) -> dict[str, int]:
+            values = payload.get("aggregations", {}).get(name, {}).get("buckets", [])
+            if not isinstance(values, list):
+                raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
+            return {str(value["key"]): int(value["doc_count"]) for value in values}
+
+        total = payload.get("hits", {}).get("total", {})
+        if not isinstance(total, dict) or total.get("relation") != "eq":
+            raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
+        return {
+            "total": int(total["value"]),
+            "lifecycles": buckets("lifecycles"),
+            "tenants": buckets("tenants"),
+            "schemas": buckets("schemas"),
+            "searchable": int(
+                payload.get("aggregations", {}).get("searchable", {}).get("doc_count", -1)
+            ),
+        }
 
     def create(self, generation: UUID) -> None:
         self.ready()

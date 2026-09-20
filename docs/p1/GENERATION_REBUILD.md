@@ -29,7 +29,34 @@ Catch-up reuses `generation_rebuild_item` as cumulative generation/item requirem
 
 After drain, convergence locks and compares authoritative scope state with that pass's target boundary. Compatible revision advances start another bounded pass from an empty per-scope cursor. Unchanged state becomes `caught_up`; incompatible changes supersede. A repeated POST returns the same job, and reopens a previously caught-up job at `converge` only when authoritative boundary state has subsequently changed.
 
-Activation remains blocked for every managed generation. Before `caught_up` it reports incomplete catch-up; after `caught_up` it reports that validation is not implemented. Validation, activation success, serving/alias switching, and generation retirement remain out of scope.
+Activation remains blocked for every managed generation. Before `caught_up` it reports incomplete catch-up; after `caught_up` but before validation it reports incomplete validation. Even after validation succeeds, it reports that safe activation is not implemented. Activation success, serving/alias switching, rollback, and generation retirement remain out of scope.
+
+## Durable generation validation
+
+An authorized lifecycle controller starts or reads validation with:
+
+```text
+POST /v1/generations/{generation_id}/validate
+GET  /v1/generations/{generation_id}/validation
+```
+
+Validation has an independent durable lifecycle: `pending`, `validating`, `retry_wait`, then `validated`, `stale`, `superseded`, or `failed`. Its phases are `preflight`, `reconcile`, `aggregate`, `query_checks`, `performance`, `finalize`, and `done`. The request is idempotent for an identical caught-up boundary. It requires a `building` generation, completed rebuild and catch-up, current lifecycle authority, and an exact current catch-up boundary. Validation never performs catch-up or repairs canonical/OpenSearch state.
+
+The immutable validation boundary copies source ID, scope ID, mutation revision, authority generation, scope epoch, and placement epoch from the converged catch-up. Every phase rechecks generation epoch/schema/physical identity, building state, placement, authority and scope topology. A compatible mutation-revision advance produces `stale`; an incompatible authority, scope, placement, generation, schema or topology change produces `superseded`. Finalization repeats this guard under the tenant lock in the same transaction that commits `validated`.
+
+Preflight proves that the explicit concrete index exists and remains non-serving: its strict mapping, `_meta` generation/schema fingerprint, analyzer configuration, shards/replicas, and absence of aliases must match the registered generation mapping. It also proves current PostgreSQL materialization identity/revisions/lifecycle/schema/placement before scanning. Mismatches fail; validation never edits mappings or index settings.
+
+Reconciliation traverses canonical items by deterministic `item_id > cursor ORDER BY item_id LIMIT batch_size`; the default is 100 and enforced maximum is 1,000. Each page joins current materialization in one set-based PostgreSQL query, builds the exact expected indexed document with the existing converter, and uses one bounded OpenSearch `_mget` plus one bounded search request. It compares document/tenant identity, incarnation, canonical and projection revision, engine external version, lifecycle/searchability, schema marker, projection hash, and complete expected content. Missing, stale, wrong-incarnation, wrong-tenant, lifecycle, hash, or content mismatches fail with counters and at most ten identifier/reason samples—never raw documents.
+
+The aggregate phase reconciles exact total, active/searchable, unpublished, tombstoned, tenant, and schema-marker counts. Complete expected coverage plus exact total parity detects extras. Tombstones remain documents under the frozen projection contract. Search visibility and aggregate lag use bounded retry without `_refresh`; OpenSearch unavailability is transient. Hard mapping/content/query errors are deterministic failures.
+
+Query checks call the existing concrete-generation lexical executor rather than a second query engine. They exercise lexical retrieval, the existing tenant/lifecycle/searchability filters, deterministic score/item sorting and bounded result-prefix behavior, plus exclusion of non-active items. Exact totals and lifecycle/tenant buckets are checked in the aggregate phase. The current P1 runtime has no structured product filters beyond these mandatory filters, cursor pagination, same-offer grouping, or facet API; those unsupported future semantics are explicitly excluded rather than invented. An active compatible generation, when present, is queried only as bounded diagnostic evidence and is not a completion dependency.
+
+Representative reconciliation and query/aggregate latency maxima are recorded. Timeouts, shard failures, resource rejection, and required-query errors block completion, but no unmeasured production SLO is invented. These local checks are not P1.4 capacity qualification.
+
+OpenTelemetry metrics are bounded: `generation_validation.jobs` (`state`, `phase`), `generation_validation.oldest_actionable_age`, `generation_validation.completed` (`outcome`), `generation_validation.documents_verified`, `generation_validation.mismatches` (`type`), `generation_validation.query_checks` (`outcome`), and `generation_validation.retries`. They never label tenant, source, generation, item, worker, or scope identifiers.
+
+**VALIDATED != ACTIVE. VALIDATED != SERVING. VALIDATED != PRODUCTION LOAD QUALIFIED.** `validated` means only that the non-serving concrete generation passed the supported P1 correctness gates against an authoritative boundary that remained current at the transactionally fenced final check.
 
 ## Operations and diagnostics
 
@@ -53,8 +80,12 @@ Restarting PostgreSQL or the indexer leaves the job, cursor, requirements and wo
 
 Run `scripts/generation-catchup-restart.ps1` for the live catch-up qualification. It proves PostgreSQL restart during a partially committed keyset scan, indexer restart during drain, OpenSearch outage/recovery without false progress, and expired-lease reclaim with stale-owner rejection.
 
+Run `scripts/generation-validation-restart.ps1` for the live validation qualification. It proves PostgreSQL and validation-worker restart after a committed keyset checkpoint, OpenSearch outage/recovery into `retry_wait` without false progress, expired-lease reclaim with stale-owner rejection, terminal reopen on a newer caught-up boundary, and canonical-boundary mutation preventing a false `validated` result.
+
 Diagnostic requirement aggregation is a single set-based query keyed by `(placement_bucket, tenant_id, generation_id)` and joins the existing primary-key work/progress paths. It returns one fixed-size record. Rebuild and catch-up scans remain batch-bounded (maximum 1000 rows); requirement rows grow linearly with the baseline and are retained as correctness evidence.
 
 The catch-up claim queries use the partial `generation_catchup_due` and `generation_catchup_expired` indexes and return at most one row. Scope scans use `canonical_scope_apply_scan`; their predicate fixes placement, tenant, source, and scope, their ordering is `item_id`, and their result is bounded by batch size. Requirement/work creation is one set-based CTE per page and relies on the requirement primary key plus the existing index-work uniqueness constraint. Drain is a cumulative generation-keyed proof over requirement and progress primary keys, with a latest-revision lateral lookup only for an unsatisfied terminal failure.
 
 For a 2M+ item scope, one compatible mutation revision advance intentionally costs a full keyset rescan because the revision is not an event stream. Continuous writes can cause repeated O(scope-size) passes, but never one unbounded transaction: each page, drain attempt, and convergence check commits independently and is lease-reclaimable. Adding an event log or per-item change stream is explicitly not part of this task.
+
+Full validation is also intentionally O(N): every expected document is read and compared, followed by constant-size aggregate/query gates. It uses the generation-validation primary key, `generation_validation_due` and `generation_validation_expired` partial indexes, canonical/materialization primary-key joins, keyset pagination, and bounded bulk OpenSearch reads. At 2M+ documents, runtime and engine read load are material and must be scheduled/observed; correctness is not weakened to avoid that cost.

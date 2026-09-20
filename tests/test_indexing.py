@@ -45,6 +45,7 @@ def indexing(projection):
             "index_transition",
             "index_progress",
             "index_work",
+            "generation_validation",
             "generation_catchup",
             "generation_rebuild_item",
             "generation_rebuild",

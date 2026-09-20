@@ -9,14 +9,45 @@ from search_platform.canonical_acceptance.api import authenticate, errors
 from search_platform.contracts.generation_catchup import GenerationCatchupStatus
 from search_platform.contracts.generation_rebuild import GenerationRebuildStatus
 from search_platform.contracts.generation_rebuild_diagnostics import GenerationRebuildDiagnostics
+from search_platform.contracts.generation_validation import GenerationValidationStatus
 from search_platform.indexing.catchup import read as read_catchup
 from search_platform.indexing.catchup import request as request_catchup_job
 from search_platform.indexing.observability import read_diagnostics
 from search_platform.indexing.rebuild import read
 from search_platform.indexing.rebuild import request as request_rebuild_job
+from search_platform.indexing.validation import read as read_validation
+from search_platform.indexing.validation import request as request_validation_job
 from search_platform.tenancy.authentication import Claims
 
 router = APIRouter()
+
+
+@router.post(
+    "/v1/generations/{generation_id}/validate",
+    response_model=GenerationValidationStatus,
+    status_code=202,
+    responses={**errors, 200: {"model": GenerationValidationStatus}},
+)
+def request_validation(
+    generation_id: UUID,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> GenerationValidationStatus:
+    result = request_validation_job(request.app.state.engine, claims, generation_id)
+    response.status_code = 200 if result.duplicate else 202
+    return result
+
+
+@router.get(
+    "/v1/generations/{generation_id}/validation",
+    response_model=GenerationValidationStatus,
+    responses=errors,
+)
+def get_validation(
+    generation_id: UUID, request: Request, claims: Annotated[Claims, Depends(authenticate)]
+) -> GenerationValidationStatus:
+    return read_validation(request.app.state.engine, claims, generation_id)
 
 
 @router.post(
