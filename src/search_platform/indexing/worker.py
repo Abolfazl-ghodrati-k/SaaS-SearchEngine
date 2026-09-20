@@ -11,6 +11,9 @@ from uuid import uuid4
 from sqlalchemy import text
 
 from search_platform.configuration.settings import Settings
+from search_platform.indexing.catchup import claim as claim_catchup
+from search_platform.indexing.catchup import process as process_catchup
+from search_platform.indexing.catchup import retry as retry_catchup
 from search_platform.indexing.generations import prepare, seed
 from search_platform.indexing.rebuild import claim as claim_rebuild
 from search_platform.indexing.rebuild import process as process_rebuild
@@ -89,6 +92,17 @@ def main() -> None:
                                 "Generation rebuild deferred tenant=%s generation=%s",
                                 tenant,
                                 rebuild["generation_id"],
+                            )
+                    catchup = claim_catchup(engine, tenant, worker, settings.worker_lease_seconds)
+                    if catchup is not None:
+                        try:
+                            process_catchup(engine, catchup)
+                        except Exception:
+                            retry_catchup(engine, catchup, "CATCHUP_PROCESSING_FAILED")
+                            logging.warning(
+                                "Generation catch-up deferred tenant=%s generation=%s",
+                                tenant,
+                                catchup["generation_id"],
                             )
                     work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
                     if work is not None:

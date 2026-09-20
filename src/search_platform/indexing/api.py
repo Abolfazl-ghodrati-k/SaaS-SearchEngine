@@ -6,14 +6,45 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response
 
 from search_platform.canonical_acceptance.api import authenticate, errors
+from search_platform.contracts.generation_catchup import GenerationCatchupStatus
 from search_platform.contracts.generation_rebuild import GenerationRebuildStatus
 from search_platform.contracts.generation_rebuild_diagnostics import GenerationRebuildDiagnostics
+from search_platform.indexing.catchup import read as read_catchup
+from search_platform.indexing.catchup import request as request_catchup_job
 from search_platform.indexing.observability import read_diagnostics
 from search_platform.indexing.rebuild import read
 from search_platform.indexing.rebuild import request as request_rebuild_job
 from search_platform.tenancy.authentication import Claims
 
 router = APIRouter()
+
+
+@router.post(
+    "/v1/generations/{generation_id}/catch-up",
+    response_model=GenerationCatchupStatus,
+    status_code=202,
+    responses={**errors, 200: {"model": GenerationCatchupStatus}},
+)
+def request_catchup(
+    generation_id: UUID,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> GenerationCatchupStatus:
+    result = request_catchup_job(request.app.state.engine, claims, generation_id)
+    response.status_code = 200 if result.duplicate else 202
+    return result
+
+
+@router.get(
+    "/v1/generations/{generation_id}/catch-up",
+    response_model=GenerationCatchupStatus,
+    responses=errors,
+)
+def get_catchup(
+    generation_id: UUID, request: Request, claims: Annotated[Claims, Depends(authenticate)]
+) -> GenerationCatchupStatus:
+    return read_catchup(request.app.state.engine, claims, generation_id)
 
 
 @router.post(

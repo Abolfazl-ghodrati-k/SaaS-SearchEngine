@@ -130,9 +130,14 @@ def activate(engine: Engine, tenant: str, generation: UUID) -> None:
         if managed is not None:
             if managed != "rebuilt":
                 raise ValueError("Generation baseline rebuild is incomplete")
-            # Task 6A proves only baseline indexing. Catch-up and serving validation
-            # are later gates, so even a rebuilt managed generation cannot activate yet.
-            raise ValueError("Generation catch-up and validation are not implemented")
+            catchup = connection.execute(
+                text("""SELECT status FROM platform.generation_catchup
+                  WHERE tenant_id=:tenant AND generation_id=:generation FOR UPDATE"""),
+                params,
+            ).scalar_one_or_none()
+            if catchup != "caught_up":
+                raise ValueError("Generation catch-up is incomplete")
+            raise ValueError("Generation validation is not implemented")
         ready = connection.execute(
             text("""SELECT 1 FROM platform.search_generation g
             WHERE g.tenant_id=:tenant AND g.generation_id=:generation AND g.state='building' AND g.seeding_complete

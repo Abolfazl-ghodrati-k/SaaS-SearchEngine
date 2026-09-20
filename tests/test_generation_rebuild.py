@@ -155,7 +155,7 @@ def test_authorization_boundary_legacy_seed_and_activation_guards(indexing):
     first_result = process_rebuild(indexing["worker"], take_rebuild(indexing))
     assert first_result == "pending", rebuild_row(indexing, generation)["last_error_code"]
     assert process_rebuild(indexing["worker"], take_rebuild(indexing)) == "rebuilt"
-    with pytest.raises(ValueError, match="catch-up and validation"):
+    with pytest.raises(ValueError, match="catch-up is incomplete"):
         activate(indexing["admin"], tenant, generation)
 
 
