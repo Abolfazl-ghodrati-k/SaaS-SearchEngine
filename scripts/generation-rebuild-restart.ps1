@@ -19,7 +19,25 @@ try {
     Check-Exit
     docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py drain-before $tenant
     Check-Exit
+    docker compose stop opensearch
+    Check-Exit
+    docker compose --profile test run --rm --no-deps probe python tests/generation_rebuild_restart_probe.py outage $tenant
+    Check-Exit
+    docker compose up -d --wait opensearch
+    Check-Exit
     docker compose restart indexer
+    Check-Exit
+    docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py outage-after $tenant
+    Check-Exit
+    docker compose stop indexer
+    Check-Exit
+    $leaseOutput = docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py lease-before $tenant
+    Check-Exit
+    $staleToken = (($leaseOutput | Select-String '^STALE_TOKEN=').ToString() -replace '^STALE_TOKEN=', '')
+    if (-not $staleToken) { throw 'Lease probe did not return stale token' }
+    docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py lease-after $tenant $staleToken
+    Check-Exit
+    docker compose up -d --wait indexer
     Check-Exit
     docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py drain-after $tenant
     Check-Exit
