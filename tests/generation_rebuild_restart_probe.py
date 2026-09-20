@@ -79,7 +79,7 @@ def _generation(admin, tenant: str):
 
 
 def main() -> None:
-    mode, tenant = sys.argv[1:]
+    mode, tenant, *arguments = sys.argv[1:]
     settings = Settings()
     admin = create_engine(os.environ["TEST_ADMIN_URL"])
     runtime = create_engine(os.environ["DATABASE_URL"])
@@ -241,7 +241,7 @@ def main() -> None:
             print(f"STALE_TOKEN={stale['lease_token']}")
         elif mode == "lease-after":
             time.sleep(1.2)
-            stale_token = sys.argv[3]
+            stale_token = arguments[0]
             with admin.connect() as connection:
                 job = _job(connection, tenant)
             stale = dict(job)
@@ -261,12 +261,14 @@ def main() -> None:
             with admin.connect() as connection:
                 row = _job(connection, tenant)
                 assert row["phase"] == "done" and row["processed_count"] == 2
+                generation = row["generation_id"]
                 assert (
                     connection.execute(
                         text(
-                            "SELECT count(*) FROM platform.generation_rebuild_item WHERE tenant_id=:tenant"
+                            "SELECT count(*) FROM platform.generation_rebuild_item "
+                            "WHERE tenant_id=:tenant AND generation_id=:generation"
                         ),
-                        {"tenant": tenant},
+                        {"tenant": tenant, "generation": generation},
                     ).scalar_one()
                     == 2
                 )
