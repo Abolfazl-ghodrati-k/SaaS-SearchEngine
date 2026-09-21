@@ -4,6 +4,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from generation_test_support import activate_legacy_fixture as activate
 from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -15,7 +16,7 @@ from test_projection import projection as projection
 
 from search_platform.configuration.settings import Settings
 from search_platform.indexing.document import convert, index_name
-from search_platform.indexing.generations import activate, create, prepare, retire, seed
+from search_platform.indexing.generations import create, prepare, retire, seed
 from search_platform.indexing.store import claim, process
 from search_platform.infrastructure.database import build_engine
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
@@ -39,6 +40,7 @@ def indexing(projection):
             ).scalars()
         )
         for table in (
+            "generation_activation",
             "visibility_transition",
             "visibility_progress",
             "visibility_work",

@@ -7,9 +7,12 @@ import pytest
 from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
+from test_acceptance import body, post
 from test_acceptance import setup as setup_fixture
-from test_indexing import generation, materialize, take
+from test_indexing import generation, take
 from test_indexing import indexing as indexing_fixture
+from test_projection import claim as projection_claim
+from test_projection import finish
 from test_projection import projection as projection_fixture
 
 from search_platform.configuration.settings import Settings
@@ -42,9 +45,27 @@ def index_without_refresh(fixture):
     fixture["adapter"].request(
         "PUT", f"/{index_name(generation_id)}/_settings", json={"index.refresh_interval": "-1"}
     ).raise_for_status()
-    accepted = materialize(fixture)
+    created = post(fixture).json()
+    activated = post(
+        fixture,
+        body(
+            event_id="visibility-active",
+            domain="lifecycle",
+            operation="set_visibility",
+            incarnation=created["entity"]["incarnation"],
+            ordering={
+                "mode": "platform_cas",
+                "expected_head_revision": created["result"]["head_revision"],
+                "expected_domain_revision": created["result"]["domain_revision"],
+            },
+            payload={"active": True},
+        ),
+    )
+    assert activated.status_code == 202, activated.text
+    while work := projection_claim(fixture):
+        finish(fixture, work)
     assert process_index(fixture["worker"], fixture["adapter"], take(fixture))
-    return generation_id, accepted
+    return generation_id, activated.json()
 
 
 def visibility_claim(fixture, lease=30):

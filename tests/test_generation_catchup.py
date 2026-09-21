@@ -13,7 +13,6 @@ from test_projection import projection as projection_fixture
 
 from search_platform.indexing.catchup import claim as claim_catchup
 from search_platform.indexing.catchup import process as process_catchup
-from search_platform.indexing.generations import activate
 from search_platform.indexing.rebuild import process as process_rebuild
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index
@@ -108,12 +107,12 @@ def test_noop_catchup_is_idempotent_and_activation_remains_blocked(indexing):
     )
     assert status.status_code == 200
     assert status.json()["status"] == "caught_up" and status.json()["pass_count"] == 0
-    try:
-        activate(indexing["admin"], indexing["tenants"][0], generation)
-    except ValueError as error:
-        assert str(error) == "Generation validation is incomplete"
-    else:
-        raise AssertionError("activation unexpectedly succeeded without validation")
+    activation = indexing["client"].post(
+        f"/v1/generations/{generation}/activate",
+        headers={**_headers(indexing), "Idempotency-Key": str(uuid4())},
+    )
+    assert activation.status_code == 409
+    assert activation.json()["error"]["code"] == "NOT_READY"
 
 
 def test_changed_scope_rescans_drains_and_converges(indexing):

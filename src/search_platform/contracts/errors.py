@@ -10,6 +10,7 @@ class AcceptanceError(Exception):
         *,
         retryable: bool = False,
         receipt_id: str | None = None,
+        details: dict[str, str | int] | None = None,
     ) -> None:
         super().__init__(code)
         self.status = status
@@ -19,4 +20,5 @@ class AcceptanceError(Exception):
             retryable=retryable,
             receipt_id=receipt_id,
             retry_after_ms=1000 if retryable else None,
+            details={} if details is None else details,
         )

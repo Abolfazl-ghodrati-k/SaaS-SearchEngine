@@ -123,6 +123,46 @@ def test_diff_create_update_unchanged_delete_and_projection_work(apply_setup):
         )
 
 
+def test_snapshot_metadata_update_preserves_explicit_unpublished_lifecycle(apply_setup):
+    created = post(
+        apply_setup,
+        body(entity={"type": "item", "id": "hidden"}, event_id="hidden", payload={"title": "old"}),
+    ).json()
+    active = body(
+        entity={"type": "item", "id": "hidden"},
+        event_id="active",
+        domain="lifecycle",
+        operation="set_visibility",
+        incarnation=created["entity"]["incarnation"],
+        ordering={
+            "mode": "platform_cas",
+            "expected_head_revision": 1,
+            "expected_domain_revision": 1,
+        },
+        payload={"active": True},
+    )
+    activated = post(apply_setup, active).json()
+    hidden = {
+        **active,
+        "event_id": "explicit-unpublish",
+        "payload": {"active": False},
+        "ordering": {
+            "mode": "platform_cas",
+            "expected_head_revision": activated["result"]["head_revision"],
+            "expected_domain_revision": activated["result"]["domain_revision"],
+        },
+    }
+    assert post(apply_setup, hidden).status_code == 202
+
+    ready(apply_setup, [item("hidden", "snapshot metadata")])
+    assert request(apply_setup).status_code == 202
+    drain(apply_setup)
+    state = rows(apply_setup)[0]
+    assert state["lifecycle"] == "unpublished"
+    assert str(state["incarnation"]) == created["entity"]["incarnation"]
+    assert state["metadata"] == {"title": "snapshot metadata"}
+
+
 def test_tombstone_recreate_and_exact_apply_retry(apply_setup):
     created = post(apply_setup, body(entity={"type": "item", "id": "again"}, event_id="a")).json()
     deleted = body(

@@ -1,17 +1,23 @@
 import logging
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from search_platform.canonical_acceptance.recovery import read_entity, read_scope
 from search_platform.canonical_acceptance.service import accept_item, read_receipt
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import (
     AcceptanceResponse,
     ErrorResponse,
     ItemMutation,
+    OpaqueId,
     ReceiptResponse,
+)
+from search_platform.contracts.canonical_recovery import (
+    CanonicalEntityState,
+    CanonicalScopeCheckpoint,
 )
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.tenancy.authentication import Claims, verify_bearer
@@ -37,6 +43,49 @@ errors: dict[int | str, dict[str, Any]] = {
 }
 
 errors["4XX"] = {"model": ErrorResponse}
+
+
+@router.get(
+    "/v1/canonical/entities/{type}/{id}",
+    response_model=CanonicalEntityState,
+    responses=errors,
+)
+def canonical_entity(
+    type: Literal["item"],
+    id: OpaqueId,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> CanonicalEntityState:
+    result = read_entity(request.app.state.engine, claims, type, id)
+    logger.info(
+        "canonical_entity_read tenant=%s source=%s type=%s request_id=%s",
+        claims.tenant_id,
+        claims.source_id,
+        type,
+        request.state.request_id,
+    )
+    return result
+
+
+@router.get(
+    "/v1/canonical/scopes/{scope_id}/checkpoint",
+    response_model=CanonicalScopeCheckpoint,
+    responses=errors,
+)
+def canonical_scope_checkpoint(
+    scope_id: OpaqueId,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> CanonicalScopeCheckpoint:
+    result = read_scope(request.app.state.engine, claims, scope_id)
+    logger.info(
+        "canonical_scope_read tenant=%s source=%s scope=%s request_id=%s",
+        claims.tenant_id,
+        claims.source_id,
+        scope_id,
+        request.state.request_id,
+    )
+    return result
 
 
 @router.post(

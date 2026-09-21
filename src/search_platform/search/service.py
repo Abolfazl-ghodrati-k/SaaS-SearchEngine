@@ -26,7 +26,7 @@ def resolve_active_generation(engine: Engine, claims: Claims) -> ActiveGeneratio
         row = (
             connection.execute(
                 text("""SELECT generation_id,physical_index FROM platform.search_generation
-                WHERE tenant_id=:tenant AND state='active' AND seeding_complete=true"""),
+                WHERE tenant_id=:tenant AND state='active'"""),
                 {"tenant": context.tenant_id},
             )
             .mappings()

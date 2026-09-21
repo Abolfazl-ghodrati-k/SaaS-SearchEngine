@@ -113,71 +113,6 @@ def seed(engine: Engine, tenant: str, generation: UUID) -> None:
         refresh_progress(connection, tenant)
 
 
-def activate(engine: Engine, tenant: str, generation: UUID) -> None:
-    with worker_transaction(engine, tenant) as connection:
-        lock_tenant(connection, tenant)
-        # Serializes activation with canonical acceptance's existing scope row lock.
-        connection.execute(
-            text("SELECT 1 FROM platform.ownership_scope WHERE tenant_id=:tenant FOR UPDATE"),
-            {"tenant": tenant},
-        )
-        params = {"tenant": tenant, "generation": generation}
-        managed = connection.execute(
-            text("""SELECT status FROM platform.generation_rebuild
-            WHERE tenant_id=:tenant AND generation_id=:generation FOR UPDATE"""),
-            params,
-        ).scalar_one_or_none()
-        if managed is not None:
-            if managed != "rebuilt":
-                raise ValueError("Generation baseline rebuild is incomplete")
-            catchup = connection.execute(
-                text("""SELECT status FROM platform.generation_catchup
-                  WHERE tenant_id=:tenant AND generation_id=:generation FOR UPDATE"""),
-                params,
-            ).scalar_one_or_none()
-            if catchup != "caught_up":
-                raise ValueError("Generation catch-up is incomplete")
-            validation = connection.execute(
-                text("""SELECT status FROM platform.generation_validation
-                  WHERE tenant_id=:tenant AND generation_id=:generation FOR UPDATE"""),
-                params,
-            ).scalar_one_or_none()
-            if validation != "validated":
-                raise ValueError("Generation validation is incomplete")
-            raise ValueError("Generation is validated; safe activation is not implemented")
-        ready = connection.execute(
-            text("""SELECT 1 FROM platform.search_generation g
-            WHERE g.tenant_id=:tenant AND g.generation_id=:generation AND g.state='building' AND g.seeding_complete
-            AND NOT EXISTS (SELECT FROM platform.canonical_item c
-              LEFT JOIN platform.item_materialization m USING (placement_bucket,tenant_id,item_id)
-              LEFT JOIN platform.index_progress p ON p.placement_bucket=c.placement_bucket AND p.tenant_id=c.tenant_id
-                AND p.item_id=c.item_id AND p.generation_id=g.generation_id
-              WHERE c.tenant_id=g.tenant_id AND (m.item_id IS NULL OR m.source_head_revision<c.head_revision
-                OR p.item_id IS NULL OR p.projection_revision<m.projection_revision OR p.incarnation<>c.incarnation))"""),
-            params,
-        ).scalar_one_or_none()
-        if ready is None:
-            raise ValueError("Generation is not caught up")
-        old = list(
-            connection.execute(
-                text(
-                    "SELECT generation_id FROM platform.search_generation WHERE tenant_id=:tenant AND state='active'"
-                ),
-                params,
-            ).scalars()
-        )
-        for previous in old:
-            retire_in_transaction(connection, tenant, previous)
-        connection.execute(
-            text(
-                "UPDATE platform.search_generation SET state='active',version=version+1,activated_at=clock_timestamp() WHERE tenant_id=:tenant AND generation_id=:generation"
-            ),
-            params,
-        )
-        audit(connection, tenant, generation, "operator")
-        refresh_progress(connection, tenant)
-
-
 def retire_in_transaction(connection: Connection, tenant: str, generation: UUID) -> None:
     params = {"tenant": tenant, "generation": generation}
     changed = connection.execute(
@@ -227,7 +162,7 @@ def retire(engine: Engine, tenant: str, generation: UUID) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["create", "activate", "retire"])
+    parser.add_argument("action", choices=["create", "retire"])
     parser.add_argument("tenant")
     parser.add_argument("--generation", type=UUID)
     args = parser.parse_args()
@@ -237,8 +172,6 @@ def main() -> None:
             print(create(engine, args.tenant, args.generation))
         elif args.generation is None:
             parser.error("--generation required")
-        elif args.action == "activate":
-            activate(engine, args.tenant, args.generation)
         else:
             retire(engine, args.tenant, args.generation)
     finally:

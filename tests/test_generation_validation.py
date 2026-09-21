@@ -15,7 +15,6 @@ from test_projection import projection as projection_fixture
 
 from search_platform.indexing.catchup import process as process_catchup
 from search_platform.indexing.document import identity, index_name
-from search_platform.indexing.generations import activate
 from search_platform.indexing.validation import claim as claim_validation
 from search_platform.indexing.validation import process as process_validation
 from search_platform.indexing.validation import retry as retry_validation
@@ -125,7 +124,7 @@ def _reach_phase(fixture, generation, phase):
     raise AssertionError(f"validation did not reach {phase}")
 
 
-def test_successful_validation_is_idempotent_and_activation_stays_disabled(indexing):
+def test_successful_validation_is_idempotent_and_safe_activation_succeeds(indexing):
     generation, _ = _caught(indexing)
     response = _request(indexing, generation)
     assert response.status_code == 202, response.text
@@ -139,8 +138,12 @@ def test_successful_validation_is_idempotent_and_activation_stays_disabled(index
         f"/v1/generations/{generation}/validation", headers=_headers(indexing)
     )
     assert status.status_code == 200 and status.json()["status"] == "validated"
-    with pytest.raises(ValueError, match="safe activation is not implemented"):
-        activate(indexing["admin"], indexing["tenants"][0], generation)
+    activation = indexing["client"].post(
+        f"/v1/generations/{generation}/activate",
+        headers={**_headers(indexing), "Idempotency-Key": str(uuid4())},
+    )
+    assert activation.status_code == 200
+    assert activation.json()["state"] == "active"
 
 
 def test_validation_requires_current_catchup_and_authority(indexing):

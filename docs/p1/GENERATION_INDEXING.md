@@ -42,16 +42,17 @@ First provision a tenant/source and create an item using [the canonical acceptan
 docker compose --profile tools run --rm generations create TENANT_ID
 # Copy the returned UUID as GENERATION_ID. The indexer creates and backfills it.
 docker compose logs -f indexer
-docker compose --profile tools run --rm generations activate TENANT_ID --generation GENERATION_ID
+# After rebuild, catch-up, and validation, call the authenticated activation API.
+# See GENERATION_ACTIVATION.md; a UUID Idempotency-Key header is required.
 # Explicit retirement when appropriate:
 docker compose --profile tools run --rm generations retire TENANT_ID --generation GENERATION_ID
 ```
 
-No generation is created implicitly by acceptance. With no enrolled generation, materialization completes and indexing remains pending. Creation is durable in PostgreSQL before engine setup. Preparation is repeatable and validates the existing engine mapping identity. State follows `creating → building → active → retired`; cancellation may retire a creating/building generation. A fresh UUID identifies each rebuild and its immutable concrete index name. Never reuse a retired generation or redirect an index through an alias.
+No generation is created implicitly by acceptance. With no enrolled generation, materialization completes and indexing remains pending. Creation is durable in PostgreSQL before engine setup. Preparation is repeatable and validates the existing engine mapping identity. State follows `creating → building → active → retained → retired`; cancellation may retire a creating/building generation. A fresh UUID identifies each rebuild and its immutable concrete index name. Never reuse a retained/retired generation or redirect an index through an alias.
 
-Backfill advances a durable cursor in batches of 64 materializations. A tenant-level PostgreSQL advisory transaction lock serializes generation changes with materialization completion and intent creation. New materializations enqueue work for every building/active generation in their own commit, including items behind the backfill cursor. Activation checks seeding and canonical/materialized/indexed coverage while holding the acceptance scope lock. Replacing an active generation retires the previous one in the same PostgreSQL transaction. Retirement increments its epoch and cancels unfinished work with audit evidence. The worker database role cannot activate or retire generations.
+Backfill advances a durable cursor in batches of 64 materializations. A tenant-level PostgreSQL advisory transaction lock serializes generation changes with materialization completion and intent creation. New materializations enqueue work for every building/active generation in their own commit, including items behind the backfill cursor. Safe activation checks durable rebuild, catch-up, validation, canonical boundary, and fence evidence while holding the acceptance scope lock. Replacing an active generation retains the previous one in the same PostgreSQL transaction. Final retirement separately increments its epoch and cancels unfinished work with audit evidence. The worker database role cannot activate or retire generations. See [safe activation](GENERATION_ACTIVATION.md).
 
-Tenant enrollment is explicit. Multiple tenants can deliberately share one generation UUID/index; document identities incorporate tenant and item. Every PostgreSQL work/progress key includes tenant and placement bucket, and worker access is protected by forced RLS. Generation administration is a privileged local operator command, not a public endpoint.
+Tenant enrollment is explicit. Multiple tenants can deliberately share one generation UUID/index; document identities incorporate tenant and item. Every PostgreSQL work/progress key includes tenant and placement bucket, and worker access is protected by forced RLS. Creation/preparation remain operator tooling; activation is an authenticated lifecycle-authoritative source endpoint.
 
 ## Documents and revisions
 

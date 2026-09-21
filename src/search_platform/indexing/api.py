@@ -3,13 +3,15 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
 
 from search_platform.canonical_acceptance.api import authenticate, errors
+from search_platform.contracts.generation_activation import GenerationActivationResult
 from search_platform.contracts.generation_catchup import GenerationCatchupStatus
 from search_platform.contracts.generation_rebuild import GenerationRebuildStatus
 from search_platform.contracts.generation_rebuild_diagnostics import GenerationRebuildDiagnostics
 from search_platform.contracts.generation_validation import GenerationValidationStatus
+from search_platform.indexing.activation import activate
 from search_platform.indexing.catchup import read as read_catchup
 from search_platform.indexing.catchup import request as request_catchup_job
 from search_platform.indexing.observability import read_diagnostics
@@ -20,6 +22,20 @@ from search_platform.indexing.validation import request as request_validation_jo
 from search_platform.tenancy.authentication import Claims
 
 router = APIRouter()
+
+
+@router.post(
+    "/v1/generations/{generation_id}/activate",
+    response_model=GenerationActivationResult,
+    responses=errors,
+)
+def activate_generation(
+    generation_id: UUID,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+    activation_request_id: Annotated[UUID, Header(alias="Idempotency-Key")],
+) -> GenerationActivationResult:
+    return activate(request.app.state.engine, claims, generation_id, activation_request_id)
 
 
 @router.post(

@@ -18,6 +18,7 @@ from search_platform.contracts.acceptance import (
     ItemDelete,
     ItemMutation,
     ItemPatchMutation,
+    ItemSetVisibility,
     ProjectionProgress,
     ReceiptResponse,
     ReceiptResult,
@@ -52,6 +53,20 @@ def response_from_row(row: RowMapping, duplicate: bool) -> AcceptanceResponse:
         progress_url=f"/v1/receipts/{receipt}",
         accepted_at=row["accepted_at"],
     )
+
+
+def revision_conflict_details(
+    expected_head: int,
+    expected_domain: int,
+    current_head: int,
+    current_domain: int,
+) -> dict[str, str | int]:
+    return {
+        "expected_head_revision": expected_head,
+        "current_head_revision": current_head,
+        "expected_domain_revision": expected_domain,
+        "current_domain_revision": current_domain,
+    }
 
 
 def accept_item(
@@ -154,7 +169,15 @@ def accept_item(
                     or mutation.ordering.expected_domain_revision != 0
                 ):
                     raise AcceptanceError(
-                        409, "REVISION_CONFLICT", "Create requires zero head and domain revisions."
+                        409,
+                        "REVISION_CONFLICT",
+                        "Create requires zero head and domain revisions.",
+                        details=revision_conflict_details(
+                            mutation.ordering.expected_head_revision,
+                            mutation.ordering.expected_domain_revision,
+                            0,
+                            0,
+                        ),
                     )
                 params.update(
                     incarnation=uuid4(),
@@ -172,13 +195,34 @@ def accept_item(
                     params,
                 ).scalar_one_or_none()
                 if inserted is None:
-                    retained = connection.execute(
-                        text("""SELECT lifecycle FROM platform.canonical_item
-                        WHERE tenant_id=:tenant AND item_id=:item"""),
-                        params,
-                    ).scalar_one_or_none()
-                    code = "ENTITY_TOMBSTONED" if retained == "tombstoned" else "REVISION_CONFLICT"
-                    raise AcceptanceError(409, code, "Item identity is already retained.")
+                    retained = (
+                        connection.execute(
+                            text("""SELECT lifecycle,head_revision,domain_revision
+                            FROM platform.canonical_item
+                            WHERE tenant_id=:tenant AND source_id=:source AND item_id=:item"""),
+                            params,
+                        )
+                        .mappings()
+                        .one_or_none()
+                    )
+                    code = (
+                        "ENTITY_TOMBSTONED"
+                        if retained is not None and retained["lifecycle"] == "tombstoned"
+                        else "REVISION_CONFLICT"
+                    )
+                    details: dict[str, str | int] = (
+                        {}
+                        if retained is None or code != "REVISION_CONFLICT"
+                        else revision_conflict_details(
+                            0,
+                            0,
+                            retained["head_revision"],
+                            retained["domain_revision"],
+                        )
+                    )
+                    raise AcceptanceError(
+                        409, code, "Item identity is already retained.", details=details
+                    )
             else:
                 current = (
                     connection.execute(
@@ -206,7 +250,15 @@ def accept_item(
                     or mutation.ordering.expected_domain_revision != current["domain_revision"]
                 ):
                     raise AcceptanceError(
-                        409, "REVISION_CONFLICT", "Mutation revision precondition did not match."
+                        409,
+                        "REVISION_CONFLICT",
+                        "Mutation revision precondition did not match.",
+                        details=revision_conflict_details(
+                            mutation.ordering.expected_head_revision,
+                            mutation.ordering.expected_domain_revision,
+                            current["head_revision"],
+                            current["domain_revision"],
+                        ),
                     )
                 if current["lifecycle"] == "tombstoned" and mutation.operation != "recreate":
                     raise AcceptanceError(
@@ -229,6 +281,21 @@ def accept_item(
                     new_lifecycle = "tombstoned"
                     deletion_floor = new_head
                     deleted_at = accepted_at
+                elif isinstance(mutation, ItemSetVisibility):
+                    metadata = dict(current["metadata"])
+                    new_lifecycle = "active" if mutation.payload.active else "unpublished"
+                    if new_lifecycle == current["lifecycle"]:
+                        raise AcceptanceError(
+                            409,
+                            "REVISION_CONFLICT",
+                            "Visibility already has the requested state.",
+                            details=revision_conflict_details(
+                                mutation.ordering.expected_head_revision,
+                                mutation.ordering.expected_domain_revision,
+                                current["head_revision"],
+                                current["domain_revision"],
+                            ),
+                        )
                 else:
                     new_domain += 1
                     if isinstance(mutation, ItemPatchMutation):
@@ -327,9 +394,12 @@ def read_receipt(engine: Engine, claims: Claims, receipt_id: str) -> ReceiptResp
             connection.execute(
                 text(
                     "SELECT r.*, o.state AS projection_state, o.projected_revision, o.projected_head_revision, "
-                    "o.completed_at, o.last_error_code FROM platform.mutation_receipt r "
+                    "o.completed_at, o.last_error_code, c.head_revision AS current_head_revision, "
+                    "c.lifecycle AS current_lifecycle FROM platform.mutation_receipt r "
                     "JOIN platform.outbox o ON o.placement_bucket=r.placement_bucket AND o.tenant_id=r.tenant_id "
                     "AND o.source_id=r.source_id AND o.receipt_id=r.receipt_id "
+                    "JOIN platform.canonical_item c ON c.placement_bucket=r.placement_bucket "
+                    "AND c.tenant_id=r.tenant_id AND c.item_id=r.item_id "
                     "WHERE r.tenant_id=:tenant AND r.source_id=:source AND r.receipt_id=CAST(:receipt AS uuid)"
                 ),
                 {"tenant": tenant.tenant_id, "source": tenant.source_id, "receipt": receipt_id},
@@ -350,7 +420,8 @@ def read_receipt(engine: Engine, claims: Claims, receipt_id: str) -> ReceiptResp
             connection.execute(
                 text("""SELECT g.generation_id,
             (p.projection_revision >= :revision AND p.incarnation=:incarnation) AS covered,
-            (v.projection_revision >= :revision AND v.incarnation=:incarnation
+            (:current_head = :receipt_head AND :current_lifecycle = 'active'
+              AND v.projection_revision >= :revision AND v.incarnation=:incarnation
               AND v.materialization_hash=p.materialization_hash) AS visible,
             v.visible_at
             FROM platform.search_generation g LEFT JOIN platform.index_progress p
@@ -365,6 +436,9 @@ def read_receipt(engine: Engine, claims: Claims, receipt_id: str) -> ReceiptResp
                     "item": row["item_id"],
                     "revision": row["projected_revision"],
                     "incarnation": row["incarnation"],
+                    "current_head": row["current_head_revision"],
+                    "receipt_head": row["head_revision"],
+                    "current_lifecycle": row["current_lifecycle"],
                 },
             )
             .mappings()

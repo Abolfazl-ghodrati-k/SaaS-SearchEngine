@@ -10,7 +10,7 @@ from test_projection import claim as projection_claim
 from test_projection import finish, revision_two
 from test_projection import projection as projection_fixture
 
-from search_platform.indexing.generations import activate, create, prepare, retire, seed
+from search_platform.indexing.generations import create, prepare, retire, seed
 from search_platform.indexing.rebuild import claim as claim_rebuild
 from search_platform.indexing.rebuild import process as process_rebuild
 from search_platform.indexing.rebuild import retry as retry_rebuild
@@ -149,14 +149,28 @@ def test_authorization_boundary_legacy_seed_and_activation_guards(indexing):
               WHERE tenant_id=:tenant AND generation_id=:generation"""),
             {"tenant": tenant, "generation": generation},
         ).scalar_one()
-    with pytest.raises(ValueError, match="baseline rebuild is incomplete"):
-        activate(indexing["admin"], tenant, generation)
+    activation = indexing["client"].post(
+        f"/v1/generations/{generation}/activate",
+        headers={
+            **{"Authorization": f"Bearer {indexing['tokens'][0]}"},
+            "Idempotency-Key": str(uuid4()),
+        },
+    )
+    assert activation.status_code == 409
+    assert activation.json()["error"]["code"] == "NOT_READY"
 
     first_result = process_rebuild(indexing["worker"], take_rebuild(indexing))
     assert first_result == "pending", rebuild_row(indexing, generation)["last_error_code"]
     assert process_rebuild(indexing["worker"], take_rebuild(indexing)) == "rebuilt"
-    with pytest.raises(ValueError, match="catch-up is incomplete"):
-        activate(indexing["admin"], tenant, generation)
+    activation = indexing["client"].post(
+        f"/v1/generations/{generation}/activate",
+        headers={
+            "Authorization": f"Bearer {indexing['tokens'][0]}",
+            "Idempotency-Key": str(uuid4()),
+        },
+    )
+    assert activation.status_code == 409
+    assert activation.json()["error"]["code"] == "NOT_READY"
 
 
 def test_set_based_multi_item_enqueue_and_duplicate_incremental_convergence(indexing):

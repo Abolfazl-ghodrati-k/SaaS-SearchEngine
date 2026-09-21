@@ -44,6 +44,10 @@ class ItemPatch(Contract):
         return None if value is None else unicodedata.normalize("NFC", value)
 
 
+class ItemVisibility(Contract):
+    active: bool
+
+
 class Trace(Contract):
     connector_run_id: OpaqueId | None = None
 
@@ -54,7 +58,7 @@ class MutationBase(Contract):
     source_id: OpaqueId
     tenant_id: OpaqueId | None = None
     entity: CreateEntity
-    domain: Literal["metadata"]
+    domain: Literal["metadata", "lifecycle"]
     authority_generation: Annotated[int, Field(strict=True, ge=1, le=9223372036854775807)]
     scope_epoch: Annotated[int, Field(strict=True, ge=1, le=9223372036854775807)]
     ordering: Ordering
@@ -68,6 +72,7 @@ class MutationBase(Contract):
 
 
 class ItemCreate(MutationBase):
+    domain: Literal["metadata"]
     operation: Literal["create"]
     payload: ItemMetadata
 
@@ -77,11 +82,13 @@ class ExistingMutation(MutationBase):
 
 
 class ItemReplace(ExistingMutation):
+    domain: Literal["metadata"]
     operation: Literal["replace"]
     payload: ItemMetadata
 
 
 class ItemPatchMutation(ExistingMutation):
+    domain: Literal["metadata"]
     operation: Literal["patch"]
     field_mask: Annotated[list[Literal["title"]], Field(min_length=1, max_length=16)]
     payload: ItemPatch
@@ -97,17 +104,25 @@ class ItemPatchMutation(ExistingMutation):
         return self
 
 
+class ItemSetVisibility(ExistingMutation):
+    domain: Literal["lifecycle"]
+    operation: Literal["set_visibility"]
+    payload: ItemVisibility
+
+
 class ItemDelete(ExistingMutation):
+    domain: Literal["metadata"]
     operation: Literal["delete"]
 
 
 class ItemRecreate(ExistingMutation):
+    domain: Literal["metadata"]
     operation: Literal["recreate"]
     payload: ItemMetadata
 
 
 ItemMutation = Annotated[
-    ItemCreate | ItemReplace | ItemPatchMutation | ItemDelete | ItemRecreate,
+    ItemCreate | ItemReplace | ItemPatchMutation | ItemSetVisibility | ItemDelete | ItemRecreate,
     Field(discriminator="operation"),
 ]
 
