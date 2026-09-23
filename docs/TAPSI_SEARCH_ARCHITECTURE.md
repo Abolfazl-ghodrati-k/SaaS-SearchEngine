@@ -1631,7 +1631,9 @@ Under the P0 source-evidence amendment, this is also a **scoped partial Searchia
 
 Core contracts already include model/config versions, confidence, detected entities and clarification fields, so later capabilities extend an existing interface. Do not postpone catalog correctness, security, measurement or recovery into a final “hardening” phase.
 
-## 36. Development Roadmap
+## 36. Archived roadmap snapshot
+
+The canonical living roadmap, including phase status, dependencies, amendments, gates, and postponed visual work, is [ROADMAP.md](ROADMAP.md). This retained snapshot records the pre-amendment architecture proposal only; do not update it as a second roadmap. In particular, its former P8/P9 visual phases are superseded by the PX1/PX2 optional track and its dependency diagram is superseded by the canonical roadmap.
 
 Phase IDs are dependency identifiers, not promised calendar weeks. Each phase ends with an independently reviewable artifact and go/no-go decision. Performance numbers must come from the shared full-catalog benchmark rather than isolated laptop demonstrations. Across all phases, applicable tenant isolation, correctness, relevance and latency suites remain mandatory; the entries below name the additional focus.
 
