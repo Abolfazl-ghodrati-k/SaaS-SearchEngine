@@ -90,10 +90,13 @@ def request_apply(engine: Engine, claims: Claims, snapshot_id: str) -> SnapshotA
         )
         if scope is None or not scope["lifecycle_allowed"]:
             raise AcceptanceError(403, "AUTHORIZATION_FAILED", "Snapshot authority required.")
-        stale = (
-            snapshot["authority_generation"] != scope["authority_generation"]
-            or snapshot["scope_epoch"] != scope["scope_epoch"]
-        )
+        reason = None
+        if snapshot["authority_generation"] != scope["authority_generation"]:
+            reason = "authority_generation_changed"
+        elif snapshot["scope_epoch"] != scope["scope_epoch"]:
+            reason = "scope_epoch_changed"
+        elif snapshot["expected_mutation_revision"] != scope["mutation_revision"]:
+            reason = "mutation_revision_changed"
         newer = connection.execute(
             text("""SELECT 1 FROM platform.snapshot s JOIN platform.snapshot_apply a
             USING (placement_bucket,tenant_id,source_id,snapshot_id)
@@ -106,7 +109,7 @@ def request_apply(engine: Engine, claims: Claims, snapshot_id: str) -> SnapshotA
                 "completed": snapshot["completed_at"],
             },
         ).scalar_one_or_none()
-        terminal = stale or newer is not None
+        terminal = reason is not None or newer is not None
         if not terminal:
             connection.execute(
                 text("""UPDATE platform.snapshot_apply SET status='superseded',
@@ -125,15 +128,18 @@ def request_apply(engine: Engine, claims: Claims, snapshot_id: str) -> SnapshotA
             connection.execute(
                 text("""INSERT INTO platform.snapshot_apply
                 (placement_bucket,tenant_id,source_id,snapshot_id,scope_id,authority_generation,
-                 scope_epoch,manifest_hash,status,failure_reason,completed_at)
+                 scope_epoch,expected_mutation_revision,current_mutation_revision,manifest_hash,
+                 status,failure_reason,completed_at)
                 VALUES (:placement_bucket,:tenant_id,:source_id,:snapshot_id,:scope_id,
-                 :authority_generation,:scope_epoch,:manifest_hash,:status,:reason,:completed)
+                 :authority_generation,:scope_epoch,:expected_mutation_revision,
+                 :current_mutation_revision,:manifest_hash,:status,:reason,:completed)
                 RETURNING *"""),
                 {
                     **dict(snapshot),
+                    "current_mutation_revision": scope["mutation_revision"],
                     "status": "superseded" if terminal else "pending",
-                    "reason": "authority_fence_changed"
-                    if stale
+                    "reason": reason
+                    if reason is not None
                     else ("newer_snapshot_requested" if newer is not None else None),
                     "completed": datetime.now().astimezone() if terminal else None,
                 },
@@ -298,6 +304,7 @@ def _apply_item(
     scope: RowMapping,
     placement_epoch: int,
     row: RowMapping,
+    target_scope_epoch: int,
     delete: bool = False,
 ) -> str:
     item = str(row["item_id"])
@@ -318,7 +325,7 @@ def _apply_item(
                 "metadata": json.dumps(row["payload"], ensure_ascii=False),
                 "scope": scope["scope_id"],
                 "authority": scope["authority_generation"],
-                "epoch": scope["scope_epoch"],
+                "epoch": target_scope_epoch,
                 "at": now,
             },
         )
@@ -337,8 +344,10 @@ def _apply_item(
         return "created"
     old_lifecycle = str(row["lifecycle"])
     if delete and old_lifecycle == "tombstoned":
+        _advance_item_scope_epoch(connection, claim, item, target_scope_epoch)
         return "unchanged"
     if not delete and old_lifecycle != "tombstoned" and row["metadata"] == row["payload"]:
+        _advance_item_scope_epoch(connection, claim, item, target_scope_epoch)
         return "unchanged"
     old_head, old_domain = int(row["head_revision"]), int(row["domain_revision"])
     old_generation = int(row["incarnation_generation"])
@@ -384,6 +393,7 @@ def _apply_item(
     ).scalar_one()
     if not changed:
         raise ApplyLeaseLost()
+    _advance_item_scope_epoch(connection, claim, item, target_scope_epoch)
     _record_change(
         connection,
         claim,
@@ -397,6 +407,19 @@ def _apply_item(
         metadata,
     )
     return {"replace": "updated", "delete": "deleted", "recreate": "recreated"}[operation]
+
+
+def _advance_item_scope_epoch(
+    connection: Connection, claim: ApplyClaim, item_id: str, target_scope_epoch: int
+) -> None:
+    updated = connection.execute(
+        text("""UPDATE platform.canonical_item SET scope_epoch=:epoch
+        WHERE placement_bucket=:bucket AND tenant_id=:tenant AND source_id=:source
+          AND item_id=:item RETURNING 1"""),
+        {**claim.params(), "item": item_id, "epoch": target_scope_epoch},
+    ).scalar_one_or_none()
+    if updated is None:
+        raise ApplyLeaseLost()
 
 
 def process_batch(
@@ -423,21 +446,25 @@ def process_batch(
             .mappings()
             .one_or_none()
         )
-        if (
-            scope is None
-            or scope["authority_generation"] != job["authority_generation"]
-            or scope["scope_epoch"] != job["scope_epoch"]
-        ):
+        fence_reason = None
+        if scope is None or scope["authority_generation"] != job["authority_generation"]:
+            fence_reason = "authority_generation_changed"
+        elif scope["scope_epoch"] != job["scope_epoch"]:
+            fence_reason = "scope_epoch_changed"
+        elif scope["mutation_revision"] != job["current_mutation_revision"]:
+            fence_reason = "mutation_revision_changed"
+        if fence_reason is not None:
             connection.execute(
                 text(
                     """UPDATE platform.snapshot_apply SET status='superseded',
-              failure_reason='authority_fence_changed',completed_at=clock_timestamp(),updated_at=clock_timestamp(),
+              failure_reason=:reason,completed_at=clock_timestamp(),updated_at=clock_timestamp(),
               worker_id=NULL,lease_token=NULL,lease_until=NULL WHERE """
                     + ACTIVE
                 ),
-                params,
+                {**params, "reason": fence_reason},
             )
             return "superseded"
+        assert scope is not None
         placement_epoch = int(
             connection.execute(
                 text("SELECT placement_epoch FROM platform.tenant WHERE tenant_id=:tenant"), params
@@ -467,7 +494,7 @@ def process_batch(
               c.incarnation_generation,c.head_revision,c.domain_revision,c.lifecycle,c.metadata,
               c.deletion_head_revision FROM platform.canonical_item c
               WHERE c.placement_bucket=:bucket AND c.tenant_id=:tenant AND c.source_id=:source
-                AND c.scope_id=:scope AND c.item_id>:cursor AND c.lifecycle<>'tombstoned'
+                AND c.scope_id=:scope AND c.item_id>:cursor
                 AND NOT EXISTS (SELECT 1 FROM platform.snapshot_item s WHERE
                   s.placement_bucket=:bucket AND s.tenant_id=:tenant AND s.source_id=:source
                   AND s.snapshot_id=:snapshot AND s.item_id=c.item_id)
@@ -478,9 +505,18 @@ def process_batch(
                 .all()
             )
         counts = {"created": 0, "updated": 0, "unchanged": 0, "deleted": 0, "recreated": 0}
+        target_scope_epoch = int(job["scope_epoch"]) + 1
         for row in rows:
             counts[
-                _apply_item(connection, claim, scope, placement_epoch, row, phase == "deletes")
+                _apply_item(
+                    connection,
+                    claim,
+                    scope,
+                    placement_epoch,
+                    row,
+                    target_scope_epoch,
+                    phase == "deletes",
+                )
             ] += 1
         if checkpoint:
             checkpoint("mutations")
@@ -503,12 +539,26 @@ def process_batch(
                 "applied",
                 datetime.now().astimezone(),
             )
+            advanced = connection.execute(
+                text("""UPDATE platform.ownership_scope SET scope_epoch=scope_epoch+1
+                WHERE tenant_id=:tenant AND source_id=:source AND scope_id=:scope
+                  AND scope_epoch=:epoch AND mutation_revision=:revision RETURNING scope_epoch"""),
+                {
+                    **params,
+                    "scope": job["scope_id"],
+                    "epoch": job["scope_epoch"],
+                    "revision": int(job["current_mutation_revision"]) + changed,
+                },
+            ).scalar_one_or_none()
+            if advanced is None:
+                raise ApplyLeaseLost()
         updated = connection.execute(
             text(
                 """UPDATE platform.snapshot_apply SET status=:status,
           phase=:phase,cursor_item_id=:cursor,created_count=created_count+:created,
           updated_count=updated_count+:updated,unchanged_count=unchanged_count+:unchanged,
           deleted_count=deleted_count+:deleted,recreated_count=recreated_count+:recreated,
+          current_mutation_revision=current_mutation_revision+:changed,
           batches_completed=batches_completed+1,updated_at=clock_timestamp(),completed_at=:completed,
           worker_id=NULL,lease_token=NULL,lease_until=NULL WHERE """
                 + ACTIVE
@@ -521,6 +571,7 @@ def process_batch(
                 "phase": next_phase,
                 "cursor": next_cursor,
                 "completed": completed,
+                "changed": changed,
             },
         ).scalar_one_or_none()
         if updated is None:

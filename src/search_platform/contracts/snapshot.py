@@ -20,6 +20,7 @@ class SnapshotCreate(Contract):
     scope_id: OpaqueId = "items"
     authority_generation: Annotated[int, Field(strict=True, ge=1)]
     scope_epoch: Annotated[int, Field(strict=True, ge=1)]
+    expected_mutation_revision: Annotated[int, Field(strict=True, ge=0)]
 
 
 class SnapshotItem(Contract):
@@ -56,6 +57,7 @@ class SnapshotStatus(Contract):
     scope_id: str
     authority_generation: int
     scope_epoch: int
+    expected_mutation_revision: int
     status: Literal["receiving", "ready", "failed"]
     duplicate: bool = False
     received_chunk_count: int

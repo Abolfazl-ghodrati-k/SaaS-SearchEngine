@@ -73,6 +73,7 @@ def _status(connection: Connection, row: RowMapping, duplicate: bool = False) ->
                 "scope_id",
                 "authority_generation",
                 "scope_epoch",
+                "expected_mutation_revision",
                 "status",
                 "expected_chunk_count",
                 "expected_item_count",
@@ -118,6 +119,16 @@ def create(engine: Engine, claims: Claims, request: SnapshotCreate) -> SnapshotS
             )
         if request.scope_epoch != scope["scope_epoch"]:
             raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Scope epoch is not current.")
+        if request.expected_mutation_revision != scope["mutation_revision"]:
+            raise AcceptanceError(
+                409,
+                "SNAPSHOT_FENCE_CONFLICT",
+                "Scope mutation revision changed; refresh and rebuild the snapshot.",
+                details={
+                    "expected_mutation_revision": request.expected_mutation_revision,
+                    "current_mutation_revision": scope["mutation_revision"],
+                },
+            )
         placement = connection.execute(
             text("SELECT placement_bucket FROM platform.tenant WHERE tenant_id=:tenant"),
             {"tenant": context.tenant_id},
@@ -130,14 +141,16 @@ def create(engine: Engine, claims: Claims, request: SnapshotCreate) -> SnapshotS
             "scope": request.scope_id,
             "authority": request.authority_generation,
             "epoch": request.scope_epoch,
+            "mutation_revision": request.expected_mutation_revision,
             "hash": request_hash,
         }
         row = (
             connection.execute(
                 text("""INSERT INTO platform.snapshot
             (placement_bucket,tenant_id,source_id,snapshot_id,scope_id,authority_generation,
-             scope_epoch,create_hash) VALUES (:bucket,:tenant,:source,:snapshot,:scope,
-             :authority,:epoch,:hash) RETURNING *"""),
+             scope_epoch,expected_mutation_revision,create_hash)
+             VALUES (:bucket,:tenant,:source,:snapshot,:scope,
+             :authority,:epoch,:mutation_revision,:hash) RETURNING *"""),
                 params,
             )
             .mappings()

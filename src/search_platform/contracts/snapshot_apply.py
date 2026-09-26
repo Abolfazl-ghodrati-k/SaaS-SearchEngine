@@ -12,6 +12,8 @@ class SnapshotApplyStatus(BaseModel):
     scope_id: str
     authority_generation: int
     scope_epoch: int
+    expected_mutation_revision: int
+    current_mutation_revision: int
     manifest_hash: str
     status: Literal["pending", "applying", "retry_wait", "applied", "superseded", "failed"]
     phase: Literal["items", "deletes", "done"]

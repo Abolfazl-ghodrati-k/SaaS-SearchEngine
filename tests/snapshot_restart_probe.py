@@ -55,6 +55,7 @@ def main() -> None:
                     "scope_id": "items",
                     "authority_generation": 1,
                     "scope_epoch": 1,
+                    "expected_mutation_revision": 0,
                 },
             )
             call(

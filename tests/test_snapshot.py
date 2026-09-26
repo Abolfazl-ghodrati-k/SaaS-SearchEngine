@@ -31,6 +31,7 @@ def creation(**changes):
         "scope_id": "items",
         "authority_generation": 1,
         "scope_epoch": 1,
+        "expected_mutation_revision": 0,
     }
     value.update(changes)
     return value
@@ -70,6 +71,12 @@ def expected(items):
     return manifest_digest(items)
 
 
+def checkpoint(fixture, token_index=0):
+    return fixture["client"].get(
+        "/v1/canonical/scopes/items/checkpoint", headers=auth(fixture, token_index)
+    )
+
+
 def test_create_retry_conflict_and_no_canonical_side_effect(snapshot_setup):
     first = create(snapshot_setup)
     assert first.status_code == 202, first.text
@@ -87,6 +94,45 @@ def test_create_retry_conflict_and_no_canonical_side_effect(snapshot_setup):
                 ).scalar_one()
                 == 0
             )
+
+
+def test_creation_requires_and_persists_observation_mutation_revision(snapshot_setup):
+    missing = creation()
+    missing.pop("expected_mutation_revision")
+    response = create(snapshot_setup, missing)
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "SCHEMA_VALIDATION_FAILED"
+
+    created = create(snapshot_setup)
+    assert created.status_code == 202
+    assert created.json()["expected_mutation_revision"] == 0
+    with snapshot_setup["admin"].connect() as connection:
+        assert (
+            connection.execute(
+                text("""SELECT expected_mutation_revision FROM platform.snapshot
+            WHERE tenant_id=:tenant AND snapshot_id='snapshot-1'"""),
+                {"tenant": snapshot_setup["tenants"][0]},
+            ).scalar_one()
+            == 0
+        )
+
+
+def test_creation_rejects_stale_observation_with_bounded_guidance(snapshot_setup):
+    from test_acceptance import post
+
+    assert post(snapshot_setup).status_code == 202
+    response = create(snapshot_setup, creation(expected_mutation_revision=0))
+    assert response.status_code == 409
+    assert response.json()["error"] == {
+        "code": "SNAPSHOT_FENCE_CONFLICT",
+        "message": "Scope mutation revision changed; refresh and rebuild the snapshot.",
+        "retryable": False,
+        "retry_after_ms": None,
+        "field_errors": [],
+        "details": {"expected_mutation_revision": 0, "current_mutation_revision": 1},
+        "operation_id": None,
+        "receipt_id": None,
+    }
 
 
 def test_out_of_order_chunks_resume_and_exact_retry(snapshot_setup):
@@ -148,6 +194,16 @@ def test_valid_completion_is_atomic_immutable_and_idempotent(snapshot_setup):
             {"tenant": snapshot_setup["tenants"][0]},
         ).one()
         assert row == ("ready", 2)
+
+
+def test_completed_snapshot_keeps_immutable_observation_revision(snapshot_setup):
+    create(snapshot_setup)
+    values = [item("a")]
+    put(snapshot_setup, 0, values)
+    completed = complete(snapshot_setup, 1, 1, expected(values))
+    assert completed.json()["expected_mutation_revision"] == 0
+    retry = complete(snapshot_setup, 1, 1, expected(values))
+    assert retry.json()["expected_mutation_revision"] == 0
 
 
 @pytest.mark.parametrize(
@@ -245,3 +301,13 @@ def test_concurrent_completion_has_one_transition(snapshot_setup):
             executor.map(lambda _: complete(snapshot_setup, 1, 1, digest_value), range(2))
         )
     assert sorted(response.status_code for response in results) == [200, 202]
+
+
+def test_openapi_requires_public_snapshot_observation_fence(snapshot_setup):
+    schema = snapshot_setup["client"].get("/openapi.json").json()
+    creation_schema = schema["components"]["schemas"]["SnapshotCreate"]
+    assert "expected_mutation_revision" in creation_schema["required"]
+    assert creation_schema["properties"]["expected_mutation_revision"]["minimum"] == 0
+    assert schema["paths"]["/v1/snapshots/{snapshot_id}/apply"]["post"]["responses"]["409"][
+        "content"
+    ]["application/json"]["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}

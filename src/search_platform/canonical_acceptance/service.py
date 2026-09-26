@@ -24,6 +24,7 @@ from search_platform.contracts.acceptance import (
     ReceiptResult,
 )
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.snapshot.fence import reject_active_apply
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 
@@ -141,6 +142,9 @@ def accept_item(
                 )
             result = response_from_row(existing, True)
         else:
+            reject_active_apply(
+                connection, tenant.tenant_id, tenant.source_id, str(scope["scope_id"])
+            )
             if mutation.authority_generation != scope["authority_generation"]:
                 raise AcceptanceError(
                     403, "AUTHORIZATION_FAILED", "Authority generation is not current."

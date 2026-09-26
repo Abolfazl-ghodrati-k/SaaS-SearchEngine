@@ -4,7 +4,7 @@ Snapshot ingestion stages a connector’s authoritative desired catalog without 
 
 ## Identity and lifecycle
 
-A snapshot is identified by authenticated tenant and source plus caller-provided `snapshot_id`. Its durable identity records the owned scope, authority generation, and scope epoch captured at creation.
+A snapshot is identified by authenticated tenant and source plus caller-provided `snapshot_id`. Its durable identity records the owned scope, authority generation, scope epoch, and explicit `expected_mutation_revision` captured before source enumeration. The caller obtains all three fences from the public scope checkpoint. Creation rejects a mutation revision that is already stale; it never substitutes the server's current revision.
 
 ```text
 receiving -> ready
@@ -38,6 +38,8 @@ The manifest representation is the array of these records sorted by exact `item_
 
 Completion locks the snapshot and scope in one transaction, then verifies current authority generation and scope epoch, the exact contiguous chunk sequence `0..N-1`, item count, uniqueness, and manifest digest. Only then does it atomically transition to `ready`. Missing chunks and manifest mismatches leave the snapshot receiving and resumable.
 
+Manifest completion proves structural integrity, not freshness. A READY snapshot retains its immutable observation mutation revision. Apply rechecks that revision and supersedes a stale observation rather than changing its fence or rebasing its contents.
+
 ## Concurrency and isolation
 
 Chunk uploads lock their snapshot row. This serializes duplicate and cross-chunk item checks; the snapshot-wide item primary key is the final duplicate constraint. Completion takes the same lock, so it observes either the complete final chunk transaction or the earlier state. Two completion requests produce one transition and one exact retry.
@@ -54,4 +56,3 @@ docker compose --profile test run --rm tests
 ```
 
 The restart proof uploads an out-of-order partial snapshot, restarts PostgreSQL, resumes and completes it, restarts again, and proves immutable completion plus exact retry.
-

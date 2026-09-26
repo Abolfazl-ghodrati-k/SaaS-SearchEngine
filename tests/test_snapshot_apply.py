@@ -8,6 +8,7 @@ from test_acceptance import body, post
 from test_acceptance import setup as setup_fixture
 from test_snapshot import (
     auth,
+    checkpoint,
     complete,
     create,
     expected,
@@ -33,14 +34,18 @@ def apply_setup(snapshot_setup):
 
 
 def ready(fixture, items, snapshot="snapshot-1"):
+    checkpoint = (
+        fixture["client"].get("/v1/canonical/scopes/items/checkpoint", headers=auth(fixture)).json()
+    )
     create(
         fixture,
         {
             "schema_version": "1.0",
             "snapshot_id": snapshot,
             "scope_id": "items",
-            "authority_generation": 1,
-            "scope_epoch": 1,
+            "authority_generation": checkpoint["authority_generation"],
+            "scope_epoch": checkpoint["scope_epoch"],
+            "expected_mutation_revision": checkpoint["mutation_revision"],
         },
     )
     for number, value in enumerate(items):
@@ -291,6 +296,12 @@ def test_scope_and_tenant_isolation_and_newer_snapshot_supersedes_old(apply_setu
     assert request(apply_setup, "new").status_code == 202
     old = apply_setup["client"].get("/v1/snapshots/old/apply", headers=auth(apply_setup)).json()
     assert old["status"] == "superseded"
+    isolated = post(
+        apply_setup,
+        body(event_id="tenant-b-overlap"),
+        token=apply_setup["tokens"][1],
+    )
+    assert isolated.status_code == 202
     assert (
         apply_setup["client"]
         .get("/v1/snapshots/new/apply", headers=auth(apply_setup, 1))
@@ -322,10 +333,182 @@ def test_concurrent_single_item_mutation_is_serialized_before_snapshot_diff(appl
         },
     )
     assert post(apply_setup, replacement).status_code == 202
-    request(apply_setup)
+    apply = request(apply_setup)
+    assert apply.status_code == 202
+    assert apply.json()["status"] == "superseded"
+    assert apply.json()["failure_reason"] == "mutation_revision_changed"
+    assert apply.json()["expected_mutation_revision"] == 1
+    assert apply.json()["current_mutation_revision"] == 2
     drain(apply_setup)
     state = rows(apply_setup)[0]
-    assert state["metadata"] == {"title": "snapshot"} and state["head_revision"] == 3
+    assert state["metadata"] == {"title": "manual"} and state["head_revision"] == 2
+
+
+def test_stale_snapshot_cannot_overwrite_newer_lifecycle(apply_setup):
+    created = post(apply_setup).json()
+    ready(apply_setup, [item("same-item", "snapshot")])
+    visibility = body(
+        event_id="newer-lifecycle",
+        domain="lifecycle",
+        operation="set_visibility",
+        incarnation=created["entity"]["incarnation"],
+        ordering={
+            "mode": "platform_cas",
+            "expected_head_revision": 1,
+            "expected_domain_revision": 1,
+        },
+        payload={"active": True},
+    )
+    assert post(apply_setup, visibility).status_code == 202
+    result = request(apply_setup).json()
+    assert result["status"] == "superseded"
+    state = rows(apply_setup)[0]
+    assert state["lifecycle"] == "active" and state["metadata"] == {"title": "A canonical item"}
+
+
+def test_stale_complete_snapshot_cannot_delete_newer_created_item(apply_setup):
+    ready(apply_setup, [item("kept")])
+    assert (
+        post(
+            apply_setup,
+            body(entity={"type": "item", "id": "newer"}, event_id="newer-create"),
+        ).status_code
+        == 202
+    )
+    assert request(apply_setup).json()["status"] == "superseded"
+    assert {row["item_id"]: row["lifecycle"] for row in rows(apply_setup)} == {
+        "newer": "unpublished"
+    }
+
+
+def test_stale_complete_snapshot_cannot_delete_newer_updated_item(apply_setup):
+    created = post(apply_setup).json()
+    ready(apply_setup, [item("other")])
+    replacement = body(
+        event_id="newer-update",
+        operation="replace",
+        incarnation=created["entity"]["incarnation"],
+        ordering={
+            "mode": "platform_cas",
+            "expected_head_revision": 1,
+            "expected_domain_revision": 1,
+        },
+        payload={"title": "newer"},
+    )
+    assert post(apply_setup, replacement).status_code == 202
+    assert request(apply_setup).json()["status"] == "superseded"
+    state = rows(apply_setup)[0]
+    assert state["lifecycle"] == "unpublished" and state["metadata"] == {"title": "newer"}
+
+
+def test_incomplete_snapshot_cannot_apply_or_delete_absent_item(apply_setup):
+    assert post(apply_setup).status_code == 202
+    observed = checkpoint(apply_setup).json()
+    create(
+        apply_setup,
+        {
+            "schema_version": "1.0",
+            "snapshot_id": "partial",
+            "scope_id": "items",
+            "authority_generation": observed["authority_generation"],
+            "scope_epoch": observed["scope_epoch"],
+            "expected_mutation_revision": observed["mutation_revision"],
+        },
+    )
+    assert put(apply_setup, 0, [item("other")], snapshot="partial").status_code == 202
+    blocked = request(apply_setup, "partial")
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "SNAPSHOT_NOT_READY"
+    state = rows(apply_setup)[0]
+    assert state["item_id"] == "same-item" and state["lifecycle"] == "unpublished"
+
+
+def test_fresh_apply_advances_mutation_revision_and_scope_epoch(apply_setup):
+    ready(apply_setup, [item("fresh")])
+    accepted = request(apply_setup).json()
+    assert accepted["status"] == "pending"
+    assert accepted["expected_mutation_revision"] == 0
+    drain(apply_setup)
+    applied = request(apply_setup).json()
+    recovered = checkpoint(apply_setup).json()
+    assert applied["status"] == "applied"
+    assert applied["current_mutation_revision"] == 1
+    assert recovered["mutation_revision"] == 1
+    assert recovered["scope_epoch"] == 2
+    assert rows(apply_setup)[0]["scope_epoch"] == 2
+
+
+def test_incremental_mutation_cannot_interleave_between_apply_batches(apply_setup):
+    ready(apply_setup, [item("a", "snapshot-a"), item("b", "snapshot-b")])
+    assert request(apply_setup).status_code == 202
+    with apply_setup["admin"].begin() as connection:
+        connection.execute(
+            text("UPDATE platform.snapshot_apply SET batch_size=1 WHERE tenant_id=:tenant"),
+            {"tenant": apply_setup["tenants"][0]},
+        )
+    first = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "first", 30)
+    assert first is not None and process_batch(apply_setup["worker"], first) == "pending"
+
+    conflicting = post(
+        apply_setup,
+        body(entity={"type": "item", "id": "between"}, event_id="between-batches"),
+    )
+    assert conflicting.status_code == 409
+    assert conflicting.json()["error"]["code"] == "SNAPSHOT_FENCE_CONFLICT"
+    assert [row["item_id"] for row in rows(apply_setup)] == ["a"]
+
+    drain(apply_setup)
+    assert request(apply_setup).json()["status"] == "applied"
+    assert [row["item_id"] for row in rows(apply_setup)] == ["a", "b"]
+    stale_retry = post(
+        apply_setup,
+        body(entity={"type": "item", "id": "between"}, event_id="between-batches"),
+    )
+    assert stale_retry.status_code == 409
+    assert stale_retry.json()["error"]["code"] == "SCOPE_FENCE_CONFLICT"
+
+
+def test_worker_reclaim_keeps_incremental_scope_fence(apply_setup):
+    ready(apply_setup, [item("recover")])
+    request(apply_setup)
+    dead = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "dead", 1)
+    assert dead is not None
+    with apply_setup["admin"].begin() as connection:
+        connection.execute(
+            text("""UPDATE platform.snapshot_apply
+            SET lease_until=clock_timestamp()-interval '1 second' WHERE tenant_id=:tenant"""),
+            {"tenant": apply_setup["tenants"][0]},
+        )
+    blocked = post(
+        apply_setup,
+        body(entity={"type": "item", "id": "during-reclaim"}, event_id="during-reclaim"),
+    )
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "SNAPSHOT_FENCE_CONFLICT"
+    recovered = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "live", 30)
+    assert recovered is not None
+    process_batch(apply_setup["worker"], recovered)
+    drain(apply_setup)
+    assert request(apply_setup).json()["status"] == "applied"
+
+
+def test_snapshots_at_different_mutation_revisions_are_deterministic(apply_setup):
+    ready(apply_setup, [item("state", "old-observation")], "old")
+    created = post(
+        apply_setup,
+        body(entity={"type": "item", "id": "state"}, event_id="incremental-state"),
+    )
+    assert created.status_code == 202
+    ready(apply_setup, [item("state", "current-observation")], "current")
+
+    old = request(apply_setup, "old").json()
+    assert old["status"] == "superseded"
+    assert old["failure_reason"] == "mutation_revision_changed"
+    current = request(apply_setup, "current").json()
+    assert current["status"] == "pending"
+    drain(apply_setup)
+    state = rows(apply_setup)[0]
+    assert state["metadata"] == {"title": "current-observation"}
 
 
 def test_diagnostics_are_bounded_scoped_and_read_only(apply_setup):

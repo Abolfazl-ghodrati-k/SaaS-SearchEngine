@@ -15,6 +15,7 @@ from search_platform.contracts.publication import (
     PublicationResponse,
     PublishedItem,
 )
+from search_platform.snapshot.fence import reject_active_apply
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 
@@ -113,6 +114,9 @@ def publish(
                 )
             result = response(connection, existing, True)
         else:
+            reject_active_apply(
+                connection, context.tenant_id, context.source_id, str(scope["scope_id"])
+            )
             if publication.authority_generation != scope["authority_generation"]:
                 raise AcceptanceError(
                     403, "AUTHORIZATION_FAILED", "Authority generation is not current."

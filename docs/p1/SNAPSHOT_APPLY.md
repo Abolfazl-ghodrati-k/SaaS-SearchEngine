@@ -2,9 +2,13 @@
 
 A READY snapshot is immutable desired state. `POST /v1/snapshots/{snapshot_id}/apply` creates one durable application job and returns immediately. `GET` on the same path reports its checkpoint and create, update, unchanged, delete, and recreate totals. An exact repeat returns the same job.
 
+Apply admission locks the ownership scope and compares the snapshot's authority generation, scope epoch, and `expected_mutation_revision` with current scope state. A mismatch produces a durable `superseded` job with the bounded reason `authority_generation_changed`, `scope_epoch_changed`, or `mutation_revision_changed`. The client must recover the public scope checkpoint, enumerate the source again, and create a new snapshot; Core never silently rebases stale contents.
+
 ## Lifecycle and fencing
 
 Jobs move through `pending -> applying -> pending` for successful batches and finish as `applied`. Failed attempts enter `retry_wait`; an expired `applying` lease is reclaimable. Authority generation or scope epoch changes finish the job as `superseded`. Requesting a newer READY snapshot for the same scope supersedes older unfinished jobs. Each batch locks the ownership scope and rechecks both fences before changing canonical rows. This is also the lock used by single-item mutation and publication, so their decisions serialize with the snapshot diff.
+
+Pending, applying, and retry-wait jobs form a durable scope apply fence. Public incremental mutation and publication attempts receive `SNAPSHOT_FENCE_CONFLICT`; they do not wait on worker identity or a process-local lock. Every batch also compares the scope mutation revision with the job's durable `current_mutation_revision`. Effective snapshot item changes advance both counters by the same amount in the batch transaction. The final batch advances the scope epoch, and every scanned canonical row is handed to that new epoch. Buffered requests carrying the observation epoch then fail their normal scope fence and must recover publicly.
 
 The job binds the snapshot ID, manifest hash, scope, authority generation, and scope epoch. Workers only read that immutable READY snapshot. A completed job is durable evidence and is never rerun logically.
 
@@ -13,7 +17,7 @@ The job binds the snapshot ID, manifest hash, scope, authority generation, and s
 The job has two keyset-scanned phases:
 
 1. `items` reads staged items with `item_id > cursor_item_id`, left joins canonical rows, and orders by `item_id`.
-2. `deletes` reads live canonical rows in the exact tenant/source/scope that are absent from the staged snapshot, using `NOT EXISTS`, the same keyset cursor, and the same ordering.
+2. `deletes` reads live canonical rows, including retained tombstones, in the exact tenant/source/scope that are absent from the staged snapshot, using `NOT EXISTS`, the same keyset cursor, and the same ordering. Tombstones are unchanged but participate in the bounded epoch handoff.
 
 The default batch is 100 rows and the schema permits at most 1,000. No OFFSET scan or full catalog load is used. The staged and canonical covering indexes start with placement, tenant, source, snapshot/scope, and item ID. PostgreSQL performs the comparison join once per batch; writes occur only for effective changes.
 
