@@ -185,6 +185,16 @@ services:
       TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
       OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
       OPENSEARCH_VERIFY_CERTS: "false"
+  fixture-source:
+    <<: *app
+    profiles: [connector]
+    depends_on: {}
+    command: [uvicorn, search_platform.connectors.unversioned_rest.fixture_server:app, --host, 0.0.0.0, --port, "8010"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8010/items', timeout=3)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 volumes:
   opensearch-data:
   test-opensearch-data:
