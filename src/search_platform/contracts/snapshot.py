@@ -39,7 +39,7 @@ class SnapshotChunk(Contract):
 
 
 class SnapshotComplete(Contract):
-    expected_chunk_count: Annotated[int, Field(strict=True, ge=1, le=1000)]
+    expected_chunk_count: Annotated[int, Field(strict=True, ge=0, le=1000)]
     expected_item_count: Annotated[int, Field(strict=True, ge=0, le=100000)]
     manifest_hash: Digest
 

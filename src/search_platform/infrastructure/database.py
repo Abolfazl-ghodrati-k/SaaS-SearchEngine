@@ -6,7 +6,7 @@ from sqlalchemy import Connection, Engine, create_engine, text
 from search_platform.configuration.settings import Settings
 from search_platform.tenancy.context import TenantContext
 
-SCHEMA_REVISION = "0022"
+SCHEMA_REVISION = "0023"
 
 
 def build_engine(settings: Settings) -> Engine:

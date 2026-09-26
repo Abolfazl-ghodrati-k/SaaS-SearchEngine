@@ -84,6 +84,228 @@ def rows(fixture):
         )
 
 
+def lifecycle_mutation(operation, accepted, event_id, title=None):
+    value = body(
+        event_id=event_id,
+        operation=operation,
+        incarnation=accepted["entity"]["incarnation"],
+        ordering={
+            "mode": "platform_cas",
+            "expected_head_revision": accepted["result"]["head_revision"],
+            "expected_domain_revision": accepted["result"]["domain_revision"],
+        },
+    )
+    if operation == "delete":
+        value.pop("payload")
+    else:
+        value["payload"] = {"title": title}
+    return value
+
+
+def test_fresh_empty_snapshot_deletes_one_unpublished_item_and_apply_retry_is_exact(apply_setup):
+    assert post(apply_setup).status_code == 202
+    ready(apply_setup, [])
+    accepted = request(apply_setup)
+    assert accepted.status_code == 202
+    drain(apply_setup)
+
+    completed = request(apply_setup)
+    assert completed.status_code == 200
+    assert completed.json()["duplicate"] is True
+    assert completed.json()["status"] == "applied"
+    assert completed.json()["deleted_count"] == 1
+    state = rows(apply_setup)[0]
+    assert state["lifecycle"] == "tombstoned"
+    assert state["metadata"] == {}
+
+
+def test_fresh_empty_snapshot_uses_canonical_absence_for_active_item(apply_setup):
+    created = post(apply_setup).json()
+    visible = body(
+        event_id="activate-before-empty",
+        domain="lifecycle",
+        operation="set_visibility",
+        incarnation=created["entity"]["incarnation"],
+        ordering={
+            "mode": "platform_cas",
+            "expected_head_revision": 1,
+            "expected_domain_revision": 1,
+        },
+        payload={"active": True},
+    )
+    assert post(apply_setup, visible).status_code == 202
+    ready(apply_setup, [])
+    assert request(apply_setup).status_code == 202
+    drain(apply_setup)
+    state = rows(apply_setup)[0]
+    assert state["lifecycle"] == "tombstoned"
+    assert state["metadata"] == {}
+
+
+def test_empty_snapshot_deletes_many_items_in_bounded_batches(apply_setup):
+    for number in range(5):
+        assert (
+            post(
+                apply_setup,
+                body(
+                    entity={"type": "item", "id": f"absent-{number}"},
+                    event_id=f"create-absent-{number}",
+                ),
+            ).status_code
+            == 202
+        )
+    ready(apply_setup, [])
+    assert request(apply_setup).status_code == 202
+    with apply_setup["admin"].begin() as connection:
+        connection.execute(
+            text("UPDATE platform.snapshot_apply SET batch_size=2 WHERE tenant_id=:tenant"),
+            {"tenant": apply_setup["tenants"][0]},
+        )
+
+    first = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "empty-first", 30)
+    assert first is not None and process_batch(apply_setup["worker"], first) == "pending"
+    status = request(apply_setup).json()
+    assert status["phase"] == "deletes" and status["deleted_count"] == 0
+
+    second = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "empty-second", 30)
+    assert second is not None and process_batch(apply_setup["worker"], second) == "pending"
+    status = request(apply_setup).json()
+    assert status["deleted_count"] == 2
+    assert status["cursor_item_id"] == "absent-1"
+
+    drain(apply_setup)
+    status = request(apply_setup).json()
+    assert status["status"] == "applied"
+    assert status["deleted_count"] == 5
+    assert status["batches_completed"] == 5
+    assert all(row["lifecycle"] == "tombstoned" for row in rows(apply_setup))
+
+
+def test_empty_absence_batch_crash_rolls_back_and_expired_lease_is_reclaimed(apply_setup):
+    for number in range(2):
+        assert (
+            post(
+                apply_setup,
+                body(
+                    entity={"type": "item", "id": f"recover-{number}"},
+                    event_id=f"recover-create-{number}",
+                ),
+            ).status_code
+            == 202
+        )
+    ready(apply_setup, [])
+    request(apply_setup)
+    with apply_setup["admin"].begin() as connection:
+        connection.execute(
+            text("UPDATE platform.snapshot_apply SET batch_size=1 WHERE tenant_id=:tenant"),
+            {"tenant": apply_setup["tenants"][0]},
+        )
+    phase = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "phase", 30)
+    assert phase is not None and process_batch(apply_setup["worker"], phase) == "pending"
+    dead = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "dead", 30)
+    assert dead is not None
+    with pytest.raises(RuntimeError):
+        process_batch(
+            apply_setup["worker"],
+            dead,
+            checkpoint=lambda point: (_ for _ in ()).throw(RuntimeError(point)),
+        )
+    assert all(row["lifecycle"] == "unpublished" for row in rows(apply_setup))
+    with apply_setup["admin"].begin() as connection:
+        connection.execute(
+            text("""UPDATE platform.snapshot_apply
+            SET lease_until=clock_timestamp()-interval '1 second' WHERE tenant_id=:tenant"""),
+            {"tenant": apply_setup["tenants"][0]},
+        )
+    recovered = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "recovered", 30)
+    assert recovered is not None and process_batch(apply_setup["worker"], recovered) == "pending"
+    drain(apply_setup)
+    status = request(apply_setup).json()
+    assert status["status"] == "applied" and status["deleted_count"] == 2
+    assert all(row["head_revision"] == 2 for row in rows(apply_setup))
+
+
+def test_stale_empty_snapshot_cannot_delete_new_item(apply_setup):
+    ready(apply_setup, [])
+    assert post(apply_setup).status_code == 202
+    status = request(apply_setup).json()
+    assert status["status"] == "superseded"
+    assert status["failure_reason"] == "mutation_revision_changed"
+    assert rows(apply_setup)[0]["lifecycle"] == "unpublished"
+
+
+def test_stale_empty_snapshot_cannot_delete_updated_item(apply_setup):
+    created = post(apply_setup).json()
+    ready(apply_setup, [])
+    replacement = lifecycle_mutation("replace", created, "newer-empty-update", "newer")
+    assert post(apply_setup, replacement).status_code == 202
+    status = request(apply_setup).json()
+    assert status["status"] == "superseded"
+    assert status["failure_reason"] == "mutation_revision_changed"
+    state = rows(apply_setup)[0]
+    assert state["lifecycle"] == "unpublished" and state["metadata"] == {"title": "newer"}
+
+
+@pytest.mark.parametrize("column", ["authority_generation", "scope_epoch"])
+def test_empty_snapshot_apply_obeys_authority_and_scope_fences(apply_setup, column):
+    assert post(apply_setup).status_code == 202
+    ready(apply_setup, [])
+    assert request(apply_setup).status_code == 202
+    with apply_setup["admin"].begin() as connection:
+        connection.execute(
+            text(
+                f"UPDATE platform.ownership_scope SET {column}={column}+1 WHERE tenant_id=:tenant"
+            ),
+            {"tenant": apply_setup["tenants"][0]},
+        )
+    claim = claim_apply(apply_setup["worker"], apply_setup["tenants"][0], "empty-fence", 30)
+    assert claim is not None and process_batch(apply_setup["worker"], claim) == "superseded"
+    assert rows(apply_setup)[0]["lifecycle"] == "unpublished"
+
+
+def test_stale_empty_snapshot_cannot_corrupt_recreated_incarnation(apply_setup):
+    created = post(apply_setup).json()
+    ready(apply_setup, [])
+    deleted = post(apply_setup, lifecycle_mutation("delete", created, "delete-after-empty")).json()
+    recreated = post(
+        apply_setup,
+        lifecycle_mutation("recreate", deleted, "recreate-after-empty", "recreated"),
+    )
+    assert recreated.status_code == 202
+    assert request(apply_setup).json()["status"] == "superseded"
+    state = rows(apply_setup)[0]
+    assert state["incarnation_generation"] == 2
+    assert state["lifecycle"] == "unpublished"
+    assert state["metadata"] == {"title": "recreated"}
+
+
+def test_empty_snapshot_apply_is_tenant_isolated_for_overlapping_scope_and_item_ids(apply_setup):
+    assert post(apply_setup, body(event_id="tenant-a-overlap")).status_code == 202
+    assert (
+        post(
+            apply_setup,
+            body(event_id="tenant-b-overlap"),
+            token=apply_setup["tokens"][1],
+        ).status_code
+        == 202
+    )
+    ready(apply_setup, [])
+    assert request(apply_setup).status_code == 202
+    drain(apply_setup)
+    with apply_setup["admin"].connect() as connection:
+        states = dict(
+            connection.execute(
+                text("""SELECT tenant_id,lifecycle FROM platform.canonical_item
+                WHERE tenant_id IN (:a,:b) AND item_id='same-item'"""),
+                {"a": apply_setup["tenants"][0], "b": apply_setup["tenants"][1]},
+            ).all()
+        )
+    assert states == {
+        apply_setup["tenants"][0]: "tombstoned",
+        apply_setup["tenants"][1]: "unpublished",
+    }
+
+
 def test_diff_create_update_unchanged_delete_and_projection_work(apply_setup):
     created = post(
         apply_setup,

@@ -77,6 +77,75 @@ def checkpoint(fixture, token_index=0):
     )
 
 
+def test_empty_manifest_uses_the_canonical_digest_algorithm():
+    assert expected([]) == "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+
+
+def test_zero_item_snapshot_completes_without_chunks_and_retries_exactly(snapshot_setup):
+    created = create(snapshot_setup)
+    assert created.status_code == 202, created.text
+    assert created.json()["received_chunk_count"] == 0
+    assert created.json()["received_item_count"] == 0
+    assert create(snapshot_setup).status_code == 200
+
+    completed = complete(snapshot_setup, 0, 0, expected([]))
+    assert completed.status_code == 202, completed.text
+    assert completed.json()["status"] == "ready"
+    assert completed.json()["expected_chunk_count"] == 0
+    assert completed.json()["expected_item_count"] == 0
+    assert completed.json()["chunks"] == []
+
+    retry = complete(snapshot_setup, 0, 0, expected([]))
+    assert retry.status_code == 200
+    assert retry.json()["duplicate"] is True
+
+
+@pytest.mark.parametrize(
+    "chunks,count,digest_value,code",
+    [
+        (1, 0, expected([]), "SNAPSHOT_INCOMPLETE"),
+        (0, 1, expected([]), "SNAPSHOT_ITEM_COUNT_MISMATCH"),
+        (0, 0, "sha256:" + "0" * 64, "SNAPSHOT_DIGEST_MISMATCH"),
+    ],
+)
+def test_zero_chunk_completion_rejects_inconsistent_counts_and_manifest(
+    snapshot_setup, chunks, count, digest_value, code
+):
+    assert create(snapshot_setup).status_code == 202
+    response = complete(snapshot_setup, chunks, count, digest_value)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == code
+
+
+def test_declared_zero_chunks_rejects_uploaded_chunk_and_empty_chunk_is_invalid(snapshot_setup):
+    assert create(snapshot_setup).status_code == 202
+    empty_chunk = put(snapshot_setup, 0, [])
+    assert empty_chunk.status_code == 400
+    assert empty_chunk.json()["error"]["code"] == "SCHEMA_VALIDATION_FAILED"
+    assert put(snapshot_setup, 0, [item("unexpected")]).status_code == 202
+    response = complete(snapshot_setup, 0, 0, expected([]))
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "SNAPSHOT_INCOMPLETE"
+
+
+@pytest.mark.parametrize(
+    "column,code",
+    [("authority_generation", "AUTHORITY_FENCE_CONFLICT"), ("scope_epoch", "SCOPE_FENCE_CONFLICT")],
+)
+def test_zero_item_completion_obeys_scope_fences(snapshot_setup, column, code):
+    assert create(snapshot_setup).status_code == 202
+    with snapshot_setup["admin"].begin() as connection:
+        connection.execute(
+            text(
+                f"UPDATE platform.ownership_scope SET {column}={column}+1 WHERE tenant_id=:tenant"
+            ),
+            {"tenant": snapshot_setup["tenants"][0]},
+        )
+    response = complete(snapshot_setup, 0, 0, expected([]))
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == code
+
+
 def test_create_retry_conflict_and_no_canonical_side_effect(snapshot_setup):
     first = create(snapshot_setup)
     assert first.status_code == 202, first.text
@@ -308,6 +377,11 @@ def test_openapi_requires_public_snapshot_observation_fence(snapshot_setup):
     creation_schema = schema["components"]["schemas"]["SnapshotCreate"]
     assert "expected_mutation_revision" in creation_schema["required"]
     assert creation_schema["properties"]["expected_mutation_revision"]["minimum"] == 0
+    completion_schema = schema["components"]["schemas"]["SnapshotComplete"]
+    assert completion_schema["properties"]["expected_chunk_count"]["minimum"] == 0
+    assert completion_schema["properties"]["expected_item_count"]["minimum"] == 0
+    chunk_schema = schema["components"]["schemas"]["SnapshotChunk"]
+    assert chunk_schema["properties"]["items"]["minItems"] == 1
     assert schema["paths"]["/v1/snapshots/{snapshot_id}/apply"]["post"]["responses"]["409"][
         "content"
     ]["application/json"]["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}

@@ -21,6 +21,8 @@ The job has two keyset-scanned phases:
 
 The default batch is 100 rows and the schema permits at most 1,000. No OFFSET scan or full catalog load is used. The staged and canonical covering indexes start with placement, tenant, source, snapshot/scope, and item ID. PostgreSQL performs the comparison join once per batch; writes occur only for effective changes.
 
+A READY zero-item snapshot enters these same phases. Its empty `items` phase advances to `deletes`, whose indexed anti-join finds every canonical item absent from the complete scope in bounded keyset batches. It does not issue a separate or unbounded delete-all operation. Authority, scope, mutation-revision, ownership, and incarnation protections are identical to non-empty apply; a stale empty observation is superseded before it can delete newer state.
+
 Each batch transaction contains its canonical changes, mutation receipts, mutation journal entries, projection outbox records, counters, and next cursor. A crash before commit leaves none of them. A crash after commit resumes after the durable cursor. Stable snapshot/item-derived receipt, work, event, and recreated-incarnation identities provide a final idempotency fence.
 
 ## Canonical and publication rules
