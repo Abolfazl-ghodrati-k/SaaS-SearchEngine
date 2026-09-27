@@ -142,3 +142,17 @@ table outside the two new metadata resources, plus index inventory and search re
 prepare isolated fixtures through the existing real generation workflow, then qualify
 evidence operations separately. Restart compares a digest of the complete public evidence
 across PostgreSQL/API restarts. Generation Planning remains the next separate task.
+
+Qualification on 2026-09-27: 40 focused provenance tests, 19 registry-compatibility
+tests, 228 tests in the dedicated P1.3/runtime regression run, and 393 tests in the
+final complete run passed. Ruff format/check passed for 162 files; strict MyPy passed
+for 82 source files. The isolated database passed `0028 → 0027 → 0028`; rollback-only
+tests separately proved that either baseline or bootstrap-analysis history blocks
+downgrade. Declared and applied runtime heads are `0028`. Both live probes passed,
+and services were restored healthy. The two pre-existing test-client deprecation
+warnings remain.
+
+The live fixture contains a publicly published item: the existing generation validator's
+empty-index aggregate check rejected the initial empty fixture with
+`GENERATION_COUNT_MISMATCH`. That separate execution-path issue was not changed by this
+provenance task. Bootstrap evidence itself is covered without creating any generation.

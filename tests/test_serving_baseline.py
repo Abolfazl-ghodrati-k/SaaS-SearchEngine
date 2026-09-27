@@ -648,3 +648,43 @@ def test_direct_stale_insert_guard(indexing):
           FROM platform.serving_baseline WHERE tenant_id=:tenant"""),
             {"tenant": indexing["tenants"][0]},
         )
+
+
+@pytest.mark.parametrize("evidence", ["baseline", "bootstrap_analysis"])
+def test_migration_history_guard_in_rollback_transaction(indexing, evidence):
+    import importlib.util
+    from pathlib import Path
+
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    if evidence == "baseline":
+        identifier = active(indexing)
+        assert capture(indexing, baseline_request(indexing, identifier)).status_code == 201
+    else:
+        inputs(indexing)
+        assert serving_analysis(indexing, baseline_id=None).status_code == 201
+    spec = importlib.util.spec_from_file_location(
+        "provenance_migration",
+        Path(__file__).resolve().parents[1]
+        / "migrations/versions/0028_serving_baseline_provenance.py",
+    )
+    assert spec is not None and spec.loader is not None
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    # DDL runs only in the isolated test DB and rolls back even if the guard fails.
+    with indexing["admin"].connect() as connection:
+        transaction = connection.begin()
+        try:
+            with Operations.context(MigrationContext.configure(connection)):
+                with pytest.raises(
+                    DBAPIError, match="Retain serving provenance and compatibility history"
+                ):
+                    migration.downgrade()
+        finally:
+            transaction.rollback()
+    with indexing["admin"].connect() as connection:
+        assert (
+            connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+            == "0028"
+        )
