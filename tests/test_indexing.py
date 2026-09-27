@@ -40,6 +40,8 @@ def indexing(projection):
             ).scalars()
         )
         for table in (
+            "serving_compatibility_analysis",
+            "serving_baseline",
             "generation_activation",
             "visibility_transition",
             "visibility_progress",

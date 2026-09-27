@@ -1,0 +1,229 @@
+"""Transactional persistence for deterministic lexical registry compilations."""
+
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import Connection, Engine, RowMapping, text
+
+from search_platform.configuration.lexical_registry_compilation import (
+    ARTIFACT_SCHEMA_VERSION,
+    COMPILER_VERSION,
+    canonical_artifact,
+    compile_registry,
+    compiled_digest,
+)
+from search_platform.configuration.lexical_registry_store import reconstruct_normalized
+from search_platform.contracts.errors import AcceptanceError
+from search_platform.contracts.lexical_registry import (
+    CompiledLexicalRegistry,
+    LexicalRegistryCompilationCreationResponse,
+    LexicalRegistryCompilationRequest,
+    LexicalRegistryCompilationResponse,
+)
+from search_platform.tenancy.authentication import Claims, authenticated_transaction
+
+
+def _verify_registry(connection: Connection, compilation: RowMapping) -> None:
+    registry = (
+        connection.execute(
+            text("""SELECT * FROM platform.lexical_registry_revision
+              WHERE tenant_id=:tenant AND registry_id=:registry
+                AND revision=:revision AND semantic_digest=:digest"""),
+            {
+                "tenant": compilation["tenant_id"],
+                "registry": compilation["registry_id"],
+                "revision": compilation["registry_revision"],
+                "digest": compilation["registry_semantic_digest"],
+            },
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if registry is None:
+        raise AcceptanceError(
+            500,
+            "COMPILATION_INPUT_INTEGRITY_FAILURE",
+            "Stored compilation input binding verification failed.",
+        )
+    reconstruct_normalized(registry)
+
+
+def _response(
+    row: RowMapping, *, duplicate: bool | None = None
+) -> LexicalRegistryCompilationResponse | LexicalRegistryCompilationCreationResponse:
+    if row["compiler_version"] != COMPILER_VERSION:
+        raise AcceptanceError(
+            500,
+            "COMPILER_VERSION_UNSUPPORTED",
+            "Stored compilation uses an unsupported compiler version.",
+        )
+    artifact = CompiledLexicalRegistry.model_validate(row["compiled_artifact"])
+    if (
+        row["artifact_schema_version"] != ARTIFACT_SCHEMA_VERSION
+        or artifact.artifact_schema_version != ARTIFACT_SCHEMA_VERSION
+    ):
+        raise AcceptanceError(
+            500,
+            "COMPILED_ARTIFACT_SCHEMA_UNSUPPORTED",
+            "Stored compilation uses an unsupported artifact schema.",
+        )
+    if compiled_digest(artifact) != row["compiled_semantic_digest"]:
+        raise AcceptanceError(
+            500,
+            "COMPILED_ARTIFACT_INTEGRITY_FAILURE",
+            "Stored compiled artifact integrity verification failed.",
+        )
+    values: dict[str, Any] = {
+        "tenant_id": row["tenant_id"],
+        "compilation_id": row["compilation_id"],
+        "registry_id": row["registry_id"],
+        "registry_revision": row["registry_revision"],
+        "registry_semantic_digest": row["registry_semantic_digest"],
+        "compiler_version": row["compiler_version"],
+        "artifact_schema_version": row["artifact_schema_version"],
+        "compiled_semantic_digest": row["compiled_semantic_digest"],
+        "compiled_artifact": artifact,
+        "principal_id": row["principal_id"],
+        "source_id": row["source_id"],
+        "request_id": row["request_id"],
+        "created_at": row["created_at"],
+    }
+    if duplicate is None:
+        return LexicalRegistryCompilationResponse(**values)
+    return LexicalRegistryCompilationCreationResponse(**values, duplicate=duplicate)
+
+
+def create(
+    engine: Engine,
+    claims: Claims,
+    registry_id: str,
+    revision: int,
+    request: LexicalRegistryCompilationRequest,
+    request_id: str,
+) -> LexicalRegistryCompilationCreationResponse:
+    with authenticated_transaction(engine, claims) as (connection, context):
+        lock_identity = (
+            f"{len(context.tenant_id)}:{context.tenant_id}"
+            f"{len(request.compilation_id)}:{request.compilation_id}"
+        )
+        connection.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:identity,0))"),
+            {"identity": lock_identity},
+        )
+        params: dict[str, Any] = {
+            "tenant": context.tenant_id,
+            "compilation": request.compilation_id,
+            "registry": registry_id,
+            "revision": revision,
+            "compiler": COMPILER_VERSION,
+        }
+        existing = (
+            connection.execute(
+                text("""SELECT * FROM platform.lexical_registry_compilation
+                  WHERE tenant_id=:tenant AND compilation_id=:compilation"""),
+                params,
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if existing is not None:
+            if (
+                existing["registry_id"] != registry_id
+                or existing["registry_revision"] != revision
+                or existing["compiler_version"] != COMPILER_VERSION
+            ):
+                raise AcceptanceError(
+                    409,
+                    "IDEMPOTENCY_CONFLICT",
+                    "Compilation identity already has different semantic inputs.",
+                )
+            _verify_registry(connection, existing)
+            response = _response(existing, duplicate=True)
+            assert isinstance(response, LexicalRegistryCompilationCreationResponse)
+            return response
+
+        registry_row = (
+            connection.execute(
+                text("""SELECT * FROM platform.lexical_registry_revision
+                  WHERE tenant_id=:tenant AND registry_id=:registry AND revision=:revision"""),
+                params,
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if registry_row is None:
+            raise AcceptanceError(
+                404,
+                "REGISTRY_REVISION_NOT_FOUND",
+                "Lexical registry revision was not found.",
+            )
+        registry = reconstruct_normalized(registry_row)
+        artifact = compile_registry(registry)
+        artifact_digest = compiled_digest(artifact)
+        created_at = connection.execute(text("SELECT clock_timestamp()")).scalar_one()
+        assert isinstance(created_at, datetime)
+        params.update(
+            registry_digest=registry_row["semantic_digest"],
+            artifact_schema=ARTIFACT_SCHEMA_VERSION,
+            compiled_digest=artifact_digest,
+            artifact=canonical_artifact(artifact),
+            principal=claims.sub,
+            source=claims.source_id,
+            request=request_id,
+            created=created_at,
+        )
+        row = (
+            connection.execute(
+                text("""INSERT INTO platform.lexical_registry_compilation
+                  (tenant_id,compilation_id,registry_id,registry_revision,
+                   registry_semantic_digest,compiler_version,artifact_schema_version,
+                   compiled_semantic_digest,compiled_artifact,
+                   principal_id,source_id,request_id,created_at)
+                  VALUES (:tenant,:compilation,:registry,:revision,
+                    :registry_digest,:compiler,:artifact_schema,
+                    :compiled_digest,CAST(:artifact AS jsonb),
+                    :principal,:source,:request,:created)
+                  RETURNING *"""),
+                params,
+            )
+            .mappings()
+            .one()
+        )
+        response = _response(row, duplicate=False)
+        assert isinstance(response, LexicalRegistryCompilationCreationResponse)
+        return response
+
+
+def read(
+    engine: Engine,
+    claims: Claims,
+    registry_id: str,
+    revision: int,
+    compilation_id: str,
+) -> LexicalRegistryCompilationResponse:
+    with authenticated_transaction(engine, claims) as (connection, context):
+        row = (
+            connection.execute(
+                text("""SELECT * FROM platform.lexical_registry_compilation
+                  WHERE tenant_id=:tenant AND registry_id=:registry
+                    AND registry_revision=:revision AND compilation_id=:compilation"""),
+                {
+                    "tenant": context.tenant_id,
+                    "registry": registry_id,
+                    "revision": revision,
+                    "compilation": compilation_id,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            raise AcceptanceError(
+                404,
+                "COMPILATION_NOT_FOUND",
+                "Lexical registry compilation was not found.",
+            )
+        _verify_registry(connection, row)
+        response = _response(row)
+        assert isinstance(response, LexicalRegistryCompilationResponse)
+        return response

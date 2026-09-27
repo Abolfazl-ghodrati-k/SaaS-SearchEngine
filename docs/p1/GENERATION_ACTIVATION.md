@@ -5,6 +5,16 @@
 concrete generation ID for the complete engine query and visibility check. PostgreSQL state is the
 serving manifest; OpenSearch aliases are not serving authority.
 
+Schema `0028` adds [immutable serving-baseline evidence](GENERATION_PLANNING.md).
+Capture and serving-aware compatibility use the same tenant generation advisory lock
+as activation/retirement. They record exact generation UUID, placement, lifecycle
+version, epoch and activation time without changing any generation. Legacy evidence
+names the fixed runtime, never an invented registry revision. Bootstrap observations
+also fence the retained ever-served history so an empty → serving → empty cycle cannot
+reuse stale analysis. Old evidence remains historical after activation; planning must
+recheck its serving fence in the planning transaction. Compiled-runtime admission is
+reserved until a trusted construction/execution path establishes provenance.
+
 ## API and authorization
 
 Use `POST /v1/generations/{generation_id}/activate` with the same authenticated

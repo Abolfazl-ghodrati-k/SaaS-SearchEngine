@@ -1,0 +1,1203 @@
+Implement the prerequisite discovered while attempting **P1.3 Task 6 — Durable Generation Planning**:
+
+# P1.3 Prerequisite — Durable Serving-Baseline Provenance
+
+## Model / reasoning
+
+Use **GPT-6 Astra** if available.
+
+Reasoning level: **High**.
+
+This task exists because Task 6 correctly discovered that the platform currently cannot prove that a lexical-registry compatibility-analysis baseline corresponds to the actual serving generation.
+
+Do not implement Generation Planning yet.
+
+The goal of this task is to establish the missing provenance and fencing layer so Task 6 can later be implemented without fabricated historical evidence.
+
+---
+
+# Current blocker
+
+Existing lexical-registry compatibility analyses compare immutable registry revisions.
+
+Existing serving state is represented by an active generation.
+
+However, existing `search_generation` / generation activation state does not prove which:
+
+- registry revision
+- registry digest
+- compilation
+- compiled semantic contract
+
+produced that generation.
+
+Therefore this relationship does NOT currently exist:
+
+```text
+Serving Generation
+        ↓
+Registry Revision / Compiled Contract
+```
+
+A compatibility analysis such as:
+
+```text
+registry revision 4
+        ↓
+query_compatible
+        ↓
+registry revision 5
+```
+
+does NOT prove that registry revision 4 was actually serving.
+
+Existing generations also predate the lexical-registry architecture and use the platform's fixed legacy search runtime.
+
+Assigning an arbitrary published registry revision to those generations would fabricate provenance and is forbidden.
+
+---
+
+# Goal
+
+Introduce durable, immutable serving-baseline provenance that allows future planning to answer:
+
+> "What exact semantic search contract was represented by the serving generation at the moment this compatibility decision was made?"
+
+The solution must support two baseline classes:
+
+```text
+1. legacy fixed-runtime baseline
+2. registry/compiled-runtime baseline
+```
+
+Existing generations must be admitted explicitly through the first class.
+
+Future registry-driven generations will eventually use the second class.
+
+This task must establish the baseline/provenance model and compatibility binding necessary for Task 6.
+
+Do NOT implement future generation construction yet.
+
+---
+
+# Core architectural requirement
+
+Represent semantic baseline provenance explicitly.
+
+Conceptually:
+
+```text
+                    ┌─────────────────────────────┐
+                    │ Serving Generation          │
+                    │ generation_id               │
+                    │ lifecycle/version/epoch     │
+                    └─────────────┬───────────────┘
+                                  │
+                                  ▼
+                    ┌─────────────────────────────┐
+                    │ Serving Baseline Evidence   │
+                    │ immutable + fenced          │
+                    └─────────────┬───────────────┘
+                                  │
+                     ┌────────────┴────────────┐
+                     ▼                         ▼
+            legacy_fixed_runtime      compiled_registry_runtime
+                     │                         │
+                     ▼                         ▼
+             explicit legacy            exact registry +
+             semantic contract          compilation provenance
+```
+
+The future Generation Plan must be able to bind exactly one of these baseline evidences.
+
+---
+
+# 1. Inspect existing runtime first
+
+Before changing schema or contracts, inspect:
+
+- generation creation
+- generation activation
+- serving-state lookup
+- generation lifecycle/version
+- generation epoch/fencing
+- rebuild flow
+- catch-up flow
+- validation
+- registry publication
+- activation intent
+- compatibility analysis
+- deterministic compilation
+- current search runtime
+- current OpenSearch mapping/query builder
+
+Document what constitutes the actual fixed legacy runtime today.
+
+Do not infer it from documentation alone if source code can establish the contract.
+
+---
+
+# 2. Define explicit baseline semantic kinds
+
+Introduce a closed semantic distinction between at least:
+
+```text
+legacy_fixed_runtime
+compiled_registry_runtime
+```
+
+Use names consistent with the existing domain naming if better names already exist.
+
+Do not use vague states such as:
+
+```text
+unknown
+current
+latest
+legacy
+```
+
+without defining their exact semantics.
+
+The baseline kind must be durable and typed.
+
+Unknown values must fail closed.
+
+---
+
+# 3. Legacy fixed-runtime baseline
+
+Existing serving generations have no historical registry provenance.
+
+Do NOT backfill fake registry identities.
+
+Instead, represent their actual runtime semantics explicitly.
+
+The legacy baseline must describe only behavior that can be proven from the current platform implementation.
+
+At minimum investigate and encode the semantic contract relevant to compatibility, such as:
+
+- searchable fields
+- search mode
+- analyzers/normalization
+- mandatory filters
+- lifecycle/searchable filtering
+- supported filters
+- supported facets
+- supported sorts
+- pagination
+- deterministic tie-break
+- platform-managed fields relevant to search
+- index mapping/query assumptions
+
+Do not duplicate the entire OpenSearch mapping if a smaller canonical compatibility contract is sufficient.
+
+The contract must be:
+
+- typed
+- canonical
+- deterministic
+- immutable
+- versioned
+
+Prefer something like:
+
+```text
+runtime_contract_schema_version
+runtime_contract
+runtime_contract_digest
+```
+
+The digest must be computed from canonical semantic content only.
+
+Audit identity/timestamps must not affect the semantic digest.
+
+---
+
+# 4. Legacy contract versioning
+
+Do not call the legacy runtime merely "legacy".
+
+Assign an explicit semantic contract version, for example conceptually:
+
+```text
+fixed_catalog_runtime/1.0
+```
+
+Use repository naming conventions.
+
+If the actual runtime changes in the future, it must require a new semantic contract version or equivalent explicit evolution.
+
+Existing evidence must remain interpretable.
+
+---
+
+# 5. Bind baseline evidence to an exact serving generation
+
+Serving-baseline evidence must identify the exact generation observed.
+
+Bind at least the existing durable generation identity plus the strongest existing serving fence.
+
+Inspect current fields and reuse the real invariants.
+
+Likely candidates may include:
+
+```text
+generation_id
+generation lifecycle version
+generation epoch
+activation identity/version
+serving-state version
+```
+
+Do NOT invent redundant epochs if an existing durable fence already protects the state.
+
+The evidence must establish:
+
+> this semantic baseline was captured for this exact generation while it was the serving generation under this exact fence.
+
+---
+
+# 6. Serving-state atomicity
+
+Capturing baseline evidence must not race with generation activation/retirement.
+
+Reuse the same tenant generation advisory lock, transactional lock, serving-state fence, or stronger existing mechanism used by generation activation.
+
+The operation must not be able to:
+
+```text
+read generation A as active
+→ generation B becomes active
+→ persist evidence claiming A is still the current baseline
+```
+
+unless the persisted evidence is explicitly historical and retains the exact observed fence.
+
+For baseline creation intended for compatibility/planning eligibility, stale serving observations must fail closed.
+
+---
+
+# 7. Historical evidence vs current serving state
+
+Baseline evidence must remain immutable after serving state changes.
+
+Example:
+
+```text
+T1: generation A active
+T2: baseline evidence EA captured
+T3: generation B activated
+```
+
+EA remains valid evidence that A had the recorded semantics under the recorded fence.
+
+It must NOT later resolve "current generation" dynamically.
+
+Future planning must still determine whether an analysis based on EA is stale relative to the currently serving baseline.
+
+Therefore store exact identities, never dynamic aliases.
+
+---
+
+# 8. Registry/compiled-runtime provenance shape
+
+Future generations constructed from lexical configuration will need exact provenance.
+
+Establish the model now if doing so is necessary for the baseline contract, but do NOT construct such a generation in this task.
+
+Define how a `compiled_registry_runtime` baseline will eventually bind:
+
+```text
+registry_id
+registry_revision
+registry_digest
+
+compilation_id
+compiler_version
+artifact_schema_version
+compiled_digest
+```
+
+and the serving generation identity/fence.
+
+Use exact existing compilation identities.
+
+Do not recompile or reinterpret the registry.
+
+If there are currently no generations with this provenance, that is acceptable.
+
+Do NOT fabricate test production history merely to populate it.
+
+---
+
+# 9. Decide where provenance belongs
+
+Inspect the existing schema and choose carefully between:
+
+A. immutable provenance directly attached to a generation
+
+and/or
+
+B. a separate immutable serving-baseline evidence resource
+
+The requirements are semantic, not prescriptive about table count.
+
+However, future Task 6 must be able to reference an exact immutable baseline evidence identity.
+
+Prefer an explicit resource if that improves:
+
+- historical reconstruction
+- compatibility binding
+- fencing
+- idempotency
+- auditability
+- bootstrap/legacy admission
+
+Do not overload mutable generation lifecycle columns with semantic provenance.
+
+Explain the decision in the completion report.
+
+---
+
+# 10. Baseline identity
+
+If a separate baseline resource is introduced, give it an explicit stable identity.
+
+It must be tenant scoped.
+
+Use the existing idempotency style.
+
+An exact retry must converge.
+
+Conflicting reuse must fail.
+
+Do not make the identity "generation_id" unless there is a proven one-to-one invariant that will remain valid across semantic-baseline versions.
+
+---
+
+# 11. Baseline semantic digest
+
+Provide a deterministic semantic digest for baseline compatibility semantics.
+
+Conceptually:
+
+```text
+baseline_semantic_digest = SHA256(
+    canonical semantic baseline contract
+)
+```
+
+Exclude:
+
+- tenant ID
+- baseline ID
+- generation ID
+- timestamps
+- actor
+- audit metadata
+
+unless any of those actually alter semantic search behavior.
+
+The purpose is semantic identity, not record identity.
+
+For a compiled registry baseline, prefer reuse or composition from the existing `compiled_digest` rather than inventing another independent interpretation.
+
+Explain the exact digest semantics.
+
+---
+
+# 12. Compatibility-analysis integration
+
+This is the critical part.
+
+Update compatibility analysis so future planning-eligible analyses can bind to an exact serving-baseline evidence identity.
+
+Do NOT silently reinterpret existing compatibility history.
+
+Existing analyses created before this prerequisite may remain valid historical registry-comparison records, but they must NOT automatically become planning-eligible.
+
+Introduce the smallest explicit distinction needed.
+
+For example conceptually:
+
+```text
+analysis baseline:
+    registry_revision comparison only
+```
+
+versus:
+
+```text
+planning-eligible analysis:
+    exact serving_baseline_id
+    exact serving generation/fence
+    exact semantic baseline digest
+```
+
+Do not use these names if a cleaner existing model fits better.
+
+The important invariant is:
+
+> Future Generation Planning must be able to prove that its compatibility result was calculated against the actual semantic contract of the serving baseline.
+
+---
+
+# 13. Legacy compatibility policy
+
+A legacy fixed-runtime baseline must NOT be assumed equivalent to an arbitrary lexical registry revision.
+
+Do not backfill compatibility by pretending:
+
+```text
+legacy runtime == registry revision X
+```
+
+Instead compatibility must explicitly understand the legacy baseline contract.
+
+For the first migration from a legacy fixed-runtime serving generation to a lexical-registry compiled target:
+
+**default to a conservative generation rebuild requirement unless semantic equivalence is proven by the compatibility system.**
+
+Prefer the conservative policy for this task.
+
+Do not introduce clever automatic equivalence unless it can be mechanically proven from closed typed contracts.
+
+The minimum safe behavior is conceptually:
+
+```text
+legacy_fixed_runtime
+        +
+compiled target
+        ↓
+new generation / rebuild required
+```
+
+Use the existing compatibility classification vocabulary if possible.
+
+Do NOT invent a parallel compatibility language unnecessarily.
+
+---
+
+# 14. Conservative admission rule
+
+The legacy admission policy must be explicit and durable.
+
+Document something equivalent to:
+
+> Existing pre-registry serving generations are admitted as a versioned fixed-runtime semantic baseline. They have no fabricated registry provenance. Transition from this baseline to a registry-compiled target requires conservative generation reconstruction.
+
+This is not an error state.
+
+It is a supported migration boundary.
+
+---
+
+# 15. Bootstrap case
+
+Distinguish:
+
+```text
+no serving generation
+```
+
+from:
+
+```text
+legacy serving generation
+```
+
+and from:
+
+```text
+registry-provenanced serving generation
+```
+
+These are different semantic states.
+
+Future planning will need all three.
+
+Do not represent bootstrap using a fake baseline row unless there is a strong architectural reason.
+
+If bootstrap has no baseline identity, document that clearly.
+
+---
+
+# 16. Immutability
+
+Baseline evidence must be immutable once created.
+
+No mutation endpoint.
+
+Do not allow changing:
+
+- generation identity
+- semantic kind
+- semantic contract
+- contract version
+- semantic digest
+- registry provenance
+- compilation provenance
+- serving fence
+
+If evidence was wrong or stale, create new evidence.
+
+Use DB grants consistent with immutable P1.3 resources:
+
+```text
+SELECT
+INSERT
+```
+
+where appropriate.
+
+No application UPDATE/DELETE.
+
+---
+
+# 17. Idempotency
+
+Support deterministic retry semantics.
+
+Exact retry:
+
+```text
+same tenant
+same baseline identity
+same serving generation
+same serving fence
+same semantic contract
+same provenance
+```
+
+returns the existing record.
+
+Conflicting reuse must fail.
+
+Test concurrency.
+
+---
+
+# 18. Tenant isolation / RLS
+
+Maintain the platform's strict tenant model.
+
+Require:
+
+- tenant-scoped primary/unique keys
+- forced RLS
+- application tenant policy
+- foreign-reference isolation
+- direct foreign insert rejection
+- no cross-tenant existence leakage
+
+Baseline provenance must never allow one tenant to reference another tenant's:
+
+- generation
+- registry
+- compilation
+- activation
+- compatibility history
+
+---
+
+# 19. Database integrity
+
+Use DB constraints and composite foreign keys wherever practical.
+
+For legacy baseline evidence, enforce valid generation ownership.
+
+For compiled-registry provenance shape, enforce exact source identities where possible.
+
+Avoid application-only integrity for relationships the database can prove.
+
+No fake nullable combination should permit states such as:
+
+```text
+kind = legacy_fixed_runtime
++
+compilation_id != null
+```
+
+or:
+
+```text
+kind = compiled_registry_runtime
++
+compiled_digest = null
+```
+
+Use CHECK constraints or closed models.
+
+---
+
+# 20. Public API
+
+Add only the minimum API necessary.
+
+Possible shapes include:
+
+```text
+POST /v1/serving-baselines
+GET  /v1/serving-baselines/{baseline_id}
+```
+
+or a generation-scoped equivalent.
+
+Inspect existing API style and choose the cleaner contract.
+
+Do not add:
+
+- update
+- delete
+- broad list
+- mutation controls
+
+unless strictly necessary.
+
+If baseline evidence can be created entirely internally as part of compatibility analysis, justify why a public creation API is unnecessary.
+
+Recovery/readability still needs an appropriate authenticated surface if that follows existing P1.3 patterns.
+
+---
+
+# 21. Compatibility API changes
+
+If compatibility analysis creation now requires an explicit serving baseline, update its request/response contract minimally.
+
+Do not break existing historical recovery unnecessarily.
+
+If versioning or an additional analysis mode is safer than changing existing semantics, prefer that.
+
+Existing compatibility records must remain interpretable after migration.
+
+Do not rewrite historical rows.
+
+---
+
+# 22. No generation mutation
+
+This prerequisite must NOT alter the semantic configuration of existing generations.
+
+It may record immutable evidence about what their existing fixed runtime already is.
+
+It must NOT:
+
+- rebuild
+- recreate
+- activate
+- retire
+- reindex
+- catch up
+- validate
+- change serving traffic
+
+any generation.
+
+---
+
+# 23. No OpenSearch dependency
+
+The provenance/evidence operation should rely on durable canonical platform metadata and the known versioned runtime contract.
+
+It must not need live OpenSearch introspection for correctness.
+
+Do NOT establish semantics by reading whatever mapping happens to exist in a live index.
+
+That mapping is runtime state, not trustworthy semantic provenance.
+
+Use the versioned runtime contract encoded in application/platform semantics.
+
+Add an outage qualification:
+
+```text
+stop OpenSearch
+→ establish/recover baseline evidence
+→ create planning-eligible compatibility analysis if applicable
+→ verify
+→ restore OpenSearch
+```
+
+---
+
+# 24. Restart recovery
+
+Baseline evidence and planning-eligible compatibility binding must survive:
+
+- API restart
+- PostgreSQL restart
+
+After restart verify:
+
+- exact generation identity
+- exact fence
+- semantic kind
+- semantic version
+- semantic digest
+- registry/compilation provenance where applicable
+- compatibility baseline reference
+
+No semantics may depend on process memory.
+
+---
+
+# 25. Side-effect qualification
+
+Take before/after snapshots as appropriate and prove this task does NOT change:
+
+- generation state
+- generation count except if a pure evidence table is added
+- rebuild state
+- catch-up
+- validation
+- activation state
+- serving generation
+- index work
+- visibility work
+- outbox work
+- canonical entities
+- OpenSearch indices
+- public search results
+
+Only baseline/provenance/compatibility metadata may change.
+
+---
+
+# 26. Migration
+
+Current migration head is:
+
+```text
+0027
+```
+
+Use the next migration number unless repository inspection shows otherwise.
+
+Expected:
+
+```text
+0028_serving_baseline_provenance
+```
+
+or repository-conformant equivalent.
+
+Verify:
+
+```text
+declared head
+applied head
+downgrade
+upgrade
+```
+
+Downgrade must refuse to silently discard durable provenance or compatibility evidence if existing project conventions require history protection.
+
+Do not delete or rewrite historical compatibility data.
+
+---
+
+# 27. Documentation
+
+Update:
+
+```text
+docs/p1/GENERATION_PLANNING.md
+docs/p1/LEXICAL_REGISTRY.md
+```
+
+and any generation architecture document that owns serving-state semantics.
+
+Document the three states explicitly:
+
+```text
+1. bootstrap:
+   no serving generation
+
+2. legacy baseline:
+   serving generation using versioned fixed runtime
+   no fabricated registry provenance
+
+3. compiled baseline:
+   serving generation with exact registry + compilation provenance
+```
+
+Document that old registry-only compatibility analyses are not sufficient for Generation Planning.
+
+Document the migration/admission rule for legacy generations.
+
+---
+
+# 28. Tests
+
+Add focused tests covering at least:
+
+## Legacy admission
+
+- active legacy generation produces valid fixed-runtime baseline evidence
+- no fake registry identity is assigned
+- contract version persisted
+- deterministic contract digest
+- recovery returns identical semantics
+
+## Serving fence
+
+- exact active generation captured
+- lifecycle/version/epoch captured correctly
+- activation race cannot produce falsely current evidence
+- serving generation changes → old evidence remains historical
+- stale evidence cannot be treated as current planning baseline
+
+## Bootstrap
+
+- no active generation is distinct from legacy baseline
+- bootstrap does not fabricate evidence
+
+## Semantic contract
+
+- closed typed legacy contract
+- unknown properties rejected
+- canonical serialization deterministic
+- semantic digest stable
+- identity/audit data does not change semantic digest
+
+## Compatibility
+
+- compatibility analysis explicitly binds serving baseline
+- legacy → compiled target yields conservative rebuild requirement
+- analysis cannot bind foreign or stale baseline
+- registry-only historical analysis remains recoverable but not planning-eligible
+- serving change invalidates current-planning eligibility
+
+## Future compiled baseline shape
+
+If implemented now:
+
+- registry/compilation references must match
+- wrong registry digest rejected
+- wrong compilation rejected
+- wrong compiled digest rejected
+- cross-tenant provenance rejected
+
+## Idempotency
+
+- exact baseline retry
+- conflicting identity reuse
+- concurrent identical creation
+- concurrent conflict
+
+## Tenant isolation
+
+- foreign generation
+- foreign baseline read
+- foreign baseline compatibility use
+- direct foreign DB insert
+- overlapping IDs across tenants
+
+## Runtime boundaries
+
+- no generation creation
+- no generation mutation
+- no rebuild
+- no catch-up
+- no validation
+- no activation
+- no index work
+- no visibility work
+- no OpenSearch mutation
+- no search-result change
+
+## Resilience
+
+- API/PostgreSQL restart recovery
+- OpenSearch unavailable
+
+## Contract
+
+- auth
+- invalid IDs
+- closed request models
+- OpenAPI
+
+---
+
+# 29. Verification
+
+Before marking COMPLETE run:
+
+```text
+focused serving-baseline tests
+compatibility-analysis tests
+all P1.3 tests
+generation/runtime regression tests
+complete test suite
+
+Ruff format
+Ruff check
+strict MyPy
+git diff --check
+
+migration qualification
+restart persistence probe
+OpenSearch outage probe
+Compose health
+```
+
+Do not reuse Task 5 qualification numbers.
+
+Do not report COMPLETE unless this task's actual qualification passes.
+
+---
+
+# Architectural invariants
+
+Preserve all existing guarantees:
+
+- tenant isolation
+- forced RLS
+- immutable registry revisions
+- deterministic compilation
+- exact semantic digests
+- compatibility history
+- activation-intent independence
+- generation fencing
+- lifecycle versioning
+- authority generation / scope epoch
+- canonical monotonicity
+- incarnation fences
+- durable worker behavior
+- generic multi-tenant SaaS architecture
+
+Do not weaken prior invariants to solve provenance.
+
+---
+
+# Forbidden shortcuts
+
+Do NOT:
+
+1. Assign an arbitrary lexical registry revision to a legacy generation.
+
+2. Assume the latest published registry revision was serving.
+
+3. Assume the baseline revision of an old compatibility analysis was serving.
+
+4. Infer provenance from creation timestamps.
+
+5. Infer provenance from current OpenSearch mappings.
+
+6. Mutate historical compatibility records to claim stronger evidence than existed.
+
+7. Treat "no registry provenance" as "no serving generation".
+
+8. Automatically declare legacy runtime query-compatible with a compiled registry.
+
+9. Implement Generation Planning before this provenance layer is qualified.
+
+10. Implement generation construction.
+
+---
+
+# Required completion report
+
+Return exactly these sections:
+
+## A. Status
+
+`COMPLETE`, `PARTIAL`, or `BLOCKED`.
+
+## B. Root problem
+
+Explain the missing serving-to-semantic provenance that caused Task 6 to block.
+
+## C. Chosen provenance architecture
+
+Explain whether provenance is stored:
+
+- directly on generations,
+- as separate baseline evidence,
+- or both,
+
+and why.
+
+## D. Baseline kinds
+
+List every supported baseline semantic kind and its exact meaning.
+
+## E. Legacy runtime contract
+
+Describe the exact fixed runtime semantics encoded for pre-registry generations.
+
+## F. Runtime-contract versioning
+
+Report schema/version strategy and evolution rules.
+
+## G. Semantic digest
+
+Explain canonicalization and exactly what participates in the digest.
+
+## H. Serving-generation binding
+
+Explain how evidence binds to the exact serving generation.
+
+## I. Serving fence
+
+Identify the exact lifecycle/version/epoch/activation fence protecting the observation.
+
+## J. Race protection
+
+Explain how activation/retirement races are prevented.
+
+## K. Bootstrap semantics
+
+Explain how no-serving-generation is represented and why it is distinct from legacy.
+
+## L. Registry/compilation provenance
+
+Explain the provenance shape for future compiled generations.
+
+## M. Legacy admission policy
+
+Explicitly state whether any registry revision was assigned to legacy generations.
+
+Expected safe answer:
+
+`No.`
+
+Explain the conservative admission rule.
+
+## N. Compatibility integration
+
+Explain how compatibility analysis now binds to an actual serving semantic baseline.
+
+## O. Historical compatibility records
+
+Explain what happens to existing registry-only analyses and whether they are planning-eligible.
+
+## P. Conservative rebuild rule
+
+Explain the resulting behavior for:
+
+```text
+legacy fixed runtime
+→ compiled registry target
+```
+
+## Q. Public contract
+
+List endpoints and schemas added/changed.
+
+## R. Immutability
+
+Explain mutation protections.
+
+## S. Idempotency
+
+Explain retry/conflict behavior.
+
+## T. Concurrency
+
+Explain advisory/transaction locking.
+
+## U. Transactionality
+
+Describe transaction boundaries.
+
+## V. Tenant isolation / RLS
+
+Report policies, grants, and tests.
+
+## W. Database integrity
+
+List important foreign keys, checks, uniqueness constraints, and closed-state protections.
+
+## X. Recovery
+
+Report restart-persistence behavior.
+
+## Y. OpenSearch independence
+
+Report outage qualification.
+
+## Z. Runtime side-effect qualification
+
+Explicitly report effects on:
+
+- generations
+- generation state
+- rebuild
+- catch-up
+- validation
+- activation
+- serving state
+- index work
+- visibility work
+- outbox
+- OpenSearch indices
+- public search results
+
+## AA. OpenAPI
+
+Summarize contract changes.
+
+## AB. Schema / migration
+
+Report:
+
+- migration ID
+- declared head
+- applied head
+- downgrade/upgrade
+- history protection
+
+## AC. Tests
+
+List focused scenarios.
+
+## AD. Verification
+
+Report exact final results for:
+
+- focused provenance suite
+- compatibility suite
+- P1.3/runtime regressions
+- complete suite
+- Ruff
+- strict MyPy
+- git diff --check
+- migration qualification
+- restart probe
+- OpenSearch outage probe
+- Compose health
+
+## AE. Files changed
+
+List task-specific files.
+
+## AF. Remaining risks
+
+List only real unresolved limitations.
+
+## AG. Task 6 readiness
+
+Explicitly answer:
+
+- exact serving semantic baseline available: yes/no
+- legacy generation admitted without fabricated provenance: yes/no
+- baseline immutable: yes/no
+- baseline fenced: yes/no
+- compatibility bound to actual baseline: yes/no
+- bootstrap distinguishable: yes/no
+- legacy migration conservative: yes/no
+- tenant isolated: yes/no
+- restart recoverable: yes/no
+- OpenSearch independent: yes/no
+- zero generation/runtime side effects: yes/no
+- Task 6 blocker removed: yes/no
+
+## AH. Next smallest task
+
+If and only if the provenance prerequisite is fully qualified, recommend:
+
+**P1.3 Task 6 — Durable Generation Planning**
+
+Do not implement Task 6 in this task.

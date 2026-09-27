@@ -2,13 +2,166 @@
 
 The lexical registry is a tenant-scoped, source-independent declaration of the search behavior a future query planner and generation compiler may use. Schema `1.0` is deliberately limited to paths already present in the generic title index document. It is not an OpenSearch mapping or query-DSL passthrough.
 
-This first P1.3 slice is validation and preview only. `POST /v1/lexical-registries/preview` authenticates the tenant, validates the complete candidate atomically, normalizes it, and returns a deterministic digest. It creates no registry row, generation, index, activation, or audit event. Durable publication, activation, rollback, and generation binding are subsequent P1.3 tasks.
+`POST /v1/lexical-registries/preview` authenticates the tenant, validates the complete candidate atomically, normalizes it, and returns a deterministic digest without persistence. Durable revision publication uses the identical normalization implementation. Neither preview nor publication creates a generation, index, activation, or search-behavior change.
 
 ## Identity and version
 
-A candidate has a caller-defined `registry_id`, positive immutable `revision`, fixed `schema_version = "1.0"`, and `surface = "catalog"`. Tenant identity comes only from authenticated claims. The normalized digest excludes tenant identity, so equivalent configuration has the same semantic content digest across isolated tenants. A future generation can bind `(tenant, registry_id, revision, digest)` without reinterpreting the configuration.
+A candidate has a caller-defined `registry_id`, positive immutable `revision`, fixed `schema_version = "1.0"`, and `surface = "catalog"`. Tenant identity comes only from authenticated claims. The semantic digest excludes tenant, registry identity, and revision, so semantically equivalent configuration has the same digest while durable identity remains `(tenant, registry_id, revision, digest)`. A future generation can bind that tuple without reinterpreting configuration.
+
+## Durable revisions and CAS publication
+
+`POST /v1/lexical-registries/{registry_id}/revisions` accepts a closed publication envelope containing a stable `publication_id`, required nullable `expected_head_revision`, and the complete Task 1 candidate. The path and candidate registry IDs must match. `Idempotency-Key`, when supplied, must equal `publication_id`.
+
+First publication explicitly uses JSON `null` for `expected_head_revision` and must create revision 1. Later publication supplies the public head revision and must create exactly `head + 1`; gaps and lower revisions reject. PostgreSQL serializes creation and advancement by tenant/registry, inserts the immutable revision, and advances the separate head in one transaction. A stale writer receives `REGISTRY_HEAD_CONFLICT`; it must reread the public head and submit a newly identified, explicitly rebased publication.
+
+An exact retry with the same publication identity, revision, digest, and precondition returns the original revision with `duplicate=true`. Reusing that identity with different content or preconditions returns `IDEMPOTENCY_CONFLICT`. A new revision whose semantic digest equals the current head returns `NO_SEMANTIC_CHANGE`; semantic no-ops do not consume revisions. Existing revision rows receive no application update/delete privileges.
+
+`GET /v1/lexical-registries/{registry_id}/revisions/{revision}` reads an immutable normalized revision and verifies its digest after the database round trip. `GET /v1/lexical-registries/{registry_id}/head` supplies the public CAS recovery basis. A publication head is only the latest accepted configuration revision; it is not an active search configuration.
+
+The revision record includes publication ID, prior-head precondition, principal, authenticated source context, request ID, and database publication time. Both revision and head tables use forced tenant RLS. Foreign and nonexistent registry reads return the same tenant-local not-found behavior. Application and worker roles remain non-superuser and non-`BYPASSRLS`.
+
+## Activation intent
+
+The configuration lifecycle boundary is now:
+
+```text
+preview → publication → activation intent → compatibility analysis
+```
+
+`POST /v1/lexical-registries/{registry_id}/activation-intents` records a client's durable request to activate one explicit immutable revision. Its closed request contains only a stable `activation_id` and `registry_revision`; tenant identity is authenticated, and no generation, index, mapping, routing, or serving inputs are accepted. The target must already exist for that tenant. The database foreign key binds the intent to `(tenant, registry_id, revision)` without copying configuration.
+
+The only current intent state is `requested`. Multiple independently identified intents may target the same revision, and intents for different revisions remain audit history. No ordering among intents implies serving state, and there is no latest-intent or active-registry pointer. An exact activation-ID retry returns the original intent; reuse for a different registry or revision returns `IDEMPOTENCY_CONFLICT`.
+
+`GET /v1/lexical-registries/{registry_id}/activation-intents/{activation_id}` provides tenant-scoped public recovery. Each intent records principal, authenticated source context, request ID, and database timestamps under forced RLS. Application roles cannot update or delete intent history.
+
+Activation intent currently has no runtime side effect. The future boundary remains deliberately separate:
+
+```text
+activation intent
+→ compatibility analysis
+→ registry compilation
+→ generation workflow
+→ serving activation
+```
+
+## Durable compatibility analysis
+
+`POST /v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/compatibility-analyses`
+durably evaluates one activation intent against an explicit baseline. Its closed request contains a
+stable `analysis_id` and a required nullable `baseline_revision`. JSON `null` means there was no
+prior registry configuration; it is never interpreted as the current head or revision 1. A non-null
+baseline must resolve to an immutable revision in the authenticated tenant and path registry. The
+target revision is derived exclusively from the immutable activation intent.
+
+Algorithm `1.0` compares normalized registry values without contacting OpenSearch or interpreting a
+physical mapping. It records both immutable semantic digests, a stable ordered list of structured
+differences, and one classification. PostgreSQL and the API are sufficient to create and recover an
+analysis even while OpenSearch is unavailable.
+
+| Change | Classification |
+|---|---|
+| Explicit empty baseline | `initial_configuration` |
+| Semantically equal revision | `no_change` |
+| Weight, facet bucket limit, or pagination size | `query_compatible` |
+| Field membership, binding, type, lexical participation, filter, facet, or sort capability | `rebuild_required` |
+| Schema, surface, pagination mode, or deterministic tie-break contract | `unsupported` |
+
+When changes overlap, precedence is `unsupported`, then `rebuild_required`, then
+`query_compatible`. Evidence is sorted by dimension, subject, and attribute before persistence.
+Algorithm version and classification are stored rather than recomputed during recovery.
+
+An exact retry with the same analysis identity, activation intent, explicit baseline, and algorithm
+version returns the original row with `duplicate=true`. Reusing the identity for another semantic
+input returns `IDEMPOTENCY_CONFLICT`. `Idempotency-Key`, when supplied, must equal `analysis_id`.
+`GET /v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/compatibility-analyses/{analysis_id}`
+recovers the tenant-scoped audit record. Foreign and nonexistent intents, baselines, and analyses
+share local not-found behavior.
+
+Analyses are immutable history under forced tenant RLS. The application role has only insert and
+select privileges. Creating an analysis does not compile configuration, create or mutate a search
+generation, create an index or mapping, enqueue work, change routing, or affect search results.
+
+The publication head, activation intent, compatibility baseline, and future serving state are four
+different concepts. The head is only the newest accepted revision. An intent names a requested
+target. The compatibility baseline is supplied explicitly by the caller and is not evidence of what
+is serving. No serving-registry pointer exists. The separate serving-baseline layer now
+captures actual fixed-runtime semantics and supplies serving-aware compatibility; the
+registry-only analysis never acquires that stronger meaning retroactively. Planning,
+construction and serving activation remain separate stages.
+
+## Deterministic compilation artifacts
+
+Compilation is a second, revision-derived branch of the registry architecture:
+
+```text
+published immutable revision → deterministic compilation artifact
+```
+
+`POST /v1/lexical-registries/{registry_id}/revisions/{revision}/compilations` accepts
+only a stable `compilation_id`. It reconstructs and verifies the exact published normalized
+revision, then compiler `1.0` produces a closed artifact with structural schema version `1.0`.
+Compilation does not require an activation intent or compatibility analysis. Different compilation
+IDs for the same revision and compiler version are independent resources with identical semantic
+output.
+
+The artifact separates platform-managed index invariants from registry-managed capabilities.
+Platform fields cover schema marking, authenticated tenant isolation, item identity, incarnation and
+revision fencing, projection integrity, lifecycle eligibility, and search eligibility. These fields
+cannot be configured by registry callers. Registry fields compile logical names and physical paths,
+indexed types, analyzed/exact/disabled lexical modes, boosts, filter operators, facet limits, and sort
+directions. The artifact also contains controlled search, filter, facet, sort, cursor pagination,
+analyzer, and strict index-property contracts.
+
+| Registry semantic input | Compiler `1.0` output |
+|---|---|
+| Schema `1.0` and catalog surface | Artifact source-contract markers |
+| Logical field name, path, and type | Typed registry field and controlled index property |
+| Search participation and lexical mode | Ordered `match` or `term` search field, or explicit disabled field |
+| Weight | Search-field boost |
+| Filter capability and operators | Typed item-ID filter contract |
+| Facet capability and bucket limit | Typed item-ID facet contract |
+| Sort capability and directions | Typed item-ID sort contract |
+| Cursor default and maximum sizes | PIT/search-after pagination contract |
+| `item_id:asc` tie-break | Mandatory deterministic sort tie-break |
+
+The compiler checks that its closed policy covers every property of the normalized registry and field
+models. A future accepted property or unsupported schema therefore fails explicitly instead of being
+silently omitted.
+
+The compiled semantic digest is SHA-256 over canonical JSON of the typed artifact: object keys and
+all compiler-produced arrays have deterministic ordering, and transient tenant, resource, request,
+principal, source, and timestamp identity is excluded. Compiler version is stored separately and is
+not forced into the digest, so future compiler versions that produce identical artifact semantics may
+legitimately share a digest. Artifact schema version is inside the artifact and digest because it
+defines the structure being interpreted.
+
+`GET /v1/lexical-registries/{registry_id}/revisions/{revision}/compilations/{compilation_id}`
+recovers the immutable artifact and re-verifies its typed structure and digest. Compilation stores
+only PostgreSQL state. It neither contacts OpenSearch nor creates a generation, work item, mapping,
+index, alias, route, or serving change.
+
+Future generation planning may combine separate durable inputs:
+
+```text
+activation intent
+        +
+compatibility analysis
+        +
+compiled target artifact
+        +
+future serving baseline
+        ↓
+future generation planning
+```
 
 ## Supported fields
+
+The [serving-baseline provenance contract](GENERATION_PLANNING.md) now supplies exact
+immutable observations of the fixed serving runtime and a separate serving-aware
+compatibility resource. Historical registry comparisons remain explicitly not
+planning-eligible. Legacy serving has no fabricated registry identity and conservatively
+requires rebuilding for a compiled target. Bootstrap explicitly observes no serving
+generation. Generation Planning itself remains a future task.
 
 | Path | Type | Lexical mode | Filter | Facet | Sort |
 |---|---|---|---|---|---|
@@ -45,4 +198,4 @@ Valid candidate:
 
 Invalid examples include `title` with `sortable=true`, a negative or infinite boost, `tenant_id` as a path, duplicate names or paths, `mode="offset"`, a bucket limit above 50, and any extra `mapping`, `query`, `script`, or `analyzer` property. The API returns the existing bounded structured `SCHEMA_VALIDATION_FAILED` response and never partially accepts a candidate.
 
-Future schema versions may add typed paths and capabilities. They must use explicit new enum/version values; schema `1.0` meanings cannot be silently broadened. Semantic/vector fields, synonyms, arbitrary analyzers, full lexical execution, persistence, publication, and activation are non-goals of this slice.
+Future schema versions may add typed paths and capabilities. They must use explicit new enum/version values; schema `1.0` meanings cannot be silently broadened. Semantic/vector fields, synonyms, arbitrary analyzers, activation, generation compilation, and lexical execution remain non-goals.

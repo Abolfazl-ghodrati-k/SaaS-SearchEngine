@@ -7,10 +7,11 @@ from search_platform.contracts.lexical_registry import (
     LexicalFieldPreview,
     LexicalRegistryCandidate,
     LexicalRegistryPreview,
+    NormalizedLexicalRegistry,
 )
 
 
-def preview(tenant_id: str, candidate: LexicalRegistryCandidate) -> LexicalRegistryPreview:
+def normalize(candidate: LexicalRegistryCandidate) -> NormalizedLexicalRegistry:
     fields = [
         LexicalFieldPreview(
             name=field.name,
@@ -34,20 +35,29 @@ def preview(tenant_id: str, candidate: LexicalRegistryCandidate) -> LexicalRegis
         )
         for field in sorted(candidate.fields, key=lambda value: value.name)
     ]
-    normalized = {
-        "schema_version": candidate.schema_version,
-        "registry_id": candidate.registry_id,
-        "revision": candidate.revision,
-        "surface": candidate.surface,
-        "fields": [field.model_dump(mode="json") for field in fields],
-        "pagination": candidate.pagination.model_dump(mode="json"),
-        "deterministic_tie_break": "item_id:asc",
-    }
+    return NormalizedLexicalRegistry(
+        schema_version=candidate.schema_version,
+        registry_id=candidate.registry_id,
+        revision=candidate.revision,
+        surface=candidate.surface,
+        fields=fields,
+        pagination=candidate.pagination,
+    )
+
+
+def digest(normalized: NormalizedLexicalRegistry) -> str:
+    # Revision identity is bound alongside this digest; it is not semantic content.
+    semantic = normalized.model_dump(mode="json", exclude={"registry_id", "revision"})
     encoded = json.dumps(
-        normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+        semantic, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
     ).encode()
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def preview(tenant_id: str, candidate: LexicalRegistryCandidate) -> LexicalRegistryPreview:
+    normalized = normalize(candidate)
     return LexicalRegistryPreview(
         tenant_id=tenant_id,
-        **normalized,
-        registry_digest="sha256:" + hashlib.sha256(encoded).hexdigest(),
+        **normalized.model_dump(mode="python"),
+        registry_digest=digest(normalized),
     )

@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from search_platform.canonical_acceptance.api import router as canonical_router
 from search_platform.configuration.api import router as configuration_router
+from search_platform.configuration.serving_baseline_api import router as serving_baseline_router
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse, FieldError
 from search_platform.contracts.errors import AcceptanceError
@@ -44,6 +45,7 @@ app.include_router(search_router)
 app.include_router(snapshot_router)
 app.include_router(indexing_router)
 app.include_router(configuration_router)
+app.include_router(serving_baseline_router)
 logger = logging.getLogger("search_platform.audit")
 
 
