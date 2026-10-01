@@ -1,5 +1,6 @@
 """Leased canonical-driven baseline rebuilds for one concrete generation."""
 
+import hashlib
 import json
 from collections import defaultdict
 from collections.abc import Callable
@@ -8,10 +9,17 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, Engine, RowMapping, text
 
+from search_platform.configuration import compiled_index_construction
 from search_platform.contracts.errors import AcceptanceError
-from search_platform.contracts.generation_rebuild import GenerationRebuildStatus
+from search_platform.contracts.generation_rebuild import (
+    GenerationRebuildStatus,
+    PlanGenerationRebuildStatus,
+)
+from search_platform.indexing.compiled_index import construction_body, contract_digest
+from search_platform.indexing.document import canonical_json
 from search_platform.indexing.observability import record_batch, record_outcome
 from search_platform.indexing.store import lock_tenant
+from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
 from search_platform.projection.store import LeaseLost, worker_transaction
 from search_platform.reconciliation.store import request_items
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
@@ -26,6 +34,84 @@ def _status(row: RowMapping, duplicate: bool = False) -> GenerationRebuildStatus
     value = {field: row[field] for field in fields}
     value["generation_id"] = str(value["generation_id"])
     return GenerationRebuildStatus(**value, duplicate=duplicate)
+
+
+def _plan_status(
+    row: RowMapping | dict[str, Any], duplicate: bool = False
+) -> PlanGenerationRebuildStatus:
+    return PlanGenerationRebuildStatus(
+        tenant_id=row["tenant_id"],
+        generation_id=str(row["generation_id"]),
+        generation_plan_id=row["generation_plan_id"],
+        physical_index=row["physical_index"],
+        generation_version=row["generation_version"],
+        generation_epoch=row["generation_epoch"],
+        schema_version=row["schema_version"],
+        index_contract_digest=row["index_contract_digest"],
+        baseline_digest=row["baseline_digest"],
+        baseline_item_upper_bound=row["baseline_item_upper_bound"],
+        boundary=row["boundary"],
+        status=row["status"],
+        phase=row["phase"],
+        cursor_item_id=row["cursor_item_id"],
+        batch_size=row["batch_size"],
+        processed_count=row["processed_count"],
+        enqueued_count=row["enqueued_count"],
+        populated_count=row["populated_count"],
+        attempts=row["attempts"],
+        last_error_code=row["last_error_code"],
+        requested_principal_id=row["requested_principal_id"],
+        requested_source_id=row["requested_by_source_id"],
+        requested_request_id=row["requested_request_id"],
+        requested_at=row["requested_at"],
+        started_at=row["started_at"],
+        index_verified_at=row["index_verified_at"],
+        updated_at=row["updated_at"],
+        completed_at=row["completed_at"],
+        duplicate=duplicate,
+    )
+
+
+def _baseline_digest(boundary: list[dict[str, Any]], upper: str) -> str:
+    payload = {"boundary": boundary, "item_upper_bound": upper}
+    return "sha256:" + hashlib.sha256(canonical_json(payload).encode()).hexdigest()
+
+
+def _verify_plan_rebuild(
+    connection: Connection,
+    generation: RowMapping | dict[str, Any],
+    row: RowMapping | dict[str, Any],
+) -> None:
+    pairs = (
+        ("generation_id", "generation_id"),
+        ("generation_plan_id", "generation_plan_id"),
+        ("physical_index", "physical_index"),
+        ("generation_version", "version"),
+        ("generation_epoch", "epoch"),
+        ("schema_version", "schema_version"),
+    )
+    if any(row[left] != generation[right] for left, right in pairs):
+        raise AcceptanceError(
+            500,
+            "GENERATION_REBUILD_INTEGRITY_FAILURE",
+            "Stored generation rebuild provenance integrity failed.",
+        )
+    boundary = row["boundary"]
+    if not isinstance(boundary, list) or row["baseline_digest"] != _baseline_digest(
+        boundary, str(row["baseline_item_upper_bound"])
+    ):
+        raise AcceptanceError(
+            500,
+            "GENERATION_REBUILD_INTEGRITY_FAILURE",
+            "Stored generation rebuild baseline integrity failed.",
+        )
+    artifact = compiled_index_construction._load_artifact(connection, generation)
+    if row["index_contract_digest"] != contract_digest(artifact):
+        raise AcceptanceError(
+            500,
+            "GENERATION_REBUILD_INTEGRITY_FAILURE",
+            "Stored generation rebuild index contract integrity failed.",
+        )
 
 
 def _require_controller(
@@ -75,6 +161,12 @@ def request(engine: Engine, claims: Claims, generation: UUID) -> GenerationRebui
         )
         if target is None:
             raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Generation not found.")
+        if target["generation_plan_id"] is not None:
+            raise AcceptanceError(
+                409,
+                "PLAN_BOUND_REBUILD_REQUIRED",
+                "Plan-bound generations must use their generation-plan rebuild resource.",
+            )
         existing = (
             connection.execute(
                 text("""SELECT * FROM platform.generation_rebuild WHERE tenant_id=:tenant
@@ -120,6 +212,129 @@ def request(engine: Engine, claims: Claims, generation: UUID) -> GenerationRebui
         return _status(created)
 
 
+def request_plan(
+    engine: Engine,
+    claims: Claims,
+    registry_id: str,
+    activation_id: str,
+    plan_id: str,
+    request_id: str,
+) -> PlanGenerationRebuildStatus:
+    """Capture one immutable canonical high-water boundary for one exact generation."""
+    with authenticated_transaction(engine, claims) as (connection, context):
+        lock_tenant(connection, context.tenant_id)
+        generation = compiled_index_construction._generation_for_plan(
+            connection, context.tenant_id, registry_id, activation_id, plan_id
+        )
+        _require_controller(connection, context.tenant_id, context.source_id, lock=True)
+        existing = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_rebuild
+                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
+                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if existing is not None:
+            if existing["generation_plan_id"] is None:
+                raise AcceptanceError(
+                    409,
+                    "GENERATION_REBUILD_CONFLICT",
+                    "A conflicting legacy rebuild already exists for the generation.",
+                )
+            _verify_plan_rebuild(connection, generation, existing)
+            return _plan_status(existing, True)
+
+        construction = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_index_construction
+                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
+                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if (
+            generation["state"] != "building"
+            or generation["version"] != 2
+            or generation["epoch"] != 1
+            or generation["seed_cursor"] is not None
+            or generation["seeding_complete"]
+            or construction is None
+            or construction["status"] != "completed"
+            or construction["verified_at"] is None
+            or construction["completed_at"] is None
+        ):
+            raise AcceptanceError(
+                409,
+                "GENERATION_NOT_REBUILDABLE",
+                "Generation does not have completed compiled-index construction evidence.",
+            )
+        compiled_index_construction._verify_plan_binding(connection, generation)
+        artifact = compiled_index_construction._load_artifact(connection, generation)
+        digest = contract_digest(artifact)
+        if (
+            construction["generation_plan_id"] != generation["generation_plan_id"]
+            or construction["physical_index"] != generation["physical_index"]
+            or construction["index_contract_digest"] != digest
+        ):
+            raise AcceptanceError(
+                500,
+                "GENERATION_REBUILD_PROVENANCE_FAILURE",
+                "Compiled-index construction provenance integrity failed.",
+            )
+        boundary_rows = list(
+            connection.execute(
+                text("SELECT * FROM platform.capture_generation_rebuild_boundary(:tenant,:source)"),
+                {"tenant": context.tenant_id, "source": context.source_id},
+            ).mappings()
+        )
+        if not boundary_rows:
+            raise AcceptanceError(
+                403, "GENERATION_CONTROL_FORBIDDEN", "No authoritative tenant scope exists."
+            )
+        boundary = [dict(row) for row in boundary_rows]
+        upper = connection.execute(
+            text("""SELECT COALESCE(max(item_id),'') FROM platform.canonical_item
+              WHERE placement_bucket=:bucket AND tenant_id=:tenant"""),
+            {"bucket": generation["placement_bucket"], "tenant": context.tenant_id},
+        ).scalar_one()
+        row = (
+            connection.execute(
+                text("""INSERT INTO platform.generation_rebuild
+                  (placement_bucket,tenant_id,generation_id,generation_epoch,schema_version,
+                   placement_epoch,requested_by_source_id,boundary,generation_plan_id,
+                   physical_index,generation_version,index_contract_digest,baseline_digest,
+                   baseline_item_upper_bound,requested_principal_id,requested_request_id)
+                  VALUES (:bucket,:tenant,:generation,:epoch,:schema,:placement_epoch,:source,
+                    CAST(:boundary AS jsonb),:plan,:physical,:version,:contract,:baseline,
+                    :upper,:principal,:request) RETURNING *"""),
+                {
+                    "bucket": generation["placement_bucket"],
+                    "tenant": context.tenant_id,
+                    "generation": generation["generation_id"],
+                    "epoch": generation["epoch"],
+                    "schema": generation["schema_version"],
+                    "placement_epoch": boundary_rows[0]["placement_epoch"],
+                    "source": context.source_id,
+                    "boundary": json.dumps(boundary),
+                    "plan": plan_id,
+                    "physical": generation["physical_index"],
+                    "version": generation["version"],
+                    "contract": digest,
+                    "baseline": _baseline_digest(boundary, str(upper)),
+                    "upper": upper,
+                    "principal": claims.sub,
+                    "request": request_id,
+                },
+            )
+            .mappings()
+            .one()
+        )
+        return _plan_status(row)
+
+
 def read(engine: Engine, claims: Claims, generation: UUID) -> GenerationRebuildStatus:
     with authenticated_transaction(engine, claims) as (connection, context):
         _require_controller(connection, context.tenant_id, context.source_id)
@@ -135,6 +350,40 @@ def read(engine: Engine, claims: Claims, generation: UUID) -> GenerationRebuildS
         if row is None:
             raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Generation rebuild not found.")
         return _status(row)
+
+
+def read_plan(
+    engine: Engine,
+    claims: Claims,
+    registry_id: str,
+    activation_id: str,
+    plan_id: str,
+) -> PlanGenerationRebuildStatus:
+    with authenticated_transaction(engine, claims) as (connection, context):
+        generation = compiled_index_construction._generation_for_plan(
+            connection, context.tenant_id, registry_id, activation_id, plan_id
+        )
+        _require_controller(connection, context.tenant_id, context.source_id)
+        row = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_rebuild
+                  WHERE tenant_id=:tenant AND generation_id=:generation
+                    AND generation_plan_id=:plan"""),
+                {
+                    "tenant": context.tenant_id,
+                    "generation": generation["generation_id"],
+                    "plan": plan_id,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            raise AcceptanceError(
+                404, "GENERATION_REBUILD_NOT_FOUND", "Generation rebuild was not found."
+            )
+        _verify_plan_rebuild(connection, generation, row)
+        return _plan_status(row)
 
 
 def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str, Any] | None:
@@ -208,6 +457,9 @@ def _close(
         text(
             """UPDATE platform.generation_rebuild r SET status=:status,phase='done',
           last_error_code=:code,completed_at=clock_timestamp(),updated_at=clock_timestamp(),
+          populated_count=(SELECT count(*) FROM platform.generation_rebuild_item i
+            WHERE (i.placement_bucket,i.tenant_id,i.generation_id)=
+              (r.placement_bucket,r.tenant_id,r.generation_id)),
           worker_id=NULL,lease_token=NULL,lease_until=NULL WHERE """
             + OWNED
             + " RETURNING status"
@@ -268,6 +520,70 @@ def retry(engine: Engine, work: dict[str, Any], code: str, *, terminal: bool = F
     return True
 
 
+def _managed_index_contract(engine: Engine, work: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Re-prove Task 8 evidence and reconstruct the exact immutable index contract."""
+    with worker_transaction(engine, work["tenant_id"]) as connection:
+        owned = connection.execute(
+            text("SELECT 1 FROM platform.generation_rebuild r WHERE " + OWNED), work
+        ).scalar_one_or_none()
+        generation = (
+            connection.execute(
+                text("""SELECT * FROM platform.search_generation
+                  WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+                    AND generation_id=:generation_id"""),
+                work,
+            )
+            .mappings()
+            .one_or_none()
+        )
+        construction = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_index_construction
+                  WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+                    AND generation_id=:generation_id"""),
+                work,
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if owned is None:
+            raise LeaseLost()
+        if generation is None or construction is None:
+            raise AcceptanceError(
+                500,
+                "GENERATION_REBUILD_PROVENANCE_FAILURE",
+                "Generation construction evidence is missing.",
+            )
+        _verify_plan_rebuild(connection, generation, work)
+        if (
+            generation["state"] != "building"
+            or construction["status"] != "completed"
+            or construction["verified_at"] is None
+            or construction["completed_at"] is None
+            or any(
+                construction[field] != work[field]
+                for field in (
+                    "generation_id",
+                    "generation_plan_id",
+                    "physical_index",
+                    "index_contract_digest",
+                )
+            )
+        ):
+            raise AcceptanceError(
+                409,
+                "GENERATION_REBUILD_FENCE_CHANGED",
+                "Generation or compiled-index construction fence changed.",
+            )
+        compiled_index_construction._verify_plan_binding(connection, generation)
+        artifact = compiled_index_construction._load_artifact(connection, generation)
+        body = construction_body(
+            artifact,
+            compiled_index_construction._ownership(generation, str(work["index_contract_digest"])),
+        )
+        return str(work["physical_index"]), body
+
+
 def _canonical_page(connection: Connection, job: RowMapping) -> list[RowMapping]:
     return list(
         connection.execute(
@@ -288,6 +604,8 @@ def _canonical_page(connection: Connection, job: RowMapping) -> list[RowMapping]
                 USING (placement_bucket,tenant_id,item_id)
               WHERE c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
                 AND c.item_id>:cursor
+                AND (CAST(:generation_plan_id AS text) IS NULL OR
+                  (c.item_id<=:baseline_item_upper_bound AND c.created_at<=:requested_at))
               ORDER BY c.item_id LIMIT :limit"""),
             {
                 **dict(job),
@@ -307,6 +625,8 @@ def _enqueue_page(connection: Connection, work: dict[str, Any], job: RowMapping,
             USING (placement_bucket,tenant_id,item_id)
           WHERE c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
             AND c.item_id>:cursor AND c.item_id<=:upper
+            AND (CAST(:generation_plan_id AS text) IS NULL OR
+              (c.item_id<=:baseline_item_upper_bound AND c.created_at<=:requested_at))
             AND m.incarnation=c.incarnation AND m.source_head_revision=c.head_revision
             AND m.source_domain_revision=c.domain_revision
             AND m.projection_revision=c.projection_revision
@@ -432,8 +752,31 @@ def _drain(connection: Connection, work: dict[str, Any], job: RowMapping) -> str
 
 
 def process(
-    engine: Engine, work: dict[str, Any], checkpoint: Callable[[], None] | None = None
+    engine: Engine,
+    work: dict[str, Any],
+    checkpoint: Callable[[], None] | None = None,
+    adapter: OpenSearch | None = None,
 ) -> str:
+    managed = work.get("generation_plan_id") is not None
+    if managed:
+        if adapter is None:
+            retry(engine, work, "REBUILD_INDEX_ADAPTER_REQUIRED")
+            return "retry_wait"
+        try:
+            physical_index, expected = _managed_index_contract(engine, work)
+            adapter.ready()
+            adapter.verify_compiled(physical_index, expected, require_empty=False)
+        except LeaseLost:
+            raise
+        except EngineFailure as exc:
+            retry(engine, work, exc.code, terminal=exc.terminal)
+            return "failed" if exc.terminal else "retry_wait"
+        except AcceptanceError as exc:
+            retry(engine, work, exc.error.code, terminal=True)
+            return "failed"
+        except Exception:
+            retry(engine, work, "REBUILD_INDEX_VERIFICATION_FAILED")
+            return "retry_wait"
     repairs: dict[str, list[str]] = {}
     processed = 0
     enqueued = 0
@@ -482,16 +825,33 @@ def process(
             fence_error = "GENERATION_EPOCH_CHANGED"
         elif generation["schema_version"] != job["schema_version"]:
             fence_error = "GENERATION_SCHEMA_CHANGED"
+        elif job["generation_plan_id"] is not None and (
+            generation["generation_plan_id"] != job["generation_plan_id"]
+            or generation["physical_index"] != job["physical_index"]
+            or generation["version"] != job["generation_version"]
+        ):
+            fence_error = "GENERATION_PROVENANCE_CHANGED"
         else:
             fence_error = _boundary_error(job, scopes)
         if fence_error is not None:
             result = _close(connection, work, "superseded", fence_error)
-        elif job["phase"] == "scan":
-            result, repairs, processed, enqueued = _scan(connection, work, job, checkpoint)
-        elif job["phase"] == "drain":
-            result = _drain(connection, work, job)
         else:
-            result = _close(connection, work, "failed", "INVALID_REBUILD_PHASE")
+            if managed:
+                verified = connection.execute(
+                    text(
+                        "UPDATE platform.generation_rebuild r "
+                        "SET index_verified_at=clock_timestamp() WHERE " + OWNED + " RETURNING 1"
+                    ),
+                    work,
+                ).scalar_one_or_none()
+                if verified is None:
+                    raise LeaseLost()
+            if job["phase"] == "scan":
+                result, repairs, processed, enqueued = _scan(connection, work, job, checkpoint)
+            elif job["phase"] == "drain":
+                result = _drain(connection, work, job)
+            else:
+                result = _close(connection, work, "failed", "INVALID_REBUILD_PHASE")
     for source, items in repairs.items():
         for start in range(0, len(items), 100):
             request_items(

@@ -177,8 +177,99 @@ class OpenSearch:
                 raise EngineFailure("GENERATION_CREATE_FAILED")
         self.verify(generation)
 
+    @staticmethod
+    def _property_semantics(value: dict[str, Any]) -> dict[str, Any]:
+        indexed_type = value.get("type")
+        return {
+            "type": indexed_type,
+            "index": value.get("index", True),
+            "doc_values": value.get("doc_values", indexed_type != "text"),
+            "analyzer": value.get("analyzer"),
+        }
+
+    def verify_compiled(
+        self, name: str, expected: dict[str, Any], *, require_empty: bool = True
+    ) -> None:
+        """Verify stable semantic structure, immutable ownership and no serving alias."""
+        mappings = self.request("GET", f"/{name}/_mapping")
+        if mappings.status_code == 404:
+            raise EngineFailure("GENERATION_INDEX_MISSING", True)
+        if mappings.status_code != 200:
+            raise EngineFailure("ENGINE_UNAVAILABLE")
+        actual_mapping = mappings.json().get(name, {}).get("mappings", {})
+        expected_mapping = expected["mappings"]
+        actual_properties = actual_mapping.get("properties", {})
+        expected_properties = expected_mapping["properties"]
+        if (
+            actual_mapping.get("dynamic") != expected_mapping["dynamic"]
+            or actual_mapping.get("_meta") != expected_mapping["_meta"]
+            or set(actual_properties) != set(expected_properties)
+            or any(
+                self._property_semantics(actual_properties[path])
+                != self._property_semantics(expected_properties[path])
+                for path in expected_properties
+            )
+        ):
+            raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
+
+        settings = self.request("GET", f"/{name}/_settings")
+        if settings.status_code == 404:
+            raise EngineFailure("GENERATION_INDEX_MISSING", True)
+        if settings.status_code != 200:
+            raise EngineFailure("ENGINE_UNAVAILABLE")
+        actual_settings = settings.json().get(name, {}).get("settings", {}).get("index", {})
+        expected_settings = expected["settings"]
+        if (
+            str(actual_settings.get("number_of_shards"))
+            != str(expected_settings["number_of_shards"])
+            or str(actual_settings.get("number_of_replicas"))
+            != str(expected_settings["number_of_replicas"])
+            or canonical_json(actual_settings.get("analysis", {}))
+            != canonical_json(expected_settings.get("analysis", {}))
+        ):
+            raise EngineFailure("GENERATION_SETTINGS_MISMATCH", True)
+
+        aliases = self.request("GET", f"/{name}/_alias")
+        if aliases.status_code != 200:
+            raise EngineFailure("ENGINE_UNAVAILABLE")
+        if aliases.json().get(name, {}).get("aliases"):
+            raise EngineFailure("GENERATION_ALIAS_EXPOSURE", True)
+
+        if require_empty:
+            count = self.request("GET", f"/{name}/_count")
+            if count.status_code != 200:
+                raise EngineFailure("ENGINE_UNAVAILABLE")
+            if count.json().get("count") != 0:
+                raise EngineFailure("GENERATION_INDEX_NOT_EMPTY", True)
+
+    def create_compiled(self, name: str, body: dict[str, Any]) -> None:
+        """Create or recover one deterministic index, then prove its exact semantics."""
+        self.ready()
+        response = self.request("PUT", f"/{name}", json=body)
+        already_exists = (
+            response.status_code == 400
+            and response.json().get("error", {}).get("type") == "resource_already_exists_exception"
+        )
+        if response.status_code not in (200, 201) and not already_exists:
+            raise EngineFailure(
+                "GENERATION_CREATE_FAILED",
+                response.status_code in (400, 401, 403, 404),
+            )
+        self.verify_compiled(name, body)
+
+    def refresh(self, name: str) -> None:
+        """Make acknowledged catch-up writes searchable before serving publication."""
+        response = self.request("POST", f"/{name}/_refresh")
+        if response.status_code == 404:
+            raise EngineFailure("GENERATION_INDEX_MISSING", True)
+        if response.status_code != 200 or response.json().get("_shards", {}).get("failed", 0):
+            raise EngineFailure("ENGINE_REFRESH_FAILED")
+
     def get(self, generation: UUID, tenant: str, item: str) -> dict[str, Any] | None:
-        response = self.request("GET", f"/{index_name(generation)}/_doc/{identity(tenant, item)}")
+        return self.get_named(index_name(generation), tenant, item)
+
+    def get_named(self, name: str, tenant: str, item: str) -> dict[str, Any] | None:
+        response = self.request("GET", f"/{name}/_doc/{identity(tenant, item)}")
         if response.status_code == 404 and response.json().get("found") is False:
             return None
         if response.status_code != 200:
@@ -191,12 +282,20 @@ class OpenSearch:
 
     def write(self, generation: UUID, document: dict[str, Any]) -> int:
         self.verify(generation)
+        return self.write_named(index_name(generation), document)
+
+    def write_compiled(self, name: str, document: dict[str, Any], expected: dict[str, Any]) -> int:
+        """Write only after proving the exact plan-bound compiled index contract."""
+        self.verify_compiled(name, expected, require_empty=False)
+        return self.write_named(name, document)
+
+    def write_named(self, name: str, document: dict[str, Any]) -> int:
         tenant, item = document["tenant_id"], document["item_id"]
-        self.get(generation, tenant, item)  # Collision check before changing a hashed identity.
+        self.get_named(name, tenant, item)  # Collision check before changing a hashed identity.
         revision = int(document["projection_revision"])
         response = self.request(
             "PUT",
-            f"/{index_name(generation)}/_doc/{identity(tenant, item)}",
+            f"/{name}/_doc/{identity(tenant, item)}",
             params={"version": revision, "version_type": "external", "refresh": "false"},
             json=document,
         )
@@ -205,7 +304,7 @@ class OpenSearch:
                 raise EngineFailure("ENGINE_VERSION_MISMATCH", True)
             return revision
         if response.status_code == 409:
-            winner = self.get(generation, tenant, item)
+            winner = self.get_named(name, tenant, item)
             if winner is None:
                 raise EngineFailure("VERSION_PROOF_UNAVAILABLE")
             source = winner["_source"]

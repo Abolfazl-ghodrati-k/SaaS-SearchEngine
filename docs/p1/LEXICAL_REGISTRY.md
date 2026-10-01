@@ -140,7 +140,7 @@ recovers the immutable artifact and re-verifies its typed structure and digest. 
 only PostgreSQL state. It neither contacts OpenSearch nor creates a generation, work item, mapping,
 index, alias, route, or serving change.
 
-Future generation planning may combine separate durable inputs:
+Durable generation planning combines separate durable inputs:
 
 ```text
 activation intent
@@ -149,9 +149,9 @@ compatibility analysis
         +
 compiled target artifact
         +
-future serving baseline
+exact serving baseline/fence
         ↓
-future generation planning
+immutable generation plan
 ```
 
 ## Supported fields
@@ -161,7 +161,19 @@ immutable observations of the fixed serving runtime and a separate serving-aware
 compatibility resource. Historical registry comparisons remain explicitly not
 planning-eligible. Legacy serving has no fabricated registry identity and conservatively
 requires rebuilding for a compiled target. Bootstrap explicitly observes no serving
-generation. Generation Planning itself remains a future task.
+generation. Generation Planning is implemented by schema `0029` as an immutable,
+execution-free decision. It transactionally rechecks the 0028 serving fence and binds
+the activation, compiled target and serving-aware analysis. Schema `0030` adds the
+separate [generation construction](GENERATION_CONSTRUCTION.md) boundary: exactly one
+existing `search_generation` identity is durably bound to the plan and compiled-runtime
+provenance in `creating` state. Schema `0031` adds
+[compiled OpenSearch index construction](COMPILED_INDEX_CONSTRUCTION.md): the exact typed
+artifact creates and verifies one owned empty index before the generation moves only to
+`building`. Schemas `0032`–`0034` add plan-bound rebuild B, catch-up C, and immutable
+readiness observation D. Schema `0035` adds the separate [plan-bound activation
+boundary](PLAN_BOUND_GENERATION_ACTIVATION.md), which re-proves D and the original
+serving fence before changing lifecycle state. None of these later stages is implicitly
+started by registry publication, compilation, planning, or construction.
 
 | Path | Type | Lexical mode | Filter | Facet | Sort |
 |---|---|---|---|---|---|

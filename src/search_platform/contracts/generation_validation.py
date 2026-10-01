@@ -5,6 +5,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from search_platform.contracts.generation_rebuild import GenerationRebuildBoundary
+from search_platform.contracts.lexical_registry import Contract, PositiveRevision
+from search_platform.contracts.serving_baseline import Digest
+
 
 class ValidationFailureSample(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -45,6 +49,56 @@ class GenerationValidationStatus(BaseModel):
     last_error_code: str | None
     requested_at: datetime
     started_at: datetime | None
+    updated_at: datetime
+    completed_at: datetime | None
+    duplicate: bool = False
+
+
+class PlanGenerationValidationRequest(Contract):
+    """Intentionally empty: the server derives provenance and observation D."""
+
+
+class PlanGenerationValidationStatus(Contract):
+    validation_id: str
+    tenant_id: str
+    generation_id: str
+    generation_plan_id: str
+    activation_id: str
+    registry_id: str
+    registry_revision: PositiveRevision
+    compilation_id: str
+    compiled_semantic_digest: Digest
+    physical_index: str
+    generation_version: PositiveRevision
+    generation_epoch: PositiveRevision
+    schema_version: Literal["title-index-v1"]
+    index_contract_digest: Digest
+    rebuild_baseline_digest: Digest
+    catchup_target_digest: Digest
+    observation_digest: Digest
+    validation_observation: list[GenerationRebuildBoundary]
+    observation_classification: Literal["no_drift", "ordinary_drift", "authority_invalidation"]
+    status: Literal[
+        "pending", "validating", "retry_wait", "validated", "stale", "superseded", "failed"
+    ]
+    readiness_result: Literal["passed", "needs_catchup", "invalidated", "failed"] | None
+    phase: Literal[
+        "preflight", "reconcile", "aggregate", "query_checks", "performance", "finalize", "done"
+    ]
+    expected_documents: int = Field(ge=0)
+    verified_documents: int = Field(ge=0)
+    query_checks_passed: int = Field(ge=0)
+    query_checks_failed: int = Field(ge=0)
+    attempts: int = Field(ge=0)
+    next_attempt_at: datetime | None
+    last_error_code: str | None
+    requested_principal_id: str
+    requested_source_id: str
+    requested_request_id: str
+    requested_at: datetime
+    started_at: datetime | None
+    index_verified_at: datetime | None
+    convergence_verified_at: datetime | None
     updated_at: datetime
     completed_at: datetime | None
     duplicate: bool = False

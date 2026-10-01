@@ -686,5 +686,5 @@ def test_migration_history_guard_in_rollback_transaction(indexing, evidence):
     with indexing["admin"].connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0028"
+            == "0036"
         )

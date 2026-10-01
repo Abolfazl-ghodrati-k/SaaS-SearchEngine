@@ -1,5 +1,9 @@
 # P1.2 safe fenced generation activation
 
+This document describes the legacy generation-ID activation contract. Plan-bound
+generations use the stricter [P1.3 Task 12 activation
+resource](PLAN_BOUND_GENERATION_ACTIVATION.md); the legacy endpoint rejects them.
+
 `ACTIVE` means the tenant's default serving generation. Normal search resolves exactly one
 `platform.search_generation` row with `state='active'` at the start of a request and keeps that
 concrete generation ID for the complete engine query and visibility check. PostgreSQL state is the
@@ -99,3 +103,11 @@ RLS/grants, and updates the database lifecycle transition guard. It reuses
 Bounded metrics are `generation_activation.completed{outcome}`,
 `generation_activation.failures{reason}`, `generation_activation.conflicts`, and
 `generation_activation.stale_validation`. IDs never appear as metric labels.
+
+## Task 13 rollback boundary
+
+The later [Task 13 rollback workflow](DURABLE_GENERATION_ROLLBACK.md) is deliberately not
+an inverse call to this synchronous legacy endpoint. It is durable and worker-driven,
+requires plan-bound physical ownership metadata, catches the stale retained index up
+through boundary R, and serializes on the same tenant advisory lock. Legacy retained
+targets are ineligible because their physical indexes cannot prove equivalent provenance.

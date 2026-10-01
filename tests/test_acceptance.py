@@ -19,6 +19,10 @@ from search_platform.tenancy.authentication import authenticated_transaction, ve
 
 TABLES = ("outbox", "mutation_journal", "mutation_receipt", "canonical_item")
 CLEANUP_TABLES = (
+    "generation_rebuild_item",
+    "generation_rebuild",
+    "generation_index_construction",
+    "generation_plan",
     "serving_compatibility_analysis",
     "serving_baseline",
     "lexical_registry_compilation",
@@ -81,6 +85,34 @@ def setup():
             "client": client,
         }
     with admin.begin() as connection:
+        connection.execute(
+            text("""DELETE FROM platform.generation_rebuild_item
+              WHERE tenant_id IN (:a,:b)"""),
+            {"a": tenants[0], "b": tenants[1]},
+        )
+        connection.execute(
+            text("""DELETE FROM platform.generation_rebuild
+              WHERE tenant_id IN (:a,:b)"""),
+            {"a": tenants[0], "b": tenants[1]},
+        )
+        connection.execute(
+            text("""DELETE FROM platform.generation_index_construction
+              WHERE tenant_id IN (:a,:b)"""),
+            {"a": tenants[0], "b": tenants[1]},
+        )
+        connection.execute(
+            text("""DELETE FROM platform.generation_transition t
+              USING platform.search_generation g
+              WHERE (t.placement_bucket,t.tenant_id,t.generation_id)=
+                (g.placement_bucket,g.tenant_id,g.generation_id)
+                AND g.tenant_id IN (:a,:b) AND g.generation_plan_id IS NOT NULL"""),
+            {"a": tenants[0], "b": tenants[1]},
+        )
+        connection.execute(
+            text("""DELETE FROM platform.search_generation
+              WHERE tenant_id IN (:a,:b) AND generation_plan_id IS NOT NULL"""),
+            {"a": tenants[0], "b": tenants[1]},
+        )
         for table in (*CLEANUP_TABLES, "ownership_scope", "source_registration", "tenant"):
             connection.execute(
                 text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),

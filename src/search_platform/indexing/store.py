@@ -7,6 +7,8 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, Engine, text
 
+from search_platform.contracts.errors import AcceptanceError
+from search_platform.indexing.compiled_index import construction_body, contract_digest
 from search_platform.indexing.document import canonical_json, convert
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
 from search_platform.projection.store import LeaseLost, worker_transaction
@@ -61,7 +63,19 @@ def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str
             SELECT w.placement_bucket,w.tenant_id,w.generation_id,w.item_id,w.projection_revision
             FROM platform.index_work w JOIN platform.search_generation g
             USING (placement_bucket,tenant_id,generation_id)
-            WHERE w.tenant_id=:tenant AND g.state IN ('building','active') AND g.epoch=w.generation_epoch
+            WHERE w.tenant_id=:tenant AND g.epoch=w.generation_epoch
+              AND (g.state IN ('building','active') OR (g.state='retained' AND EXISTS
+                (SELECT FROM platform.generation_rollback r
+                 WHERE r.tenant_id=g.tenant_id AND r.target_generation_id=g.generation_id
+                   AND r.target_generation_version=g.version
+                   AND r.target_generation_epoch=g.epoch
+                   AND r.status IN ('pending','rolling_back','retry_wait'))))
+              AND (g.generation_plan_id IS NULL OR EXISTS
+                (SELECT FROM platform.generation_rebuild r
+                 WHERE (r.placement_bucket,r.tenant_id,r.generation_id)=
+                   (g.placement_bucket,g.tenant_id,g.generation_id)
+                   AND r.generation_plan_id=g.generation_plan_id
+                   AND r.status IN ('pending','rebuilding','retry_wait','rebuilt')))
               AND ((w.state IN ('pending','retry_wait') AND w.next_attempt_at<=clock_timestamp())
                    OR (w.state='processing' AND w.lease_until<=clock_timestamp()))
             ORDER BY w.next_attempt_at,w.item_id,w.projection_revision
@@ -94,7 +108,13 @@ def finish(
         generation = connection.execute(
             text("""SELECT 1 FROM platform.search_generation
             WHERE tenant_id=:tenant_id AND placement_bucket=:placement_bucket AND generation_id=:generation_id
-              AND epoch=:generation_epoch AND state IN ('building','active')"""),
+              AND epoch=:generation_epoch AND (state IN ('building','active') OR
+                (state='retained' AND EXISTS (SELECT FROM platform.generation_rollback r
+                  WHERE r.tenant_id=:tenant_id
+                    AND r.target_generation_id=:generation_id
+                    AND r.target_generation_version=platform.search_generation.version
+                    AND r.target_generation_epoch=platform.search_generation.epoch
+                    AND r.status IN ('pending','rolling_back','retry_wait'))))"""),
             work,
         ).scalar_one_or_none()
         owned = connection.execute(
@@ -180,18 +200,98 @@ def process(
     before_commit: Callable[[], None] | None = None,
 ) -> bool:
     try:
+        compiled_target: tuple[str, dict[str, Any]] | None = None
         with worker_transaction(engine, work["tenant_id"]) as connection:
             owned = connection.execute(
                 text("SELECT 1 FROM platform.index_work WHERE " + OWNED), work
             ).scalar_one_or_none()
-            eligible = connection.execute(
-                text("""SELECT 1 FROM platform.search_generation WHERE tenant_id=:tenant_id
+            generation = (
+                connection.execute(
+                    text("""SELECT * FROM platform.search_generation WHERE tenant_id=:tenant_id
                     AND placement_bucket=:placement_bucket AND generation_id=:generation_id
-                    AND epoch=:generation_epoch AND state IN ('building','active')"""),
-                work,
-            ).scalar_one_or_none()
-            if owned is None or eligible is None:
+                    AND epoch=:generation_epoch AND (state IN ('building','active') OR
+                      (state='retained' AND EXISTS (SELECT FROM platform.generation_rollback r
+                        WHERE r.tenant_id=:tenant_id
+                          AND r.target_generation_id=:generation_id
+                          AND r.target_generation_version=platform.search_generation.version
+                          AND r.target_generation_epoch=platform.search_generation.epoch
+                          AND r.status IN ('pending','rolling_back','retry_wait'))))"""),
+                    work,
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if owned is None or generation is None:
                 raise LeaseLost()
+            if generation["generation_plan_id"] is not None:
+                # Lazy import preserves the foundational store/generation module boundary.
+                from search_platform.configuration import compiled_index_construction
+
+                rebuild = (
+                    connection.execute(
+                        text("""SELECT * FROM platform.generation_rebuild
+                          WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+                            AND generation_id=:generation_id"""),
+                        work,
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                construction = (
+                    connection.execute(
+                        text("""SELECT * FROM platform.generation_index_construction
+                          WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+                            AND generation_id=:generation_id"""),
+                        work,
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                rollback = (
+                    connection.execute(
+                        text("""SELECT * FROM platform.generation_rollback
+                          WHERE tenant_id=:tenant_id AND target_generation_id=:generation_id
+                            AND target_generation_version=:generation_version
+                            AND target_generation_epoch=:generation_epoch
+                            AND status IN ('pending','rolling_back','retry_wait')"""),
+                        {**work, "generation_version": generation["version"]},
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                if (
+                    rebuild is None
+                    or construction is None
+                    or rebuild["generation_plan_id"] != generation["generation_plan_id"]
+                    or rebuild["physical_index"] != generation["physical_index"]
+                    or (
+                        generation["state"] != "retained"
+                        and rebuild["generation_version"] != generation["version"]
+                    )
+                    or rebuild["generation_epoch"] != generation["epoch"]
+                    or rebuild["status"] not in ("pending", "rebuilding", "retry_wait", "rebuilt")
+                    or construction["status"] != "completed"
+                    or construction["verified_at"] is None
+                    or construction["generation_plan_id"] != generation["generation_plan_id"]
+                    or construction["physical_index"] != generation["physical_index"]
+                    or (generation["state"] == "retained" and rollback is None)
+                ):
+                    raise EngineFailure("GENERATION_REBUILD_PROVENANCE_FAILURE", True)
+                compiled_index_construction._verify_plan_binding(connection, generation)
+                artifact = compiled_index_construction._load_artifact(connection, generation)
+                digest = contract_digest(artifact)
+                if (
+                    construction["index_contract_digest"] != digest
+                    or rebuild["index_contract_digest"] != digest
+                ):
+                    raise EngineFailure("GENERATION_REBUILD_PROVENANCE_FAILURE", True)
+                compiled_target = (
+                    str(generation["physical_index"]),
+                    construction_body(
+                        artifact,
+                        compiled_index_construction._ownership(generation, digest),
+                    ),
+                )
         document = convert(
             work["materialization"],
             work["tenant_id"],
@@ -202,12 +302,18 @@ def process(
             work["materialization_hash"],
         )
         adapter.ready()
-        adapter.write(UUID(str(work["generation_id"])), document)
+        if compiled_target is None:
+            adapter.write(UUID(str(work["generation_id"])), document)
+        else:
+            adapter.write_compiled(compiled_target[0], document, compiled_target[1])
         if after_write:
             after_write()
         finish(engine, work, document, before_commit)
         return True
     except LeaseLost:
+        return False
+    except AcceptanceError as exc:
+        retry(engine, work, exc.error.code, True)
         return False
     except Exception as exc:
         retry(

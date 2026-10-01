@@ -10,14 +10,24 @@ from uuid import uuid4
 
 from sqlalchemy import text
 
+from search_platform.configuration.compiled_index_construction import claim as claim_construction
+from search_platform.configuration.compiled_index_construction import (
+    process as process_construction,
+)
 from search_platform.configuration.settings import Settings
 from search_platform.indexing.catchup import claim as claim_catchup
 from search_platform.indexing.catchup import process as process_catchup
 from search_platform.indexing.catchup import retry as retry_catchup
 from search_platform.indexing.generations import prepare, seed
+from search_platform.indexing.plan_activation import claim as claim_plan_activation
+from search_platform.indexing.plan_activation import process as process_plan_activation
+from search_platform.indexing.plan_activation import retry as retry_plan_activation
 from search_platform.indexing.rebuild import claim as claim_rebuild
 from search_platform.indexing.rebuild import process as process_rebuild
 from search_platform.indexing.rebuild import retry as retry_rebuild
+from search_platform.indexing.rollback import claim as claim_rollback
+from search_platform.indexing.rollback import process as process_rollback
+from search_platform.indexing.rollback import retry as retry_rollback
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index
 from search_platform.indexing.validation import claim as claim_validation
@@ -64,7 +74,8 @@ def main() -> None:
                             connection.execute(
                                 text(
                                     """SELECT g.generation_id FROM platform.search_generation g
-                                    WHERE g.tenant_id=:tenant AND (g.state='creating' OR
+                                    WHERE g.tenant_id=:tenant AND g.generation_plan_id IS NULL
+                                      AND (g.state='creating' OR
                                       (g.state='building' AND NOT g.seeding_complete AND NOT EXISTS
                                         (SELECT FROM platform.generation_rebuild r
                                          WHERE r.tenant_id=g.tenant_id
@@ -85,10 +96,20 @@ def main() -> None:
                                 generation,
                             )
                         HEARTBEAT.touch()
+                    construction = claim_construction(
+                        engine, tenant, worker, settings.worker_lease_seconds
+                    )
+                    if construction is not None:
+                        if not process_construction(engine, adapter, construction):
+                            logging.warning(
+                                "Compiled index construction deferred tenant=%s generation=%s",
+                                tenant,
+                                construction["generation_id"],
+                            )
                     rebuild = claim_rebuild(engine, tenant, worker, settings.worker_lease_seconds)
                     if rebuild is not None:
                         try:
-                            process_rebuild(engine, rebuild)
+                            process_rebuild(engine, rebuild, adapter=adapter)
                         except Exception:
                             retry_rebuild(engine, rebuild, "REBUILD_PROCESSING_FAILED")
                             logging.warning(
@@ -99,7 +120,7 @@ def main() -> None:
                     catchup = claim_catchup(engine, tenant, worker, settings.worker_lease_seconds)
                     if catchup is not None:
                         try:
-                            process_catchup(engine, catchup)
+                            process_catchup(engine, catchup, adapter=adapter)
                         except Exception:
                             retry_catchup(engine, catchup, "CATCHUP_PROCESSING_FAILED")
                             logging.warning(
@@ -126,6 +147,48 @@ def main() -> None:
                                 "Generation validation deferred tenant=%s generation=%s",
                                 tenant,
                                 validation["generation_id"],
+                            )
+                    activation = claim_plan_activation(
+                        engine, tenant, worker, settings.worker_lease_seconds
+                    )
+                    if activation is not None:
+                        try:
+                            process_plan_activation(engine, adapter, activation)
+                        except EngineFailure as exc:
+                            retry_plan_activation(
+                                engine, activation, exc.code, terminal=exc.terminal
+                            )
+                            logging.warning(
+                                "Plan generation activation deferred tenant=%s generation=%s",
+                                tenant,
+                                activation["generation_id"],
+                            )
+                        except Exception:
+                            retry_plan_activation(
+                                engine, activation, "ACTIVATION_PROCESSING_FAILED"
+                            )
+                            logging.warning(
+                                "Plan generation activation deferred tenant=%s generation=%s",
+                                tenant,
+                                activation["generation_id"],
+                            )
+                    rollback = claim_rollback(engine, tenant, worker, settings.worker_lease_seconds)
+                    if rollback is not None:
+                        try:
+                            process_rollback(engine, adapter, rollback)
+                        except EngineFailure as exc:
+                            retry_rollback(engine, rollback, exc.code, terminal=exc.terminal)
+                            logging.warning(
+                                "Generation rollback deferred tenant=%s rollback=%s",
+                                tenant,
+                                rollback["rollback_id"],
+                            )
+                        except Exception:
+                            retry_rollback(engine, rollback, "ROLLBACK_PROCESSING_FAILED")
+                            logging.warning(
+                                "Generation rollback deferred tenant=%s rollback=%s",
+                                tenant,
+                                rollback["rollback_id"],
                             )
                     work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
                     if work is not None:

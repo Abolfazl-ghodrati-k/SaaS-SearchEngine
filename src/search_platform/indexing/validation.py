@@ -1,5 +1,6 @@
 """Durable fenced validation of a caught-up non-serving generation."""
 
+import hashlib
 import json
 import time
 from typing import Any
@@ -8,13 +9,19 @@ from uuid import UUID, uuid4
 from opentelemetry import metrics
 from sqlalchemy import Connection, Engine, RowMapping, text
 
+from search_platform.configuration import compiled_index_construction
 from search_platform.contracts.errors import AcceptanceError
-from search_platform.contracts.generation_validation import GenerationValidationStatus
+from search_platform.contracts.generation_validation import (
+    GenerationValidationStatus,
+    PlanGenerationValidationStatus,
+)
 from search_platform.indexing.catchup import _compare, _snapshot
-from search_platform.indexing.document import convert, identity, index_name
+from search_platform.indexing.compiled_index import construction_body, contract_digest
+from search_platform.indexing.document import canonical_json, convert, identity, index_name
+from search_platform.indexing.rebuild import _baseline_digest as _rebuild_digest
 from search_platform.indexing.rebuild import _require_controller
 from search_platform.indexing.store import lock_tenant
-from search_platform.infrastructure.opensearch import OpenSearch
+from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
 from search_platform.projection.store import LeaseLost, worker_transaction
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
@@ -105,6 +112,52 @@ def _status(row: RowMapping, duplicate: bool = False) -> GenerationValidationSta
     return GenerationValidationStatus(**value, duplicate=duplicate)
 
 
+def _plan_status(
+    row: RowMapping | dict[str, Any], duplicate: bool = False
+) -> PlanGenerationValidationStatus:
+    return PlanGenerationValidationStatus(
+        validation_id=str(row["validation_id"]),
+        tenant_id=row["tenant_id"],
+        generation_id=str(row["generation_id"]),
+        generation_plan_id=row["generation_plan_id"],
+        activation_id=row["activation_id"],
+        registry_id=row["registry_id"],
+        registry_revision=row["registry_revision"],
+        compilation_id=row["compilation_id"],
+        compiled_semantic_digest=row["compiled_semantic_digest"],
+        physical_index=row["physical_index"],
+        generation_version=row["generation_version"],
+        generation_epoch=row["generation_epoch"],
+        schema_version=row["schema_version"],
+        index_contract_digest=row["index_contract_digest"],
+        rebuild_baseline_digest=row["rebuild_baseline_digest"],
+        catchup_target_digest=row["catchup_target_digest"],
+        observation_digest=row["observation_digest"],
+        validation_observation=row["validation_boundary"],
+        observation_classification=row["observation_classification"],
+        status=row["status"],
+        readiness_result=row["readiness_result"],
+        phase=row["phase"],
+        expected_documents=row["expected_documents"],
+        verified_documents=row["verified_documents"],
+        query_checks_passed=row["query_checks_passed"],
+        query_checks_failed=row["query_checks_failed"],
+        attempts=row["attempts"],
+        next_attempt_at=row["next_attempt_at"],
+        last_error_code=row["last_error_code"],
+        requested_principal_id=row["requested_principal_id"],
+        requested_source_id=row["requested_by_source_id"],
+        requested_request_id=row["requested_request_id"],
+        requested_at=row["requested_at"],
+        started_at=row["started_at"],
+        index_verified_at=row["index_verified_at"],
+        convergence_verified_at=row["convergence_verified_at"],
+        updated_at=row["updated_at"],
+        completed_at=row["completed_at"],
+        duplicate=duplicate,
+    )
+
+
 def _clean_boundary(boundary: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(
         [{field: entry[field] for field in BOUNDARY_FIELDS} for entry in boundary],
@@ -118,6 +171,30 @@ def _request_boundary(connection: Connection, tenant: str, source: str) -> list[
         {"tenant": tenant, "source": source},
     ).mappings()
     return _clean_boundary([dict(row) for row in rows])
+
+
+def _boundary_digest(boundary: list[dict[str, Any]]) -> str:
+    return "sha256:" + hashlib.sha256(canonical_json(boundary).encode()).hexdigest()
+
+
+def _classify_observation(reference: list[dict[str, Any]], current: list[dict[str, Any]]) -> str:
+    old = {(entry["source_id"], entry["scope_id"]): entry for entry in reference}
+    new = {(entry["source_id"], entry["scope_id"]): entry for entry in current}
+    if old.keys() != new.keys():
+        return "authority_invalidation"
+    changed = False
+    for key, before in old.items():
+        after = new[key]
+        if (
+            any(
+                before[field] != after[field]
+                for field in ("authority_generation", "scope_epoch", "placement_epoch")
+            )
+            or after["mutation_revision"] < before["mutation_revision"]
+        ):
+            return "authority_invalidation"
+        changed = changed or after["mutation_revision"] > before["mutation_revision"]
+    return "ordinary_drift" if changed else "no_drift"
 
 
 def request(engine: Engine, claims: Claims, generation: UUID) -> GenerationValidationStatus:
@@ -142,6 +219,12 @@ def request(engine: Engine, claims: Claims, generation: UUID) -> GenerationValid
         )
         if row is None:
             raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Generation not found.")
+        if row["generation_plan_id"] is not None:
+            raise AcceptanceError(
+                409,
+                "PLAN_BOUND_VALIDATION_REQUIRED",
+                "Plan-bound generations require the plan-scoped validation resource.",
+            )
         if (
             row["state"] != "building"
             or row["rebuild_status"] != "rebuilt"
@@ -204,12 +287,12 @@ def request(engine: Engine, claims: Claims, generation: UUID) -> GenerationValid
             return _status(existing, True)
         connection.execute(
             text("""INSERT INTO platform.generation_validation
-              (placement_bucket,tenant_id,generation_id,generation_epoch,schema_version,
+              (placement_bucket,tenant_id,generation_id,validation_id,generation_epoch,schema_version,
                physical_index,placement_epoch,requested_by_source_id,validation_boundary)
-              VALUES (:placement_bucket,:tenant_id,:generation_id,:epoch,:schema_version,
+              VALUES (:placement_bucket,:tenant_id,:generation_id,:validation_id,:epoch,:schema_version,
                 :physical_index,:catchup_placement_epoch,:requested_by_source_id,
                 CAST(:boundary AS jsonb))"""),
-            {**dict(row), "boundary": json.dumps(boundary)},
+            {**dict(row), "validation_id": uuid4(), "boundary": json.dumps(boundary)},
         )
         created = (
             connection.execute(
@@ -221,6 +304,297 @@ def request(engine: Engine, claims: Claims, generation: UUID) -> GenerationValid
             .one()
         )
         return _status(created)
+
+
+def _verify_plan_resource(
+    connection: Connection,
+    generation: RowMapping | dict[str, Any],
+    row: RowMapping | dict[str, Any],
+) -> None:
+    construction = (
+        connection.execute(
+            text("""SELECT * FROM platform.generation_index_construction
+              WHERE tenant_id=:tenant AND generation_id=:generation"""),
+            {"tenant": generation["tenant_id"], "generation": generation["generation_id"]},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    rebuild = (
+        connection.execute(
+            text("""SELECT * FROM platform.generation_rebuild
+              WHERE tenant_id=:tenant AND generation_id=:generation"""),
+            {"tenant": generation["tenant_id"], "generation": generation["generation_id"]},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    catchup = (
+        connection.execute(
+            text("""SELECT * FROM platform.generation_catchup
+              WHERE tenant_id=:tenant AND generation_id=:generation"""),
+            {"tenant": generation["tenant_id"], "generation": generation["generation_id"]},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    generation_pairs = (
+        ("generation_plan_id", "generation_plan_id"),
+        ("activation_id", "activation_id"),
+        ("registry_id", "registry_id"),
+        ("target_registry_revision", "registry_revision"),
+        ("compilation_id", "compilation_id"),
+        ("compiled_semantic_digest", "compiled_semantic_digest"),
+        ("physical_index", "physical_index"),
+        ("epoch", "generation_epoch"),
+        ("schema_version", "schema_version"),
+    )
+    if (
+        any(generation[left] != row[right] for left, right in generation_pairs)
+        or construction is None
+        or construction["status"] != "completed"
+        or construction["verified_at"] is None
+        or construction["completed_at"] is None
+        or construction["generation_plan_id"] != row["generation_plan_id"]
+        or construction["index_contract_digest"] != row["index_contract_digest"]
+        or rebuild is None
+        or rebuild["status"] != "rebuilt"
+        or rebuild["completed_at"] is None
+        or rebuild["generation_plan_id"] != row["generation_plan_id"]
+        or rebuild["baseline_digest"] != row["rebuild_baseline_digest"]
+        or rebuild["index_contract_digest"] != row["index_contract_digest"]
+        or _rebuild_digest(list(rebuild["boundary"]), str(rebuild["baseline_item_upper_bound"]))
+        != row["rebuild_baseline_digest"]
+        or catchup is None
+        or catchup["status"] != "caught_up"
+        or catchup["index_verified_at"] is None
+        or catchup["completed_at"] is None
+        or catchup["generation_plan_id"] != row["generation_plan_id"]
+        or catchup["target_digest"] != row["catchup_target_digest"]
+        or catchup["rebuild_baseline_digest"] != row["rebuild_baseline_digest"]
+        or catchup["index_contract_digest"] != row["index_contract_digest"]
+        or _boundary_digest(list(catchup["target_boundary"])) != row["catchup_target_digest"]
+        or _boundary_digest(list(row["validation_boundary"])) != row["observation_digest"]
+    ):
+        raise AcceptanceError(
+            500,
+            "GENERATION_VALIDATION_PROVENANCE_FAILURE",
+            "Plan-bound generation validation provenance integrity failed.",
+        )
+
+
+def request_plan(
+    engine: Engine,
+    claims: Claims,
+    registry_id: str,
+    activation_id: str,
+    plan_id: str,
+    request_id: str,
+) -> PlanGenerationValidationStatus:
+    """Capture immutable observation D and request readiness validation."""
+    with authenticated_transaction(engine, claims) as (connection, context):
+        lock_tenant(connection, context.tenant_id)
+        generation = compiled_index_construction._generation_for_plan(
+            connection, context.tenant_id, registry_id, activation_id, plan_id
+        )
+        _require_controller(connection, context.tenant_id, context.source_id, lock=True)
+        existing = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_validation
+                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
+                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if existing is not None:
+            if existing["generation_plan_id"] is None:
+                raise AcceptanceError(
+                    409,
+                    "GENERATION_VALIDATION_CONFLICT",
+                    "A conflicting legacy validation already exists for the generation.",
+                )
+            _verify_plan_resource(connection, generation, existing)
+            return _plan_status(existing, True)
+
+        construction = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_index_construction
+                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
+                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        rebuild = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_rebuild
+                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
+                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        catchup = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_catchup
+                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
+                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if (
+            generation["state"] != "building"
+            or not generation["seeding_complete"]
+            or construction is None
+            or construction["status"] != "completed"
+            or construction["verified_at"] is None
+            or rebuild is None
+            or rebuild["status"] != "rebuilt"
+            or rebuild["completed_at"] is None
+            or catchup is None
+            or catchup["status"] != "caught_up"
+            or catchup["completed_at"] is None
+            or catchup["index_verified_at"] is None
+        ):
+            raise AcceptanceError(
+                409,
+                "GENERATION_NOT_VALIDATION_READY",
+                "Construction, rebuild, catch-up, and seeding must be complete and non-serving.",
+            )
+        artifact = compiled_index_construction._load_artifact(connection, generation)
+        digest = contract_digest(artifact)
+        if (
+            construction["generation_plan_id"] != plan_id
+            or construction["physical_index"] != generation["physical_index"]
+            or construction["index_contract_digest"] != digest
+            or rebuild["generation_plan_id"] != plan_id
+            or rebuild["physical_index"] != generation["physical_index"]
+            or rebuild["generation_version"] != generation["version"]
+            or rebuild["generation_epoch"] != generation["epoch"]
+            or rebuild["index_contract_digest"] != digest
+            or catchup["generation_plan_id"] != plan_id
+            or catchup["physical_index"] != generation["physical_index"]
+            or catchup["generation_version"] != generation["version"]
+            or catchup["generation_epoch"] != generation["epoch"]
+            or catchup["index_contract_digest"] != digest
+            or catchup["rebuild_baseline_digest"] != rebuild["baseline_digest"]
+            or catchup["starting_boundary"] != rebuild["boundary"]
+            or _boundary_digest(list(catchup["target_boundary"])) != catchup["target_digest"]
+        ):
+            raise AcceptanceError(
+                500,
+                "GENERATION_VALIDATION_PROVENANCE_FAILURE",
+                "Construction, rebuild, or catch-up provenance integrity failed.",
+            )
+        coverage = (
+            connection.execute(
+                text("""SELECT count(*) AS required,
+              count(*) FILTER (WHERE p.item_id IS NULL
+                OR p.projection_revision<b.required_projection_revision
+                OR (p.projection_revision=b.required_projection_revision AND
+                  (p.canonical_revision<b.required_canonical_revision
+                    OR p.incarnation<>b.required_incarnation
+                    OR p.materialization_hash<>b.required_materialization_hash))) AS incomplete
+              FROM platform.generation_rebuild_item b
+              LEFT JOIN platform.index_progress p
+                USING (placement_bucket,tenant_id,generation_id,item_id)
+              WHERE b.tenant_id=:tenant AND b.generation_id=:generation"""),
+                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+            )
+            .mappings()
+            .one()
+        )
+        if int(coverage["incomplete"]) or int(coverage["required"]) != int(
+            catchup["converged_requirement_count"]
+        ):
+            raise AcceptanceError(
+                409,
+                "GENERATION_CONVERGENCE_INCOMPLETE",
+                "Durable catch-up convergence evidence is incomplete.",
+            )
+
+        boundary = _request_boundary(connection, context.tenant_id, context.source_id)
+        classification = _classify_observation(list(catchup["target_boundary"]), boundary)
+        row = (
+            connection.execute(
+                text("""INSERT INTO platform.generation_validation
+                  (placement_bucket,tenant_id,generation_id,validation_id,generation_epoch,
+                   schema_version,physical_index,placement_epoch,requested_by_source_id,
+                   validation_boundary,generation_plan_id,activation_id,registry_id,
+                   registry_revision,compilation_id,compiled_semantic_digest,generation_version,
+                   index_contract_digest,rebuild_baseline_digest,catchup_target_digest,
+                   observation_digest,observation_classification,requested_principal_id,
+                   requested_request_id)
+                  VALUES (:bucket,:tenant,:generation,:validation,:epoch,:schema,:physical,
+                    :placement,:source,CAST(:boundary AS jsonb),:plan,:activation,:registry,
+                    :revision,:compilation,:compiled_digest,:version,:contract,:baseline_digest,
+                    :target_digest,:observation_digest,:classification,:principal,:request)
+                  RETURNING *"""),
+                {
+                    "bucket": generation["placement_bucket"],
+                    "tenant": context.tenant_id,
+                    "generation": generation["generation_id"],
+                    "validation": uuid4(),
+                    "epoch": generation["epoch"],
+                    "schema": generation["schema_version"],
+                    "physical": generation["physical_index"],
+                    "placement": catchup["placement_epoch"],
+                    "source": context.source_id,
+                    "boundary": json.dumps(boundary),
+                    "plan": plan_id,
+                    "activation": generation["activation_id"],
+                    "registry": generation["registry_id"],
+                    "revision": generation["target_registry_revision"],
+                    "compilation": generation["compilation_id"],
+                    "compiled_digest": generation["compiled_semantic_digest"],
+                    "version": generation["version"],
+                    "contract": digest,
+                    "baseline_digest": rebuild["baseline_digest"],
+                    "target_digest": catchup["target_digest"],
+                    "observation_digest": _boundary_digest(boundary),
+                    "classification": classification,
+                    "principal": claims.sub,
+                    "request": request_id,
+                },
+            )
+            .mappings()
+            .one()
+        )
+        return _plan_status(row)
+
+
+def read_plan(
+    engine: Engine,
+    claims: Claims,
+    registry_id: str,
+    activation_id: str,
+    plan_id: str,
+) -> PlanGenerationValidationStatus:
+    with authenticated_transaction(engine, claims) as (connection, context):
+        generation = compiled_index_construction._generation_for_plan(
+            connection, context.tenant_id, registry_id, activation_id, plan_id
+        )
+        _require_controller(connection, context.tenant_id, context.source_id)
+        row = (
+            connection.execute(
+                text("""SELECT * FROM platform.generation_validation
+                  WHERE tenant_id=:tenant AND generation_id=:generation
+                    AND generation_plan_id=:plan"""),
+                {
+                    "tenant": context.tenant_id,
+                    "generation": generation["generation_id"],
+                    "plan": plan_id,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None:
+            raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Generation validation not found.")
+        _verify_plan_resource(connection, generation, row)
+        return _plan_status(row)
 
 
 def read(engine: Engine, claims: Claims, generation: UUID) -> GenerationValidationStatus:
@@ -237,6 +611,12 @@ def read(engine: Engine, claims: Claims, generation: UUID) -> GenerationValidati
         )
         if row is None:
             raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Generation validation not found.")
+        if row["generation_plan_id"] is not None:
+            raise AcceptanceError(
+                409,
+                "PLAN_BOUND_VALIDATION_REQUIRED",
+                "Plan-bound generations require the plan-scoped validation resource.",
+            )
         age = connection.execute(
             text("""SELECT EXTRACT(EPOCH FROM clock_timestamp()-requested_at)
               FROM platform.generation_validation WHERE tenant_id=:tenant
@@ -290,6 +670,11 @@ def _release(
         text(
             """UPDATE platform.generation_validation v SET status=:status,phase=:phase,
               last_error_code=:code,next_attempt_at=clock_timestamp()+:delay*interval '1 second',
+              readiness_result=CASE WHEN generation_plan_id IS NULL THEN readiness_result
+                WHEN :status='validated' THEN 'passed'
+                WHEN :status='stale' THEN 'needs_catchup'
+                WHEN :status='superseded' THEN 'invalidated'
+                WHEN :status='failed' THEN 'failed' ELSE NULL END,
               updated_at=clock_timestamp(),worker_id=NULL,lease_token=NULL,lease_until=NULL """
             + extra
             + " WHERE "
@@ -360,9 +745,15 @@ def _guard(connection: Connection, work: dict[str, Any]) -> tuple[RowMapping | N
         or generation["schema_version"] != job["schema_version"]
         or generation["physical_index"] != job["physical_index"]
         or generation["physical_index"] != index_name(generation["generation_id"])
+        or (
+            job["generation_plan_id"] is not None
+            and generation["version"] != job["generation_version"]
+        )
     ):
         return None, _close(connection, work, "superseded", "GENERATION_FENCE_CHANGED")
-    if any(entry["placement_epoch"] != job["placement_epoch"] for entry in current):
+    if job["generation_plan_id"] is None and any(
+        entry["placement_epoch"] != job["placement_epoch"] for entry in current
+    ):
         return None, _close(connection, work, "superseded", "PLACEMENT_FENCE_CHANGED")
     error, changed = _compare(
         job["validation_boundary"], current, str(job["requested_by_source_id"])
@@ -490,7 +881,8 @@ def _fail_documents(
 def _process_preflight(
     engine: Engine, adapter: OpenSearch, work: dict[str, Any], job: RowMapping, counts: RowMapping
 ) -> str:
-    adapter.verify_validation_structure(UUID(str(job["generation_id"])))
+    if job["generation_plan_id"] is None:
+        adapter.verify_validation_structure(UUID(str(job["generation_id"])))
     if int(counts["stale"]):
         with worker_transaction(engine, work["tenant_id"]) as connection:
             return _close(connection, work, "failed", "MATERIALIZATION_NOT_CURRENT")
@@ -501,7 +893,11 @@ def _process_preflight(
             status="pending",
             phase="reconcile",
             extra=",expected_documents=:total,expected_active=:active,"
-            "expected_unpublished=:unpublished,expected_tombstoned=:tombstoned",
+            "expected_unpublished=:unpublished,expected_tombstoned=:tombstoned,"
+            "index_verified_at=CASE WHEN generation_plan_id IS NULL THEN index_verified_at "
+            "ELSE clock_timestamp() END,"
+            "convergence_verified_at=CASE WHEN generation_plan_id IS NULL "
+            "THEN convergence_verified_at ELSE clock_timestamp() END",
             params={
                 key: int(counts[key]) for key in ("total", "active", "unpublished", "tombstoned")
             },
@@ -744,6 +1140,91 @@ def _process_performance(
         )
 
 
+def _managed_index_contract(engine: Engine, work: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    with worker_transaction(engine, work["tenant_id"]) as connection:
+        job = (
+            connection.execute(
+                text("SELECT * FROM platform.generation_validation v WHERE " + OWNED), work
+            )
+            .mappings()
+            .one_or_none()
+        )
+        generation = (
+            connection.execute(
+                text("""SELECT * FROM platform.search_generation
+                  WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+                    AND generation_id=:generation_id"""),
+                work,
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if job is None:
+            raise LeaseLost()
+        if generation is None:
+            raise EngineFailure("GENERATION_VALIDATION_PROVENANCE_FAILURE", True)
+        try:
+            _verify_plan_resource(connection, generation, job)
+            compiled_index_construction._verify_plan_binding(connection, generation)
+            artifact = compiled_index_construction._load_artifact(connection, generation)
+        except AcceptanceError as exc:
+            raise EngineFailure(exc.error.code, True) from exc
+        digest = contract_digest(artifact)
+        if (
+            generation["state"] != "building"
+            or not generation["seeding_complete"]
+            or generation["version"] != job["generation_version"]
+            or digest != job["index_contract_digest"]
+        ):
+            raise EngineFailure("GENERATION_VALIDATION_FENCE_CHANGED", True)
+        return str(job["physical_index"]), construction_body(
+            artifact, compiled_index_construction._ownership(generation, digest)
+        )
+
+
+def _plan_convergence_current(engine: Engine, work: dict[str, Any]) -> bool:
+    with worker_transaction(engine, work["tenant_id"]) as connection:
+        job = (
+            connection.execute(
+                text("SELECT * FROM platform.generation_validation v WHERE " + OWNED), work
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if job is None:
+            raise LeaseLost()
+        proof = (
+            connection.execute(
+                text("""SELECT c.status,c.target_digest,c.converged_requirement_count,
+              count(b.item_id) AS required,
+              count(*) FILTER (WHERE b.item_id IS NOT NULL AND (p.item_id IS NULL
+                OR p.projection_revision<b.required_projection_revision
+                OR (p.projection_revision=b.required_projection_revision AND
+                  (p.canonical_revision<b.required_canonical_revision
+                    OR p.incarnation<>b.required_incarnation
+                    OR p.materialization_hash<>b.required_materialization_hash)))) AS incomplete
+              FROM platform.generation_catchup c
+              LEFT JOIN platform.generation_rebuild_item b
+                USING (placement_bucket,tenant_id,generation_id)
+              LEFT JOIN platform.index_progress p
+                USING (placement_bucket,tenant_id,generation_id,item_id)
+              WHERE c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
+                AND c.generation_id=:generation_id
+              GROUP BY c.status,c.target_digest,c.converged_requirement_count"""),
+                work,
+            )
+            .mappings()
+            .one_or_none()
+        )
+        return bool(
+            proof is not None
+            and proof["status"] == "caught_up"
+            and proof["target_digest"] == job["catchup_target_digest"]
+            and int(proof["incomplete"]) == 0
+            and int(proof["required"]) == int(proof["converged_requirement_count"])
+        )
+
+
 def process(engine: Engine, adapter: OpenSearch, work: dict[str, Any]) -> str:
     counts: RowMapping | None = None
     rows: list[RowMapping] = []
@@ -756,7 +1237,9 @@ def process(engine: Engine, adapter: OpenSearch, work: dict[str, Any]) -> str:
             return terminal
         assert job is not None
         phase = str(job["phase"])
-        if phase == "preflight":
+        if phase == "preflight" and (
+            job["generation_plan_id"] is None or job["observation_classification"] == "no_drift"
+        ):
             counts = _preflight_counts(connection, job)
         elif phase == "reconcile":
             rows = _expected_page(connection, job)
@@ -769,25 +1252,86 @@ def process(engine: Engine, adapter: OpenSearch, work: dict[str, Any]) -> str:
             ).scalar_one_or_none()
             active_generation = None if active is None else UUID(str(active))
         elif phase == "finalize":
-            if (
-                job["verified_documents"] != job["expected_documents"]
-                or any(
-                    job[field]
-                    for field in (
-                        "missing_documents",
-                        "stale_revision_count",
-                        "hash_mismatch_count",
-                        "lifecycle_mismatch_count",
-                        "tenant_mismatch_count",
-                        "unexpected_documents",
-                        "query_checks_failed",
+            if job["generation_plan_id"] is None:
+                if (
+                    job["verified_documents"] != job["expected_documents"]
+                    or any(
+                        job[field]
+                        for field in (
+                            "missing_documents",
+                            "stale_revision_count",
+                            "hash_mismatch_count",
+                            "lifecycle_mismatch_count",
+                            "tenant_mismatch_count",
+                            "unexpected_documents",
+                            "query_checks_failed",
+                        )
                     )
+                    or job["query_checks_passed"] < 3
+                ):
+                    result = _close(connection, work, "failed", "VALIDATION_EVIDENCE_INCOMPLETE")
+                else:
+                    result = _close(connection, work, "validated")
+                _record(result)
+                return result
+    if job["generation_plan_id"] is not None:
+        name, body = _managed_index_contract(engine, work)
+        adapter.verify_compiled(name, body, require_empty=False)
+        if phase == "preflight":
+            if not _plan_convergence_current(engine, work):
+                with worker_transaction(engine, work["tenant_id"]) as connection:
+                    result = _close(
+                        connection,
+                        work,
+                        "superseded",
+                        "CONVERGENCE_EVIDENCE_INVALID",
+                        extra=",index_verified_at=clock_timestamp()",
+                    )
+                _record(result)
+                return result
+            if job["observation_classification"] != "no_drift":
+                status, code = (
+                    ("stale", "POST_C_MUTATION_REQUIRES_CATCHUP")
+                    if job["observation_classification"] == "ordinary_drift"
+                    else ("superseded", "POST_C_AUTHORITY_INVALIDATION")
                 )
-                or job["query_checks_passed"] < 3
-            ):
-                result = _close(connection, work, "failed", "VALIDATION_EVIDENCE_INCOMPLETE")
-            else:
-                result = _close(connection, work, "validated")
+                with worker_transaction(engine, work["tenant_id"]) as connection:
+                    result = _close(
+                        connection,
+                        work,
+                        status,
+                        code,
+                        extra=",index_verified_at=clock_timestamp(),"
+                        "convergence_verified_at=clock_timestamp()",
+                    )
+                _record(result)
+                return result
+        if phase == "finalize":
+            with worker_transaction(engine, work["tenant_id"]) as connection:
+                current, terminal = _guard(connection, work)
+                if terminal is not None:
+                    _record(terminal)
+                    return terminal
+                assert current is not None
+                if (
+                    current["verified_documents"] != current["expected_documents"]
+                    or any(
+                        current[field]
+                        for field in (
+                            "missing_documents",
+                            "stale_revision_count",
+                            "hash_mismatch_count",
+                            "lifecycle_mismatch_count",
+                            "tenant_mismatch_count",
+                            "unexpected_documents",
+                            "query_checks_failed",
+                        )
+                    )
+                    or current["query_checks_passed"] < 3
+                ):
+                    result = _close(connection, work, "failed", "VALIDATION_EVIDENCE_INCOMPLETE")
+                else:
+                    result = _close(connection, work, "validated")
             _record(result)
             return result
     if phase == "preflight":

@@ -164,6 +164,12 @@ def activate(
         )
         if candidate is None:
             raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Generation not found.")
+        if candidate["generation_plan_id"] is not None:
+            _reject(
+                409,
+                "PLAN_BOUND_ACTIVATION_REQUIRED",
+                "Plan-bound generations require the later plan-scoped activation stage.",
+            )
         if candidate["state"] != "building":
             _reject(409, "NOT_READY", "Generation is not a non-serving building candidate.")
 

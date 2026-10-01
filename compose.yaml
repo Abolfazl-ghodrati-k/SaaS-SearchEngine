@@ -169,6 +169,8 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *environment
+      PYTHONDONTWRITEBYTECODE: ""
+      PYTHONPYCACHEPREFIX: /tmp/python-cache
       DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@test-postgres:5432/search_test
       TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@test-postgres:5432/search_test
       TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@test-postgres:5432/search_test

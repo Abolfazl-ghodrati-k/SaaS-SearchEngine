@@ -2,6 +2,7 @@ import hashlib
 import json
 import multiprocessing
 import os
+from contextlib import contextmanager
 from uuid import uuid4
 
 import pytest
@@ -32,16 +33,18 @@ def projection(setup):
     engine = build_engine(worker_settings)
     setup.update(worker=engine, worker_settings=worker_settings)
     yield setup
-    with setup["admin"].begin() as connection:
-        connection.execute(
-            text("DELETE FROM platform.projection_transition WHERE tenant_id IN (:a,:b)"),
-            {"a": setup["tenants"][0], "b": setup["tenants"][1]},
-        )
-        connection.execute(
-            text("DELETE FROM platform.item_materialization WHERE tenant_id IN (:a,:b)"),
-            {"a": setup["tenants"][0], "b": setup["tenants"][1]},
-        )
-    engine.dispose()
+    try:
+        with setup["admin"].begin() as connection:
+            connection.execute(
+                text("DELETE FROM platform.projection_transition WHERE tenant_id IN (:a,:b)"),
+                {"a": setup["tenants"][0], "b": setup["tenants"][1]},
+            )
+            connection.execute(
+                text("DELETE FROM platform.item_materialization WHERE tenant_id IN (:a,:b)"),
+                {"a": setup["tenants"][0], "b": setup["tenants"][1]},
+            )
+    finally:
+        engine.dispose()
 
 
 def rows(fixture, table):
@@ -88,6 +91,58 @@ def child_process(database_url, tenant, crash=False):
             raise SystemExit(2)
     finally:
         engine.dispose()
+
+
+@contextmanager
+def started_processes(processes):
+    """Own every child and its sentinel, including partial startup and assertion failures."""
+    try:
+        for process in processes:
+            process.start()
+        yield
+    finally:
+        # Stop all siblings before waiting for any of them. None may outlive fixture teardown.
+        for process in processes:
+            if process.pid is not None and process.is_alive():
+                process.kill()
+        for process in processes:
+            if process.pid is not None:
+                process.join()
+            process.close()
+
+
+def test_spawned_children_are_cleaned_up_on_parent_failure():
+    ctx = multiprocessing.get_context("spawn")
+    blocked = ctx.Event()
+    processes = [ctx.Process(target=blocked.wait) for _ in range(4)]
+    with pytest.raises(RuntimeError, match="parent failed"):
+        with started_processes(processes):
+            pids = {process.pid for process in processes}
+            raise RuntimeError("parent failed")
+    assert not pids.intersection(child.pid for child in multiprocessing.active_children())
+    for process in processes:
+        with pytest.raises(ValueError, match="closed"):
+            process.is_alive()
+
+
+def test_spawned_children_are_cleaned_up_on_partial_start(monkeypatch):
+    ctx = multiprocessing.get_context("spawn")
+    blocked = ctx.Event()
+    processes = [ctx.Process(target=blocked.wait) for _ in range(4)]
+    pids = set()
+
+    def fail_start():
+        pids.add(processes[0].pid)
+        raise RuntimeError("start failed")
+
+    monkeypatch.setattr(processes[1], "start", fail_start)
+    with pytest.raises(RuntimeError, match="start failed"):
+        with started_processes(processes):
+            pytest.fail("Partial startup must propagate its error")
+    assert not pids.intersection(child.pid for child in multiprocessing.active_children())
+    for process in processes:
+        with pytest.raises(ValueError, match="closed"):
+            process.is_alive()
 
 
 def revision_two(fixture):
@@ -174,15 +229,11 @@ def test_multiple_worker_processes(projection):
         )
         for _ in range(4)
     ]
-    for process in processes:
-        process.start()
-    for process in processes:
-        process.join(20)
-        if process.is_alive():
-            process.kill()
-            process.join()
-            pytest.fail("Worker process did not finish")
-    assert sorted(p.exitcode for p in processes) == [0, 3, 3, 3]
+    with started_processes(processes):
+        for process in processes:
+            process.join(20)
+            assert not process.is_alive(), f"Worker process {process.pid} did not finish"
+        assert sorted(p.exitcode for p in processes) == [0, 3, 3, 3]
     assert len(rows(projection, "item_materialization")) == 1
     assert rows(projection, "outbox")[0]["attempts"] == 1
 
@@ -200,13 +251,10 @@ def test_actual_process_crash_and_expiry_recovery(projection):
     child = multiprocessing.get_context("spawn").Process(
         target=child_process, args=(os.environ["TEST_WORKER_URL"], projection["tenants"][0], True)
     )
-    child.start()
-    child.join(20)
-    if child.is_alive():
-        child.kill()
-        child.join()
-        pytest.fail("Crash process did not finish")
-    assert child.exitcode == 23
+    with started_processes([child]):
+        child.join(20)
+        assert not child.is_alive(), f"Crash process {child.pid} did not finish"
+        assert child.exitcode == 23
     before = rows(projection, "outbox")[0]
     assert before["state"] == "processing" and before["attempts"] == 1
     with projection["admin"].connect() as connection:

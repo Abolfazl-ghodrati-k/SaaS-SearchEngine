@@ -93,6 +93,26 @@ def _response(
     return LexicalRegistryCompilationCreationResponse(**values, duplicate=duplicate)
 
 
+def load_verified(
+    connection: Connection, tenant: str, compilation_id: str
+) -> tuple[RowMapping, CompiledLexicalRegistry]:
+    """Load one exact compilation through the canonical typed integrity path."""
+    row = (
+        connection.execute(
+            text("""SELECT * FROM platform.lexical_registry_compilation
+              WHERE tenant_id=:tenant AND compilation_id=:compilation"""),
+            {"tenant": tenant, "compilation": compilation_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        raise AcceptanceError(404, "COMPILATION_NOT_FOUND", "Compilation was not found.")
+    _verify_registry(connection, row)
+    response = _response(row)
+    return row, response.compiled_artifact
+
+
 def create(
     engine: Engine,
     claims: Claims,

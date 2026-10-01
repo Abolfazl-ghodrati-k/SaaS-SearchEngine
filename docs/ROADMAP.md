@@ -41,8 +41,9 @@ Status is deliberately conservative: implementation evidence is not an exit gate
 - **Dependencies/APIs/data:** P0 revision/checkpoint agreement and secrets/deployment foundation; basic search/filter/cursor, catalog/category equivalence, status/config/health and exposure contract; full catalog, taxonomy, deletes and replayable updates.
 - **Tests/benchmarks/observability:** ordering/idempotency/crash/poison/race/authorization/rebuild tests; ingest visibility, disk, lexical baseline and backpressure; exact title/brand/model, filter and dedup checks; stage lag, DLQ age, coverage, traces and revision watermarks.
 - **Exit/risks:** searchable projection, deterministic replay/delete behavior, verified switch/rollback and restricted traffic. Risks: mapping growth, offer identity, snapshot gaps, update fan-out.
-- **Completed evidence:** migrations plus `src/search_platform` implement canonical acceptance, projection, OpenSearch indexing, generation catch-up/activation, snapshot application and observability; tests cover real PostgreSQL RLS, retry/crash boundaries, tenant isolation and generation races.
-- **Remaining:** complete the P1 vertical-slice/release boundary and prove its documented exit gates; current smallest next task is stated below.
+- **Completed evidence:** migrations plus `src/search_platform` implement canonical acceptance, projection, OpenSearch indexing, generation catch-up/activation/rollback, snapshot application and observability; tests cover real PostgreSQL RLS, retry/crash boundaries, tenant isolation and generation races. **Durable Serving-Baseline Provenance: COMPLETE. P1.3 Task 6 — Durable Generation Planning: COMPLETE. P1.3 Task 7 — Durable Generation Construction: COMPLETE. P1.3 Task 8 — Compiled OpenSearch Index Construction: COMPLETE. P1.3 Task 9 — Durable Initial Population: COMPLETE. P1.3 Task 10 — Durable Plan-Bound Catch-Up: COMPLETE. P1.3 Task 11 — Durable Plan-Bound Serving-Readiness Validation: COMPLETE. P1.3 Task 12 — Plan-Bound Activation: COMPLETE. P1.3 Task 13 — Durable Retained-Generation Rollback: COMPLETE.**
+- **Task 13 repository-wide qualification:** rollback-focused tests **20 passed**; complete generation regressions **197 passed**; projection tests **20 passed**, including parent-failure and partial-startup cleanup regressions; five successive paired multiprocessing runs passed under concurrent generation-test load. Full repository suite: **513 passed, 0 failed, 2 existing deprecation warnings**. Ruff format/lint, strict mypy, and `git diff --check` passed. [Projection multiprocessing qualification](p1/DURABLE_PROJECTION.md#multiprocessing-qualification) records the startup/cleanup investigation. Rollback semantics and migration `0036` were unchanged by this qualification fix.
+- **Remaining:** continue the P1.3 lexical-registry lifecycle and prove the full P1 release exit gates; the current smallest next task is stated below.
 
 ### P2 — Persian lexical relevance and trustworthy fallback
 
@@ -144,5 +145,8 @@ Dates are omitted because the repository and supplied amendment do not provide r
 
 ## Current next task
 
-**P1.1: complete the smallest two-tenant local vertical slice—durable accepted intent through projection/index boundary to lexical search.** It follows the existing canonical receipt/outbox work and is the next dependency-safe task identified by [Task 15](p0/TASK15_IMPLEMENTATION_HANDOFF.md). Its acceptance boundary is authenticated upload → durable receipt/outbox → projection → lexical search, restart safety, and overlapping tenant/offer counterexample. It must not add OpenSearch writes to the initial acceptance change, nor introduce P2 relevance, semantic, behavioral, category, LLM, MCP, personalization, image, or LTR work.
-
+**P1.3 Task 14 — Retained-generation retirement and cleanup policy.** Task 13 now
+implements explicit, plan-bound rollback with canonical catch-up and leaves the replaced
+physical generation intact as `retained`. The next boundary may define retirement,
+retention count/TTL, and physical deletion without weakening rollback evidence or
+conflating cleanup with serving authority. Task 14 has not been started.

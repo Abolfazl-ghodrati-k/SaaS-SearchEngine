@@ -39,7 +39,55 @@ def indexing(projection):
                 params,
             ).scalars()
         )
+        # Plan-bound identities point to plans, while historical plan evidence can
+        # point through a serving baseline to another generation. Remove only the
+        # constructed, still-unexecuted fixture rows before the older cleanup order.
+        connection.execute(
+            text("DELETE FROM platform.generation_rollback WHERE tenant_id IN (:a,:b)"), params
+        )
         for table in (
+            "plan_generation_activation",
+            "generation_activation",
+            "generation_validation",
+            "generation_catchup",
+            "visibility_transition",
+            "visibility_progress",
+            "visibility_work",
+            "index_transition",
+            "index_progress",
+            "index_work",
+            "generation_rebuild_item",
+            "generation_rebuild",
+        ):
+            connection.execute(
+                text(f"""DELETE FROM platform.{table} t USING platform.search_generation g
+                  WHERE (t.placement_bucket,t.tenant_id,t.generation_id)=
+                    (g.placement_bucket,g.tenant_id,g.generation_id)
+                    AND g.tenant_id IN (:a,:b) AND g.generation_plan_id IS NOT NULL"""),
+                params,
+            )
+        connection.execute(
+            text("""DELETE FROM platform.generation_index_construction
+              WHERE tenant_id IN (:a,:b)"""),
+            params,
+        )
+        connection.execute(
+            text("""DELETE FROM platform.generation_transition t
+              USING platform.search_generation g
+              WHERE (t.placement_bucket,t.tenant_id,t.generation_id)=
+                (g.placement_bucket,g.tenant_id,g.generation_id)
+                AND g.tenant_id IN (:a,:b) AND g.generation_plan_id IS NOT NULL"""),
+            params,
+        )
+        connection.execute(
+            text("""DELETE FROM platform.search_generation
+              WHERE tenant_id IN (:a,:b) AND generation_plan_id IS NOT NULL"""),
+            params,
+        )
+        for table in (
+            "plan_generation_activation",
+            "generation_index_construction",
+            "generation_plan",
             "serving_compatibility_analysis",
             "serving_baseline",
             "generation_activation",

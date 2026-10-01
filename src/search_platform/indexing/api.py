@@ -6,10 +6,15 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Request, Response
 
 from search_platform.canonical_acceptance.api import authenticate, errors
+from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.generation_activation import GenerationActivationResult
 from search_platform.contracts.generation_catchup import GenerationCatchupStatus
 from search_platform.contracts.generation_rebuild import GenerationRebuildStatus
 from search_platform.contracts.generation_rebuild_diagnostics import GenerationRebuildDiagnostics
+from search_platform.contracts.generation_rollback import (
+    GenerationRollbackRequest,
+    GenerationRollbackStatus,
+)
 from search_platform.contracts.generation_validation import GenerationValidationStatus
 from search_platform.indexing.activation import activate
 from search_platform.indexing.catchup import read as read_catchup
@@ -17,11 +22,56 @@ from search_platform.indexing.catchup import request as request_catchup_job
 from search_platform.indexing.observability import read_diagnostics
 from search_platform.indexing.rebuild import read
 from search_platform.indexing.rebuild import request as request_rebuild_job
+from search_platform.indexing.rollback import read as read_rollback
+from search_platform.indexing.rollback import request as request_rollback_job
 from search_platform.indexing.validation import read as read_validation
 from search_platform.indexing.validation import request as request_validation_job
 from search_platform.tenancy.authentication import Claims
 
 router = APIRouter()
+
+
+@router.post(
+    "/v1/generation-rollbacks",
+    response_model=GenerationRollbackStatus,
+    status_code=202,
+    responses={**errors, 200: {"model": GenerationRollbackStatus}},
+    description="Persist an exact retained-generation rollback intent. The worker first converges the immutable physical index through the captured canonical boundary; no alias is used.",
+)
+def request_generation_rollback(
+    body: GenerationRollbackRequest,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> GenerationRollbackStatus:
+    key = request.headers.get("idempotency-key")
+    if key is not None and key != str(body.rollback_id):
+        raise AcceptanceError(
+            400, "INVALID_REQUEST", "Idempotency-Key must equal rollback_id when supplied."
+        )
+    result = request_rollback_job(
+        request.app.state.engine,
+        claims,
+        body.rollback_id,
+        body.target_generation_id,
+        request.state.request_id,
+    )
+    response.status_code = 200 if result.duplicate else 202
+    return result
+
+
+@router.get(
+    "/v1/generation-rollbacks/{rollback_id}",
+    response_model=GenerationRollbackStatus,
+    responses=errors,
+    description="Read exact durable rollback applicability, progress, failure, and serving evidence.",
+)
+def get_generation_rollback(
+    rollback_id: UUID,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> GenerationRollbackStatus:
+    return read_rollback(request.app.state.engine, claims, rollback_id)
 
 
 @router.post(

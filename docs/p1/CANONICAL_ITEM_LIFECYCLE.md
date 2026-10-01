@@ -33,3 +33,10 @@ stateDiagram-v2
 
 The application role cannot update canonical rows directly. Security-definer functions check authenticated session context and constrain allowed transitions; PostgreSQL RLS continues to isolate tenant reads and writes.
 
+Generation rollback cannot bypass these invariants. Before a retained index serves again,
+Task 13 reapplies current materialization for every item through immutable boundary R.
+Deleted items are represented by retained tombstone materializations, unpublished items
+remain `searchable=false`, and recreated items carry the new incarnation and higher
+revision. Any authority, scope, placement, or mutation drift after R invalidates the
+rollback instead of resurrecting historical searchable content.
+

@@ -29,9 +29,18 @@ Catch-up reuses `generation_rebuild_item` as cumulative generation/item requirem
 
 After drain, convergence locks and compares authoritative scope state with that pass's target boundary. Compatible revision advances start another bounded pass from an empty per-scope cursor. Unchanged state becomes `caught_up`; incompatible changes supersede. A repeated POST returns the same job, and reopens a previously caught-up job at `converge` only when authoritative boundary state has subsequently changed.
 
-Activation remains blocked for every managed generation. Before `caught_up` it reports incomplete catch-up; after `caught_up` but before validation it reports incomplete validation. Even after validation succeeds, it reports that safe activation is not implemented. Activation success, serving/alias switching, rollback, and generation retirement remain out of scope.
+The legacy generation-ID activation route remains blocked for every plan-bound generation.
+After successful Task 11 validation, the dedicated [Task 12 plan-bound activation
+resource](PLAN_BOUND_GENERATION_ACTIVATION.md) can publish the candidate only while D and
+all serving/provenance fences remain current. Rollback and final generation retirement
+remain out of scope.
 
 ## Durable generation validation
+
+The generation-ID workflow below remains the legacy validation contract. Plan-bound
+generations use the stricter [Task 11 serving-readiness resource](PLAN_BOUND_GENERATION_VALIDATION.md),
+which binds Tasks 8–10, persists immutable B/C/D evidence, and cannot be consumed by the
+legacy activation route.
 
 An authorized lifecycle controller starts or reads validation with:
 
@@ -89,3 +98,11 @@ The catch-up claim queries use the partial `generation_catchup_due` and `generat
 For a 2M+ item scope, one compatible mutation revision advance intentionally costs a full keyset rescan because the revision is not an event stream. Continuous writes can cause repeated O(scope-size) passes, but never one unbounded transaction: each page, drain attempt, and convergence check commits independently and is lease-reclaimable. Adding an event log or per-item change stream is explicitly not part of this task.
 
 Full validation is also intentionally O(N): every expected document is read and compared, followed by constant-size aggregate/query gates. It uses the generation-validation primary key, `generation_validation_due` and `generation_validation_expired` partial indexes, canonical/materialization primary-key joins, keyset pagination, and bounded bulk OpenSearch reads. At 2M+ documents, runtime and engine read load are material and must be scheduled/observed; correctness is not weakened to avoid that cost.
+
+## Task 13 rollback catch-up
+
+A [Task 13 rollback](DURABLE_GENERATION_ROLLBACK.md) reuses the requirement and
+index-work machinery to converge an already-retained index through a separately
+persisted applicability boundary R. It does not rewrite baseline B, catch-up C, or
+validation D and does not perform another initial rebuild. Final generation retirement
+and index deletion remain later boundaries.
