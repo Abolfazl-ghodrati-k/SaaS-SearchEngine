@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import Connection, Engine, text
 
 from search_platform.configuration.settings import Settings
+from search_platform.contracts.errors import AcceptanceError
 from search_platform.indexing.document import index_name
 from search_platform.indexing.store import enqueue, lock_tenant, refresh_progress
 from search_platform.infrastructure.database import build_engine
@@ -23,7 +24,9 @@ def audit(connection: Connection, tenant: str, generation: UUID, actor: str) -> 
     )
 
 
-def create(engine: Engine, tenant: str, generation: UUID | None = None) -> UUID:
+def create(
+    engine: Engine, tenant: str, generation: UUID | None = None, *, analyzer_version: str = "1.1"
+) -> UUID:
     generation = generation or uuid4()
     with worker_transaction(engine, tenant) as connection:
         lock_tenant(connection, tenant)
@@ -33,12 +36,13 @@ def create(engine: Engine, tenant: str, generation: UUID | None = None) -> UUID:
         ).scalar_one()
         connection.execute(
             text("""INSERT INTO platform.search_generation
-            (placement_bucket,tenant_id,generation_id,physical_index) VALUES (:bucket,:tenant,:generation,:name)"""),
+            (placement_bucket,tenant_id,generation_id,physical_index,analyzer_version) VALUES (:bucket,:tenant,:generation,:name,:analyzer)"""),
             {
                 "bucket": bucket,
                 "tenant": tenant,
                 "generation": generation,
                 "name": index_name(generation),
+                "analyzer": analyzer_version,
             },
         )
         audit(connection, tenant, generation, "operator")
@@ -47,15 +51,19 @@ def create(engine: Engine, tenant: str, generation: UUID | None = None) -> UUID:
 
 def prepare(engine: Engine, adapter: OpenSearch, tenant: str, generation: UUID) -> None:
     with worker_transaction(engine, tenant) as connection:
-        state = connection.execute(
-            text(
-                "SELECT state FROM platform.search_generation WHERE tenant_id=:tenant AND generation_id=:generation"
-            ),
-            {"tenant": tenant, "generation": generation},
-        ).scalar_one()
-    if state != "creating":
+        row = (
+            connection.execute(
+                text(
+                    "SELECT state,analyzer_version FROM platform.search_generation WHERE tenant_id=:tenant AND generation_id=:generation"
+                ),
+                {"tenant": tenant, "generation": generation},
+            )
+            .mappings()
+            .one()
+        )
+    if row["state"] != "creating":
         return
-    adapter.create(generation)
+    adapter.create(generation, row["analyzer_version"])
     with worker_transaction(engine, tenant) as connection:
         lock_tenant(connection, tenant)
         changed = connection.execute(
@@ -114,10 +122,20 @@ def seed(engine: Engine, tenant: str, generation: UUID) -> None:
 
 
 def retire_in_transaction(connection: Connection, tenant: str, generation: UUID) -> None:
+    lock_tenant(connection, tenant)
     params = {"tenant": tenant, "generation": generation}
+    state = connection.execute(
+        text("""SELECT state FROM platform.search_generation
+          WHERE tenant_id=:tenant AND generation_id=:generation FOR UPDATE"""),
+        params,
+    ).scalar_one_or_none()
+    if state == "active":
+        raise AcceptanceError(
+            409, "GENERATION_ALREADY_ACTIVE", "The serving generation cannot be retired."
+        )
     changed = connection.execute(
         text(
-            "UPDATE platform.search_generation SET state='retired',version=version+1,epoch=epoch+1,retired_at=clock_timestamp() WHERE tenant_id=:tenant AND generation_id=:generation AND state<>'retired' RETURNING 1"
+            "UPDATE platform.search_generation SET state='retired',version=version+1,epoch=epoch+1,retired_at=clock_timestamp() WHERE tenant_id=:tenant AND generation_id=:generation AND state IN ('creating','building','retained') RETURNING 1"
         ),
         params,
     ).scalar_one_or_none()

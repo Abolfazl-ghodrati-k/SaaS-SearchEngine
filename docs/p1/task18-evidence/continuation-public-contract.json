@@ -1,0 +1,220 @@
+{
+  "operation_count": 65,
+  "search": {
+    "get": {
+      "summary": "Lexical Search",
+      "operationId": "lexical_search_v1_search_get",
+      "security": [
+        {
+          "HTTPBearer": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "title": "Q"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchResponse"
+              }
+            }
+          }
+        },
+        "400": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Bad Request"
+        },
+        "401": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Unauthorized"
+        },
+        "403": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Forbidden"
+        },
+        "404": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Not Found"
+        },
+        "409": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Conflict"
+        },
+        "413": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Request Entity Too Large"
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Internal Server Error"
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Service Unavailable"
+        },
+        "4XX": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Client Error"
+        }
+      }
+    }
+  },
+  "search_response": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/SearchItem"
+        },
+        "type": "array",
+        "title": "Items"
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "items"
+    ],
+    "title": "SearchResponse"
+  },
+  "item_metadata": {
+    "properties": {
+      "title": {
+        "type": "string",
+        "maxLength": 1024,
+        "minLength": 1,
+        "pattern": "^[^\\x00]+$",
+        "title": "Title"
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "title"
+    ],
+    "title": "ItemMetadata"
+  },
+  "ordering": {
+    "properties": {
+      "mode": {
+        "type": "string",
+        "const": "platform_cas",
+        "title": "Mode"
+      },
+      "expected_head_revision": {
+        "type": "integer",
+        "maximum": 9.223372036854776e+18,
+        "minimum": 0.0,
+        "title": "Expected Head Revision"
+      },
+      "expected_domain_revision": {
+        "type": "integer",
+        "maximum": 9.223372036854776e+18,
+        "minimum": 0.0,
+        "title": "Expected Domain Revision"
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "mode",
+      "expected_head_revision",
+      "expected_domain_revision"
+    ],
+    "title": "Ordering"
+  },
+  "compilation_request": {
+    "properties": {
+      "compilation_id": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+        "title": "Compilation Id"
+      },
+      "compiler_version": {
+        "type": "string",
+        "enum": [
+          "1.0",
+          "1.1"
+        ],
+        "title": "Compiler Version",
+        "default": "1.1"
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "compilation_id"
+    ],
+    "title": "LexicalRegistryCompilationRequest"
+  },
+  "includes_health_operations": true,
+  "public_operation_count": 63
+}

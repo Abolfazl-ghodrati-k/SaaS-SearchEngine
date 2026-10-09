@@ -1,0 +1,43 @@
+time="2026-10-04T23:57:20+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-5, search-platform-qualification-api-4, search-platform-qualification-api-2, search-platform-qualification-api-1, search-platform-qualification-api-3, search-platform-qualification-api-8, search-platform-qualification-api-9, search-platform-qualification-api-6, search-platform-qualification-api-10, search-platform-qualification-api-7) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-c4d6b45010bb Creating 
+ Container search-platform-tests-run-c4d6b45010bb Created 
+7 files reformatted, 20 files left unchanged
+E731 Do not assign a `lambda` expression, use a `def`
+  --> qualification/task18/worker_scale_consumer.py:26:13
+   |
+24 |             from search_platform.projection.worker import process_claim
+25 |
+26 |             process = lambda work: process_claim(engine, work, settings)
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+27 |         elif stage == "index":
+28 |             from search_platform.indexing.store import claim
+   |
+help: Rewrite `process` as a `def`
+
+E731 Do not assign a `lambda` expression, use a `def`
+  --> qualification/task18/worker_scale_consumer.py:31:13
+   |
+29 |             from search_platform.indexing.store import process as handle
+30 |
+31 |             process = lambda work: handle(engine, adapter, work)
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+32 |         elif stage == "visibility":
+33 |             from search_platform.indexing.visibility import claim
+   |
+help: Rewrite `process` as a `def`
+
+E731 Do not assign a `lambda` expression, use a `def`
+  --> qualification/task18/worker_scale_consumer.py:36:13
+   |
+34 |             from search_platform.indexing.visibility import process as handle
+35 |
+36 |             process = lambda work: handle(engine, adapter, work)
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+37 |         else:
+38 |             raise ValueError(stage)
+   |
+help: Rewrite `process` as a `def`
+
+Found 9 errors (6 fixed, 3 remaining).
+No fixes available (3 hidden fixes can be enabled with the `--unsafe-fixes` option).
+

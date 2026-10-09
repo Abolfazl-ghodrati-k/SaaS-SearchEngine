@@ -1,0 +1,167 @@
+--- inherited/docs/p1/OPERATIONS.md
++++ final/docs/p1/OPERATIONS.md
+@@ -1,4 +1,69 @@
+ # Operating the implemented P1 foundation
++
++## Task 18 current operational additions
++
++Final software qualification on 2026-10-08 passed 675 combined and 862 full-suite tests with zero failures/errors and intact resource audits. Production exposure still requires the external regional/customer gates in [release qualification](P1_RELEASE_QUALIFICATION.md).
++
++The current code requires schema `0061`. Rebuild the image and migrate before starting
++compatible API/workers. PostgreSQL is canonical. Rich reference fan-out runs through
++the projection worker; `--profile ingestion` adds the source-scoped object/bulk worker
++and persistent object volume. The default pool is five connections per process,
++without overflow; `DATABASE_POOL_SIZE` admits 1–10. Account for all replicas, process
++counts, surge, workers, migrations and recovery in the database connection budget.
++
++An index acknowledgment now recomputes indexing state only for its exact item in
++the authoritative tenant partition. Generation topology changes retain their full
++refresh. This avoids rewriting every tenant materialization after every item and
++the resulting quadratic work/WAL; canonical, generation and lease fences remain
++unchanged. Category reparenting/taxonomy and model-brand changes also validate
++current incoming references before commit; see the bounded structural-change
++rules in [rich catalog](RICH_CATALOG.md).
++
++Use [rich catalog](RICH_CATALOG.md), [bulk/object imports](BULK_OBJECT_IMPORTS.md),
++[full-shape connectors](FULL_SHAPE_CONNECTORS.md), and the [Task 18 qualification
++runbook](PERFORMANCE_RESTORE_HA.md) for the new operational paths. Source priority/native policy is registered
++before history. `source_search_policy` is operator-managed canary admission. Preserve
++all receipts, native floors, generation/configuration/rollback evidence and owned
++object bytes in backup. Restore into an isolated fenced environment, verify exact
++canonical/configuration/workflow inventory, resume imports and reconstruct missing
++engine state through the managed generation lifecycle.
++
++The canonical driver applies a 5.5-second monotonic socket wait deadline in
++addition to the server statement timeout and five-second connect timeout. A frozen
++server therefore closes the connection on the requesting thread, rolls back the
++uncommitted mutation, and returns a retryable 503. The next request receives a new
++connection; exact retry remains receipt-idempotent. The ingestion scheduler uses
++the same bounded pool and deadline as its canonical client.
++
++Use the privileged `python -m search_platform.infrastructure.search_policy` CLI
++with all four `--global-rate`, `--tenant-rate`, `--global-capacity` and
++`--tenant-capacity` arguments to freeze shared admission. Database constraints
++reject unsafe values; runtime roles cannot update this policy.
++
++Shared search admission in schema 0057 fences token-bucket rate and leased
++concurrency across every replica. Preserve operator budget policy in backups.
++A killed API retains its conservative reservation until database-clock expiry;
++completed requests release it. Review 429/error/tenant usage and pool/CPU pressure
++before raising the defaults described in [public search](PUBLIC_SEARCH.md).
++
++Operational `/metrics` is disabled unless a separate >=32-character
++`TELEMETRY_TOKEN` is provisioned. A matching bearer returns bounded per-process
++status/latency/in-flight/CPU/RSS counters; scrape every process/pod and aggregate
++externally. Public tenant credentials cannot read it. Request correlation logs and
++OpenTelemetry API spans contain route templates, methods, status and request IDs,
++without payloads, query strings or credentials. The bounded SDK exporter described
++in [trace export](#trace-export) is enabled only with an explicit collector endpoint.
++Actual OTLP protobuf, receipt correlation, sampling/privacy and collector-failure
++isolation are qualified locally; the regional operator must verify its own backend.
++
++Whole admitted snapshot publication is atomic; legacy batch apply remains historical
++and refuses rich scopes. Downgrades refuse durable histories that would be erased.
++No migration at or before 0041 is rewritten. Local single-node development services
++remain distinct from the frozen regional HA and customer pilot release gates.
++
++The following foundation runbook records the earlier title-only deployment. Its
++0038 qualification and failures are historical evidence; use current schema 0061
++and the additions above when operating the Task 18 implementation.
+ 
+ This runbook covers the implemented title-only, platform-CAS foundation at schema
+ `0038`. It is a local development and qualification runbook. The complete P1 release
+@@ -531,3 +596,94 @@
+ connectors and broader parity. The existing PostgreSQL snapshot apply remains the
+ same batch-wise authoritative path. These features must still use the shared canonical
+ journal/outbox and generation lifecycle; no competing ingestion authority was added.
++
++`API_ROLE` defaults to `all` for local combined operation. Regional deployments use
++`search`, `ingestion` or `control` to expose independently bounded HTTP surfaces
++from the same Core image. Search exposes retrieval; Ingestion exposes canonical,
++catalog, bulk/object, snapshot and publication paths; Control exposes configuration
++and generation lifecycle paths. Other surfaces and combined OpenAPI/docs return
++404. All allowed public operations retain normal authentication and authorization.
++Operational health and protected metrics remain available. Ingestion startup requires
++no engine credential/client. The regional candidate supplies separate Deployments,
++Services, PDBs, secret references and ingress identities for these roles.
++
++The scale campaign exposed tenant-item proof lookups scanning source-oriented index
++ranges. Migration 0058 adds a nonunique tenant/item index to the partitioned canonical
++root table; it changes no authority, RLS, incarnation or uniqueness constraints.
++Migration 0059 adds a private SECURITY INVOKER function for search transaction context
++and current source verification in one round trip. It sets only transaction-local GUCs
++and retains forced RLS; PUBLIC and worker execution are denied. Search still checks
++current credentials, generation/provenance, canonical candidates and dependency fences
++on every request. Other canonical mutation paths retain their existing context setup.
++The empty migration round trip and populated historical upgrade are qualified together.
++
++Each admitted API search now retains one bounded pooled connection through its
++admission, canonical/PIT/cursor work and release. Admission still commits before
++engine I/O; presentation/cursor storage and release use separate source-fenced
++transactions. Holding the pool slot prevents new admissions from starving searches
++that already own durable reservations, and avoids repeated pool checkout/ping work.
++Canonical mutations retain the existing explicit shared-transaction rule. One-slot
++concurrency, committed acquisition, fresh transaction context, cursor fences and
++lease release are verified together with the richer query regressions.
++
++## Trace export
++
++Set `TELEMETRY_ENDPOINT` to the operator-approved collector's complete HTTP(S)
++`/v1/traces` URL. Production uses verified TLS on the private collector endpoint;
++embedded URL credentials, query parameters and fragments reject at startup.
++`TELEMETRY_EXPORT_TOKEN` is an optional separate bearer secret of at least 32
++characters. `TELEMETRY_SAMPLE_RATIO` defaults to 0.1 and admits 0–1. Without an
++endpoint the exporter and its thread are absent. Protected metrics use their own
++`TELEMETRY_TOKEN`, independent of export authentication and tenant credentials.
++
++The OpenTelemetry SDK exports OTLP protobuf over HTTP with at most 512 queued
++spans, batches of 64, a one-second batch interval and a two-second export deadline.
++Normal trace IDs are sampled consistently after completion; error/security spans
++and generation activation/rollback transitions are retained regardless of normal
++sampling. The queue and exporter cannot become canonical scheduling authority.
++Shutdown flushes the bounded queue; collector failure does not reject an accepted
++mutation or alter worker fences. Collector error-body logging is redacted.
++
++HTTP spans contain method, route template, status and generated request ID; a valid
++W3C `traceparent` links approved ingress traces. Database child spans expose only
++PostgreSQL and a closed operation-name enum, never SQL or parameters. Projection,
++index, visibility, bulk and generation transition spans expose bounded diagnostic
++identities and revisions. Canonical acceptance and asynchronous projection share
++`workflow.receipt_id`, enabling receipt/event correlation through durable work.
++The collector must restrict access to these tenant/source/entity diagnostics.
++Raw queries, entity payloads, credentials and exception messages do not enter spans.
++
++Pass explicit approved private `--trace-cidr` values to the deployment renderer
++when enabling collection; its optional collector egress policy permits TCP 4318.
++Supply the endpoint/export secret to each appropriate role's existing Secret.
++Verify actual collected spans, receipt correlation and error retention before
++claiming collection in the managed provider's backend. The collector itself and
++its retention/access policy belong to the regional operator. The
++[SDK exporter setup](https://opentelemetry.io/docs/languages/python/exporters/)
++defines the underlying OTLP transport.
++
++
++## Task 18 schema revision map
++
++The current head is `0061`. Revisions `0001`–`0041` retain their original bytes.
++New revisions are sequential; upgrade through the serialized migration role and
++retain canonical/configuration/workflow history. Populated downgrade refusal is a
++safety outcome, not permission to delete history.
++
++| Revisions | Purpose |
++|---|---|
++| 0042 | Atomic admitted-scope snapshot publication |
++| 0043–0044 | Typed rich catalog, references/fan-out and projection origins |
++| 0045–0048 | Bulk/object operations and atomic/import/scope/worker fences |
++| 0049–0052 | Native item/catalog ordering, source teardown and registration |
++| 0053–0056 | Restricted source traffic, payload proofs, multiple source scopes and offer fulfillment |
++| 0057 | Database-fenced shared search budgets and bounded leases |
++| 0058 | Nonunique tenant/item lookup index for candidate verification |
++| 0059 | Private invoker function for fresh authenticated transaction context |
++| 0060 | Unique-root progress lookup in the catch-up completion guard; preserves proof, privileges and retained history |
++| 0061 | Nonunique exact materialization-reference lookup indexes across generations; all foreign keys and security preserved |
++
++The [qualification report](P1_RELEASE_QUALIFICATION.md) records executed tests and
++restore evidence. The [rich catalog](RICH_CATALOG.md),
++[bulk/object import](BULK_OBJECT_IMPORTS.md) and
++[connector](FULL_SHAPE_CONNECTORS.md) guides specify the public lifecycle contracts.

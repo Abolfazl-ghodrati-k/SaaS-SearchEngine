@@ -44,13 +44,13 @@ docker compose --profile tools run --rm generations create TENANT_ID
 docker compose logs -f indexer
 # After rebuild, catch-up, and validation, call the authenticated activation API.
 # See GENERATION_ACTIVATION.md; a UUID Idempotency-Key header is required.
-# Explicit retirement when appropriate:
+# Internal cancellation for a creating/building generation only:
 docker compose --profile tools run --rm generations retire TENANT_ID --generation GENERATION_ID
 ```
 
-No generation is created implicitly by acceptance. With no enrolled generation, materialization completes and indexing remains pending. Creation is durable in PostgreSQL before engine setup. Preparation is repeatable and validates the existing engine mapping identity. State follows `creating → building → active → retained → retired`; cancellation may retire a creating/building generation. A fresh UUID identifies each rebuild and its immutable concrete index name. Never reuse a retained/retired generation or redirect an index through an alias.
+No generation is created implicitly by acceptance. With no enrolled generation, materialization completes and indexing remains pending. Creation is durable in PostgreSQL before engine setup. Preparation is repeatable and validates the existing engine mapping identity. State follows `creating → building → active → retained → retired`; cancellation may retire a creating/building generation, while retained retirement uses the authenticated [durable retirement API](DURABLE_GENERATION_RETIREMENT.md). Active generations cannot be retired. A fresh UUID identifies each rebuild and its immutable concrete index name. Never reuse a retained/retired generation or redirect an index through an alias.
 
-Backfill advances a durable cursor in batches of 64 materializations. A tenant-level PostgreSQL advisory transaction lock serializes generation changes with materialization completion and intent creation. New materializations enqueue work for every building/active generation in their own commit, including items behind the backfill cursor. Safe activation checks durable rebuild, catch-up, validation, canonical boundary, and fence evidence while holding the acceptance scope lock. Replacing an active generation retains the previous one in the same PostgreSQL transaction. Final retirement separately increments its epoch and cancels unfinished work with audit evidence. The worker database role cannot activate or retire generations. See [safe activation](GENERATION_ACTIVATION.md).
+Backfill advances a durable cursor in batches of 64 materializations. A tenant-level PostgreSQL advisory transaction lock serializes generation changes with materialization completion and intent creation. New materializations enqueue work for every building/active generation in their own commit, including items behind the backfill cursor. Safe activation checks durable rebuild, catch-up, validation, canonical boundary, and fence evidence while holding the acceptance scope lock. Replacing an active generation retains the previous one in the same PostgreSQL transaction. Explicit retained retirement separately increments its epoch and cancels unfinished work in the same transaction as immutable audit evidence; it never deletes the index. The worker database role cannot activate or retire generations. See [safe activation](GENERATION_ACTIVATION.md) and [durable retirement](DURABLE_GENERATION_RETIREMENT.md).
 
 Tenant enrollment is explicit. Multiple tenants can deliberately share one generation UUID/index; document identities incorporate tenant and item. Every PostgreSQL work/progress key includes tenant and placement bucket, and worker access is protected by forced RLS. Creation/preparation remain operator tooling; activation is an authenticated lifecycle-authoritative source endpoint.
 
@@ -104,4 +104,8 @@ The outage script temporarily stops local OpenSearch, verifies canonical accepta
 
 If OpenSearch is unhealthy, inspect its logs and available Docker memory/disk. If generation activation refuses, wait for backfill/indexing and inspect durable work failures. If an established index disappeared, retire it and build a new generation; do not recreate its old identity to reset version history. `docker compose down` preserves volumes; `down --volumes` erases them.
 
-Local demo credentials, single-node durability, full operational recovery tooling, generation garbage collection and production qualification remain limitations. Generation-bound visibility acknowledgement is documented in [P1 Task 4](SEARCH_VISIBILITY.md).
+Local demo credentials, single-node durability, full operational recovery tooling, automatic retention policy and production qualification remain limitations. Generation-bound visibility acknowledgement is documented in [P1 Task 4](SEARCH_VISIBILITY.md).
+
+## Physical cleanup after retirement
+
+Task 15 adds separate [durable physical index garbage collection](DURABLE_PHYSICAL_INDEX_GARBAGE_COLLECTION.md). Only explicitly retired plan-bound generations with coherent retirement, construction and activation evidence qualify. The existing indexer leases cleanup work, proves exact physical ownership and reconciles deletion across crashes. Searches pin their selected concrete index until completion; cleanup waits for those readers. Retirement itself continues to preserve the index.

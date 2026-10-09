@@ -1,0 +1,109 @@
+{
+  "scope": "local real API, four CPUs/1024MiB API container, four processes, diagnostic corpus; not regional production qualification",
+  "thresholds": {
+    "single_pod_per_operation_qps": 50,
+    "generator_tolerance": 0.05,
+    "p95_ms": 400,
+    "p99_ms": 800,
+    "error_rate": 0,
+    "bulk_records_per_second": 10,
+    "index_documents_per_second": 10,
+    "fanout_seconds": 10,
+    "end_to_end_documents_per_second": 5
+  },
+  "search": [
+    {
+      "operation": "lexical",
+      "offered_qps": 50,
+      "requests": 1500,
+      "errors": 0,
+      "error_codes": [],
+      "elapsed_seconds": 30.15089342299325,
+      "achieved_qps": 49.74976956590252,
+      "p50_ms": 189.05551500211004,
+      "p95_ms": 943.0662939994363,
+      "p99_ms": 2035.3065469971625,
+      "passed": false
+    },
+    {
+      "operation": "typed_filters",
+      "offered_qps": 50,
+      "requests": 1500,
+      "errors": 0,
+      "error_codes": [],
+      "elapsed_seconds": 30.13754366899957,
+      "achieved_qps": 49.77180676947297,
+      "p50_ms": 157.52588601026218,
+      "p95_ms": 352.95730200596154,
+      "p99_ms": 473.23906199017074,
+      "passed": true
+    },
+    {
+      "operation": "facets",
+      "offered_qps": 50,
+      "requests": 1500,
+      "errors": 24,
+      "error_codes": [
+        "503",
+        "ReadTimeout"
+      ],
+      "elapsed_seconds": 35.88525356199534,
+      "achieved_qps": 41.799899711133456,
+      "p50_ms": 1367.8303390042856,
+      "p95_ms": 7196.760132006602,
+      "p99_ms": 10014.253054003348,
+      "passed": false
+    },
+    {
+      "operation": "same_offer_sort",
+      "offered_qps": 50,
+      "requests": 1500,
+      "errors": 42,
+      "error_codes": [
+        "ReadTimeout"
+      ],
+      "elapsed_seconds": 39.42638171100407,
+      "achieved_qps": 38.045591172809644,
+      "p50_ms": 2142.155018998892,
+      "p95_ms": 8781.156145007117,
+      "p99_ms": 10020.476678997511,
+      "passed": false
+    },
+    {
+      "operation": "grouping",
+      "offered_qps": 50,
+      "requests": 1500,
+      "errors": 29,
+      "error_codes": [
+        "ReadTimeout"
+      ],
+      "elapsed_seconds": 35.65261118998751,
+      "achieved_qps": 42.072654707020504,
+      "p50_ms": 1733.1587200023932,
+      "p95_ms": 7632.280283010914,
+      "p99_ms": 10014.678856008686,
+      "passed": false
+    }
+  ],
+  "bulk": {
+    "records": 100,
+    "seconds": 2.9241887550015235,
+    "records_per_second": 34.1975188260198
+  },
+  "indexing": {
+    "documents": 100,
+    "seconds": 7.420815428005881,
+    "documents_per_second": 13.475608033937043,
+    "pipeline_seconds": 17.530063892991166,
+    "end_to_end_documents_per_second": 5.704485768587632,
+    "stages": {
+      "projection_seconds": 4.3543388879916165,
+      "index_write_seconds": 7.420815428005881,
+      "visibility_seconds": 5.754847242002143
+    }
+  },
+  "fanout": {
+    "dependent_items": 2,
+    "seconds": 0.8750154000008479
+  }
+}

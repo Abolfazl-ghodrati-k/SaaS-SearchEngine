@@ -372,7 +372,12 @@ def test_rls_privileges_and_downgrade_preserve_activation_evidence(indexing):
     with indexing["admin"].connect() as connection:
         assert connection.execute(
             text("""SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
-              WHERE oid='platform.plan_generation_activation'::regclass""")
+              WHERE oid='platform.plan_generation_activation_attempt'::regclass""")
+        ).scalar_one()
+        assert connection.execute(
+            text(
+                "SELECT 'security_invoker=true'=ANY(reloptions) FROM pg_class WHERE oid='platform.plan_generation_activation'::regclass"
+            )
         ).scalar_one()
         assert not connection.execute(
             text("""SELECT has_table_privilege(

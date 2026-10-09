@@ -1,0 +1,188 @@
+--- inherited/tests/test_profile_search.py
++++ final/tests/test_profile_search.py
+@@ -111,57 +111,80 @@
+     return target
+ 
+ 
+-def replacement_profile(fixture, previous, weight):
+-    # Baseline admission describes the still-supported fixed GET runtime. The
+-    # conservative planner requires a new physical generation for every change.
+-    assert (
+-        capture(
++def replacement_profile(
++    fixture,
++    previous,
++    weight,
++    *,
++    rebuild_batches=8,
++    catchup_batches=16,
++    validation_batches=20,
++    converge=None,
++    on_rebuilt=None,
++    baseline_retry=False,
++    resume_constructed=False,
++):
++    prefix = "/v1/lexical-registries/catalog-default/activation-intents/activation-2"
++    path = prefix + "/generation-plans/plan-2/generation"
++    if resume_constructed:
++        response = fixture["client"].get(path, headers=headers(fixture))
++        assert response.status_code == 200, response.text
++        target = response.json()
++        assert target["generation_plan_id"] == "plan-2" and target["state"] == "building"
++        response = fixture["client"].get(path + "/compiled-index", headers=headers(fixture))
++        assert response.status_code == 200 and response.json()["status"] == "completed", (
++            response.text
++        )
++    else:
++        # Baseline admission describes the still-supported fixed GET runtime. The
++        # conservative planner requires a new physical generation for every change.
++        baseline = capture(
+             fixture,
+             baseline_request(fixture, UUID(previous["generation_id"]), baseline_id="baseline-2"),
+-        ).status_code
+-        == 201
+-    )
+-    assert (
+-        publish(
+-            fixture,
+-            registry_publication(
+-                revision=2,
+-                expected=1,
+-                fields=profile_fields(weight),
+-                pagination={"default_size": 1 if weight == 10 else 2, "maximum_size": 4},
+-            ),
+-        ).status_code
+-        == 201
+-    )
+-    assert (
+-        activate(fixture, {"activation_id": "activation-2", "registry_revision": 2}).status_code
+-        == 201
+-    )
+-    assert (
+-        compile_revision(
+-            fixture, compilation("compilation-2", compiler_version="1.1"), revision=2
+-        ).status_code
+-        == 201
+-    )
+-    prefix = "/v1/lexical-registries/catalog-default/activation-intents/activation-2"
+-    analysis = fixture["client"].post(
+-        prefix + "/serving-compatibility-analyses",
+-        json={
+-            "analysis_id": "serving-analysis-2",
+-            "baseline_id": "baseline-2",
+-            "compilation_id": "compilation-2",
+-        },
+-        headers=headers(fixture),
+-    )
+-    assert analysis.status_code == 201, analysis.text
+-    assert (
+-        create_plan(
+-            fixture, "plan-2", "serving-analysis-2", activation_id="activation-2"
+-        ).status_code
+-        == 201
+-    )
+-    target = construct(fixture, activation_id="activation-2", plan_id="plan-2").json()
+-    path = prefix + "/generation-plans/plan-2/generation"
++        )
++        assert baseline.status_code == 201 or (
++            baseline_retry and baseline.status_code == 200 and baseline.json()["duplicate"]
++        ), baseline.text
++        assert (
++            publish(
++                fixture,
++                registry_publication(
++                    revision=2,
++                    expected=1,
++                    fields=profile_fields(weight),
++                    pagination={"default_size": 1 if weight == 10 else 2, "maximum_size": 4},
++                ),
++            ).status_code
++            == 201
++        )
++        assert (
++            activate(fixture, {"activation_id": "activation-2", "registry_revision": 2}).status_code
++            == 201
++        )
++        assert (
++            compile_revision(
++                fixture, compilation("compilation-2", compiler_version="1.1"), revision=2
++            ).status_code
++            == 201
++        )
++        prefix = "/v1/lexical-registries/catalog-default/activation-intents/activation-2"
++        analysis = fixture["client"].post(
++            prefix + "/serving-compatibility-analyses",
++            json={
++                "analysis_id": "serving-analysis-2",
++                "baseline_id": "baseline-2",
++                "compilation_id": "compilation-2",
++            },
++            headers=headers(fixture),
++        )
++        assert analysis.status_code == 201, analysis.text
++        assert (
++            create_plan(
++                fixture, "plan-2", "serving-analysis-2", activation_id="activation-2"
++            ).status_code
++            == 201
++        )
++        target = construct(fixture, activation_id="activation-2", plan_id="plan-2").json()
+ 
+     def request(operation):
+         response = fixture["client"].post(
+@@ -169,26 +192,39 @@
+             json={},
+             headers={**headers(fixture), "Idempotency-Key": "plan-2"},
+         )
+-        assert response.status_code == 202, response.text
+-
+-    request("compiled-index")
+-    assert compiled_index_construction.process(
+-        fixture["worker"], fixture["adapter"], take_construction(fixture)
+-    )
++        assert response.status_code == 202 or (
++            resume_constructed and response.status_code == 200 and response.json()["duplicate"]
++        ), response.text
++
++    if not resume_constructed:
++        request("compiled-index")
++        assert compiled_index_construction.process(
++            fixture["worker"], fixture["adapter"], take_construction(fixture)
++        )
+     request("rebuild")
+-    for _ in range(8):
+-        state = rebuild.process(
+-            fixture["worker"], take_rebuild(fixture), adapter=fixture["adapter"]
+-        )
+-        converge_item(fixture, UUID(target["generation_id"]))
+-        if state == "rebuilt":
+-            break
+-        make_rebuild_due(fixture)
++    state = "pending"
++    if resume_constructed:
++        response = fixture["client"].get(path + "/rebuild", headers=headers(fixture))
++        assert response.status_code == 200, response.text
++        state = response.json()["status"]
++        if state != "rebuilt":
++            make_rebuild_due(fixture)
++    if state != "rebuilt":
++        for _ in range(rebuild_batches):
++            state = rebuild.process(
++                fixture["worker"], take_rebuild(fixture), adapter=fixture["adapter"]
++            )
++            (converge or converge_item)(fixture, UUID(target["generation_id"]))
++            if state == "rebuilt":
++                break
++            make_rebuild_due(fixture)
+     assert state == "rebuilt"
++    if on_rebuilt is not None:
++        on_rebuilt()
+     request("catch-up")
+-    assert finish_catchup(fixture) == "caught_up"
++    assert finish_catchup(fixture, limit=catchup_batches) == "caught_up"
+     request("validation")
+-    for _ in range(20):
++    for _ in range(validation_batches):
+         state = validation.process(fixture["worker"], fixture["adapter"], take_validation(fixture))
+         result = fixture["client"].get(path + "/validation", headers=headers(fixture)).json()
+         if result["status"] == "validated":

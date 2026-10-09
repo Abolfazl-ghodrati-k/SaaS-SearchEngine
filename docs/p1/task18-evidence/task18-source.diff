@@ -1,0 +1,180 @@
+--- inherited/src/search_platform/snapshot/service.py
++++ task18/src/search_platform/snapshot/service.py
+@@ -2,6 +2,7 @@
+ 
+ import hashlib
+ import json
++from collections.abc import Iterable, Mapping
+ from typing import Any
+ 
+ from sqlalchemy import Connection, Engine, RowMapping, text
+@@ -35,6 +36,19 @@
+     canonical = [item_record(str(item["item_id"]), item["payload"]) for item in items]
+     canonical.sort(key=lambda item: item["item_id"])
+     return digest(canonical)
++
++
++def ordered_manifest_digest(items: Iterable[Mapping[str, Any]]) -> tuple[int, str]:
++    """Hash the existing manifest bytes with only one ordered record in memory."""
++    hasher = hashlib.sha256(b"[")
++    count = 0
++    for item in items:
++        if count:
++            hasher.update(b",")
++        hasher.update(canonical_json(item_record(str(item["item_id"]), item["payload"])).encode())
++        count += 1
++    hasher.update(b"]")
++    return count, "sha256:" + hasher.hexdigest()
+ 
+ 
+ def _scope(connection: Connection, tenant: str, source: str, scope_id: str) -> RowMapping:
+@@ -278,29 +292,36 @@
+             raise AcceptanceError(409, "AUTHORITY_FENCE_CONFLICT", "Snapshot authority is stale.")
+         if row["scope_epoch"] != scope["scope_epoch"]:
+             raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Snapshot scope is stale.")
+-        chunks = list(
+-            connection.execute(
+-                text("""SELECT chunk_number FROM platform.snapshot_chunk WHERE tenant_id=:tenant
+-            AND source_id=:source AND snapshot_id=:snapshot ORDER BY chunk_number"""),
+-                {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id},
+-            ).scalars()
+-        )
+-        if chunks != list(range(manifest.expected_chunk_count)):
++        params = {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id}
++        chunks, first, last = connection.execute(
++            text("""SELECT count(*),min(chunk_number),max(chunk_number)
++            FROM platform.snapshot_chunk WHERE tenant_id=:tenant
++            AND source_id=:source AND snapshot_id=:snapshot"""),
++            params,
++        ).one()
++        # The snapshot/chunk primary key supplies uniqueness. These aggregates
++        # therefore prove contiguity, including the canonical zero-chunk case.
++        if chunks != manifest.expected_chunk_count or (
++            chunks and (first != 0 or last != chunks - 1)
++        ):
+             raise AcceptanceError(
+                 409, "SNAPSHOT_INCOMPLETE", "Required chunk sequence is incomplete."
+             )
+-        items = (
+-            connection.execute(
+-                text("""SELECT item_id,payload FROM platform.snapshot_item WHERE tenant_id=:tenant
+-            AND source_id=:source AND snapshot_id=:snapshot ORDER BY item_id"""),
+-                {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id},
+-            )
+-            .mappings()
+-            .all()
+-        )
+-        if len(items) != manifest.expected_item_count:
++        # A server-side cursor prevents the driver or Python from retaining the
++        # whole catalog. C collation matches the public digest's exact ID order.
++        with connection.execute(
++            text("""SELECT item_id,payload FROM platform.snapshot_item WHERE tenant_id=:tenant
++            AND source_id=:source AND snapshot_id=:snapshot ORDER BY item_id COLLATE "C"
++            """),
++            params,
++            execution_options={"yield_per": 100},
++        ) as records:
++            item_count, manifest_hash = ordered_manifest_digest(
++                dict(record) for record in records.mappings()
++            )
++        if item_count != manifest.expected_item_count:
+             raise AcceptanceError(409, "SNAPSHOT_ITEM_COUNT_MISMATCH", "Item count does not match.")
+-        if manifest_digest([dict(item) for item in items]) != manifest.manifest_hash:
++        if manifest_hash != manifest.manifest_hash:
+             raise AcceptanceError(
+                 409, "SNAPSHOT_DIGEST_MISMATCH", "Manifest digest does not match."
+             )
+--- inherited/src/search_platform/search/api.py
++++ task18/src/search_platform/search/api.py
+@@ -5,6 +5,7 @@
+ from fastapi import APIRouter, Depends, Query, Request
+ 
+ from search_platform.canonical_acceptance.api import authenticate, errors
++from search_platform.contracts.errors import AcceptanceError
+ from search_platform.contracts.search import SearchResponse
+ from search_platform.search.service import search
+ from search_platform.tenancy.authentication import Claims
+@@ -18,4 +19,6 @@
+     claims: Annotated[Claims, Depends(authenticate)],
+     q: Annotated[str, Query(min_length=1, max_length=256)],
+ ) -> SearchResponse:
++    if set(request.query_params) != {"q"} or len(request.query_params.getlist("q")) != 1:
++        raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Only one q parameter is supported.")
+     return search(request.app.state.engine, request.app.state.search_engine, claims, q)
+--- inherited/src/search_platform/infrastructure/opensearch.py
++++ task18/src/search_platform/infrastructure/opensearch.py
+@@ -1,6 +1,7 @@
+ """Private OpenSearch adapter. Concrete generation names, strict external versions."""
+ 
+ import logging
++import re
+ import time
+ from collections.abc import Callable
+ from typing import Any
+@@ -493,6 +494,7 @@
+         if payload["timed_out"] or shards["failed"]:
+             raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
+         results: list[dict[str, Any]] = []
++        seen: set[str] = set()
+         required = {
+             "tenant_id",
+             "item_id",
+@@ -502,6 +504,8 @@
+             "projection_hash",
+             "title",
+         }
++        if len(hits["hits"]) > size:
++            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+         for raw in hits["hits"]:
+             if not isinstance(raw, dict):
+                 raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+@@ -510,9 +514,28 @@
+                 not isinstance(source, dict)
+                 or source.get("tenant_id") != tenant
+                 or set(source) != required
+-                or not isinstance(source.get("canonical_revision"), int)
+-                or not isinstance(source.get("projection_revision"), int)
++                or not all(
++                    isinstance(source.get(key), str)
++                    for key in ("tenant_id", "item_id", "incarnation", "projection_hash", "title")
++                )
++                or type(source.get("canonical_revision")) is not int
++                or type(source.get("projection_revision")) is not int
++                or not 1 <= source["canonical_revision"] <= 9223372036854775807
++                or not 1 <= source["projection_revision"] <= 9223372036854775807
+             ):
+                 raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True)
++            try:
++                UUID(source["incarnation"])
++            except ValueError as exc:
++                raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True) from exc
++            if (
++                not 1 <= len(source["item_id"]) <= 128
++                or not 1 <= len(source["title"]) <= 1024
++                or re.fullmatch(r"sha256:[0-9a-f]{64}", source["projection_hash"]) is None
++                or raw.get("_id") != identity(tenant, source["item_id"])
++                or source["item_id"] in seen
++            ):
++                raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True)
++            seen.add(source["item_id"])
+             results.append(source)
+         return results
+--- inherited/src/search_platform/search/service.py
++++ task18/src/search_platform/search/service.py
+@@ -67,7 +67,7 @@
+         return []
+     item_ids = [str(hit["item_id"]) for hit in hits]
+     statement = text("""SELECT v.item_id,v.projection_revision,v.canonical_revision,v.incarnation,
+-        v.materialization_hash FROM platform.visibility_progress v
++        v.materialization_hash,c.metadata->>'title' AS title FROM platform.visibility_progress v
+         JOIN platform.canonical_item c USING (placement_bucket,tenant_id,item_id)
+         WHERE v.tenant_id=:tenant AND v.generation_id=:generation AND v.item_id IN :items
+           AND c.lifecycle='active' AND c.incarnation=v.incarnation
+@@ -91,6 +91,7 @@
+             or proof["canonical_revision"] != hit["canonical_revision"]
+             or str(proof["incarnation"]) != hit["incarnation"]
+             or proof["materialization_hash"] != hit["projection_hash"]
++            or proof["title"] != hit["title"]
+         ):
+             continue
+         results.append(SearchItem(item_id=hit["item_id"], title=hit["title"]))

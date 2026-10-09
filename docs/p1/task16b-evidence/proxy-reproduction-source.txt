@@ -1,0 +1,15 @@
+import os,time,json
+from pathlib import Path
+import httpx
+counts=lambda:{'time':time.time(),'daemon_fds':sum(1 for _ in os.scandir('/proc/291/fd')),'proxy_fds':sum(1 for _ in os.scandir('/proc/229/fd'))}
+rows=[]
+for path in ('/var/run/docker.sock','/run/guest-services/docker.proxy.sock','/run/guest-services/docker.sock','/run/guest-services/cri-dockerd-proxy.sock'):
+ for close in (False,True):
+  before=counts();started=time.monotonic()
+  with httpx.Client(transport=httpx.HTTPTransport(uds='/proc/229/root'+path),base_url='http://docker',timeout=5,headers={'Connection':'close'} if close else {}) as client:
+   status=[]
+   for i in range(30):status.append(client.get('/v1.43/version').status_code)
+  immediate=counts();time.sleep(2);after=counts()
+  row={'path':path,'connection_close':close,'requests':30,'all_200':all(x==200 for x in status),'elapsed_seconds':time.monotonic()-started,'before':before,'immediate':immediate,'after_two_seconds':after}
+  rows.append(row);print(json.dumps(row),flush=True)
+Path('/evidence/proxy-minimal-reproduction.json').write_text(json.dumps(rows,indent=2)+'\n')

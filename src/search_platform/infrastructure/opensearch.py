@@ -1,5 +1,9 @@
 """Private OpenSearch adapter. Concrete generation names, strict external versions."""
 
+import logging
+import re
+import time
+from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
@@ -7,6 +11,8 @@ import httpx
 
 from search_platform.configuration.settings import Settings
 from search_platform.indexing.document import canonical_json, identity, index_name, mapping
+
+logger = logging.getLogger(__name__)
 
 
 class EngineFailure(Exception):
@@ -31,10 +37,81 @@ class OpenSearch:
     def close(self) -> None:
         self.client.close()
 
+    @staticmethod
+    def _cleanup_name(name: str, body: dict[str, Any]) -> None:
+        owner = body["mappings"]["_meta"]
+        if name != index_name(UUID(owner["generation_id"])) or not owner.get("tenant_id"):
+            raise EngineFailure("CLEANUP_OWNERSHIP_CONFLICT", True)
+
+    def observe_cleanup_index(
+        self, name: str, body: dict[str, Any], expected_uuid: str | None
+    ) -> str | None:
+        """Absence is explicit; present resources must match ownership and incarnation."""
+        self._cleanup_name(name, body)
+        response = self.request("GET", f"/{name}")
+        payload = response.json()
+        if response.status_code == 404:
+            error = payload.get("error", {})
+            if error.get("type") != "index_not_found_exception" or error.get("index") != name:
+                raise EngineFailure("CLEANUP_ABSENCE_UNPROVEN", True)
+            return None
+        if response.status_code != 200:
+            raise EngineFailure(
+                "CLEANUP_OBSERVATION_FAILED", response.status_code in (400, 401, 403)
+            )
+        if set(payload) != {name}:
+            raise EngineFailure("CLEANUP_OWNERSHIP_CONFLICT", True)
+        resource = payload[name]
+        actual_uuid = resource.get("settings", {}).get("index", {}).get("uuid")
+        if (
+            not isinstance(actual_uuid, str)
+            or not actual_uuid
+            or (expected_uuid is not None and actual_uuid != expected_uuid)
+            or resource.get("mappings", {}).get("_meta") != body["mappings"]["_meta"]
+            or resource.get("aliases")
+        ):
+            raise EngineFailure("CLEANUP_OWNERSHIP_CONFLICT", True)
+        self.verify_compiled(name, body, require_empty=False)
+        return actual_uuid
+
+    def delete_cleanup_index(
+        self,
+        name: str,
+        body: dict[str, Any],
+        expected_uuid: str | None,
+        *,
+        before_delete: Callable[[], None],
+    ) -> str:
+        """Delete one proved concrete name and reconcile acknowledged/ambiguous absence."""
+        present = self.observe_cleanup_index(name, body, expected_uuid)
+        if present is None:
+            return "already_absent"
+        before_delete()
+        response = self.request("DELETE", f"/{name}")
+        if response.status_code == 404:
+            if self.observe_cleanup_index(name, body, expected_uuid) is None:
+                return "already_absent"
+            raise EngineFailure("CLEANUP_DELETE_UNRECONCILED")
+        if response.status_code != 200:
+            raise EngineFailure("CLEANUP_DELETE_FAILED", response.status_code in (400, 401, 403))
+        if response.json().get("acknowledged") is not True:
+            raise EngineFailure("CLEANUP_DELETE_AMBIGUOUS")
+        if self.observe_cleanup_index(name, body, expected_uuid) is not None:
+            raise EngineFailure("CLEANUP_DELETE_UNRECONCILED")
+        return "deleted"
+
     def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        started = time.monotonic()
         try:
             return self.client.request(method, path, **kwargs)
         except httpx.TransportError as exc:
+            logger.warning(
+                "engine_transport_failure method=%s resource=%s kind=%s elapsed_seconds=%.3f",
+                method,
+                path.lstrip("/").split("/", 1)[0].split("?", 1)[0],
+                type(exc).__name__,
+                time.monotonic() - started,
+            )
             raise EngineFailure("ENGINE_UNAVAILABLE") from exc
 
     def ready(self) -> None:
@@ -48,21 +125,24 @@ class OpenSearch:
         ):
             raise EngineFailure("ENGINE_UNAVAILABLE")
 
-    def verify(self, generation: UUID) -> None:
+    def verify(self, generation: UUID, analyzer_version: str | None = None) -> str:
         response = self.request("GET", f"/{index_name(generation)}/_mapping")
         if response.status_code == 404:
             raise EngineFailure("GENERATION_INDEX_MISSING", True)
         if response.status_code != 200:
             raise EngineFailure("ENGINE_UNAVAILABLE")
-        expected = mapping(generation)["mappings"]
         actual = response.json().get(index_name(generation), {}).get("mappings", {})
-        if any(actual.get(key) != expected[key] for key in ("dynamic", "properties", "_meta")):
-            raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
+        versions = (analyzer_version,) if analyzer_version is not None else ("1.0", "1.1")
+        for version in versions:
+            expected = mapping(generation, version)["mappings"]
+            if all(actual.get(key) == expected[key] for key in ("dynamic", "properties", "_meta")):
+                return version
+        raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
 
-    def verify_validation_structure(self, generation: UUID) -> None:
+    def verify_validation_structure(self, generation: UUID, analyzer_version: str = "1.0") -> None:
         """Verify mapping, analyzers/settings and absence of serving aliases."""
         self.ready()
-        self.verify(generation)
+        self.verify(generation, analyzer_version)
         name = index_name(generation)
         response = self.request("GET", f"/{name}/_settings")
         if response.status_code == 404:
@@ -70,7 +150,7 @@ class OpenSearch:
         if response.status_code != 200:
             raise EngineFailure("ENGINE_UNAVAILABLE")
         actual = response.json().get(name, {}).get("settings", {}).get("index", {})
-        expected = mapping(generation)["settings"]
+        expected = mapping(generation, analyzer_version)["settings"]
         if (
             str(actual.get("number_of_shards")) != str(expected["number_of_shards"])
             or str(actual.get("number_of_replicas")) != str(expected["number_of_replicas"])
@@ -165,9 +245,11 @@ class OpenSearch:
             ),
         }
 
-    def create(self, generation: UUID) -> None:
+    def create(self, generation: UUID, analyzer_version: str = "1.0") -> None:
         self.ready()
-        response = self.request("PUT", f"/{index_name(generation)}", json=mapping(generation))
+        response = self.request(
+            "PUT", f"/{index_name(generation)}", json=mapping(generation, analyzer_version)
+        )
         if response.status_code not in (200, 201):
             if (
                 response.status_code != 400
@@ -175,7 +257,7 @@ class OpenSearch:
                 != "resource_already_exists_exception"
             ):
                 raise EngineFailure("GENERATION_CREATE_FAILED")
-        self.verify(generation)
+        self.verify(generation, analyzer_version)
 
     @staticmethod
     def _property_semantics(value: dict[str, Any]) -> dict[str, Any]:
@@ -241,6 +323,14 @@ class OpenSearch:
                 raise EngineFailure("ENGINE_UNAVAILABLE")
             if count.json().get("count") != 0:
                 raise EngineFailure("GENERATION_INDEX_NOT_EMPTY", True)
+        if int(expected["settings"].get("number_of_replicas", 0)) > 0:
+            health = self.request(
+                "GET",
+                f"/_cluster/health/{name}",
+                params={"wait_for_status": "green", "timeout": "2s"},
+            )
+            if health.status_code != 200 or health.json().get("status") != "green":
+                raise EngineFailure("GENERATION_REPLICAS_UNAVAILABLE")
 
     def create_compiled(self, name: str, body: dict[str, Any]) -> None:
         """Create or recover one deterministic index, then prove its exact semantics."""
@@ -280,8 +370,10 @@ class OpenSearch:
             raise EngineFailure("DOCUMENT_IDENTITY_CONFLICT", True)
         return result
 
-    def write(self, generation: UUID, document: dict[str, Any]) -> int:
-        self.verify(generation)
+    def write(
+        self, generation: UUID, document: dict[str, Any], analyzer_version: str | None = None
+    ) -> int:
+        self.verify(generation, analyzer_version)
         return self.write_named(index_name(generation), document)
 
     def write_compiled(self, name: str, document: dict[str, Any], expected: dict[str, Any]) -> int:
@@ -320,12 +412,23 @@ class OpenSearch:
             return winning
         raise EngineFailure("ENGINE_WRITE_FAILED", response.status_code in (400, 401, 403, 404))
 
-    def search_visible(self, generation: UUID, document: dict[str, Any]) -> bool:
+    def search_visible(
+        self, generation: UUID, document: dict[str, Any], analyzer_version: str | None = None
+    ) -> bool:
         """Prove visibility through search, never through the realtime GET path."""
-        self.verify(generation)
+        self.verify(generation, analyzer_version)
+        return self._search_visible_named(index_name(generation), document)
+
+    def search_visible_compiled(
+        self, name: str, document: dict[str, Any], expected: dict[str, Any]
+    ) -> bool:
+        self.verify_compiled(name, expected, require_empty=False)
+        return self._search_visible_named(name, document)
+
+    def _search_visible_named(self, name: str, document: dict[str, Any]) -> bool:
         response = self.request(
             "POST",
-            f"/{index_name(generation)}/_search",
+            f"/{name}/_search",
             json={
                 "size": 2,
                 "query": {
@@ -388,10 +491,33 @@ class OpenSearch:
         )
         if response.status_code != 200:
             raise EngineFailure("ENGINE_SEARCH_FAILED")
-        payload = response.json()
-        if payload.get("timed_out") or payload.get("_shards", {}).get("failed", 0):
+        return self.parse_search_candidates(response, size, tenant)
+
+    @staticmethod
+    def parse_search_candidates(
+        response: httpx.Response, size: int, tenant: str
+    ) -> list[dict[str, Any]]:
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID") from exc
+        if not isinstance(payload, dict):
+            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+        shards = payload.get("_shards")
+        hits = payload.get("hits")
+        if (
+            type(payload.get("timed_out")) is not bool
+            or not isinstance(shards, dict)
+            or type(shards.get("failed")) is not int
+            or shards["failed"] < 0
+            or not isinstance(hits, dict)
+            or not isinstance(hits.get("hits"), list)
+        ):
+            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+        if payload["timed_out"] or shards["failed"]:
             raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
         results: list[dict[str, Any]] = []
+        seen: set[str] = set()
         required = {
             "tenant_id",
             "item_id",
@@ -401,15 +527,38 @@ class OpenSearch:
             "projection_hash",
             "title",
         }
-        for raw in payload.get("hits", {}).get("hits", []):
+        if len(hits["hits"]) > size:
+            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+        for raw in hits["hits"]:
+            if not isinstance(raw, dict):
+                raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
             source = raw.get("_source")
             if (
                 not isinstance(source, dict)
                 or source.get("tenant_id") != tenant
                 or set(source) != required
-                or not isinstance(source.get("canonical_revision"), int)
-                or not isinstance(source.get("projection_revision"), int)
+                or not all(
+                    isinstance(source.get(key), str)
+                    for key in ("tenant_id", "item_id", "incarnation", "projection_hash", "title")
+                )
+                or type(source.get("canonical_revision")) is not int
+                or type(source.get("projection_revision")) is not int
+                or not 1 <= source["canonical_revision"] <= 9223372036854775807
+                or not 1 <= source["projection_revision"] <= 9223372036854775807
             ):
                 raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True)
+            try:
+                UUID(source["incarnation"])
+            except ValueError as exc:
+                raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True) from exc
+            if (
+                not 1 <= len(source["item_id"]) <= 128
+                or not 1 <= len(source["title"]) <= 1024
+                or re.fullmatch(r"sha256:[0-9a-f]{64}", source["projection_hash"]) is None
+                or raw.get("_id") != identity(tenant, source["item_id"])
+                or source["item_id"] in seen
+            ):
+                raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True)
+            seen.add(source["item_id"])
             results.append(source)
         return results

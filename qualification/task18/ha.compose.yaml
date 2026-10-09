@@ -1,0 +1,125 @@
+name: task18-ha
+services:
+  primary:
+    image: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
+    environment:
+      POSTGRES_USER: search_admin
+      POSTGRES_DB: search_restore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+    entrypoint: [bash, -euc, 'mkdir -p /archive; chown postgres:postgres /archive; exec docker-entrypoint.sh "$@"', '--']
+    command: [postgres, -c, wal_level=replica, -c, max_wal_senders=10, -c, max_replication_slots=10, -c, synchronous_commit=on, -c, archive_mode=on, -c, "archive_command=test -f /archive/%f || cp %p /archive/%f"]
+    volumes:
+      - ha-primary:/var/lib/postgresql/data
+      - ha-archive:/archive
+      - ../../infrastructure/postgres/init.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+      - ./ha-init.sh:/docker-entrypoint-initdb.d/20-replication.sh:ro
+    healthcheck:
+      test: [CMD, pg_isready, -U, search_admin, -d, search_restore]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  standby-a: &standby
+    image: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGUSER: search_admin
+      PGHOST: primary
+      STANDBY_NAME: standby_a
+    entrypoint: [bash, -euc]
+    command:
+      - |
+        chown postgres:postgres /var/lib/postgresql/data
+        chmod 0700 /var/lib/postgresql/data
+        exec gosu postgres bash -euc '
+          if [ ! -f /var/lib/postgresql/data/PG_VERSION ]; then
+            until pg_isready -h primary -U search_admin; do sleep 1; done
+            pg_basebackup -D /var/lib/postgresql/data -R -X stream
+          fi
+          printf "\nprimary_conninfo = '\''host=primary user=search_admin password=%s application_name=%s'\''\n" "$$PGPASSWORD" "$$STANDBY_NAME" >> /var/lib/postgresql/data/postgresql.auto.conf
+          exec postgres -D /var/lib/postgresql/data'
+    volumes: [ha-standby-a:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -h, localhost, -U, search_admin]
+      interval: 2s
+      timeout: 2s
+      retries: 45
+    depends_on:
+      primary: {condition: service_healthy}
+  standby-b:
+    <<: *standby
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGUSER: search_admin
+      PGHOST: primary
+      STANDBY_NAME: standby_b
+    volumes: [ha-standby-b:/var/lib/postgresql/data]
+  engine-a: &engine
+    image: opensearchproject/opensearch:3.8.0@sha256:bcc1797519726ceb6d651d4a3e60b7c30da91793914a8dfe75fd441d4f641509
+    environment: &engine-env
+      cluster.name: task18-ha
+      node.name: engine-a
+      discovery.seed_hosts: engine-a,engine-b,engine-c
+      cluster.initial_cluster_manager_nodes: engine-a,engine-b,engine-c
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_PASSWORD}
+      node.attr.zone: local-a
+    volumes: [ha-engine-a:/usr/share/opensearch/data]
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
+    healthcheck:
+      test: [CMD-SHELL, 'curl --silent --fail --insecure -u "admin:$$OPENSEARCH_INITIAL_ADMIN_PASSWORD" "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  engine-b:
+    <<: *engine
+    environment:
+      <<: *engine-env
+      node.name: engine-b
+      node.attr.zone: local-b
+    volumes: [ha-engine-b:/usr/share/opensearch/data]
+  engine-c:
+    <<: *engine
+    environment:
+      <<: *engine-env
+      node.name: engine-c
+      node.attr.zone: local-c
+    volumes: [ha-engine-c:/usr/share/opensearch/data]
+  pitr:
+    image: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
+    profiles: [pitr]
+    environment:
+      TASK18_PITR_LSN: ${TASK18_PITR_LSN:-0/0}
+    entrypoint: [bash, -euc]
+    command:
+      - |
+        if [ ! -f /recovery/PG_VERSION ]; then
+          cp -a /archive/task18-base/. /recovery/
+          rm -f /recovery/standby.signal
+          touch /recovery/recovery.signal
+        fi
+        cp /archive/task18-base/postgresql.auto.conf /recovery/postgresql.auto.conf
+        printf "\nrestore_command = 'cp /archive/%%f %%p'\nrecovery_target_lsn = '%s'\nrecovery_target_action = 'pause'\n" "$$TASK18_PITR_LSN" >> /recovery/postgresql.auto.conf
+        chown -R postgres:postgres /recovery
+        chmod 0700 /recovery
+        exec gosu postgres postgres -D /recovery
+    volumes: [ha-pitr:/recovery, ha-archive:/archive:ro]
+    healthcheck:
+      test: [CMD, pg_isready, -U, search_admin, -d, search_restore]
+      interval: 2s
+      timeout: 2s
+      retries: 45
+volumes:
+  ha-primary:
+  ha-standby-a:
+  ha-standby-b:
+  ha-archive:
+  ha-engine-a:
+  ha-engine-b:
+  ha-engine-c:
+  ha-pitr:
+networks:
+  default:
+    name: task18-ha-private

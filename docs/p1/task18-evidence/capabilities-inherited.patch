@@ -1,0 +1,3884 @@
+diff --git a/README.md b/README.md
+index d91d6cb..142577d 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,15 @@
+ # Search Platform
+ 
+-P0 architecture is frozen. P1 now supports [durable resumable snapshot staging](docs/p1/SNAPSHOT_INGESTION.md), [fenced snapshot apply](docs/p1/SNAPSHOT_APPLY.md), [complete canonical item lifecycle mutations](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), the generic bidirectional [publication visibility lifecycle](docs/p1/VISIBILITY_LIFECYCLE.md), [source-authorized canonical CAS recovery](docs/p1/CANONICAL_RECOVERY.md), [canonical projection reconciliation](docs/p1/RECONCILIATION.md), [atomic bounded-scope publication](docs/p1/ATOMIC_PUBLICATION.md), durable materialization, generation-bound OpenSearch indexing, [compiled index construction](docs/p1/COMPILED_INDEX_CONSTRUCTION.md), [plan-bound durable initial population](docs/p1/PLAN_BOUND_GENERATION_REBUILD.md), [bounded plan-bound catch-up](docs/p1/PLAN_BOUND_GENERATION_CATCHUP.md), [plan-bound serving-readiness validation](docs/p1/PLAN_BOUND_GENERATION_VALIDATION.md), [plan-bound activation](docs/p1/PLAN_BOUND_GENERATION_ACTIVATION.md), [durable retained-generation rollback](docs/p1/DURABLE_GENERATION_ROLLBACK.md), legacy [safe fenced generation activation](docs/p1/GENERATION_ACTIVATION.md), search visibility acknowledgement, and [public tenant-aware lexical search](docs/p1/PUBLIC_SEARCH.md).
++**P1 RELEASE BLOCKED — final qualification, 2026-10-02.** Tasks 6–15 remain complete;
++the full P1 release remains in progress. The implemented runtime is the title-search,
++item/CAS foundation. Missing P1 product contracts, plan-bound drift recovery and
++required release/operational evidence prevent release qualification. See the
++[qualification report](docs/p1/P1_RELEASE_QUALIFICATION.md) and
++[operating instructions](docs/p1/OPERATIONS.md).
++The latest full run recorded 600 passed, 5 failed and 1 teardown error; dependency
++delays during index setup/cleanup remain a qualification blocker.
++
++P0 architecture is frozen. P1 now supports [durable resumable snapshot staging](docs/p1/SNAPSHOT_INGESTION.md), [fenced snapshot apply](docs/p1/SNAPSHOT_APPLY.md), [complete canonical item lifecycle mutations](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), the generic bidirectional [publication visibility lifecycle](docs/p1/VISIBILITY_LIFECYCLE.md), [source-authorized canonical CAS recovery](docs/p1/CANONICAL_RECOVERY.md), [canonical projection reconciliation](docs/p1/RECONCILIATION.md), [atomic bounded-scope publication](docs/p1/ATOMIC_PUBLICATION.md), durable materialization, generation-bound OpenSearch indexing, [compiled index construction](docs/p1/COMPILED_INDEX_CONSTRUCTION.md), [plan-bound durable initial population](docs/p1/PLAN_BOUND_GENERATION_REBUILD.md), [bounded plan-bound catch-up](docs/p1/PLAN_BOUND_GENERATION_CATCHUP.md), [plan-bound serving-readiness validation](docs/p1/PLAN_BOUND_GENERATION_VALIDATION.md), [plan-bound activation](docs/p1/PLAN_BOUND_GENERATION_ACTIVATION.md), [durable retained-generation rollback](docs/p1/DURABLE_GENERATION_ROLLBACK.md), [durable logical generation retirement](docs/p1/DURABLE_GENERATION_RETIREMENT.md), [durable physical index cleanup](docs/p1/DURABLE_PHYSICAL_INDEX_GARBAGE_COLLECTION.md), legacy [safe fenced generation activation](docs/p1/GENERATION_ACTIVATION.md), search visibility acknowledgement, and [public tenant-aware lexical search](docs/p1/PUBLIC_SEARCH.md).
+ 
+ ```powershell
+ Copy-Item .env.example .env
+diff --git a/compose.yaml b/compose.yaml
+index 7e7d723..fc2f06b 100644
+--- a/compose.yaml
++++ b/compose.yaml
+@@ -174,6 +174,7 @@ services:
+       DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@test-postgres:5432/search_test
+       TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@test-postgres:5432/search_test
+       TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@test-postgres:5432/search_test
++      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+       OPENSEARCH_URL: https://test-opensearch:9200
+       OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+       OPENSEARCH_VERIFY_CERTS: "false"
+diff --git a/docs/ROADMAP.md b/docs/ROADMAP.md
+index 0e36f2d..0ebeeaf 100644
+--- a/docs/ROADMAP.md
++++ b/docs/ROADMAP.md
+@@ -41,9 +41,13 @@ Status is deliberately conservative: implementation evidence is not an exit gate
+ - **Dependencies/APIs/data:** P0 revision/checkpoint agreement and secrets/deployment foundation; basic search/filter/cursor, catalog/category equivalence, status/config/health and exposure contract; full catalog, taxonomy, deletes and replayable updates.
+ - **Tests/benchmarks/observability:** ordering/idempotency/crash/poison/race/authorization/rebuild tests; ingest visibility, disk, lexical baseline and backpressure; exact title/brand/model, filter and dedup checks; stage lag, DLQ age, coverage, traces and revision watermarks.
+ - **Exit/risks:** searchable projection, deterministic replay/delete behavior, verified switch/rollback and restricted traffic. Risks: mapping growth, offer identity, snapshot gaps, update fan-out.
+-- **Completed evidence:** migrations plus `src/search_platform` implement canonical acceptance, projection, OpenSearch indexing, generation catch-up/activation/rollback, snapshot application and observability; tests cover real PostgreSQL RLS, retry/crash boundaries, tenant isolation and generation races. **Durable Serving-Baseline Provenance: COMPLETE. P1.3 Task 6 — Durable Generation Planning: COMPLETE. P1.3 Task 7 — Durable Generation Construction: COMPLETE. P1.3 Task 8 — Compiled OpenSearch Index Construction: COMPLETE. P1.3 Task 9 — Durable Initial Population: COMPLETE. P1.3 Task 10 — Durable Plan-Bound Catch-Up: COMPLETE. P1.3 Task 11 — Durable Plan-Bound Serving-Readiness Validation: COMPLETE. P1.3 Task 12 — Plan-Bound Activation: COMPLETE. P1.3 Task 13 — Durable Retained-Generation Rollback: COMPLETE.**
++- **Completed evidence:** migrations plus `src/search_platform` implement canonical acceptance, projection, OpenSearch indexing, generation catch-up/activation/rollback/retirement, snapshot application and observability; tests cover real PostgreSQL RLS, retry/crash boundaries, tenant isolation and generation races. **Durable Serving-Baseline Provenance: COMPLETE. P1.3 Task 6 — Durable Generation Planning: COMPLETE. P1.3 Task 7 — Durable Generation Construction: COMPLETE. P1.3 Task 8 — Compiled OpenSearch Index Construction: COMPLETE. P1.3 Task 9 — Durable Initial Population: COMPLETE. P1.3 Task 10 — Durable Plan-Bound Catch-Up: COMPLETE. P1.3 Task 11 — Durable Plan-Bound Serving-Readiness Validation: COMPLETE. P1.3 Task 12 — Plan-Bound Activation: COMPLETE. P1.3 Task 13 — Durable Retained-Generation Rollback: COMPLETE. P1.3 Task 14 — Durable Generation Retirement: COMPLETE. P1.3 Task 15 — Durable Physical Index Garbage Collection: COMPLETE.**
+ - **Task 13 repository-wide qualification:** rollback-focused tests **20 passed**; complete generation regressions **197 passed**; projection tests **20 passed**, including parent-failure and partial-startup cleanup regressions; five successive paired multiprocessing runs passed under concurrent generation-test load. Full repository suite: **513 passed, 0 failed, 2 existing deprecation warnings**. Ruff format/lint, strict mypy, and `git diff --check` passed. [Projection multiprocessing qualification](p1/DURABLE_PROJECTION.md#multiprocessing-qualification) records the startup/cleanup investigation. Rollback semantics and migration `0036` were unchanged by this qualification fix.
+-- **Remaining:** continue the P1.3 lexical-registry lifecycle and prove the full P1 release exit gates; the current smallest next task is stated below.
++- **Task 14 repository-wide qualification:** retirement-focused tests **31 passed**; projection and search-serving regressions **26 passed**; final migration `0037` passed fresh install, empty downgrade to `0036`, re-upgrade, and evidence-preserving downgrade refusal. Full repository suite: **544 passed, 0 failed, 2 existing deprecation warnings**, exit code **0**. Ruff format/lint, strict mypy, and `git diff --check` passed. No physical-index cleanup or Task 15 behavior was implemented.
++- **Task 15 repository-wide qualification:** cleanup and migration tests **44 passed**; the combined focused cleanup, migration and projection run **64 passed**, including the unchanged four-process projection deadline. Migration `0038` passed fresh install, upgrade from `0037`, empty downgrade/re-upgrade and evidence-preserving downgrade refusal. Full repository suite: **588 passed, 0 failed, 2 existing deprecation warnings**, exit code **0**. Ruff formatting (**201 files**), lint, strict mypy (**95 source files**) and `git diff --check` passed. Explicit cleanup preserves retirement history, verifies exact compiled ownership and index UUID, fences leased deletion, pins in-flight search resources and reconciles actual deletion across process crashes. [Task 15 design and qualification](p1/DURABLE_PHYSICAL_INDEX_GARBAGE_COLLECTION.md) records the contract, failure boundaries and legacy ownership limitation.
++- **Final release qualification (2026-10-02): P1 RELEASE BLOCKED.** The real-infrastructure audit and stabilization are recorded in the [release qualification report](p1/P1_RELEASE_QUALIFICATION.md), with [operating instructions](p1/OPERATIONS.md). Missing full P1 search/catalog/ingestion contracts, a fresh plan-bound catch-up/validation recovery path after canonical drift, and applicable measurement/restricted-traffic/operational evidence block release. The frozen P0 handoff also assigns production hardening/pilot gates to P1 while this roadmap assigns production reliability/migration to P3; that boundary must be reconciled explicitly, without treating local tests as production evidence. Tasks 6–15 remain COMPLETE; P1 remains IN PROGRESS.
++- **Final qualification test evidence:** corrected focused suites passed **25** and **14** tests. The latest complete real-infrastructure suite recorded **600 passed, 5 failed, 1 teardown error, 0 skipped, 2 existing warnings**, exit **1**, pytest runtime **1455.01 s**. Index setup/cleanup exceeded the existing engine request budget; the dependency stability gate remains blocked. Complete-repository Ruff formatting (**276 files**), lint, strict mypy (**95 source files**) and `git diff --check` passed. No deadlines, concurrency, fences or ownership rules were weakened.
++- **Remaining:** close the documented full P1 release blockers, stabilize dependency availability under index churn, and rerun qualification. Any automatic retention count/TTL policy requires a separately authorized scope; Task 15 does not invent that policy.
+ 
+ ### P2 — Persian lexical relevance and trustworthy fallback
+ 
+@@ -145,8 +149,77 @@ Dates are omitted because the repository and supplied amendment do not provide r
+ 
+ ## Current next task
+ 
+-**P1.3 Task 14 — Retained-generation retirement and cleanup policy.** Task 13 now
+-implements explicit, plan-bound rollback with canonical catch-up and leaves the replaced
+-physical generation intact as `retained`. The next boundary may define retirement,
+-retention count/TTL, and physical deletion without weakening rollback evidence or
+-conflating cleanup with serving authority. Task 14 has not been started.
++**Close the P1 release blockers.** Final qualification found the implemented foundation
++insufficient for the full release. Complete the declared product/ingestion contracts,
++define and implement immutable plan-bound drift recovery and abandoned-resource
++reclamation, reconcile the P0 handoff/roadmap production boundary, and produce the
++applicable performance, restricted-traffic, operational and pilot evidence. See the
++[qualification report](p1/P1_RELEASE_QUALIFICATION.md) for concrete gaps and test results.
++The latest full suite also failed during engine index setup/cleanup; that dependency
++stability gate must pass without hiding failures or weakening test limits.
++Tasks 6–15 remain COMPLETE at their existing boundaries; P1 remains IN PROGRESS.
++A future automatic retention count/TTL policy must be separately authorized and
++preserve the retirement, ownership and cleanup guarantees documented for Tasks 14–15.
++
++
++## Task 17 canonical drift and abandonment amendment — 2026-10-03
++
++Task 16 remains COMPLETE in its supported Docker Desktop 4.93.0 environment; the
++historical full-suite failure above is superseded by its recorded qualification.
++Task 17 now implements separate durable catch-up, validation and activation
++attempts, and explicit abandonment with Task 15 physical reclamation. Its final
++qualification/decision is recorded in
++[durable recovery and abandonment](p1/DURABLE_GENERATION_RECOVERY_AND_ABANDONMENT.md).
++Overall P1 remains IN PROGRESS. Subsequent release work still includes declared
++capability/runtime parity, production performance, restore, pilot evidence and
++roadmap/frozen-handoff production-timing reconciliation. None is closed by Task 17.
++
++Task 17 final decision: **COMPLETE**. Its 664-test full suite, 319 existing
++lifecycle regressions, 48 new tests and static/preservation gates passed. Only the
++canonical drift/reclamation blocker is closed; overall P1 remains IN PROGRESS.
++
++## Task 18 capability-parity audit — 2026-10-03
++
++**Task 18 BLOCKED; P1 remains IN PROGRESS.** The
++[capability matrix and counterexamples](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md)
++distinguish the implemented item/title/CAS slice from promised P1 delivery. Task 18
++adds bounded snapshot manifest completion, explicit unsupported-query rejection,
++strict engine candidate checks and current canonical title proof. It adds public
++lifecycle/rebuild/recovery/rollback, concurrency, Unicode and SIGKILL qualification.
++
++Executable failures remain for the declared ZWNJ-to-space analyzer behavior and
++for tenant-wide search using a different registered source: engine tenant filtering
++and source-scoped canonical RLS do not expose the same serving surface. Both failing
++tests are retained. Versioned analyzer/index evolution and a qualified serving
++read-authority contract remain necessary; neither existing fingerprints nor
++canonical source-read permissions were overwritten.
++
++Typed filters, configured facets/sorts/weights, cursor/PIT pagination, full catalog/
++taxonomy and group/offer/inventory semantics, native ordering, bulk/object-backed
++imports and two full-shape connectors remain **required but incomplete P1 work**.
++They have not been moved to P2 or declared optional. Later semantic, prediction,
++personalization, conversational/MCP and image features retain their existing future
++phase assignments. Production measurement, restricted traffic, restore/HA/pilot
++and the frozen-handoff/roadmap production-timing reconciliation also remain open.
++Task 18 does not close the capability-parity release blocker. Exact run outcomes are
++recorded in [release qualification](p1/P1_RELEASE_QUALIFICATION.md).
++
++
++## Task 18 continuation — 2026-10-03
++
++The preceding Task 18 report remains historical. Its two executable counterexamples
++are now fixed through migration 0040: versioned analyzer 1.1 implements ZWNJ-to-space,
++and bounded tenant serving proofs reconcile public search with forced source-owned
++canonical RLS. Historical analyzer/compiler 1.0 evidence and rollback semantics remain
++interpretable. New versions use the existing managed generation lifecycle.
++
++**Task 18 remains BLOCKED; P1 remains IN PROGRESS.** The updated
++[capability matrix](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) explicitly keeps
++configured fields/weights, filters, facets, sorts, cursor/PIT pagination, full catalog/
++taxonomy/groups/offers/inventory, native ordering, asynchronous bulk, object-backed
++imports, full-shape connectors and broader atomic snapshot serving as required P1
++blockers. No incomplete capability has been moved to a later task or future product
++phase. Semantic/vector, prediction, personalization, conversational/MCP, image and
++explicitly deferred deployment tiers remain post-P1 under their existing authorities.
++Executable qualification and preservation evidence are recorded in the same
++[release qualification](p1/P1_RELEASE_QUALIFICATION.md).
+diff --git a/docs/p0/tools/analyze_route_minutes.py b/docs/p0/tools/analyze_route_minutes.py
+index 640de3d..73fb1e1 100644
+--- a/docs/p0/tools/analyze_route_minutes.py
++++ b/docs/p0/tools/analyze_route_minutes.py
+@@ -3,6 +3,7 @@
+ These are statistics of exported observed log counts, not proof of telemetry
+ completeness. No network calls, production replay, or search implementation.
+ """
++
+ import argparse
+ import csv
+ import hashlib
+@@ -13,10 +14,13 @@ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ 
+ ROUTES = [
+-    ('GET', '/View/SearchView'), ('GET', '/View/v2/SearchView'),
+-    ('GET', '/View/SearchView-Store'), ('GET', '/View/StoreView-Search'),
+-    ('POST', '/View/v2/StoreView-Search'), ('POST', '/View/v3/SearchView'),
+-    ('GET', '/Product/Search/Suggestion'),
++    ("GET", "/View/SearchView"),
++    ("GET", "/View/v2/SearchView"),
++    ("GET", "/View/SearchView-Store"),
++    ("GET", "/View/StoreView-Search"),
++    ("POST", "/View/v2/StoreView-Search"),
++    ("POST", "/View/v3/SearchView"),
++    ("GET", "/Product/Search/Suggestion"),
+ ]
+ START = datetime(2026, 8, 31, tzinfo=timezone.utc)
+ MINUTES = 10080
+@@ -26,17 +30,16 @@ def stats(values, times):
+     ordered = sorted(values)
+     peak = max(values)
+     return {
+-        'total_observed_requests': sum(values),
+-        'observed_requests_per_calendar_day': sum(values) / 7,
+-        'observed_requests_per_second_over_calendar_window': sum(values) / 604800,
+-        'nearest_rank_minute_counts': {
+-            str(p): ordered[math.ceil(p * len(values)) - 1]
+-            for p in (0.5, 0.9, 0.95, 0.99, 0.999)
++        "total_observed_requests": sum(values),
++        "observed_requests_per_calendar_day": sum(values) / 7,
++        "observed_requests_per_second_over_calendar_window": sum(values) / 604800,
++        "nearest_rank_minute_counts": {
++            str(p): ordered[math.ceil(p * len(values)) - 1] for p in (0.5, 0.9, 0.95, 0.99, 0.999)
+         },
+-        'maximum_aligned_minute_count': peak,
+-        'first_maximum_minute_utc': times[values.index(peak)] if peak else None,
+-        'maximum_tie_count': values.count(peak),
+-        'zero_count_minutes': values.count(0),
++        "maximum_aligned_minute_count": peak,
++        "first_maximum_minute_utc": times[values.index(peak)] if peak else None,
++        "maximum_tie_count": values.count(peak),
++        "zero_count_minutes": values.count(0),
+     }
+ 
+ 
+@@ -44,45 +47,65 @@ def analyze(path):
+     raw = path.read_bytes()
+     series = {route: {} for route in ROUTES}
+     coverage = Counter()
+-    with path.open(encoding='utf-8-sig', newline='') as stream:
++    with path.open(encoding="utf-8-sig", newline="") as stream:
+         reader = csv.DictReader(stream)
+         assert reader.fieldnames == [
+-            'bucket_start_utc', 'ingress', 'http_method', 'route', 'requests', 'coverage'
++            "bucket_start_utc",
++            "ingress",
++            "http_method",
++            "route",
++            "requests",
++            "coverage",
+         ], reader.fieldnames
+         for row_number, row in enumerate(reader, 2):
+-            key = (row['http_method'], row['route'])
++            key = (row["http_method"], row["route"])
+             assert key in series, (row_number, key)
+-            assert row['ingress'] == 'qcommercegw.tapsi.shop', row_number
+-            time = datetime.strptime(row['bucket_start_utc'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
++            assert row["ingress"] == "qcommercegw.tapsi.shop", row_number
++            time = datetime.strptime(row["bucket_start_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(
++                tzinfo=timezone.utc
++            )
+             assert START <= time < START + timedelta(minutes=MINUTES), row_number
+             assert time.second == 0 and time not in series[key], row_number
+-            assert row['requests'].isdigit(), row_number
+-            assert row['coverage'] == 'observed', (row_number, row['coverage'])
+-            series[key][time] = int(row['requests'])
+-            coverage[row['coverage']] += 1
++            assert row["requests"].isdigit(), row_number
++            assert row["coverage"] == "observed", (row_number, row["coverage"])
++            series[key][time] = int(row["requests"])
++            coverage[row["coverage"]] += 1
+     times = [START + timedelta(minutes=i) for i in range(MINUTES)]
+-    timestamps = [time.strftime('%Y-%m-%dT%H:%M:%SZ') for time in times]
++    timestamps = [time.strftime("%Y-%m-%dT%H:%M:%SZ") for time in times]
+     route_results = []
+     for key, records in series.items():
+         assert len(records) == MINUTES and set(records) == set(times), key
+-        route_results.append({'method': key[0], 'route': key[1], 'minutes': len(records),
+-                              **stats([records[t] for t in times], timestamps)})
++        route_results.append(
++            {
++                "method": key[0],
++                "route": key[1],
++                "minutes": len(records),
++                **stats([records[t] for t in times], timestamps),
++            }
++        )
+     combined = [sum(records[t] for records in series.values()) for t in times]
+     return {
+-        'source_file': path.name, 'source_bytes': len(raw),
+-        'sha256': hashlib.sha256(raw).hexdigest(), 'rows': sum(coverage.values()),
+-        'start_inclusive': timestamps[0], 'end_exclusive': '2026-09-07T00:00:00Z',
+-        'coverage_labels': dict(coverage), 'unique_consecutive_minutes_per_route': MINUTES,
+-        'interpretation': 'Exported observed log counts; zero-filled grid does not prove telemetry completeness.',
+-        'routes': route_results, 'combined': stats(combined, timestamps),
+-        'delta_from_E01': {'search': sum(series[ROUTES[5]].values()) - 490553,
+-                           'suggestion': sum(series[ROUTES[6]].values()) - 476854,
+-                           'combined': sum(combined) - 967407},
++        "source_file": path.name,
++        "source_bytes": len(raw),
++        "sha256": hashlib.sha256(raw).hexdigest(),
++        "rows": sum(coverage.values()),
++        "start_inclusive": timestamps[0],
++        "end_exclusive": "2026-09-07T00:00:00Z",
++        "coverage_labels": dict(coverage),
++        "unique_consecutive_minutes_per_route": MINUTES,
++        "interpretation": "Exported observed log counts; zero-filled grid does not prove telemetry completeness.",
++        "routes": route_results,
++        "combined": stats(combined, timestamps),
++        "delta_from_E01": {
++            "search": sum(series[ROUTES[5]].values()) - 490553,
++            "suggestion": sum(series[ROUTES[6]].values()) - 476854,
++            "combined": sum(combined) - 967407,
++        },
+     }
+ 
+ 
+-if __name__ == '__main__':
++if __name__ == "__main__":
+     parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument('csv', type=Path)
++    parser.add_argument("csv", type=Path)
+     args = parser.parse_args()
+     print(json.dumps(analyze(args.csv), indent=2))
+diff --git a/docs/p0/tools/analyze_traffic_csv.py b/docs/p0/tools/analyze_traffic_csv.py
+index df1a481..3798da8 100644
+--- a/docs/p0/tools/analyze_traffic_csv.py
++++ b/docs/p0/tools/analyze_traffic_csv.py
+@@ -3,6 +3,7 @@
+ Usage: python analyze_traffic_csv.py INPUT.csv --expected-start ISO --expected-end ISO
+ Writes JSON to stdout. Quantiles use the nearest-rank empirical definition.
+ """
++
+ import argparse
+ import csv
+ import hashlib
+@@ -12,7 +13,6 @@ import math
+ from collections import Counter
+ from datetime import datetime, timezone
+ 
+-
+ FIELDS = ["search_requests", "suggest_requests", "unclassified_search_requests"]
+ 
+ 
+@@ -34,13 +34,19 @@ def intervals(seconds):
+             output[-1][1] += 1
+         else:
+             output.append([value, value + 1])
+-    return [{"start": iso(a), "end_exclusive": iso(b), "seconds": b-a} for a, b in output]
++    return [{"start": iso(a), "end_exclusive": iso(b), "seconds": b - a} for a, b in output]
+ 
+ 
+ def quantiles(values):
+     ordered = sorted(values)
+-    return {f"p{100*p:g}": ordered[math.ceil(p*len(ordered))-1]
+-            for p in [0.5, 0.9, 0.95, 0.99, 0.999]} if ordered else None
++    return (
++        {
++            f"p{100 * p:g}": ordered[math.ceil(p * len(ordered)) - 1]
++            for p in [0.5, 0.9, 0.95, 0.99, 0.999]
++        }
++        if ordered
++        else None
++    )
+ 
+ 
+ def peak(windows, width):
+@@ -48,11 +54,16 @@ def peak(windows, width):
+         return None
+     maximum = max(count for _, count in windows)
+     starts = [start for start, count in windows if count == maximum]
+-    return {"window_seconds": width, "valid_windows": len(windows),
+-            "max_requests": maximum, "mean_rps_in_max_window": maximum/width,
+-            "first_max_start": iso(starts[0]),
+-            "first_max_end_exclusive": iso(starts[0]+width),
+-            "tied_windows": len(starts), "first_five_max_starts": [iso(x) for x in starts[:5]]}
++    return {
++        "window_seconds": width,
++        "valid_windows": len(windows),
++        "max_requests": maximum,
++        "mean_rps_in_max_window": maximum / width,
++        "first_max_start": iso(starts[0]),
++        "first_max_end_exclusive": iso(starts[0] + width),
++        "tied_windows": len(starts),
++        "first_five_max_starts": [iso(x) for x in starts[:5]],
++    }
+ 
+ 
+ def analyze(path, expected_start, expected_end):
+@@ -88,65 +99,84 @@ def analyze(path, expected_start, expected_end):
+         raise ValueError("Empty CSV")
+     originally_sorted = all(a[0] < b[0] for a, b in zip(records, records[1:]))
+     records.sort(key=lambda item: item[0])
+-    start, end = records[0][0], records[-1][0]+1
++    start, end = records[0][0], records[-1][0] + 1
+     expected = set(range(expected_start, expected_end))
+     present = {t for t, _, _ in records}
+-    complete = {t for t, _, coverage in records if coverage == "complete"}
+     report = {
+-        "source_file": str(path), "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw),
+-        "rows": len(records), "originally_sorted": originally_sorted, "duplicate_seconds": 0,
+-        "start": iso(start), "end_exclusive": iso(end), "span_seconds": end-start,
++        "source_file": str(path),
++        "sha256": hashlib.sha256(raw).hexdigest(),
++        "bytes": len(raw),
++        "rows": len(records),
++        "originally_sorted": originally_sorted,
++        "duplicate_seconds": 0,
++        "start": iso(start),
++        "end_exclusive": iso(end),
++        "span_seconds": end - start,
+         "coverage_labels": dict(Counter(c for _, _, c in records)),
+-        "missing_rows_within_file_span": intervals(set(range(start, end))-present),
+-        "expected_start": iso(expected_start), "expected_end_exclusive": iso(expected_end),
+-        "expected_seconds": len(expected), "present_expected_seconds": len(present & expected),
+-        "expected_window_fraction": len(present & expected)/len(expected),
+-        "not_supplied_expected_intervals": intervals(expected-present),
+-        "outside_expected_intervals": intervals(present-expected),
++        "missing_rows_within_file_span": intervals(set(range(start, end)) - present),
++        "expected_start": iso(expected_start),
++        "expected_end_exclusive": iso(expected_end),
++        "expected_seconds": len(expected),
++        "present_expected_seconds": len(present & expected),
++        "expected_window_fraction": len(present & expected) / len(expected),
++        "not_supplied_expected_intervals": intervals(expected - present),
++        "outside_expected_intervals": intervals(present - expected),
+         "quantile_method": "nearest rank: sorted values[ceil(p*n)-1]; includes observed zero seconds",
+         "complete_is_source_claim": True,
+         "statistics_scope": "supplied rows labeled complete, within expected interval only",
+-        "series": {}
++        "series": {},
+     }
+     names = [*FIELDS, "combined"]
+-    valid_records = [(t, counts) for t, counts, c in records
+-                     if c == "complete" and expected_start <= t < expected_end]
++    valid_records = [
++        (t, counts)
++        for t, counts, c in records
++        if c == "complete" and expected_start <= t < expected_end
++    ]
+     for column, name in enumerate(names):
+         data = {t: (counts[column] if column < 3 else sum(counts)) for t, counts in valid_records}
+         seconds = sorted(data)
+         values = [data[t] for t in seconds]
+-        summary = {"total": sum(values), "covered_seconds": len(values),
+-                   "mean_rps": sum(values)/len(values) if values else None,
+-                   "zero_seconds": values.count(0), "quantiles_1s": quantiles(values),
+-                   "peak_1s": peak(list(data.items()), 1), "windows": {}}
++        summary = {
++            "total": sum(values),
++            "covered_seconds": len(values),
++            "mean_rps": sum(values) / len(values) if values else None,
++            "zero_seconds": values.count(0),
++            "quantiles_1s": quantiles(values),
++            "peak_1s": peak(list(data.items()), 1),
++            "windows": {},
++        }
+         for width in [10, 60]:
+             windows = []
+             running = 0
+             continuous = 0
+             previous = None
+             for timestamp in seconds:
+-                if previous is None or timestamp != previous+1:
++                if previous is None or timestamp != previous + 1:
+                     running, continuous = 0, 0
+                 running += data[timestamp]
+                 continuous += 1
+                 if continuous > width:
+-                    running -= data[timestamp-width]
++                    running -= data[timestamp - width]
+                 if continuous >= width:
+-                    windows.append((timestamp-width+1, running))
++                    windows.append((timestamp - width + 1, running))
+                 previous = timestamp
+             aligned = [(t, count) for t, count in windows if t % width == 0]
+             summary["windows"][str(width)] = {
+-                "rolling": peak(windows, width), "aligned_utc": peak(aligned, width),
+-                "aligned_count_quantiles": quantiles([x for _, x in aligned])}
++                "rolling": peak(windows, width),
++                "aligned_utc": peak(aligned, width),
++                "aligned_count_quantiles": quantiles([x for _, x in aligned]),
++            }
+         summary["threshold_runs"] = {}
+         for threshold in [5, 10, 15, 20, 50, 100, 250, 500]:
+             runs = intervals([t for t in seconds if data[t] >= threshold])
+             longest = max(runs, key=lambda x: x["seconds"]) if runs else None
+             summary["threshold_runs"][str(threshold)] = {
+                 "definition": f"consecutive fully observed one-second buckets with count >= {threshold}",
+-                "run_count": len(runs), "total_seconds": sum(x["seconds"] for x in runs),
++                "run_count": len(runs),
++                "total_seconds": sum(x["seconds"] for x in runs),
+                 "longest_seconds": longest["seconds"] if longest else 0,
+-                "first_longest": longest}
++                "first_longest": longest,
++            }
+         report["series"][name] = summary
+     return report
+ 
+diff --git a/docs/p1/BOOTSTRAP_VERIFICATION.md b/docs/p1/BOOTSTRAP_VERIFICATION.md
+index 9d92f3a..caf5980 100644
+--- a/docs/p1/BOOTSTRAP_VERIFICATION.md
++++ b/docs/p1/BOOTSTRAP_VERIFICATION.md
+@@ -1,4 +1,4 @@
+-# Bootstrap verification � 2026-09-13
++# Bootstrap verification — 2026-09-13
+ 
+ Executed on Windows Docker Desktop 4.77.0, Linux engine 29.5.3, Compose 5.1.4.
+ 
+diff --git a/docs/p1/GENERATION_INDEXING.md b/docs/p1/GENERATION_INDEXING.md
+index d32f655..087a61e 100644
+--- a/docs/p1/GENERATION_INDEXING.md
++++ b/docs/p1/GENERATION_INDEXING.md
+@@ -44,13 +44,13 @@ docker compose --profile tools run --rm generations create TENANT_ID
+ docker compose logs -f indexer
+ # After rebuild, catch-up, and validation, call the authenticated activation API.
+ # See GENERATION_ACTIVATION.md; a UUID Idempotency-Key header is required.
+-# Explicit retirement when appropriate:
++# Internal cancellation for a creating/building generation only:
+ docker compose --profile tools run --rm generations retire TENANT_ID --generation GENERATION_ID
+ ```
+ 
+-No generation is created implicitly by acceptance. With no enrolled generation, materialization completes and indexing remains pending. Creation is durable in PostgreSQL before engine setup. Preparation is repeatable and validates the existing engine mapping identity. State follows `creating → building → active → retained → retired`; cancellation may retire a creating/building generation. A fresh UUID identifies each rebuild and its immutable concrete index name. Never reuse a retained/retired generation or redirect an index through an alias.
++No generation is created implicitly by acceptance. With no enrolled generation, materialization completes and indexing remains pending. Creation is durable in PostgreSQL before engine setup. Preparation is repeatable and validates the existing engine mapping identity. State follows `creating → building → active → retained → retired`; cancellation may retire a creating/building generation, while retained retirement uses the authenticated [durable retirement API](DURABLE_GENERATION_RETIREMENT.md). Active generations cannot be retired. A fresh UUID identifies each rebuild and its immutable concrete index name. Never reuse a retained/retired generation or redirect an index through an alias.
+ 
+-Backfill advances a durable cursor in batches of 64 materializations. A tenant-level PostgreSQL advisory transaction lock serializes generation changes with materialization completion and intent creation. New materializations enqueue work for every building/active generation in their own commit, including items behind the backfill cursor. Safe activation checks durable rebuild, catch-up, validation, canonical boundary, and fence evidence while holding the acceptance scope lock. Replacing an active generation retains the previous one in the same PostgreSQL transaction. Final retirement separately increments its epoch and cancels unfinished work with audit evidence. The worker database role cannot activate or retire generations. See [safe activation](GENERATION_ACTIVATION.md).
++Backfill advances a durable cursor in batches of 64 materializations. A tenant-level PostgreSQL advisory transaction lock serializes generation changes with materialization completion and intent creation. New materializations enqueue work for every building/active generation in their own commit, including items behind the backfill cursor. Safe activation checks durable rebuild, catch-up, validation, canonical boundary, and fence evidence while holding the acceptance scope lock. Replacing an active generation retains the previous one in the same PostgreSQL transaction. Explicit retained retirement separately increments its epoch and cancels unfinished work in the same transaction as immutable audit evidence; it never deletes the index. The worker database role cannot activate or retire generations. See [safe activation](GENERATION_ACTIVATION.md) and [durable retirement](DURABLE_GENERATION_RETIREMENT.md).
+ 
+ Tenant enrollment is explicit. Multiple tenants can deliberately share one generation UUID/index; document identities incorporate tenant and item. Every PostgreSQL work/progress key includes tenant and placement bucket, and worker access is protected by forced RLS. Creation/preparation remain operator tooling; activation is an authenticated lifecycle-authoritative source endpoint.
+ 
+@@ -104,4 +104,8 @@ The outage script temporarily stops local OpenSearch, verifies canonical accepta
+ 
+ If OpenSearch is unhealthy, inspect its logs and available Docker memory/disk. If generation activation refuses, wait for backfill/indexing and inspect durable work failures. If an established index disappeared, retire it and build a new generation; do not recreate its old identity to reset version history. `docker compose down` preserves volumes; `down --volumes` erases them.
+ 
+-Local demo credentials, single-node durability, full operational recovery tooling, generation garbage collection and production qualification remain limitations. Generation-bound visibility acknowledgement is documented in [P1 Task 4](SEARCH_VISIBILITY.md).
++Local demo credentials, single-node durability, full operational recovery tooling, automatic retention policy and production qualification remain limitations. Generation-bound visibility acknowledgement is documented in [P1 Task 4](SEARCH_VISIBILITY.md).
++
++## Physical cleanup after retirement
++
++Task 15 adds separate [durable physical index garbage collection](DURABLE_PHYSICAL_INDEX_GARBAGE_COLLECTION.md). Only explicitly retired plan-bound generations with coherent retirement, construction and activation evidence qualify. The existing indexer leases cleanup work, proves exact physical ownership and reconciles deletion across crashes. Searches pin their selected concrete index until completion; cleanup waits for those readers. Retirement itself continues to preserve the index.
+diff --git a/docs/p1/GENERATION_PLANNING.md b/docs/p1/GENERATION_PLANNING.md
+index b9e5882..cd3b147 100644
+--- a/docs/p1/GENERATION_PLANNING.md
++++ b/docs/p1/GENERATION_PLANNING.md
+@@ -15,7 +15,7 @@ Exact Serving Baseline (or explicit bootstrap) ─────────┘
+                          ↓
+             Generation Construction (0030)
+                          ↓
+-       Index Construction (0031) → [future] Rebuild → Catch-up → Validation → Activation
++       Index Construction (0031) → Rebuild → Catch-up → Validation → Activation
+                          ↓
+                  Serving Baseline
+ ```
+@@ -163,8 +163,9 @@ creates and recovers a plan after OpenSearch is stopped.
+ Migration `0029_generation_planning.py` is the linear successor to `0028`. It creates the
+ plan table, supporting uniqueness/indexes, composite foreign keys, insertion guard, forced
+ RLS and narrow grants. Downgrade refuses to discard plan history; an empty schema can move
+-`0029 → 0028 → 0029` cleanly. The current runtime schema expectation is `0035` after the
+-separate construction, rebuild, catch-up, validation, and activation migrations.
++`0029 → 0028 → 0029` cleanly. The current runtime schema expectation is `0038` after
++the separate construction, rebuild, catch-up, validation, activation, rollback,
++retirement and cleanup migrations.
+ 
+ Focused coverage is in `tests/test_generation_planning.py`. Live recovery and outage
+ coverage is in `tests/generation_planning_probe.py`,
+diff --git a/docs/p1/ITEM_ACCEPTANCE.md b/docs/p1/ITEM_ACCEPTANCE.md
+index 9650e5c..cc46927 100644
+--- a/docs/p1/ITEM_ACCEPTANCE.md
++++ b/docs/p1/ITEM_ACCEPTANCE.md
+@@ -31,7 +31,7 @@ The provisioning CLI is local operator tooling using the migration/admin role; t
+ - Tenant/source come from verified bearer claims. Required payload `source_id` must match; optional `tenant_id` is only a checked echo and cannot select tenancy. Tenant headers are ignored.
+ - Create requires expected head and domain revisions zero and no retained item identity. The server allocates an incarnation and head/domain revisions 1. Future lifecycle operations must preserve revision floors; no recreate/delete/update route is enabled here.
+ - Scope is resolved from the registered whole-item ownership row, not a client selector. Lifecycle permission and metadata ownership are both required. Authority generation and scope epoch must match for new acceptance.
+-- The maximum streamed body is 16 KiB; opaque IDs are case-sensitive exact strings of 1�128 characters without ASCII control characters. Title is 1�1024 characters without NUL, normalized to Unicode NFC. Observed time must be timezone-aware and is normalized to UTC.
++- The maximum streamed body is 16 KiB; opaque IDs are case-sensitive exact strings of 1–128 characters without ASCII control characters. Title is 1–1024 characters without NUL, normalized to Unicode NFC. Observed time must be timezone-aware and is normalized to UTC.
+ - Hashing uses UTF-8, sorted compact JSON after schema normalization, with all semantic fields included. The validated tenant echo, trace and HTTP correlation are excluded. `observed_at` remains semantic audit evidence. This is a versioned normalization rule, not a claim of universal JSON canonicalization.
+ - `202` means committed acceptance. Exact retry returns `200`, original receipt/hash/result/time/request ID and `duplicate=true`. Deduplication precedes re-evaluation of current revision, authority-generation and scope-epoch fences; current credential and basic ownership authorization still apply.
+ - `GET /v1/receipts/{receipt_id}` checks current credential registration and tenant/source RLS. Unauthorized and nonexistent receipts both return `404`. Progress is pending; no search visibility is claimed.
+diff --git a/docs/p1/ITEM_ACCEPTANCE_VERIFICATION.md b/docs/p1/ITEM_ACCEPTANCE_VERIFICATION.md
+index d50d39e..5fb449f 100644
+--- a/docs/p1/ITEM_ACCEPTANCE_VERIFICATION.md
++++ b/docs/p1/ITEM_ACCEPTANCE_VERIFICATION.md
+@@ -1,4 +1,4 @@
+-# Item acceptance verification � 2026-09-13
++# Item acceptance verification — 2026-09-13
+ 
+ Executed against the real Compose PostgreSQL 17 instance with migration `0002`, using the restricted application role for requests and administrator access only for provisioning/cleanup and test failure injection.
+ 
+diff --git a/docs/p1/LEXICAL_REGISTRY.md b/docs/p1/LEXICAL_REGISTRY.md
+index d50dc1c..84f40dc 100644
+--- a/docs/p1/LEXICAL_REGISTRY.md
++++ b/docs/p1/LEXICAL_REGISTRY.md
+@@ -211,3 +211,18 @@ Valid candidate:
+ Invalid examples include `title` with `sortable=true`, a negative or infinite boost, `tenant_id` as a path, duplicate names or paths, `mode="offset"`, a bucket limit above 50, and any extra `mapping`, `query`, `script`, or `analyzer` property. The API returns the existing bounded structured `SCHEMA_VALIDATION_FAILED` response and never partially accepts a candidate.
+ 
+ Future schema versions may add typed paths and capabilities. They must use explicit new enum/version values; schema `1.0` meanings cannot be silently broadened. Semantic/vector fields, synonyms, arbitrary analyzers, activation, generation compilation, and lexical execution remain non-goals.
++
++## Task 18 analyzer version amendment
++
++Compilation creation now accepts an optional `compiler_version` of `1.0` or `1.1`.
++New compilations default to `1.1`. The compiler identity is a semantic idempotency
++input: explicit reuse with another version returns 409; an omitted version on an
++existing identity retry retains that compilation's stored version.
++
++Version 1.0 reconstructs its original artifact and physical settings without change.
++Version 1.1 compiles `catalog_text_v2`/`zwnj_space_v2` with literal escaped ZWNJ-to-space
++rule bytes. Digests and immutable plan/generation/construction provenance distinguish
++them. Registry publication/compilation still does not alter a serving index; use the
++existing managed generation workflow. Retained generations/rollback keep their own
++semantics. Runtime execution of configured weights/filters/facets/sorts/pagination
++remains a required, BLOCKED Task 18 capability.
+diff --git a/docs/p1/LOCAL_DEVELOPMENT.md b/docs/p1/LOCAL_DEVELOPMENT.md
+index b03aacd..65adf12 100644
+--- a/docs/p1/LOCAL_DEVELOPMENT.md
++++ b/docs/p1/LOCAL_DEVELOPMENT.md
+@@ -4,7 +4,7 @@ Historical slice record. For the current services, indexing and startup instruct
+ 
+ This records the P1.0 foundation. The current [durable worker and isolated-test setup](DURABLE_PROJECTION.md) is documented separately. For the current authenticated item-create API, credential setup and request example, see [P1.1 item acceptance](ITEM_ACCEPTANCE.md).
+ 
+-P0 Tasks 05�14 remain frozen. This bootstrap prepares the Task 15 first acceptance slice; it does not implement a canonical mutation endpoint or claim the P1.1 vertical slice is complete.
++P0 Tasks 05–14 remain frozen. This bootstrap prepares the Task 15 first acceptance slice; it does not implement a canonical mutation endpoint or claim the P1.1 vertical slice is complete.
+ 
+ ## Stack and rationale
+ 
+@@ -45,7 +45,7 @@ docker compose down
+ 
+ Migration `0001` introduces tenant placement metadata and forced RLS. Runtime can only read its transaction-local tenant; provisioning stays privileged. No HTTP endpoint accepts arbitrary tenant context. The internal context helper is not authentication: P1.1 must derive it from verified credentials and enforce source/domain permissions. Runtime receives no tenant-table write permission.
+ 
+-Placement buckets are persisted allocation metadata, not a Python hash. The bootstrap's 0�255 allocation range is a local implementation bound, not a production partition-count decision. P1.1 must enforce a single mapping through composite foreign keys and hash-partition high-volume tables by the stable bucket. Tenant IDs remain in every logical key.
++Placement buckets are persisted allocation metadata, not a Python hash. The bootstrap's 0–255 allocation range is a local implementation bound, not a production partition-count decision. P1.1 must enforce a single mapping through composite foreign keys and hash-partition high-volume tables by the stable bucket. Tenant IDs remain in every logical key.
+ 
+ To author the next migration, add an explicitly reviewed revision under `migrations/versions`, then update the expected schema revision in the database adapter with that slice. Apply with `docker compose run --rm migrate`; rebuild first when source changes. Never run migrations separately in each API process. Destructive downgrades are development-only and require explicit operator intent.
+ 
+diff --git a/docs/p1/PUBLIC_SEARCH.md b/docs/p1/PUBLIC_SEARCH.md
+index bcc996e..3c6d291 100644
+--- a/docs/p1/PUBLIC_SEARCH.md
++++ b/docs/p1/PUBLIC_SEARCH.md
+@@ -27,3 +27,35 @@ docker compose up --build -d --wait
+ docker compose --profile test run --rm tests
+ ./scripts/search-restart.ps1
+ ```
++
++## Task 18 current contract qualification
++
++The current delivered request accepts exactly one `q` parameter. Unknown filters,
++sorts, cursors, limits, fields or tenant/generation selectors and repeated `q` reject
++with 400 `INVALID_SEARCH_QUERY`; they are not silently ignored. Length/missing-query
++schema failures retain the existing 400 envelope. Input is plain match text, not
++an engine query DSL. There is a fixed **20-candidate** window, no cursor, totals or
++refill guarantee, and current canonical postfiltering can return fewer results.
++
++Serving additionally compares each title with current canonical metadata. Invalid
++candidate types/identities, duplicate hits and oversized responses fail with
++503 `SEARCH_UNAVAILABLE`. Mutation/create remains unpublished until atomic
++publication or the supported lifecycle `set_visibility(active=true)` transition;
++both use canonical durable work and do not acknowledge immediate engine visibility.
++
++The Task 18 continuation reconciles tenant-wide public retrieval with source-owned
++canonical reads. A bounded private PostgreSQL serving-proof function checks at most
++100 candidate IDs in one query, requires current authenticated tenant/source credentials,
++and returns current active canonical/visibility proof plus title. Canonical reads
++remain source-scoped. The server-selected generation stays pinned throughout a request.
++
++Analyzer semantics are generation-specific. New generations/compilations default to
++version 1.1 (`catalog_text_v2`), with correctly escaped ZWNJ-to-space mapping, NFC,
++standard tokenization and the existing digit/Arabic/Persian filters. Space, ZWNJ,
++repeated and mixed whitespace behave equivalently. Historical version 1.0 generations
++keep their original joining behavior; moving them to 1.1 requires managed rebuild,
++catch-up, validation and activation. Rollback retains the target's original semantics.
++
++The [Task 18 matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) still marks
++configured fields/weights, filters, facets, sorts, cursors and richer catalog behavior
++as REQUIRED FOR P1 and BLOCKED. A green title-profile suite does not qualify them.
+diff --git a/docs/p1/SNAPSHOT_INGESTION.md b/docs/p1/SNAPSHOT_INGESTION.md
+index 2d14e96..7ed1d6b 100644
+--- a/docs/p1/SNAPSHOT_INGESTION.md
++++ b/docs/p1/SNAPSHOT_INGESTION.md
+@@ -62,3 +62,31 @@ docker compose --profile test run --rm tests
+ ```
+ 
+ The restart proof uploads an out-of-order partial snapshot, restarts PostgreSQL, resumes and completes it, restarts again, and proves immutable completion plus exact retry.
++
++## Task 18 completion and current apply boundary
++
++Completion now streams canonical manifest bytes through a 100-row server-side
++cursor instead of materializing the entire staged catalog in Python. Chunk
++count/min/max plus the existing unique key prove the exact contiguous sequence.
++Explicit C collation matches the public digest's exact Unicode-ID sort order;
++canonical JSON, empty-array digest and retry identity are unchanged. Status still
++returns at most the admitted 1,000 chunk descriptors. These bounds are local
++admission/memory guarantees, not a two-million-item or throughput qualification.
++
++READY staging is followed by the implemented separate [fenced snapshot apply](SNAPSHOT_APPLY.md)
++resource. Apply commits bounded canonical batches with durable cursors and normal
++receipts/journal/outbox, preserving existing lifecycle. Create/recreate remain
++unpublished; publication is separate. Earlier “future publication/apply” statements
++are historical staging-slice descriptions and do not describe the current workflow.
++The [Task 18 matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) distinguishes this
++PostgreSQL-staged item/title contract from missing full-shape, object-backed imports.
++
++
++## Task 18 continuation capability boundary
++
++The streamed manifest completion and bounded resumable canonical apply remain the
++supported item/title ingestion paths. Task 18 migration 0040 changes search authority
++and analyzer provenance; it adds no bulk operation or object-backed import endpoint.
++The frozen asynchronous bulk lifecycle, object-backed chunks/manifests, full catalog
++families and broader atomic snapshot-scope serving remain REQUIRED FOR P1 and BLOCKED
++in the [same Task 18 matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md).
+diff --git a/migrations/env.py b/migrations/env.py
+index 6910526..9b66ce5 100644
+--- a/migrations/env.py
++++ b/migrations/env.py
+@@ -4,14 +4,17 @@ from sqlalchemy import create_engine
+ from search_platform.configuration.settings import Settings
+ 
+ engine = create_engine(Settings().database_url.get_secret_value())
+-with engine.connect() as connection:
+-    # Serialize concurrent bootstrap migration runners on this database.
+-    connection.exec_driver_sql("SELECT pg_advisory_lock(710001)")
+-    connection.commit()
+-    try:
+-        context.configure(connection=connection, target_metadata=None)
+-        with context.begin_transaction():
+-            context.run_migrations()
+-    finally:
+-        connection.exec_driver_sql("SELECT pg_advisory_unlock(710001)")
++try:
++    with engine.connect() as connection:
++        # Serialize concurrent bootstrap migration runners on this database.
++        connection.exec_driver_sql("SELECT pg_advisory_lock(710001)")
+         connection.commit()
++        try:
++            context.configure(connection=connection, target_metadata=None)
++            with context.begin_transaction():
++                context.run_migrations()
++        finally:
++            connection.exec_driver_sql("SELECT pg_advisory_unlock(710001)")
++            connection.commit()
++finally:
++    engine.dispose()
+diff --git a/src/search_platform/configuration/compiled_index_construction.py b/src/search_platform/configuration/compiled_index_construction.py
+index c8f8ed2..6216f49 100644
+--- a/src/search_platform/configuration/compiled_index_construction.py
++++ b/src/search_platform/configuration/compiled_index_construction.py
+@@ -13,6 +13,7 @@ from search_platform.contracts.errors import AcceptanceError
+ from search_platform.contracts.lexical_registry import CompiledLexicalRegistry
+ from search_platform.indexing.compiled_index import construction_body, contract_digest
+ from search_platform.indexing.generations import audit
++from search_platform.indexing.store import lock_resource, lock_tenant
+ from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+ from search_platform.projection.store import LeaseLost, worker_transaction
+ from search_platform.tenancy.authentication import Claims, authenticated_transaction
+@@ -58,7 +59,10 @@ def _load_artifact(
+         ("artifact_schema_version", "artifact_schema_version"),
+         ("compiled_semantic_digest", "compiled_semantic_digest"),
+     )
+-    if any(generation[left] != compilation[right] for left, right in pairs):
++    if (
++        "analyzer_version" in generation
++        and generation["analyzer_version"] != compilation["compiler_version"]
++    ) or any(generation[left] != compilation[right] for left, right in pairs):
+         raise AcceptanceError(
+             500,
+             "INDEX_CONSTRUCTION_PROVENANCE_FAILURE",
+@@ -126,6 +130,7 @@ def request(
+     request_id: str,
+ ) -> CompiledIndexConstructionStatus:
+     with authenticated_transaction(engine, claims) as (connection, context):
++        lock_tenant(connection, context.tenant_id)
+         connection.execute(
+             text("SELECT pg_advisory_xact_lock(hashtextextended(:identity,0))"),
+             {"identity": f"compiled-index:{context.tenant_id}:{plan_id}"},
+@@ -261,50 +266,56 @@ def _ownership(generation: RowMapping | dict[str, Any], digest: str) -> dict[str
+ 
+ def _proof(engine: Engine, work: dict[str, Any]) -> tuple[dict[str, Any], CompiledLexicalRegistry]:
+     with worker_transaction(engine, work["tenant_id"]) as connection:
+-        owned = connection.execute(
+-            text("SELECT 1 FROM platform.generation_index_construction c WHERE " + OWNED),
++        return _proof_connection(connection, work)
++
++
++def _proof_connection(
++    connection: Connection, work: dict[str, Any]
++) -> tuple[dict[str, Any], CompiledLexicalRegistry]:
++    owned = connection.execute(
++        text("SELECT 1 FROM platform.generation_index_construction c WHERE " + OWNED),
++        work,
++    ).scalar_one_or_none()
++    generation = (
++        connection.execute(
++            text("""SELECT * FROM platform.search_generation
++              WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
++                AND generation_id=:generation_id"""),
+             work,
+-        ).scalar_one_or_none()
+-        generation = (
+-            connection.execute(
+-                text("""SELECT * FROM platform.search_generation
+-                  WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+-                    AND generation_id=:generation_id"""),
+-                work,
+-            )
+-            .mappings()
+-            .one_or_none()
+         )
+-        if owned is None or generation is None:
+-            raise LeaseLost()
+-        if (
+-            generation["state"] != "creating"
+-            or generation["version"] != work["generation_version"]
+-            or generation["epoch"] != work["generation_epoch"]
+-            or any(
+-                generation[field] != work[field]
+-                for field in (
+-                    "generation_plan_id",
+-                    "physical_index",
+-                    "compilation_id",
+-                    "compiler_version",
+-                    "artifact_schema_version",
+-                    "compiled_semantic_digest",
+-                )
+-            )
+-        ):
+-            raise AcceptanceError(
+-                409, "GENERATION_FENCE_CHANGED", "Generation construction fence changed."
+-            )
+-        _verify_plan_binding(connection, generation)
+-        artifact = _load_artifact(connection, generation)
+-        if contract_digest(artifact) != work["index_contract_digest"]:
+-            raise AcceptanceError(
+-                500,
+-                "INDEX_CONSTRUCTION_INTEGRITY_FAILURE",
+-                "Stored index construction integrity failed.",
++        .mappings()
++        .one_or_none()
++    )
++    if owned is None or generation is None:
++        raise LeaseLost()
++    if (
++        generation["state"] != "creating"
++        or generation["version"] != work["generation_version"]
++        or generation["epoch"] != work["generation_epoch"]
++        or any(
++            generation[field] != work[field]
++            for field in (
++                "generation_plan_id",
++                "physical_index",
++                "compilation_id",
++                "compiler_version",
++                "artifact_schema_version",
++                "compiled_semantic_digest",
+             )
+-        return dict(generation), artifact
++        )
++    ):
++        raise AcceptanceError(
++            409, "GENERATION_FENCE_CHANGED", "Generation construction fence changed."
++        )
++    _verify_plan_binding(connection, generation)
++    artifact = _load_artifact(connection, generation)
++    if contract_digest(artifact) != work["index_contract_digest"]:
++        raise AcceptanceError(
++            500,
++            "INDEX_CONSTRUCTION_INTEGRITY_FAILURE",
++            "Stored index construction integrity failed.",
++        )
++    return dict(generation), artifact
+ 
+ 
+ def finish(
+@@ -314,42 +325,48 @@ def finish(
+     checkpoint: Callable[[str], None] | None = None,
+ ) -> None:
+     with worker_transaction(engine, work["tenant_id"]) as connection:
+-        owned = connection.execute(
+-            text("SELECT 1 FROM platform.generation_index_construction c WHERE " + OWNED),
+-            work,
+-        ).scalar_one_or_none()
+-        if owned is None:
+-            raise LeaseLost()
+-        changed = connection.execute(
+-            text("""UPDATE platform.search_generation SET state='building',version=version+1
+-              WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+-                AND generation_id=:generation_id AND state='creating'
+-                AND version=:generation_version AND epoch=:generation_epoch RETURNING 1"""),
+-            work,
+-        ).scalar_one_or_none()
+-        if changed is None:
+-            raise LeaseLost()
+-        audit(
+-            connection,
+-            work["tenant_id"],
+-            UUID(str(work["generation_id"])),
+-            "compiled-indexer",
+-        )
+-        completed = connection.execute(
+-            text(
+-                """UPDATE platform.generation_index_construction c
+-              SET status='completed',verified_at=clock_timestamp(),completed_at=clock_timestamp(),
+-                worker_id=NULL,lease_token=NULL,lease_until=NULL,last_error_code=NULL
+-              WHERE """
+-                + OWNED
+-                + " RETURNING 1"
+-            ),
+-            work,
+-        ).scalar_one_or_none()
+-        if completed is None:
+-            raise LeaseLost()
+-        if checkpoint:
+-            checkpoint("before_commit")
++        _finish_connection(connection, work, checkpoint)
++
++
++def _finish_connection(
++    connection: Connection, work: dict[str, Any], checkpoint: Callable[[str], None] | None
++) -> None:
++    owned = connection.execute(
++        text("SELECT 1 FROM platform.generation_index_construction c WHERE " + OWNED),
++        work,
++    ).scalar_one_or_none()
++    if owned is None:
++        raise LeaseLost()
++    changed = connection.execute(
++        text("""UPDATE platform.search_generation SET state='building',version=version+1
++          WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
++            AND generation_id=:generation_id AND state='creating'
++            AND version=:generation_version AND epoch=:generation_epoch RETURNING 1"""),
++        work,
++    ).scalar_one_or_none()
++    if changed is None:
++        raise LeaseLost()
++    audit(
++        connection,
++        work["tenant_id"],
++        UUID(str(work["generation_id"])),
++        "compiled-indexer",
++    )
++    completed = connection.execute(
++        text(
++            """UPDATE platform.generation_index_construction c
++          SET status='completed',verified_at=clock_timestamp(),completed_at=clock_timestamp(),
++            worker_id=NULL,lease_token=NULL,lease_until=NULL,last_error_code=NULL
++          WHERE """
++            + OWNED
++            + " RETURNING 1"
++        ),
++        work,
++    ).scalar_one_or_none()
++    if completed is None:
++        raise LeaseLost()
++    if checkpoint:
++        checkpoint("before_commit")
+ 
+ 
+ def retry(engine: Engine, work: dict[str, Any], code: str, *, terminal: bool = False) -> bool:
+@@ -387,15 +404,30 @@ def process(
+     checkpoint: Callable[[str], None] | None = None,
+ ) -> bool:
+     try:
+-        generation, artifact = _proof(engine, work)
+-        body = construction_body(artifact, _ownership(generation, work["index_contract_digest"]))
+-        adapter.create_compiled(work["physical_index"], body)
+-        if after_create:
+-            after_create()
+-        # A distinct readback immediately before the durable transition closes the
+-        # successful-create/verification race and detects external mutation.
+-        adapter.verify_compiled(work["physical_index"], body)
+-        finish(engine, work, checkpoint=checkpoint)
++        with worker_transaction(engine, work["tenant_id"]) as connection:
++            # Hold lifecycle and resource locks over creation, including its external
++            # call. A paused obsolete creator cannot recreate a cleaned index.
++            lock_tenant(connection, work["tenant_id"])
++            lock_resource(connection, UUID(str(work["generation_id"])))
++            owned = connection.execute(
++                text(
++                    "SELECT 1 FROM platform.generation_index_construction c WHERE "
++                    + OWNED
++                    + " FOR UPDATE"
++                ),
++                work,
++            ).scalar_one_or_none()
++            if owned is None:
++                raise LeaseLost()
++            generation, artifact = _proof_connection(connection, work)
++            body = construction_body(
++                artifact, _ownership(generation, work["index_contract_digest"])
++            )
++            adapter.create_compiled(work["physical_index"], body)
++            if after_create:
++                after_create()
++            adapter.verify_compiled(work["physical_index"], body)
++            _finish_connection(connection, work, checkpoint)
+         return True
+     except LeaseLost:
+         return False
+diff --git a/src/search_platform/configuration/lexical_registry_compilation.py b/src/search_platform/configuration/lexical_registry_compilation.py
+index 810c4bb..f29c325 100644
+--- a/src/search_platform/configuration/lexical_registry_compilation.py
++++ b/src/search_platform/configuration/lexical_registry_compilation.py
+@@ -25,7 +25,7 @@ from search_platform.contracts.lexical_registry import (
+     PaginationPolicy,
+ )
+ 
+-COMPILER_VERSION = "1.0"
++COMPILER_VERSION = "1.1"
+ ARTIFACT_SCHEMA_VERSION = "1.0"
+ 
+ SUPPORTED_REGISTRY_PROPERTIES = {
+@@ -126,7 +126,9 @@ def _index_properties(fields: list[LexicalFieldPreview]) -> list[CompiledIndexPr
+     ]
+ 
+ 
+-def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegistry:
++def compile_registry(
++    registry: NormalizedLexicalRegistry, compiler_version: str = "1.0"
++) -> CompiledLexicalRegistry:
+     if set(NormalizedLexicalRegistry.model_fields) != SUPPORTED_REGISTRY_PROPERTIES:
+         raise _unsupported("Compiler policy does not cover every registry property.")
+     if set(LexicalFieldPreview.model_fields) != SUPPORTED_FIELD_PROPERTIES:
+@@ -196,7 +198,7 @@ def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegi
+         if analyzer_required
+         else []
+     )
+-    return CompiledLexicalRegistry(
++    artifact = CompiledLexicalRegistry(
+         registry_schema_version=registry.schema_version,
+         surface=registry.surface,
+         platform_fields=_platform_fields(),
+@@ -223,6 +225,24 @@ def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegi
+         ),
+     )
+ 
++    if compiler_version == "1.1":
++        for registry_field in artifact.registry_fields:
++            if registry_field.analyzer is not None:
++                registry_field.analyzer = "catalog_text_v2"
++        for search_field in artifact.search_contract.fields:
++            if search_field.analyzer is not None:
++                search_field.analyzer = "catalog_text_v2"
++        for property_field in artifact.index_contract.properties:
++            if property_field.analyzer is not None:
++                property_field.analyzer = "catalog_text_v2"
++        for analyzer in artifact.index_contract.settings.analyzers:
++            analyzer.name = "catalog_text_v2"
++            analyzer.char_filters = ["zwnj_space_v2"]
++        return artifact
++    if compiler_version != "1.0":
++        raise _unsupported("Unsupported compiler version.")
++    return artifact
++
+ 
+ def canonical_artifact(artifact: CompiledLexicalRegistry) -> str:
+     return json.dumps(
+diff --git a/src/search_platform/configuration/lexical_registry_compilation_store.py b/src/search_platform/configuration/lexical_registry_compilation_store.py
+index 48ba4db..efbedd9 100644
+--- a/src/search_platform/configuration/lexical_registry_compilation_store.py
++++ b/src/search_platform/configuration/lexical_registry_compilation_store.py
+@@ -7,7 +7,6 @@ from sqlalchemy import Connection, Engine, RowMapping, text
+ 
+ from search_platform.configuration.lexical_registry_compilation import (
+     ARTIFACT_SCHEMA_VERSION,
+-    COMPILER_VERSION,
+     canonical_artifact,
+     compile_registry,
+     compiled_digest,
+@@ -45,13 +44,23 @@ def _verify_registry(connection: Connection, compilation: RowMapping) -> None:
+             "COMPILATION_INPUT_INTEGRITY_FAILURE",
+             "Stored compilation input binding verification failed.",
+         )
+-    reconstruct_normalized(registry)
++    normalized = reconstruct_normalized(registry)
++    if (
++        compilation["compiler_version"] in ("1.0", "1.1")
++        and compiled_digest(compile_registry(normalized, compilation["compiler_version"]))
++        != compilation["compiled_semantic_digest"]
++    ):
++        raise AcceptanceError(
++            500,
++            "COMPILED_ARTIFACT_INTEGRITY_FAILURE",
++            "Compiled semantics do not match the versioned canonical compiler.",
++        )
+ 
+ 
+ def _response(
+     row: RowMapping, *, duplicate: bool | None = None
+ ) -> LexicalRegistryCompilationResponse | LexicalRegistryCompilationCreationResponse:
+-    if row["compiler_version"] != COMPILER_VERSION:
++    if row["compiler_version"] not in ("1.0", "1.1"):
+         raise AcceptanceError(
+             500,
+             "COMPILER_VERSION_UNSUPPORTED",
+@@ -67,6 +76,16 @@ def _response(
+             "COMPILED_ARTIFACT_SCHEMA_UNSUPPORTED",
+             "Stored compilation uses an unsupported artifact schema.",
+         )
++    expected_analyzer = "catalog_text_v1" if row["compiler_version"] == "1.0" else "catalog_text_v2"
++    if any(
++        analyzer.name != expected_analyzer
++        for analyzer in artifact.index_contract.settings.analyzers
++    ):
++        raise AcceptanceError(
++            500,
++            "COMPILATION_SEMANTICS_MISMATCH",
++            "Compiler analyzer identity does not match artifact.",
++        )
+     if compiled_digest(artifact) != row["compiled_semantic_digest"]:
+         raise AcceptanceError(
+             500,
+@@ -135,7 +154,7 @@ def create(
+             "compilation": request.compilation_id,
+             "registry": registry_id,
+             "revision": revision,
+-            "compiler": COMPILER_VERSION,
++            "compiler": request.compiler_version,
+         }
+         existing = (
+             connection.execute(
+@@ -150,7 +169,10 @@ def create(
+             if (
+                 existing["registry_id"] != registry_id
+                 or existing["registry_revision"] != revision
+-                or existing["compiler_version"] != COMPILER_VERSION
++                or (
++                    "compiler_version" in request.model_fields_set
++                    and existing["compiler_version"] != request.compiler_version
++                )
+             ):
+                 raise AcceptanceError(
+                     409,
+@@ -178,7 +200,7 @@ def create(
+                 "Lexical registry revision was not found.",
+             )
+         registry = reconstruct_normalized(registry_row)
+-        artifact = compile_registry(registry)
++        artifact = compile_registry(registry, request.compiler_version)
+         artifact_digest = compiled_digest(artifact)
+         created_at = connection.execute(text("SELECT clock_timestamp()")).scalar_one()
+         assert isinstance(created_at, datetime)
+diff --git a/src/search_platform/configuration/serving_baseline.py b/src/search_platform/configuration/serving_baseline.py
+index 7fd81c7..f0e765f 100644
+--- a/src/search_platform/configuration/serving_baseline.py
++++ b/src/search_platform/configuration/serving_baseline.py
+@@ -32,6 +32,21 @@ def fixed_runtime() -> FixedCatalogRuntime:
+     return FixedCatalogRuntime()
+ 
+ 
++def versioned_runtime(version: str) -> FixedCatalogRuntime:
++    runtime = fixed_runtime()
++    if version == "1.0":
++        return runtime
++    if version != "1.1":
++        raise AcceptanceError(409, "RUNTIME_NOT_SUPPORTED", "Unsupported analyzer runtime.")
++    return FixedCatalogRuntime.model_validate(
++        {
++            **runtime.model_dump(),
++            "runtime_contract_version": "fixed_catalog_runtime/1.1",
++            "analyzer": "catalog_text_v2",
++        }
++    )
++
++
+ def current_generation(connection: Connection, tenant: str) -> RowMapping | None:
+     return (
+         connection.execute(
+@@ -106,7 +121,7 @@ def response(row: RowMapping) -> ServingBaselineResponse:
+         )
+     contract = FixedCatalogRuntime.model_validate(row["runtime_contract"])
+     if (
+-        contract != fixed_runtime()
++        contract != versioned_runtime(contract.runtime_contract_version.rsplit("/", 1)[1])
+         or semantic_digest(contract.model_dump(mode="json")) != row["baseline_semantic_digest"]
+     ):
+         raise AcceptanceError(
+@@ -165,7 +180,7 @@ def create(
+             raise AcceptanceError(
+                 409, "RUNTIME_NOT_SUPPORTED", "Generation runtime is not supported."
+             )
+-        contract = fixed_runtime().model_dump(mode="json")
++        contract = versioned_runtime(generation["analyzer_version"]).model_dump(mode="json")
+         row = (
+             connection.execute(
+                 text("""INSERT INTO platform.serving_baseline
+diff --git a/src/search_platform/configuration/serving_baseline_api.py b/src/search_platform/configuration/serving_baseline_api.py
+index 9b72637..6bc9266 100644
+--- a/src/search_platform/configuration/serving_baseline_api.py
++++ b/src/search_platform/configuration/serving_baseline_api.py
+@@ -2,6 +2,7 @@
+ 
+ import logging
+ from typing import Annotated
++from uuid import UUID
+ 
+ from fastapi import APIRouter, Depends, Request, Response
+ 
+@@ -20,10 +21,12 @@ from search_platform.contracts.compiled_index_construction import (
+ )
+ from search_platform.contracts.errors import AcceptanceError
+ from search_platform.contracts.generation_activation import (
++    PlanGenerationActivationAttemptRequest,
+     PlanGenerationActivationRequest,
+     PlanGenerationActivationStatus,
+ )
+ from search_platform.contracts.generation_catchup import (
++    PlanGenerationCatchupAttemptRequest,
+     PlanGenerationCatchupRequest,
+     PlanGenerationCatchupStatus,
+ )
+@@ -40,6 +43,7 @@ from search_platform.contracts.generation_rebuild import (
+     PlanGenerationRebuildStatus,
+ )
+ from search_platform.contracts.generation_validation import (
++    PlanGenerationValidationAttemptRequest,
+     PlanGenerationValidationRequest,
+     PlanGenerationValidationStatus,
+ )
+@@ -570,3 +574,159 @@ def get_generation_activation(
+     return generation_activation.read(
+         request.app.state.engine, claims, registry_id, activation_id, plan_id
+     )
++
++
++@router.post(
++    CONSTRUCTION + "/catch-up-attempts",
++    response_model=PlanGenerationCatchupStatus,
++    status_code=202,
++    responses=errors,
++)
++def create_catchup_attempt(
++    registry_id: OpaqueId,
++    activation_id: OpaqueId,
++    plan_id: OpaqueId,
++    body: PlanGenerationCatchupAttemptRequest,
++    request: Request,
++    response: Response,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> PlanGenerationCatchupStatus:
++    key_matches(request, str(body.catchup_id))
++    result = generation_catchup.request_plan(
++        request.app.state.engine,
++        claims,
++        registry_id,
++        activation_id,
++        plan_id,
++        request.state.request_id,
++        catchup_id=body.catchup_id,
++        supersedes_id=body.supersedes_id,
++    )
++    response.status_code = 200 if result.duplicate else 202
++    return result
++
++
++@router.get(
++    CONSTRUCTION + "/catch-up-attempts/{catchup_id}",
++    response_model=PlanGenerationCatchupStatus,
++    responses=errors,
++)
++def get_catchup_attempt(
++    registry_id: OpaqueId,
++    activation_id: OpaqueId,
++    plan_id: OpaqueId,
++    catchup_id: UUID,
++    request: Request,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> PlanGenerationCatchupStatus:
++    return generation_catchup.read_plan(
++        request.app.state.engine, claims, registry_id, activation_id, plan_id, catchup_id=catchup_id
++    )
++
++
++@router.post(
++    CONSTRUCTION + "/validation-attempts",
++    response_model=PlanGenerationValidationStatus,
++    status_code=202,
++    responses=errors,
++)
++def create_validation_attempt(
++    registry_id: OpaqueId,
++    activation_id: OpaqueId,
++    plan_id: OpaqueId,
++    body: PlanGenerationValidationAttemptRequest,
++    request: Request,
++    response: Response,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> PlanGenerationValidationStatus:
++    key_matches(request, str(body.validation_id))
++    result = generation_validation.request_plan(
++        request.app.state.engine,
++        claims,
++        registry_id,
++        activation_id,
++        plan_id,
++        request.state.request_id,
++        validation_id=body.validation_id,
++        supersedes_id=body.supersedes_id,
++        catchup_id=body.catchup_id,
++    )
++    response.status_code = 200 if result.duplicate else 202
++    return result
++
++
++@router.get(
++    CONSTRUCTION + "/validation-attempts/{validation_id}",
++    response_model=PlanGenerationValidationStatus,
++    responses=errors,
++)
++def get_validation_attempt(
++    registry_id: OpaqueId,
++    activation_id: OpaqueId,
++    plan_id: OpaqueId,
++    validation_id: UUID,
++    request: Request,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> PlanGenerationValidationStatus:
++    return generation_validation.read_plan(
++        request.app.state.engine,
++        claims,
++        registry_id,
++        activation_id,
++        plan_id,
++        validation_id=validation_id,
++    )
++
++
++@router.post(
++    CONSTRUCTION + "/activation-attempts",
++    response_model=PlanGenerationActivationStatus,
++    status_code=202,
++    responses=errors,
++)
++def create_activation_attempt(
++    registry_id: OpaqueId,
++    activation_id: OpaqueId,
++    plan_id: OpaqueId,
++    body: PlanGenerationActivationAttemptRequest,
++    request: Request,
++    response: Response,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> PlanGenerationActivationStatus:
++    key_matches(request, str(body.generation_activation_id))
++    result = generation_activation.request(
++        request.app.state.engine,
++        claims,
++        registry_id,
++        activation_id,
++        plan_id,
++        request.state.request_id,
++        generation_activation_id=body.generation_activation_id,
++        supersedes_id=body.supersedes_id,
++        validation_id=body.validation_id,
++    )
++    response.status_code = 200 if result.duplicate else 202
++    return result
++
++
++@router.get(
++    CONSTRUCTION + "/activation-attempts/{generation_activation_id}",
++    response_model=PlanGenerationActivationStatus,
++    responses=errors,
++)
++def get_activation_attempt(
++    registry_id: OpaqueId,
++    activation_id: OpaqueId,
++    plan_id: OpaqueId,
++    generation_activation_id: UUID,
++    request: Request,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> PlanGenerationActivationStatus:
++    return generation_activation.read(
++        request.app.state.engine,
++        claims,
++        registry_id,
++        activation_id,
++        plan_id,
++        generation_activation_id=generation_activation_id,
++    )
+diff --git a/src/search_platform/connectors/unversioned_rest/store.py b/src/search_platform/connectors/unversioned_rest/store.py
+index 46824d0..d9d2bd5 100644
+--- a/src/search_platform/connectors/unversioned_rest/store.py
++++ b/src/search_platform/connectors/unversioned_rest/store.py
+@@ -1,6 +1,8 @@
+ """SQLite durability for connector transport work and snapshot orchestration."""
+ 
+ import sqlite3
++from collections.abc import Iterator
++from contextlib import contextmanager
+ from dataclasses import dataclass
+ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+@@ -24,10 +26,15 @@ class Store:
+         self.path = path
+         self._initialize()
+ 
+-    def connect(self) -> sqlite3.Connection:
++    @contextmanager
++    def connect(self) -> Iterator[sqlite3.Connection]:
+         connection = sqlite3.connect(self.path)
+         connection.row_factory = sqlite3.Row
+-        return connection
++        try:
++            with connection:
++                yield connection
++        finally:
++            connection.close()
+ 
+     def _initialize(self) -> None:
+         with self.connect() as connection:
+diff --git a/src/search_platform/contracts/compiled_index_construction.py b/src/search_platform/contracts/compiled_index_construction.py
+index 9a51b33..343530d 100644
+--- a/src/search_platform/contracts/compiled_index_construction.py
++++ b/src/search_platform/contracts/compiled_index_construction.py
+@@ -20,7 +20,7 @@ class CompiledIndexConstructionStatus(Contract):
+     generation_version: PositiveRevision
+     generation_epoch: PositiveRevision
+     compilation_id: str
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+     index_contract_digest: Digest
+diff --git a/src/search_platform/contracts/generation_activation.py b/src/search_platform/contracts/generation_activation.py
+index 2f7aaf5..70af124 100644
+--- a/src/search_platform/contracts/generation_activation.py
++++ b/src/search_platform/contracts/generation_activation.py
+@@ -2,6 +2,7 @@
+ 
+ from datetime import datetime
+ from typing import Literal
++from uuid import UUID
+ 
+ from pydantic import BaseModel, ConfigDict, Field
+ 
+@@ -26,7 +27,16 @@ class PlanGenerationActivationRequest(Contract):
+     """Intentionally empty: every identity and proof is server-derived."""
+ 
+ 
++class PlanGenerationActivationAttemptRequest(Contract):
++    generation_activation_id: UUID
++    supersedes_id: UUID | None
++    validation_id: UUID
++
++
+ class PlanGenerationActivationStatus(Contract):
++    attempt_number: int
++    supersedes_id: UUID | None
++    is_current: bool
+     generation_activation_id: str
+     tenant_id: str
+     generation_id: str
+diff --git a/src/search_platform/contracts/generation_catchup.py b/src/search_platform/contracts/generation_catchup.py
+index ed9d268..743633a 100644
+--- a/src/search_platform/contracts/generation_catchup.py
++++ b/src/search_platform/contracts/generation_catchup.py
+@@ -2,6 +2,7 @@
+ 
+ from datetime import datetime
+ from typing import Literal
++from uuid import UUID
+ 
+ from pydantic import BaseModel, ConfigDict, Field
+ 
+@@ -37,7 +38,16 @@ class PlanGenerationCatchupRequest(Contract):
+     """Intentionally empty: the server derives the baseline, target, and index."""
+ 
+ 
++class PlanGenerationCatchupAttemptRequest(Contract):
++    catchup_id: UUID
++    supersedes_id: UUID | None
++
++
+ class PlanGenerationCatchupStatus(Contract):
++    catchup_id: UUID
++    attempt_number: PositiveRevision
++    supersedes_id: UUID | None
++    is_current: bool
+     tenant_id: str
+     generation_id: str
+     generation_plan_id: str
+diff --git a/src/search_platform/contracts/generation_planning.py b/src/search_platform/contracts/generation_planning.py
+index 6ef6515..4a44db6 100644
+--- a/src/search_platform/contracts/generation_planning.py
++++ b/src/search_platform/contracts/generation_planning.py
+@@ -25,7 +25,7 @@ class GenerationPlanResponse(GenerationPlanRequest):
+     target_revision: PositiveRevision
+     target_semantic_digest: Digest
+     compilation_id: str
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+     compatibility_algorithm_version: Literal["serving-1.0"]
+@@ -61,14 +61,14 @@ class GenerationConstructionResponse(Contract):
+     target_registry_revision: PositiveRevision
+     target_registry_semantic_digest: Digest
+     compilation_id: str
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+     planning_policy_version: Literal["generation-planning/1.0"]
+     planned_transition: Literal["construct_generation"]
+     physical_index: str
+     schema_version: Literal["title-index-v1"]
+-    state: Literal["creating", "building", "active", "retained", "retired"]
++    state: Literal["creating", "building", "active", "retained", "retired", "abandoned"]
+     version: PositiveRevision
+     epoch: PositiveRevision
+     principal_id: str
+diff --git a/src/search_platform/contracts/generation_validation.py b/src/search_platform/contracts/generation_validation.py
+index 6c50c5b..f8a04ef 100644
+--- a/src/search_platform/contracts/generation_validation.py
++++ b/src/search_platform/contracts/generation_validation.py
+@@ -2,6 +2,7 @@
+ 
+ from datetime import datetime
+ from typing import Literal
++from uuid import UUID
+ 
+ from pydantic import BaseModel, ConfigDict, Field
+ 
+@@ -58,7 +59,18 @@ class PlanGenerationValidationRequest(Contract):
+     """Intentionally empty: the server derives provenance and observation D."""
+ 
+ 
++class PlanGenerationValidationAttemptRequest(Contract):
++    validation_id: UUID
++    supersedes_id: UUID | None
++    catchup_id: UUID
++
++
+ class PlanGenerationValidationStatus(Contract):
++    catchup_id: UUID
++    attempt_number: PositiveRevision
++    supersedes_id: UUID | None
++    is_current: bool
++    serving_fence: Digest
+     validation_id: str
+     tenant_id: str
+     generation_id: str
+diff --git a/src/search_platform/contracts/lexical_registry.py b/src/search_platform/contracts/lexical_registry.py
+index f70baa3..52758e8 100644
+--- a/src/search_platform/contracts/lexical_registry.py
++++ b/src/search_platform/contracts/lexical_registry.py
+@@ -231,6 +231,7 @@ class LexicalRegistryCompatibilityCreationResponse(LexicalRegistryCompatibilityR
+ 
+ class LexicalRegistryCompilationRequest(Contract):
+     compilation_id: OpaqueId
++    compiler_version: Literal["1.0", "1.1"] = "1.1"
+ 
+ 
+ class CompiledPlatformField(Contract):
+@@ -264,7 +265,7 @@ class CompiledRegistryField(Contract):
+     path: Literal["title", "item_id"]
+     indexed_type: Literal["text", "keyword"]
+     lexical_mode: Literal["analyzed", "exact", "disabled"]
+-    analyzer: Literal["catalog_text_v1"] | None
++    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+     searchable: bool
+     boost: float | None
+     filterable: bool
+@@ -279,7 +280,7 @@ class CompiledSearchField(Contract):
+     name: str
+     path: Literal["title", "item_id"]
+     query_mode: Literal["match", "term"]
+-    analyzer: Literal["catalog_text_v1"] | None
++    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+     boost: float
+ 
+ 
+@@ -326,8 +327,8 @@ class CompiledPaginationContract(Contract):
+ 
+ 
+ class CompiledAnalyzer(Contract):
+-    name: Literal["catalog_text_v1"]
+-    char_filters: list[Literal["zwnj_space"]]
++    name: Literal["catalog_text_v1", "catalog_text_v2"]
++    char_filters: list[Literal["zwnj_space", "zwnj_space_v2"]]
+     tokenizer: Literal["standard"]
+     token_filters: list[
+         Literal["lowercase", "decimal_digit", "arabic_normalization", "persian_normalization"]
+@@ -345,7 +346,7 @@ class CompiledIndexProperty(Contract):
+     indexed_type: Literal["keyword", "long", "boolean", "text"]
+     indexed: bool
+     doc_values: bool
+-    analyzer: Literal["catalog_text_v1"] | None
++    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+ 
+ 
+ class CompiledIndexContract(Contract):
+@@ -375,7 +376,7 @@ class LexicalRegistryCompilationResponse(Contract):
+     registry_id: str
+     registry_revision: int
+     registry_semantic_digest: str
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: str
+     compiled_artifact: CompiledLexicalRegistry
+diff --git a/src/search_platform/contracts/serving_baseline.py b/src/search_platform/contracts/serving_baseline.py
+index 5599f98..80bce42 100644
+--- a/src/search_platform/contracts/serving_baseline.py
++++ b/src/search_platform/contracts/serving_baseline.py
+@@ -14,13 +14,15 @@ Digest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+ 
+ class FixedCatalogRuntime(Contract):
+     runtime_contract_schema_version: Literal["1.0"] = "1.0"
+-    runtime_contract_version: Literal["fixed_catalog_runtime/1.0"] = "fixed_catalog_runtime/1.0"
++    runtime_contract_version: Literal["fixed_catalog_runtime/1.0", "fixed_catalog_runtime/1.1"] = (
++        "fixed_catalog_runtime/1.0"
++    )
+     surface: Literal["catalog"] = "catalog"
+     searchable_fields: tuple[Literal["title"]] = ("title",)
+     search_mode: Literal["match_default_or"] = "match_default_or"
+     query_normalization: Literal["NFC_then_strip_reject_blank"] = "NFC_then_strip_reject_blank"
+     query_max_length: Literal[256] = 256
+-    analyzer: Literal["catalog_text_v1"] = "catalog_text_v1"
++    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] = "catalog_text_v1"
+     char_mapping: tuple[Literal["U+200C=>U+0020"]] = ("U+200C=>U+0020",)
+     tokenizer: Literal["standard"] = "standard"
+     token_filters: tuple[
+@@ -77,7 +79,7 @@ class CompiledRuntimeProvenance(Contract):
+     registry_revision: PositiveRevision
+     registry_semantic_digest: Digest
+     compilation_id: OpaqueId
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+ 
+@@ -121,7 +123,7 @@ class ServingCompatibilityResponse(ServingCompatibilityRequest):
+     registry_id: str
+     target_revision: int
+     target_semantic_digest: Digest
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+     baseline_semantic_digest: Digest | None
+diff --git a/src/search_platform/indexing/activation.py b/src/search_platform/indexing/activation.py
+index 823046b..7151938 100644
+--- a/src/search_platform/indexing/activation.py
++++ b/src/search_platform/indexing/activation.py
+@@ -123,6 +123,14 @@ def activate(
+         if checkpoint:
+             checkpoint("after_scope_lock")
+ 
++        lifecycle = connection.execute(
++            text("""SELECT state FROM platform.search_generation
++              WHERE tenant_id=:tenant AND generation_id=:generation"""),
++            {"tenant": context.tenant_id, "generation": generation},
++        ).scalar_one_or_none()
++        if lifecycle == "retired":
++            _reject(409, "GENERATION_RETIRED", "A retired generation cannot be activated.")
++
+         existing_request = (
+             connection.execute(
+                 text("""SELECT * FROM platform.generation_activation
+diff --git a/src/search_platform/indexing/api.py b/src/search_platform/indexing/api.py
+index 4618617..95a5255 100644
+--- a/src/search_platform/indexing/api.py
++++ b/src/search_platform/indexing/api.py
+@@ -6,22 +6,40 @@ from uuid import UUID
+ from fastapi import APIRouter, Depends, Header, Request, Response
+ 
+ from search_platform.canonical_acceptance.api import authenticate, errors
++from search_platform.configuration.serving_baseline_api import key_matches
+ from search_platform.contracts.errors import AcceptanceError
++from search_platform.contracts.generation_abandonment import (
++    GenerationAbandonmentRequest,
++    GenerationAbandonmentStatus,
++)
+ from search_platform.contracts.generation_activation import GenerationActivationResult
+ from search_platform.contracts.generation_catchup import GenerationCatchupStatus
++from search_platform.contracts.generation_cleanup import (
++    GenerationCleanupRequest,
++    GenerationCleanupStatus,
++)
+ from search_platform.contracts.generation_rebuild import GenerationRebuildStatus
+ from search_platform.contracts.generation_rebuild_diagnostics import GenerationRebuildDiagnostics
++from search_platform.contracts.generation_retirement import (
++    GenerationRetirementRequest,
++    GenerationRetirementStatus,
++)
+ from search_platform.contracts.generation_rollback import (
+     GenerationRollbackRequest,
+     GenerationRollbackStatus,
+ )
+ from search_platform.contracts.generation_validation import GenerationValidationStatus
++from search_platform.indexing import abandonment
+ from search_platform.indexing.activation import activate
+ from search_platform.indexing.catchup import read as read_catchup
+ from search_platform.indexing.catchup import request as request_catchup_job
++from search_platform.indexing.cleanup import read as read_cleanup
++from search_platform.indexing.cleanup import request as request_cleanup_job
+ from search_platform.indexing.observability import read_diagnostics
+ from search_platform.indexing.rebuild import read
+ from search_platform.indexing.rebuild import request as request_rebuild_job
++from search_platform.indexing.retirement import read as read_retirement
++from search_platform.indexing.retirement import request as retire_generation
+ from search_platform.indexing.rollback import read as read_rollback
+ from search_platform.indexing.rollback import request as request_rollback_job
+ from search_platform.indexing.validation import read as read_validation
+@@ -31,6 +49,76 @@ from search_platform.tenancy.authentication import Claims
+ router = APIRouter()
+ 
+ 
++@router.post(
++    "/v1/generations/{generation_id}/cleanup",
++    response_model=GenerationCleanupStatus,
++    status_code=202,
++    responses={**errors, 200: {"model": GenerationCleanupStatus}},
++    description="Persist exact retired-generation physical cleanup authority for leased execution.",
++)
++def request_generation_cleanup(
++    generation_id: UUID,
++    body: GenerationCleanupRequest,
++    request: Request,
++    response: Response,
++    claims: Annotated[Claims, Depends(authenticate)],
++    cleanup_id: Annotated[UUID, Header(alias="Idempotency-Key")],
++) -> GenerationCleanupStatus:
++    result = request_cleanup_job(
++        request.app.state.engine, claims, generation_id, cleanup_id, request.state.request_id
++    )
++    response.status_code = 200 if result.duplicate else 202
++    return result
++
++
++@router.get(
++    "/v1/generations/{generation_id}/cleanup",
++    response_model=GenerationCleanupStatus,
++    responses=errors,
++)
++def get_generation_cleanup(
++    generation_id: UUID,
++    request: Request,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> GenerationCleanupStatus:
++    return read_cleanup(request.app.state.engine, claims, generation_id)
++
++
++@router.post(
++    "/v1/generations/{generation_id}/retirement",
++    response_model=GenerationRetirementStatus,
++    status_code=201,
++    responses={**errors, 200: {"model": GenerationRetirementStatus}},
++    description="Atomically retire one retained generation; its physical index and history remain.",
++)
++def request_generation_retirement(
++    generation_id: UUID,
++    body: GenerationRetirementRequest,
++    request: Request,
++    response: Response,
++    claims: Annotated[Claims, Depends(authenticate)],
++    retirement_id: Annotated[UUID, Header(alias="Idempotency-Key")],
++) -> GenerationRetirementStatus:
++    result = retire_generation(
++        request.app.state.engine, claims, generation_id, retirement_id, request.state.request_id
++    )
++    response.status_code = 200 if result.duplicate else 201
++    return result
++
++
++@router.get(
++    "/v1/generations/{generation_id}/retirement",
++    response_model=GenerationRetirementStatus,
++    responses=errors,
++)
++def get_generation_retirement(
++    generation_id: UUID,
++    request: Request,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> GenerationRetirementStatus:
++    return read_retirement(request.app.state.engine, claims, generation_id)
++
++
+ @router.post(
+     "/v1/generation-rollbacks",
+     response_model=GenerationRollbackStatus,
+@@ -181,3 +269,35 @@ def get_rebuild_diagnostics(
+     generation_id: UUID, request: Request, claims: Annotated[Claims, Depends(authenticate)]
+ ) -> GenerationRebuildDiagnostics:
+     return read_diagnostics(request.app.state.engine, claims, generation_id)
++
++
++@router.post(
++    "/v1/generations/{generation_id}/abandonment",
++    response_model=GenerationAbandonmentStatus,
++    status_code=201,
++    responses=errors,
++)
++def abandon_generation(
++    generation_id: UUID,
++    body: GenerationAbandonmentRequest,
++    request: Request,
++    response: Response,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> GenerationAbandonmentStatus:
++    key_matches(request, str(body.abandonment_id))
++    result = abandonment.request(
++        request.app.state.engine, claims, generation_id, body, request.state.request_id
++    )
++    response.status_code = 200 if result.duplicate else 201
++    return result
++
++
++@router.get(
++    "/v1/generations/{generation_id}/abandonment",
++    response_model=GenerationAbandonmentStatus,
++    responses=errors,
++)
++def get_abandonment(
++    generation_id: UUID, request: Request, claims: Annotated[Claims, Depends(authenticate)]
++) -> GenerationAbandonmentStatus:
++    return abandonment.read(request.app.state.engine, claims, generation_id)
+diff --git a/src/search_platform/indexing/catchup.py b/src/search_platform/indexing/catchup.py
+index ab8be50..d9ffacb 100644
+--- a/src/search_platform/indexing/catchup.py
++++ b/src/search_platform/indexing/catchup.py
+@@ -16,6 +16,7 @@ from search_platform.contracts.generation_catchup import (
+     GenerationCatchupStatus,
+     PlanGenerationCatchupStatus,
+ )
++from search_platform.indexing import attempts as recovery_attempts
+ from search_platform.indexing.compiled_index import construction_body, contract_digest
+ from search_platform.indexing.document import canonical_json
+ from search_platform.indexing.rebuild import _require_controller
+@@ -26,7 +27,7 @@ from search_platform.reconciliation.store import request_items
+ from search_platform.tenancy.authentication import Claims, authenticated_transaction
+ 
+ OWNED = """c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
+-  AND c.generation_id=:generation_id AND c.status='catching_up'
++  AND c.generation_id=:generation_id AND c.catchup_id=:catchup_id AND c.status='catching_up'
+   AND c.lease_token=:lease_token AND c.lease_until>clock_timestamp()"""
+ 
+ _meter = metrics.get_meter("search_platform.generation_catchup")
+@@ -111,6 +112,10 @@ def _plan_status(
+     row: RowMapping | dict[str, Any], duplicate: bool = False
+ ) -> PlanGenerationCatchupStatus:
+     return PlanGenerationCatchupStatus(
++        catchup_id=row["catchup_id"],
++        attempt_number=row["attempt_number"],
++        supersedes_id=row["supersedes_id"],
++        is_current=row["is_current"],
+         tenant_id=row["tenant_id"],
+         generation_id=str(row["generation_id"]),
+         generation_plan_id=row["generation_plan_id"],
+@@ -351,6 +356,9 @@ def request_plan(
+     activation_id: str,
+     plan_id: str,
+     request_id: str,
++    *,
++    catchup_id: UUID | None = None,
++    supersedes_id: UUID | None = None,
+ ) -> PlanGenerationCatchupStatus:
+     """Capture one immutable, bounded post-rebuild target for one exact generation."""
+     with authenticated_transaction(engine, claims) as (connection, context):
+@@ -359,24 +367,27 @@ def request_plan(
+             connection, context.tenant_id, registry_id, activation_id, plan_id
+         )
+         _require_controller(connection, context.tenant_id, context.source_id, lock=True)
+-        existing = (
+-            connection.execute(
+-                text("""SELECT * FROM platform.generation_catchup
+-                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
+-                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+-            )
+-            .mappings()
+-            .one_or_none()
++        existing, previous = recovery_attempts.select_attempt(
++            connection, generation, "catchup", catchup_id, supersedes_id
+         )
+         if existing is not None:
+-            if existing["generation_plan_id"] is None:
++            return _plan_status(existing, True)
++        if catchup_id is not None:
++            recovery_attempts.applicable(connection, generation)
++            validating = connection.execute(
++                text("""SELECT 1 FROM platform.generation_validation
++              WHERE tenant_id=:tenant AND generation_id=:generation
++              AND status IN ('pending','validating','retry_wait')"""),
++                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
++            ).scalar_one_or_none()
++            if validating:
+                 raise AcceptanceError(
+                     409,
+-                    "GENERATION_CATCHUP_CONFLICT",
+-                    "A conflicting legacy catch-up already exists for the generation.",
++                    "VALIDATION_IN_PROGRESS",
++                    "Finish the authoritative validation before creating catch-up recovery.",
+                 )
+-            _verify_plan_resource(connection, generation, existing)
+-            return _plan_status(existing, True)
++        if previous is not None:
++            recovery_attempts.relinquish(connection, generation, "catchup")
+ 
+         rebuild = (
+             connection.execute(
+@@ -399,7 +410,7 @@ def request_plan(
+         if (
+             generation["state"] != "building"
+             or generation["seed_cursor"] is not None
+-            or generation["seeding_complete"]
++            or (generation["seeding_complete"] and previous is None)
+             or rebuild is None
+             or rebuild["status"] != "rebuilt"
+             or rebuild["completed_at"] is None
+@@ -444,6 +455,8 @@ def request_plan(
+         baseline = list(rebuild["boundary"])
+         target = [dict(row) for row in target_rows]
+         changed = _fixed_target(baseline, target)
++        if previous is not None and previous["status"] == "caught_up":
++            changed = _fixed_target(list(previous["target_boundary"]), target)
+         row = (
+             connection.execute(
+                 text("""INSERT INTO platform.generation_catchup
+@@ -451,11 +464,11 @@ def request_plan(
+                    placement_epoch,requested_by_source_id,status,phase,starting_boundary,
+                    target_boundary,changed_scopes,pass_count,generation_plan_id,physical_index,
+                    generation_version,index_contract_digest,rebuild_baseline_digest,target_digest,
+-                   requested_principal_id,requested_request_id)
++                   requested_principal_id,requested_request_id,catchup_id,supersedes_id)
+                   VALUES (:bucket,:tenant,:generation,:epoch,:schema,:placement_epoch,:source,
+                     'pending',:phase,CAST(:baseline AS jsonb),CAST(:target AS jsonb),
+                     CAST(:changed AS jsonb),:pass_count,:plan,:physical,:version,:contract,
+-                    :baseline_digest,:target_digest,:principal,:request) RETURNING *"""),
++                    :baseline_digest,:target_digest,:principal,:request,:catchup_id,:supersedes_id) RETURNING *"""),
+                 {
+                     "bucket": generation["placement_bucket"],
+                     "tenant": context.tenant_id,
+@@ -477,6 +490,8 @@ def request_plan(
+                     "target_digest": _boundary_digest(target),
+                     "principal": claims.sub,
+                     "request": request_id,
++                    "catchup_id": catchup_id or uuid4(),
++                    "supersedes_id": supersedes_id,
+                 },
+             )
+             .mappings()
+@@ -518,12 +533,18 @@ def read_plan(
+     registry_id: str,
+     activation_id: str,
+     plan_id: str,
++    *,
++    catchup_id: UUID | None = None,
+ ) -> PlanGenerationCatchupStatus:
+     with authenticated_transaction(engine, claims) as (connection, context):
+         generation = compiled_index_construction._generation_for_plan(
+             connection, context.tenant_id, registry_id, activation_id, plan_id
+         )
+         _require_controller(connection, context.tenant_id, context.source_id)
++        if catchup_id is not None:
++            return _plan_status(
++                recovery_attempts.read_attempt(connection, generation, "catchup", catchup_id)
++            )
+         row = (
+             connection.execute(
+                 text("""SELECT * FROM platform.generation_catchup
+@@ -626,6 +647,19 @@ def _managed_index_contract(engine: Engine, work: dict[str, Any]) -> tuple[str,
+         if generation is None or construction is None:
+             raise EngineFailure("GENERATION_CATCHUP_PROVENANCE_FAILURE", True)
+         _verify_plan_resource(connection, generation, job)
++        if not recovery_attempts.actor_current(
++            connection,
++            job["tenant_id"],
++            job["requested_by_source_id"],
++            job["requested_principal_id"],
++        ):
++            raise AcceptanceError(
++                409,
++                "GENERATION_CONTROL_STALE",
++                "The catch-up controller is no longer authoritative.",
++            )
++        if job["attempt_number"] > 1:
++            recovery_attempts.applicable(connection, generation)
+         if (
+             generation["state"] != "building"
+             or generation["seeding_complete"]
+diff --git a/src/search_platform/indexing/compiled_index.py b/src/search_platform/indexing/compiled_index.py
+index 490e7c6..a453fd3 100644
+--- a/src/search_platform/indexing/compiled_index.py
++++ b/src/search_platform/indexing/compiled_index.py
+@@ -39,7 +39,12 @@ def construction_body(
+         char_filter_names = {name for analyzer in analyzers for name in analyzer.char_filters}
+         settings["analysis"] = {
+             "char_filter": {
+-                name: {"type": "mapping", "mappings": ["\u200c=>\u0020"]}
++                name: {
++                    "type": "mapping",
++                    "mappings": [
++                        r"\u200c=>\u0020" if name == "zwnj_space_v2" else "\u200c=>\u0020"
++                    ],
++                }
+                 for name in sorted(char_filter_names)
+             },
+             "analyzer": {
+diff --git a/src/search_platform/indexing/document.py b/src/search_platform/indexing/document.py
+index 50a5382..ef03662 100644
+--- a/src/search_platform/indexing/document.py
++++ b/src/search_platform/indexing/document.py
+@@ -84,7 +84,11 @@ def convert(
+     return indexed
+ 
+ 
+-def mapping(generation: UUID) -> dict[str, Any]:
++def mapping(generation: UUID, analyzer_version: str = "1.0") -> dict[str, Any]:
++    if analyzer_version not in ("1.0", "1.1"):
++        raise ValueError("Unsupported analyzer version")
++    analyzer = "catalog_text_v1" if analyzer_version == "1.0" else "catalog_text_v2"
++    rule = "\u200c=>\u0020" if analyzer_version == "1.0" else r"\u200c=>\u0020"
+     properties: dict[str, Any] = {
+         key: {"type": "keyword"}
+         for key in (
+@@ -100,16 +104,16 @@ def mapping(generation: UUID) -> dict[str, Any]:
+         canonical_revision={"type": "long", "coerce": False},
+         projection_revision={"type": "long", "coerce": False},
+         searchable={"type": "boolean"},
+-        title={"type": "text", "analyzer": "catalog_text_v1"},
++        title={"type": "text", "analyzer": analyzer},
+     )
+     body: dict[str, Any] = {
+         "settings": {
+             "number_of_shards": 1,
+             "number_of_replicas": 0,
+             "analysis": {
+-                "char_filter": {"zwnj_space": {"type": "mapping", "mappings": ["\u200c=>\u0020"]}},
++                "char_filter": {"zwnj_space": {"type": "mapping", "mappings": [rule]}},
+                 "analyzer": {
+-                    "catalog_text_v1": {
++                    analyzer: {
+                         "type": "custom",
+                         "char_filter": ["zwnj_space"],
+                         "tokenizer": "standard",
+diff --git a/src/search_platform/indexing/generations.py b/src/search_platform/indexing/generations.py
+index 55caa3e..2fffcf4 100644
+--- a/src/search_platform/indexing/generations.py
++++ b/src/search_platform/indexing/generations.py
+@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
+ from sqlalchemy import Connection, Engine, text
+ 
+ from search_platform.configuration.settings import Settings
++from search_platform.contracts.errors import AcceptanceError
+ from search_platform.indexing.document import index_name
+ from search_platform.indexing.store import enqueue, lock_tenant, refresh_progress
+ from search_platform.infrastructure.database import build_engine
+@@ -23,7 +24,9 @@ def audit(connection: Connection, tenant: str, generation: UUID, actor: str) ->
+     )
+ 
+ 
+-def create(engine: Engine, tenant: str, generation: UUID | None = None) -> UUID:
++def create(
++    engine: Engine, tenant: str, generation: UUID | None = None, *, analyzer_version: str = "1.1"
++) -> UUID:
+     generation = generation or uuid4()
+     with worker_transaction(engine, tenant) as connection:
+         lock_tenant(connection, tenant)
+@@ -33,12 +36,13 @@ def create(engine: Engine, tenant: str, generation: UUID | None = None) -> UUID:
+         ).scalar_one()
+         connection.execute(
+             text("""INSERT INTO platform.search_generation
+-            (placement_bucket,tenant_id,generation_id,physical_index) VALUES (:bucket,:tenant,:generation,:name)"""),
++            (placement_bucket,tenant_id,generation_id,physical_index,analyzer_version) VALUES (:bucket,:tenant,:generation,:name,:analyzer)"""),
+             {
+                 "bucket": bucket,
+                 "tenant": tenant,
+                 "generation": generation,
+                 "name": index_name(generation),
++                "analyzer": analyzer_version,
+             },
+         )
+         audit(connection, tenant, generation, "operator")
+@@ -47,15 +51,19 @@ def create(engine: Engine, tenant: str, generation: UUID | None = None) -> UUID:
+ 
+ def prepare(engine: Engine, adapter: OpenSearch, tenant: str, generation: UUID) -> None:
+     with worker_transaction(engine, tenant) as connection:
+-        state = connection.execute(
+-            text(
+-                "SELECT state FROM platform.search_generation WHERE tenant_id=:tenant AND generation_id=:generation"
+-            ),
+-            {"tenant": tenant, "generation": generation},
+-        ).scalar_one()
+-    if state != "creating":
++        row = (
++            connection.execute(
++                text(
++                    "SELECT state,analyzer_version FROM platform.search_generation WHERE tenant_id=:tenant AND generation_id=:generation"
++                ),
++                {"tenant": tenant, "generation": generation},
++            )
++            .mappings()
++            .one()
++        )
++    if row["state"] != "creating":
+         return
+-    adapter.create(generation)
++    adapter.create(generation, row["analyzer_version"])
+     with worker_transaction(engine, tenant) as connection:
+         lock_tenant(connection, tenant)
+         changed = connection.execute(
+@@ -114,10 +122,20 @@ def seed(engine: Engine, tenant: str, generation: UUID) -> None:
+ 
+ 
+ def retire_in_transaction(connection: Connection, tenant: str, generation: UUID) -> None:
++    lock_tenant(connection, tenant)
+     params = {"tenant": tenant, "generation": generation}
++    state = connection.execute(
++        text("""SELECT state FROM platform.search_generation
++          WHERE tenant_id=:tenant AND generation_id=:generation FOR UPDATE"""),
++        params,
++    ).scalar_one_or_none()
++    if state == "active":
++        raise AcceptanceError(
++            409, "GENERATION_ALREADY_ACTIVE", "The serving generation cannot be retired."
++        )
+     changed = connection.execute(
+         text(
+-            "UPDATE platform.search_generation SET state='retired',version=version+1,epoch=epoch+1,retired_at=clock_timestamp() WHERE tenant_id=:tenant AND generation_id=:generation AND state<>'retired' RETURNING 1"
++            "UPDATE platform.search_generation SET state='retired',version=version+1,epoch=epoch+1,retired_at=clock_timestamp() WHERE tenant_id=:tenant AND generation_id=:generation AND state IN ('creating','building','retained') RETURNING 1"
+         ),
+         params,
+     ).scalar_one_or_none()
+diff --git a/src/search_platform/indexing/plan_activation.py b/src/search_platform/indexing/plan_activation.py
+index 902de31..8dbea97 100644
+--- a/src/search_platform/indexing/plan_activation.py
++++ b/src/search_platform/indexing/plan_activation.py
+@@ -1,13 +1,14 @@
+ """Leased, plan-bound publication of one still-applicable validated generation."""
+ 
+ from typing import Any
+-from uuid import uuid4
++from uuid import UUID, uuid4
+ 
+ from sqlalchemy import Connection, Engine, RowMapping, text
+ 
+ from search_platform.configuration import compiled_index_construction, serving_baseline
+ from search_platform.contracts.errors import AcceptanceError
+ from search_platform.contracts.generation_activation import PlanGenerationActivationStatus
++from search_platform.indexing import attempts as recovery_attempts
+ from search_platform.indexing.catchup import _snapshot
+ from search_platform.indexing.compiled_index import construction_body, contract_digest
+ from search_platform.indexing.rebuild import _baseline_digest, _require_controller
+@@ -32,6 +33,9 @@ def _status(
+     row: RowMapping | dict[str, Any], duplicate: bool = False
+ ) -> PlanGenerationActivationStatus:
+     return PlanGenerationActivationStatus(
++        attempt_number=row["attempt_number"],
++        supersedes_id=row["supersedes_id"],
++        is_current=row["is_current"],
+         generation_activation_id=str(row["generation_activation_id"]),
+         tenant_id=row["tenant_id"],
+         generation_id=str(row["generation_id"]),
+@@ -151,6 +155,12 @@ def _prove(
+ ) -> tuple[RowMapping, RowMapping, RowMapping, RowMapping, dict[str, Any]]:
+     construction, rebuild, catchup, raw_validation = _resources(connection, generation)
+     validation = _require_passed(raw_validation)
++    if catchup is None or validation["catchup_id"] != catchup["catchup_id"]:
++        raise AcceptanceError(
++            409,
++            "CATCHUP_ATTEMPT_STALE",
++            "Validation does not authorize the current catch-up attempt.",
++        )
+     _verify_plan_resource(connection, generation, validation)
+     artifact = compiled_index_construction._load_artifact(connection, generation)
+     digest = contract_digest(artifact)
+@@ -212,7 +222,7 @@ def _prove(
+         .one()
+     )
+     fence, _ = serving_baseline.serving_fence(connection, generation["tenant_id"])
+-    if fence != plan["serving_fence"]:
++    if fence != plan["serving_fence"] or fence != validation["serving_fence"]:
+         raise AcceptanceError(
+             409,
+             "GENERATION_SERVING_FENCE_STALE",
+@@ -239,6 +249,10 @@ def request(
+     activation_id: str,
+     plan_id: str,
+     request_id: str,
++    *,
++    generation_activation_id: UUID | None = None,
++    supersedes_id: UUID | None = None,
++    validation_id: UUID | None = None,
+ ) -> PlanGenerationActivationStatus:
+     """Create one durable attempt only after re-proving passed D and serving fences."""
+     with authenticated_transaction(engine, claims) as (connection, context):
+@@ -247,20 +261,82 @@ def request(
+             connection, context.tenant_id, registry_id, activation_id, plan_id
+         )
+         _require_controller(connection, context.tenant_id, context.source_id, lock=True)
++        identity_clause = (
++            "generation_activation_id=:identity"
++            if generation_activation_id
++            else "generation_plan_id=:plan AND attempt_number=1"
++        )
+         existing = (
+             connection.execute(
+-                text("""SELECT * FROM platform.plan_generation_activation
+-                  WHERE tenant_id=:tenant AND generation_plan_id=:plan"""),
+-                {"tenant": context.tenant_id, "plan": plan_id},
++                text(
++                    "SELECT * FROM platform.plan_generation_activation_attempt WHERE tenant_id=:tenant AND "
++                    + identity_clause
++                ),
++                {
++                    "tenant": context.tenant_id,
++                    "plan": plan_id,
++                    "identity": generation_activation_id,
++                },
+             )
+             .mappings()
+             .one_or_none()
+         )
+         if existing is not None:
++            if existing["generation_plan_id"] != plan_id or (
++                generation_activation_id is not None
++                and (
++                    existing["supersedes_id"] != supersedes_id
++                    or existing["validation_id"] != validation_id
++                )
++            ):
++                raise AcceptanceError(
++                    409, "IDEMPOTENCY_CONFLICT", "Activation attempt identity conflicts."
++                )
+             return _status(existing, True)
++        previous = (
++            connection.execute(
++                text(
++                    "SELECT * FROM platform.plan_generation_activation WHERE tenant_id=:tenant AND generation_plan_id=:plan"
++                ),
++                {"tenant": context.tenant_id, "plan": plan_id},
++            )
++            .mappings()
++            .one_or_none()
++        )
++        if (previous is None and supersedes_id is not None) or (
++            previous is not None
++            and (
++                previous["generation_activation_id"] != supersedes_id
++                or previous["status"] not in ("invalidated", "failed")
++            )
++        ):
++            raise AcceptanceError(
++                409,
++                "ACTIVATION_PREDECESSOR_CONFLICT",
++                "Activation requires an exact failed or invalidated predecessor.",
++            )
+         _, rebuild, catchup, validation, proof = _prove(
+             connection, generation, context.source_id, worker=False
+         )
++        if validation_id is not None and validation["validation_id"] != validation_id:
++            raise AcceptanceError(
++                409,
++                "VALIDATION_ATTEMPT_STALE",
++                "Activation must use the current validation attempt.",
++            )
++        if previous is not None:
++            if previous["validation_id"] == validation["validation_id"]:
++                raise AcceptanceError(
++                    409,
++                    "FRESH_VALIDATION_REQUIRED",
++                    "Revalidate before retrying an invalidated activation.",
++                )
++            connection.execute(
++                text(
++                    "UPDATE platform.plan_generation_activation_attempt SET is_current=false WHERE tenant_id=:tenant AND generation_activation_id=:identity"
++                ),
++                {"tenant": context.tenant_id, "identity": previous["generation_activation_id"]},
++            )
+         active = serving_baseline.current_generation(connection, context.tenant_id)
+         row = (
+             connection.execute(
+@@ -273,18 +349,18 @@ def request(
+                    observation_digest,validation_completed_at,expected_serving_fence,
+                    previous_generation_id,previous_generation_version,
+                    previous_generation_epoch,previous_generation_activated_at,
+-                   requested_principal_id,requested_source_id,requested_request_id)
++                   requested_principal_id,requested_source_id,requested_request_id,supersedes_id)
+                   VALUES (:bucket,:tenant,:activation_resource,:generation,:plan,
+                     :activation_intent,:registry,:registry_revision,:compilation,
+                     :compiled_digest,:physical,:generation_version,:generation_epoch,:schema,
+                     :contract_digest,:baseline_digest,:target_digest,:validation,
+                     :observation_digest,:validation_completed_at,:serving_fence,
+                     :previous_generation,:previous_version,:previous_epoch,
+-                    :previous_activated_at,:principal,:source,:request) RETURNING *"""),
++                    :previous_activated_at,:principal,:source,:request,:supersedes_id) RETURNING *"""),
+                 {
+                     "bucket": generation["placement_bucket"],
+                     "tenant": context.tenant_id,
+-                    "activation_resource": uuid4(),
++                    "activation_resource": generation_activation_id or uuid4(),
+                     "generation": generation["generation_id"],
+                     "plan": plan_id,
+                     "activation_intent": activation_id,
+@@ -310,6 +386,7 @@ def request(
+                     "principal": claims.sub,
+                     "source": context.source_id,
+                     "request": request_id,
++                    "supersedes_id": supersedes_id,
+                 },
+             )
+             .mappings()
+@@ -319,7 +396,13 @@ def request(
+ 
+ 
+ def read(
+-    engine: Engine, claims: Claims, registry_id: str, activation_id: str, plan_id: str
++    engine: Engine,
++    claims: Claims,
++    registry_id: str,
++    activation_id: str,
++    plan_id: str,
++    *,
++    generation_activation_id: UUID | None = None,
+ ) -> PlanGenerationActivationStatus:
+     with authenticated_transaction(engine, claims) as (connection, context):
+         generation = compiled_index_construction._generation_for_plan(
+@@ -328,13 +411,14 @@ def read(
+         _require_controller(connection, context.tenant_id, context.source_id)
+         row = (
+             connection.execute(
+-                text("""SELECT * FROM platform.plan_generation_activation
++                text("""SELECT * FROM platform.plan_generation_activation_attempt
+                   WHERE tenant_id=:tenant AND generation_plan_id=:plan
+-                    AND generation_id=:generation"""),
++                    AND generation_id=:generation AND (CAST(:identity AS uuid) IS NULL AND is_current OR generation_activation_id=CAST(:identity AS uuid))"""),
+                 {
+                     "tenant": context.tenant_id,
+                     "plan": plan_id,
+                     "generation": generation["generation_id"],
++                    "identity": generation_activation_id,
+                 },
+             )
+             .mappings()
+@@ -436,6 +520,12 @@ def _worker_proof(
+     current = _current_boundary(connection, work["tenant_id"], "", worker=True)
+     job = _owned_job(connection, work)
+     generation = _worker_generation(connection, job)
++    if not recovery_attempts.actor_current(
++        connection, job["tenant_id"], job["requested_source_id"], job["requested_principal_id"]
++    ):
++        raise AcceptanceError(
++            409, "GENERATION_CONTROL_STALE", "The activation controller is no longer authoritative."
++        )
+     _, _, _, validation, proof = _prove(
+         connection,
+         generation,
+diff --git a/src/search_platform/indexing/store.py b/src/search_platform/indexing/store.py
+index 487767e..7a30c09 100644
+--- a/src/search_platform/indexing/store.py
++++ b/src/search_platform/indexing/store.py
+@@ -14,6 +14,15 @@ from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+ from search_platform.projection.store import LeaseLost, worker_transaction
+ 
+ 
++def lock_resource(connection: Connection, generation: UUID, *, shared: bool = False) -> None:
++    """Readers pin the concrete resource; creation and deletion take exclusive locks."""
++    function = "pg_advisory_xact_lock_shared" if shared else "pg_advisory_xact_lock"
++    connection.execute(
++        text(f"SELECT {function}(hashtextextended(:identity,0))"),
++        {"identity": f"generation-resource:{generation}"},
++    )
++
++
+ def lock_tenant(connection: Connection, tenant: str) -> None:
+     connection.execute(
+         text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"),
+@@ -265,7 +274,7 @@ def process(
+                     or rebuild["generation_plan_id"] != generation["generation_plan_id"]
+                     or rebuild["physical_index"] != generation["physical_index"]
+                     or (
+-                        generation["state"] != "retained"
++                        generation["state"] == "building"
+                         and rebuild["generation_version"] != generation["version"]
+                     )
+                     or rebuild["generation_epoch"] != generation["epoch"]
+@@ -278,8 +287,19 @@ def process(
+                 ):
+                     raise EngineFailure("GENERATION_REBUILD_PROVENANCE_FAILURE", True)
+                 compiled_index_construction._verify_plan_binding(connection, generation)
+-                artifact = compiled_index_construction._load_artifact(connection, generation)
+-                digest = contract_digest(artifact)
++                if generation["state"] == "active":
++                    from search_platform.indexing.rollback import _prior_activation, _provenance
++
++                    activation = _prior_activation(connection, generation)
++                    artifact, digest = _provenance(connection, generation, activation)
++                    if (
++                        rebuild["status"] != "rebuilt"
++                        or activation["serving_generation_version"] > generation["version"]
++                    ):
++                        raise EngineFailure("GENERATION_REBUILD_PROVENANCE_FAILURE", True)
++                else:
++                    artifact = compiled_index_construction._load_artifact(connection, generation)
++                    digest = contract_digest(artifact)
+                 if (
+                     construction["index_contract_digest"] != digest
+                     or rebuild["index_contract_digest"] != digest
+@@ -303,7 +323,9 @@ def process(
+         )
+         adapter.ready()
+         if compiled_target is None:
+-            adapter.write(UUID(str(work["generation_id"])), document)
++            adapter.write(
++                UUID(str(work["generation_id"])), document, generation["analyzer_version"]
++            )
+         else:
+             adapter.write_compiled(compiled_target[0], document, compiled_target[1])
+         if after_write:
+diff --git a/src/search_platform/indexing/validation.py b/src/search_platform/indexing/validation.py
+index e387037..2ab2432 100644
+--- a/src/search_platform/indexing/validation.py
++++ b/src/search_platform/indexing/validation.py
+@@ -15,6 +15,7 @@ from search_platform.contracts.generation_validation import (
+     GenerationValidationStatus,
+     PlanGenerationValidationStatus,
+ )
++from search_platform.indexing import attempts as recovery_attempts
+ from search_platform.indexing.catchup import _compare, _snapshot
+ from search_platform.indexing.compiled_index import construction_body, contract_digest
+ from search_platform.indexing.document import canonical_json, convert, identity, index_name
+@@ -26,7 +27,7 @@ from search_platform.projection.store import LeaseLost, worker_transaction
+ from search_platform.tenancy.authentication import Claims, authenticated_transaction
+ 
+ OWNED = """v.placement_bucket=:placement_bucket AND v.tenant_id=:tenant_id
+-  AND v.generation_id=:generation_id AND v.status='validating'
++  AND v.generation_id=:generation_id AND v.validation_id=:validation_id AND v.status='validating'
+   AND v.lease_token=:lease_token AND v.lease_until>clock_timestamp()"""
+ BOUNDARY_FIELDS = (
+     "source_id",
+@@ -116,6 +117,11 @@ def _plan_status(
+     row: RowMapping | dict[str, Any], duplicate: bool = False
+ ) -> PlanGenerationValidationStatus:
+     return PlanGenerationValidationStatus(
++        catchup_id=row["catchup_id"],
++        attempt_number=row["attempt_number"],
++        supersedes_id=row["supersedes_id"],
++        is_current=row["is_current"],
++        serving_fence=row["serving_fence"],
+         validation_id=str(row["validation_id"]),
+         tenant_id=row["tenant_id"],
+         generation_id=str(row["generation_id"]),
+@@ -331,9 +337,13 @@ def _verify_plan_resource(
+     )
+     catchup = (
+         connection.execute(
+-            text("""SELECT * FROM platform.generation_catchup
+-              WHERE tenant_id=:tenant AND generation_id=:generation"""),
+-            {"tenant": generation["tenant_id"], "generation": generation["generation_id"]},
++            text("""SELECT * FROM platform.generation_catchup_attempt
++              WHERE tenant_id=:tenant AND generation_id=:generation AND catchup_id=:catchup"""),
++            {
++                "tenant": generation["tenant_id"],
++                "generation": generation["generation_id"],
++                "catchup": row["catchup_id"],
++            },
+         )
+         .mappings()
+         .one_or_none()
+@@ -390,6 +400,10 @@ def request_plan(
+     activation_id: str,
+     plan_id: str,
+     request_id: str,
++    *,
++    validation_id: UUID | None = None,
++    supersedes_id: UUID | None = None,
++    catchup_id: UUID | None = None,
+ ) -> PlanGenerationValidationStatus:
+     """Capture immutable observation D and request readiness validation."""
+     with authenticated_transaction(engine, claims) as (connection, context):
+@@ -398,24 +412,15 @@ def request_plan(
+             connection, context.tenant_id, registry_id, activation_id, plan_id
+         )
+         _require_controller(connection, context.tenant_id, context.source_id, lock=True)
+-        existing = (
+-            connection.execute(
+-                text("""SELECT * FROM platform.generation_validation
+-                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
+-                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+-            )
+-            .mappings()
+-            .one_or_none()
++        existing, previous = recovery_attempts.select_attempt(
++            connection, generation, "validation", validation_id, supersedes_id, catchup_id
+         )
+         if existing is not None:
+-            if existing["generation_plan_id"] is None:
+-                raise AcceptanceError(
+-                    409,
+-                    "GENERATION_VALIDATION_CONFLICT",
+-                    "A conflicting legacy validation already exists for the generation.",
+-                )
+-            _verify_plan_resource(connection, generation, existing)
+             return _plan_status(existing, True)
++        if validation_id is not None:
++            recovery_attempts.applicable(connection, generation)
++        if previous is not None:
++            recovery_attempts.relinquish(connection, generation, "validation")
+ 
+         construction = (
+             connection.execute(
+@@ -463,6 +468,10 @@ def request_plan(
+                 "GENERATION_NOT_VALIDATION_READY",
+                 "Construction, rebuild, catch-up, and seeding must be complete and non-serving.",
+             )
++        if catchup_id is not None and catchup["catchup_id"] != catchup_id:
++            raise AcceptanceError(
++                409, "CATCHUP_ATTEMPT_STALE", "Validation must bind the current catch-up attempt."
++            )
+         artifact = compiled_index_construction._load_artifact(connection, generation)
+         digest = contract_digest(artifact)
+         if (
+@@ -526,17 +535,17 @@ def request_plan(
+                    registry_revision,compilation_id,compiled_semantic_digest,generation_version,
+                    index_contract_digest,rebuild_baseline_digest,catchup_target_digest,
+                    observation_digest,observation_classification,requested_principal_id,
+-                   requested_request_id)
++                   requested_request_id,catchup_id,supersedes_id)
+                   VALUES (:bucket,:tenant,:generation,:validation,:epoch,:schema,:physical,
+                     :placement,:source,CAST(:boundary AS jsonb),:plan,:activation,:registry,
+                     :revision,:compilation,:compiled_digest,:version,:contract,:baseline_digest,
+-                    :target_digest,:observation_digest,:classification,:principal,:request)
++                    :target_digest,:observation_digest,:classification,:principal,:request,:catchup_id,:supersedes_id)
+                   RETURNING *"""),
+                 {
+                     "bucket": generation["placement_bucket"],
+                     "tenant": context.tenant_id,
+                     "generation": generation["generation_id"],
+-                    "validation": uuid4(),
++                    "validation": validation_id or uuid4(),
+                     "epoch": generation["epoch"],
+                     "schema": generation["schema_version"],
+                     "physical": generation["physical_index"],
+@@ -557,6 +566,8 @@ def request_plan(
+                     "classification": classification,
+                     "principal": claims.sub,
+                     "request": request_id,
++                    "catchup_id": catchup["catchup_id"],
++                    "supersedes_id": supersedes_id,
+                 },
+             )
+             .mappings()
+@@ -571,12 +582,18 @@ def read_plan(
+     registry_id: str,
+     activation_id: str,
+     plan_id: str,
++    *,
++    validation_id: UUID | None = None,
+ ) -> PlanGenerationValidationStatus:
+     with authenticated_transaction(engine, claims) as (connection, context):
+         generation = compiled_index_construction._generation_for_plan(
+             connection, context.tenant_id, registry_id, activation_id, plan_id
+         )
+         _require_controller(connection, context.tenant_id, context.source_id)
++        if validation_id is not None:
++            return _plan_status(
++                recovery_attempts.read_attempt(connection, generation, "validation", validation_id)
++            )
+         row = (
+             connection.execute(
+                 text("""SELECT * FROM platform.generation_validation
+@@ -755,6 +772,26 @@ def _guard(connection: Connection, work: dict[str, Any]) -> tuple[RowMapping | N
+         entry["placement_epoch"] != job["placement_epoch"] for entry in current
+     ):
+         return None, _close(connection, work, "superseded", "PLACEMENT_FENCE_CHANGED")
++    if job["generation_plan_id"] is not None:
++        if not recovery_attempts.actor_current(
++            connection,
++            job["tenant_id"],
++            job["requested_by_source_id"],
++            job["requested_principal_id"],
++        ):
++            return None, _close(connection, work, "superseded", "GENERATION_CONTROL_STALE")
++        current_catchup = connection.execute(
++            text("""SELECT catchup_id FROM platform.generation_catchup
++          WHERE tenant_id=:tenant_id AND generation_id=:generation_id AND status='caught_up'"""),
++            work,
++        ).scalar_one_or_none()
++        if current_catchup != job["catchup_id"]:
++            return None, _close(connection, work, "superseded", "CATCHUP_ATTEMPT_CHANGED")
++        fence = connection.execute(
++            text("SELECT platform.generation_cleanup_serving_fence(:tenant_id)"), work
++        ).scalar_one()
++        if fence != job["serving_fence"]:
++            return None, _close(connection, work, "superseded", "GENERATION_SERVING_FENCE_STALE")
+     error, changed = _compare(
+         job["validation_boundary"], current, str(job["requested_by_source_id"])
+     )
+@@ -882,7 +919,14 @@ def _process_preflight(
+     engine: Engine, adapter: OpenSearch, work: dict[str, Any], job: RowMapping, counts: RowMapping
+ ) -> str:
+     if job["generation_plan_id"] is None:
+-        adapter.verify_validation_structure(UUID(str(job["generation_id"])))
++        with worker_transaction(engine, work["tenant_id"]) as connection:
++            analyzer_version = connection.execute(
++                text(
++                    "SELECT analyzer_version FROM platform.search_generation WHERE tenant_id=:tenant_id AND generation_id=:generation_id"
++                ),
++                work,
++            ).scalar_one()
++        adapter.verify_validation_structure(UUID(str(job["generation_id"])), analyzer_version)
+     if int(counts["stale"]):
+         with worker_transaction(engine, work["tenant_id"]) as connection:
+             return _close(connection, work, "failed", "MATERIALIZATION_NOT_CURRENT")
+diff --git a/src/search_platform/indexing/visibility.py b/src/search_platform/indexing/visibility.py
+index 4af2e6e..2d466be 100644
+--- a/src/search_platform/indexing/visibility.py
++++ b/src/search_platform/indexing/visibility.py
+@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
+ 
+ from sqlalchemy import Connection, Engine, text
+ 
++from search_platform.indexing.compiled_index import construction_body, contract_digest
+ from search_platform.indexing.document import canonical_json, convert
+ from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+ from search_platform.projection.store import LeaseLost, worker_transaction
+@@ -156,7 +157,57 @@ def process(
+     try:
+         document = expected_document(engine, work)
+         adapter.ready()
+-        if not adapter.search_visible(UUID(str(work["generation_id"])), document):
++        with worker_transaction(engine, work["tenant_id"]) as connection:
++            generation = (
++                connection.execute(
++                    text("""SELECT * FROM platform.search_generation WHERE tenant_id=:tenant_id
++                  AND generation_id=:generation_id AND epoch=:generation_epoch
++                  AND state IN ('building','active')"""),
++                    work,
++                )
++                .mappings()
++                .one_or_none()
++            )
++            if generation is None:
++                raise LeaseLost()
++            compiled_body = None
++            if generation["generation_plan_id"] is not None:
++                from search_platform.configuration import compiled_index_construction
++
++                compiled_index_construction._verify_plan_binding(connection, generation)
++                artifact = compiled_index_construction._load_artifact(connection, generation)
++                digest = contract_digest(artifact)
++                construction = (
++                    connection.execute(
++                        text("""SELECT * FROM platform.generation_index_construction
++                      WHERE tenant_id=:tenant_id AND generation_id=:generation_id"""),
++                        work,
++                    )
++                    .mappings()
++                    .one_or_none()
++                )
++                if (
++                    construction is None
++                    or construction["status"] != "completed"
++                    or construction["verified_at"] is None
++                    or construction["physical_index"] != generation["physical_index"]
++                    or construction["generation_plan_id"] != generation["generation_plan_id"]
++                    or construction["index_contract_digest"] != digest
++                ):
++                    raise EngineFailure("VISIBILITY_CONSTRUCTION_PROVENANCE_FAILURE", True)
++                compiled_body = construction_body(
++                    artifact, compiled_index_construction._ownership(generation, digest)
++                )
++        visible = (
++            adapter.search_visible(
++                UUID(str(work["generation_id"])), document, generation["analyzer_version"]
++            )
++            if compiled_body is None
++            else adapter.search_visible_compiled(
++                generation["physical_index"], document, compiled_body
++            )
++        )
++        if not visible:
+             retry(engine, work, "SEARCH_VISIBILITY_PENDING")
+             return False
+         if after_search:
+diff --git a/src/search_platform/indexing/worker.py b/src/search_platform/indexing/worker.py
+index b54b5a3..6cc0fb6 100644
+--- a/src/search_platform/indexing/worker.py
++++ b/src/search_platform/indexing/worker.py
+@@ -18,6 +18,8 @@ from search_platform.configuration.settings import Settings
+ from search_platform.indexing.catchup import claim as claim_catchup
+ from search_platform.indexing.catchup import process as process_catchup
+ from search_platform.indexing.catchup import retry as retry_catchup
++from search_platform.indexing.cleanup import claim as claim_cleanup
++from search_platform.indexing.cleanup import process as process_cleanup
+ from search_platform.indexing.generations import prepare, seed
+ from search_platform.indexing.plan_activation import claim as claim_plan_activation
+ from search_platform.indexing.plan_activation import process as process_plan_activation
+@@ -190,6 +192,13 @@ def main() -> None:
+                                 tenant,
+                                 rollback["rollback_id"],
+                             )
++                    cleanup = claim_cleanup(engine, tenant, worker, settings.worker_lease_seconds)
++                    if cleanup is not None and not process_cleanup(engine, adapter, cleanup):
++                        logging.warning(
++                            "Generation cleanup deferred tenant=%s cleanup=%s",
++                            tenant,
++                            cleanup["cleanup_id"],
++                        )
+                     work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
+                     if work is not None:
+                         process_index(engine, adapter, work)
+diff --git a/src/search_platform/infrastructure/database.py b/src/search_platform/infrastructure/database.py
+index 9308b61..305d248 100644
+--- a/src/search_platform/infrastructure/database.py
++++ b/src/search_platform/infrastructure/database.py
+@@ -6,7 +6,7 @@ from sqlalchemy import Connection, Engine, create_engine, text
+ from search_platform.configuration.settings import Settings
+ from search_platform.tenancy.context import TenantContext
+ 
+-SCHEMA_REVISION = "0036"
++SCHEMA_REVISION = "0040"
+ 
+ 
+ def build_engine(settings: Settings) -> Engine:
+diff --git a/src/search_platform/infrastructure/opensearch.py b/src/search_platform/infrastructure/opensearch.py
+index 1333d3b..74eeec1 100644
+--- a/src/search_platform/infrastructure/opensearch.py
++++ b/src/search_platform/infrastructure/opensearch.py
+@@ -1,5 +1,9 @@
+ """Private OpenSearch adapter. Concrete generation names, strict external versions."""
+ 
++import logging
++import re
++import time
++from collections.abc import Callable
+ from typing import Any
+ from uuid import UUID
+ 
+@@ -8,6 +12,8 @@ import httpx
+ from search_platform.configuration.settings import Settings
+ from search_platform.indexing.document import canonical_json, identity, index_name, mapping
+ 
++logger = logging.getLogger(__name__)
++
+ 
+ class EngineFailure(Exception):
+     def __init__(self, code: str, terminal: bool = False) -> None:
+@@ -31,10 +37,81 @@ class OpenSearch:
+     def close(self) -> None:
+         self.client.close()
+ 
++    @staticmethod
++    def _cleanup_name(name: str, body: dict[str, Any]) -> None:
++        owner = body["mappings"]["_meta"]
++        if name != index_name(UUID(owner["generation_id"])) or not owner.get("tenant_id"):
++            raise EngineFailure("CLEANUP_OWNERSHIP_CONFLICT", True)
++
++    def observe_cleanup_index(
++        self, name: str, body: dict[str, Any], expected_uuid: str | None
++    ) -> str | None:
++        """Absence is explicit; present resources must match ownership and incarnation."""
++        self._cleanup_name(name, body)
++        response = self.request("GET", f"/{name}")
++        payload = response.json()
++        if response.status_code == 404:
++            error = payload.get("error", {})
++            if error.get("type") != "index_not_found_exception" or error.get("index") != name:
++                raise EngineFailure("CLEANUP_ABSENCE_UNPROVEN", True)
++            return None
++        if response.status_code != 200:
++            raise EngineFailure(
++                "CLEANUP_OBSERVATION_FAILED", response.status_code in (400, 401, 403)
++            )
++        if set(payload) != {name}:
++            raise EngineFailure("CLEANUP_OWNERSHIP_CONFLICT", True)
++        resource = payload[name]
++        actual_uuid = resource.get("settings", {}).get("index", {}).get("uuid")
++        if (
++            not isinstance(actual_uuid, str)
++            or not actual_uuid
++            or (expected_uuid is not None and actual_uuid != expected_uuid)
++            or resource.get("mappings", {}).get("_meta") != body["mappings"]["_meta"]
++            or resource.get("aliases")
++        ):
++            raise EngineFailure("CLEANUP_OWNERSHIP_CONFLICT", True)
++        self.verify_compiled(name, body, require_empty=False)
++        return actual_uuid
++
++    def delete_cleanup_index(
++        self,
++        name: str,
++        body: dict[str, Any],
++        expected_uuid: str | None,
++        *,
++        before_delete: Callable[[], None],
++    ) -> str:
++        """Delete one proved concrete name and reconcile acknowledged/ambiguous absence."""
++        present = self.observe_cleanup_index(name, body, expected_uuid)
++        if present is None:
++            return "already_absent"
++        before_delete()
++        response = self.request("DELETE", f"/{name}")
++        if response.status_code == 404:
++            if self.observe_cleanup_index(name, body, expected_uuid) is None:
++                return "already_absent"
++            raise EngineFailure("CLEANUP_DELETE_UNRECONCILED")
++        if response.status_code != 200:
++            raise EngineFailure("CLEANUP_DELETE_FAILED", response.status_code in (400, 401, 403))
++        if response.json().get("acknowledged") is not True:
++            raise EngineFailure("CLEANUP_DELETE_AMBIGUOUS")
++        if self.observe_cleanup_index(name, body, expected_uuid) is not None:
++            raise EngineFailure("CLEANUP_DELETE_UNRECONCILED")
++        return "deleted"
++
+     def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
++        started = time.monotonic()
+         try:
+             return self.client.request(method, path, **kwargs)
+         except httpx.TransportError as exc:
++            logger.warning(
++                "engine_transport_failure method=%s resource=%s kind=%s elapsed_seconds=%.3f",
++                method,
++                path.lstrip("/").split("/", 1)[0].split("?", 1)[0],
++                type(exc).__name__,
++                time.monotonic() - started,
++            )
+             raise EngineFailure("ENGINE_UNAVAILABLE") from exc
+ 
+     def ready(self) -> None:
+@@ -48,21 +125,24 @@ class OpenSearch:
+         ):
+             raise EngineFailure("ENGINE_UNAVAILABLE")
+ 
+-    def verify(self, generation: UUID) -> None:
++    def verify(self, generation: UUID, analyzer_version: str | None = None) -> str:
+         response = self.request("GET", f"/{index_name(generation)}/_mapping")
+         if response.status_code == 404:
+             raise EngineFailure("GENERATION_INDEX_MISSING", True)
+         if response.status_code != 200:
+             raise EngineFailure("ENGINE_UNAVAILABLE")
+-        expected = mapping(generation)["mappings"]
+         actual = response.json().get(index_name(generation), {}).get("mappings", {})
+-        if any(actual.get(key) != expected[key] for key in ("dynamic", "properties", "_meta")):
+-            raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
+-
+-    def verify_validation_structure(self, generation: UUID) -> None:
++        versions = (analyzer_version,) if analyzer_version is not None else ("1.0", "1.1")
++        for version in versions:
++            expected = mapping(generation, version)["mappings"]
++            if all(actual.get(key) == expected[key] for key in ("dynamic", "properties", "_meta")):
++                return version
++        raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
++
++    def verify_validation_structure(self, generation: UUID, analyzer_version: str = "1.0") -> None:
+         """Verify mapping, analyzers/settings and absence of serving aliases."""
+         self.ready()
+-        self.verify(generation)
++        self.verify(generation, analyzer_version)
+         name = index_name(generation)
+         response = self.request("GET", f"/{name}/_settings")
+         if response.status_code == 404:
+@@ -70,7 +150,7 @@ class OpenSearch:
+         if response.status_code != 200:
+             raise EngineFailure("ENGINE_UNAVAILABLE")
+         actual = response.json().get(name, {}).get("settings", {}).get("index", {})
+-        expected = mapping(generation)["settings"]
++        expected = mapping(generation, analyzer_version)["settings"]
+         if (
+             str(actual.get("number_of_shards")) != str(expected["number_of_shards"])
+             or str(actual.get("number_of_replicas")) != str(expected["number_of_replicas"])
+@@ -165,9 +245,11 @@ class OpenSearch:
+             ),
+         }
+ 
+-    def create(self, generation: UUID) -> None:
++    def create(self, generation: UUID, analyzer_version: str = "1.0") -> None:
+         self.ready()
+-        response = self.request("PUT", f"/{index_name(generation)}", json=mapping(generation))
++        response = self.request(
++            "PUT", f"/{index_name(generation)}", json=mapping(generation, analyzer_version)
++        )
+         if response.status_code not in (200, 201):
+             if (
+                 response.status_code != 400
+@@ -175,7 +257,7 @@ class OpenSearch:
+                 != "resource_already_exists_exception"
+             ):
+                 raise EngineFailure("GENERATION_CREATE_FAILED")
+-        self.verify(generation)
++        self.verify(generation, analyzer_version)
+ 
+     @staticmethod
+     def _property_semantics(value: dict[str, Any]) -> dict[str, Any]:
+@@ -280,8 +362,10 @@ class OpenSearch:
+             raise EngineFailure("DOCUMENT_IDENTITY_CONFLICT", True)
+         return result
+ 
+-    def write(self, generation: UUID, document: dict[str, Any]) -> int:
+-        self.verify(generation)
++    def write(
++        self, generation: UUID, document: dict[str, Any], analyzer_version: str | None = None
++    ) -> int:
++        self.verify(generation, analyzer_version)
+         return self.write_named(index_name(generation), document)
+ 
+     def write_compiled(self, name: str, document: dict[str, Any], expected: dict[str, Any]) -> int:
+@@ -320,12 +404,23 @@ class OpenSearch:
+             return winning
+         raise EngineFailure("ENGINE_WRITE_FAILED", response.status_code in (400, 401, 403, 404))
+ 
+-    def search_visible(self, generation: UUID, document: dict[str, Any]) -> bool:
++    def search_visible(
++        self, generation: UUID, document: dict[str, Any], analyzer_version: str | None = None
++    ) -> bool:
+         """Prove visibility through search, never through the realtime GET path."""
+-        self.verify(generation)
++        self.verify(generation, analyzer_version)
++        return self._search_visible_named(index_name(generation), document)
++
++    def search_visible_compiled(
++        self, name: str, document: dict[str, Any], expected: dict[str, Any]
++    ) -> bool:
++        self.verify_compiled(name, expected, require_empty=False)
++        return self._search_visible_named(name, document)
++
++    def _search_visible_named(self, name: str, document: dict[str, Any]) -> bool:
+         response = self.request(
+             "POST",
+-            f"/{index_name(generation)}/_search",
++            f"/{name}/_search",
+             json={
+                 "size": 2,
+                 "query": {
+@@ -388,10 +483,27 @@ class OpenSearch:
+         )
+         if response.status_code != 200:
+             raise EngineFailure("ENGINE_SEARCH_FAILED")
+-        payload = response.json()
+-        if payload.get("timed_out") or payload.get("_shards", {}).get("failed", 0):
++        try:
++            payload = response.json()
++        except ValueError as exc:
++            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID") from exc
++        if not isinstance(payload, dict):
++            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
++        shards = payload.get("_shards")
++        hits = payload.get("hits")
++        if (
++            type(payload.get("timed_out")) is not bool
++            or not isinstance(shards, dict)
++            or type(shards.get("failed")) is not int
++            or shards["failed"] < 0
++            or not isinstance(hits, dict)
++            or not isinstance(hits.get("hits"), list)
++        ):
++            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
++        if payload["timed_out"] or shards["failed"]:
+             raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
+         results: list[dict[str, Any]] = []
++        seen: set[str] = set()
+         required = {
+             "tenant_id",
+             "item_id",
+@@ -401,15 +513,38 @@ class OpenSearch:
+             "projection_hash",
+             "title",
+         }
+-        for raw in payload.get("hits", {}).get("hits", []):
++        if len(hits["hits"]) > size:
++            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
++        for raw in hits["hits"]:
++            if not isinstance(raw, dict):
++                raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+             source = raw.get("_source")
+             if (
+                 not isinstance(source, dict)
+                 or source.get("tenant_id") != tenant
+                 or set(source) != required
+-                or not isinstance(source.get("canonical_revision"), int)
+-                or not isinstance(source.get("projection_revision"), int)
++                or not all(
++                    isinstance(source.get(key), str)
++                    for key in ("tenant_id", "item_id", "incarnation", "projection_hash", "title")
++                )
++                or type(source.get("canonical_revision")) is not int
++                or type(source.get("projection_revision")) is not int
++                or not 1 <= source["canonical_revision"] <= 9223372036854775807
++                or not 1 <= source["projection_revision"] <= 9223372036854775807
++            ):
++                raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True)
++            try:
++                UUID(source["incarnation"])
++            except ValueError as exc:
++                raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True) from exc
++            if (
++                not 1 <= len(source["item_id"]) <= 128
++                or not 1 <= len(source["title"]) <= 1024
++                or re.fullmatch(r"sha256:[0-9a-f]{64}", source["projection_hash"]) is None
++                or raw.get("_id") != identity(tenant, source["item_id"])
++                or source["item_id"] in seen
+             ):
+                 raise EngineFailure("SEARCH_IDENTITY_CONFLICT", True)
++            seen.add(source["item_id"])
+             results.append(source)
+         return results
+diff --git a/src/search_platform/search/api.py b/src/search_platform/search/api.py
+index f930166..4ce6997 100644
+--- a/src/search_platform/search/api.py
++++ b/src/search_platform/search/api.py
+@@ -5,6 +5,7 @@ from typing import Annotated
+ from fastapi import APIRouter, Depends, Query, Request
+ 
+ from search_platform.canonical_acceptance.api import authenticate, errors
++from search_platform.contracts.errors import AcceptanceError
+ from search_platform.contracts.search import SearchResponse
+ from search_platform.search.service import search
+ from search_platform.tenancy.authentication import Claims
+@@ -18,4 +19,6 @@ def lexical_search(
+     claims: Annotated[Claims, Depends(authenticate)],
+     q: Annotated[str, Query(min_length=1, max_length=256)],
+ ) -> SearchResponse:
++    if set(request.query_params) != {"q"} or len(request.query_params.getlist("q")) != 1:
++        raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Only one q parameter is supported.")
+     return search(request.app.state.engine, request.app.state.search_engine, claims, q)
+diff --git a/src/search_platform/search/service.py b/src/search_platform/search/service.py
+index 8c39501..34ea529 100644
+--- a/src/search_platform/search/service.py
++++ b/src/search_platform/search/service.py
+@@ -6,11 +6,12 @@ from dataclasses import dataclass
+ from typing import Any
+ from uuid import UUID
+ 
+-from sqlalchemy import Engine, bindparam, text
++from sqlalchemy import Connection, Engine, text
+ 
+ from search_platform.contracts.errors import AcceptanceError
+ from search_platform.contracts.search import SearchItem, SearchResponse
+ from search_platform.indexing.document import index_name
++from search_platform.indexing.store import lock_resource
+ from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+ from search_platform.tenancy.authentication import Claims, authenticated_transaction
+ 
+@@ -23,15 +24,19 @@ class ActiveGeneration:
+ 
+ def resolve_active_generation(engine: Engine, claims: Claims) -> ActiveGeneration | None:
+     with authenticated_transaction(engine, claims) as (connection, context):
+-        row = (
+-            connection.execute(
+-                text("""SELECT generation_id,physical_index FROM platform.search_generation
+-                WHERE tenant_id=:tenant AND state='active'"""),
+-                {"tenant": context.tenant_id},
+-            )
+-            .mappings()
+-            .one_or_none()
++        return _resolve_active_generation(connection, context.tenant_id)
++
++
++def _resolve_active_generation(connection: Connection, tenant: str) -> ActiveGeneration | None:
++    row = (
++        connection.execute(
++            text("""SELECT generation_id,physical_index FROM platform.search_generation
++          WHERE tenant_id=:tenant AND state='active'"""),
++            {"tenant": tenant},
+         )
++        .mappings()
++        .one_or_none()
++    )
+     if row is None:
+         return None
+     generation = ActiveGeneration(row["generation_id"], row["physical_index"])
+@@ -47,26 +52,29 @@ def visible_items(
+     claims: Claims,
+     generation: UUID,
+     hits: list[dict[str, Any]],
++) -> list[SearchItem]:
++    with authenticated_transaction(engine, claims) as (connection, context):
++        return _visible_items(connection, context.tenant_id, generation, hits)
++
++
++def _visible_items(
++    connection: Connection,
++    tenant: str,
++    generation: UUID,
++    hits: list[dict[str, Any]],
+ ) -> list[SearchItem]:
+     if not hits:
+         return []
+     item_ids = [str(hit["item_id"]) for hit in hits]
+-    statement = text("""SELECT v.item_id,v.projection_revision,v.canonical_revision,v.incarnation,
+-        v.materialization_hash FROM platform.visibility_progress v
+-        JOIN platform.canonical_item c USING (placement_bucket,tenant_id,item_id)
+-        WHERE v.tenant_id=:tenant AND v.generation_id=:generation AND v.item_id IN :items
+-          AND c.lifecycle='active' AND c.incarnation=v.incarnation
+-          AND c.head_revision=v.canonical_revision""").bindparams(
+-        bindparam("items", expanding=True)
+-    )
+-    with authenticated_transaction(engine, claims) as (connection, context):
+-        evidence = {
+-            row["item_id"]: row
+-            for row in connection.execute(
+-                statement,
+-                {"tenant": context.tenant_id, "generation": generation, "items": item_ids},
+-            ).mappings()
+-        }
++    statement = text("""SELECT * FROM platform.search_candidate_proofs(
++        :tenant,:generation,CAST(:items AS text[]))""")
++    evidence = {
++        row["item_id"]: row
++        for row in connection.execute(
++            statement,
++            {"tenant": tenant, "generation": generation, "items": item_ids},
++        ).mappings()
++    }
+     results: list[SearchItem] = []
+     for hit in hits:
+         proof = evidence.get(hit["item_id"])
+@@ -77,6 +85,7 @@ def visible_items(
+             or proof["canonical_revision"] != hit["canonical_revision"]
+             or str(proof["incarnation"]) != hit["incarnation"]
+             or proof["materialization_hash"] != hit["projection_hash"]
++            or proof["title"] != hit["title"]
+         ):
+             continue
+         results.append(SearchItem(item_id=hit["item_id"], title=hit["title"]))
+@@ -94,15 +103,30 @@ def search(
+     normalized = unicodedata.normalize("NFC", query).strip()
+     if not normalized:
+         raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Search query must not be blank.")
+-    generation = resolve_active_generation(engine, claims)
+-    if generation is None:
+-        return SearchResponse(items=[])
+-    if after_resolve:
+-        after_resolve(generation.generation_id)
+-    try:
+-        hits = adapter.lexical_search(generation.generation_id, claims.tenant_id, normalized)
+-    except EngineFailure as exc:
+-        raise AcceptanceError(
+-            503, "SEARCH_UNAVAILABLE", "Search is temporarily unavailable.", retryable=True
+-        ) from exc
+-    return SearchResponse(items=visible_items(engine, claims, generation.generation_id, hits))
++    # Pin one concrete index for the whole request, including a concurrent serving
++    # switch. Cleanup takes the exclusive resource lock and waits for pinned reads.
++    with authenticated_transaction(engine, claims) as (connection, context):
++        while True:
++            generation = _resolve_active_generation(connection, context.tenant_id)
++            if generation is None:
++                return SearchResponse(items=[])
++            lock_resource(connection, generation.generation_id, shared=True)
++            active = connection.execute(
++                text(
++                    "SELECT 1 FROM platform.search_generation WHERE tenant_id=:tenant AND generation_id=:generation AND state='active'"
++                ),
++                {"tenant": context.tenant_id, "generation": generation.generation_id},
++            ).scalar_one_or_none()
++            if active:
++                break
++        if after_resolve:
++            after_resolve(generation.generation_id)
++        try:
++            hits = adapter.lexical_search(generation.generation_id, claims.tenant_id, normalized)
++        except EngineFailure as exc:
++            raise AcceptanceError(
++                503, "SEARCH_UNAVAILABLE", "Search is temporarily unavailable.", retryable=True
++            ) from exc
++        return SearchResponse(
++            items=_visible_items(connection, context.tenant_id, generation.generation_id, hits)
++        )
+diff --git a/src/search_platform/snapshot/service.py b/src/search_platform/snapshot/service.py
+index 938826d..88f8767 100644
+--- a/src/search_platform/snapshot/service.py
++++ b/src/search_platform/snapshot/service.py
+@@ -2,6 +2,7 @@
+ 
+ import hashlib
+ import json
++from collections.abc import Iterable, Mapping
+ from typing import Any
+ 
+ from sqlalchemy import Connection, Engine, RowMapping, text
+@@ -37,6 +38,19 @@ def manifest_digest(items: list[dict[str, Any]]) -> str:
+     return digest(canonical)
+ 
+ 
++def ordered_manifest_digest(items: Iterable[Mapping[str, Any]]) -> tuple[int, str]:
++    """Hash the existing manifest bytes with only one ordered record in memory."""
++    hasher = hashlib.sha256(b"[")
++    count = 0
++    for item in items:
++        if count:
++            hasher.update(b",")
++        hasher.update(canonical_json(item_record(str(item["item_id"]), item["payload"])).encode())
++        count += 1
++    hasher.update(b"]")
++    return count, "sha256:" + hasher.hexdigest()
++
++
+ def _scope(connection: Connection, tenant: str, source: str, scope_id: str) -> RowMapping:
+     row = (
+         connection.execute(
+@@ -278,29 +292,36 @@ def complete(
+             raise AcceptanceError(409, "AUTHORITY_FENCE_CONFLICT", "Snapshot authority is stale.")
+         if row["scope_epoch"] != scope["scope_epoch"]:
+             raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Snapshot scope is stale.")
+-        chunks = list(
+-            connection.execute(
+-                text("""SELECT chunk_number FROM platform.snapshot_chunk WHERE tenant_id=:tenant
+-            AND source_id=:source AND snapshot_id=:snapshot ORDER BY chunk_number"""),
+-                {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id},
+-            ).scalars()
+-        )
+-        if chunks != list(range(manifest.expected_chunk_count)):
++        params = {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id}
++        chunks, first, last = connection.execute(
++            text("""SELECT count(*),min(chunk_number),max(chunk_number)
++            FROM platform.snapshot_chunk WHERE tenant_id=:tenant
++            AND source_id=:source AND snapshot_id=:snapshot"""),
++            params,
++        ).one()
++        # The snapshot/chunk primary key supplies uniqueness. These aggregates
++        # therefore prove contiguity, including the canonical zero-chunk case.
++        if chunks != manifest.expected_chunk_count or (
++            chunks and (first != 0 or last != chunks - 1)
++        ):
+             raise AcceptanceError(
+                 409, "SNAPSHOT_INCOMPLETE", "Required chunk sequence is incomplete."
+             )
+-        items = (
+-            connection.execute(
+-                text("""SELECT item_id,payload FROM platform.snapshot_item WHERE tenant_id=:tenant
+-            AND source_id=:source AND snapshot_id=:snapshot ORDER BY item_id"""),
+-                {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id},
++        # A server-side cursor prevents the driver or Python from retaining the
++        # whole catalog. C collation matches the public digest's exact ID order.
++        with connection.execute(
++            text("""SELECT item_id,payload FROM platform.snapshot_item WHERE tenant_id=:tenant
++            AND source_id=:source AND snapshot_id=:snapshot ORDER BY item_id COLLATE "C"
++            """),
++            params,
++            execution_options={"yield_per": 100},
++        ) as records:
++            item_count, manifest_hash = ordered_manifest_digest(
++                dict(record) for record in records.mappings()
+             )
+-            .mappings()
+-            .all()
+-        )
+-        if len(items) != manifest.expected_item_count:
++        if item_count != manifest.expected_item_count:
+             raise AcceptanceError(409, "SNAPSHOT_ITEM_COUNT_MISMATCH", "Item count does not match.")
+-        if manifest_digest([dict(item) for item in items]) != manifest.manifest_hash:
++        if manifest_hash != manifest.manifest_hash:
+             raise AcceptanceError(
+                 409, "SNAPSHOT_DIGEST_MISMATCH", "Manifest digest does not match."
+             )
+diff --git a/src/search_platform/tenancy/authentication.py b/src/search_platform/tenancy/authentication.py
+index 7b9267c..2634501 100644
+--- a/src/search_platform/tenancy/authentication.py
++++ b/src/search_platform/tenancy/authentication.py
+@@ -70,9 +70,16 @@ def authenticated_transaction(
+         connection.execute(
+             text(
+                 "SELECT set_config('app.tenant_id', :tenant, true), "
+-                "set_config('app.source_id', :source, true)"
++                "set_config('app.source_id', :source, true), "
++                "set_config('app.principal_id', :principal, true), "
++                "set_config('app.credential_version', :credential, true)"
+             ),
+-            {"tenant": context.tenant_id, "source": context.source_id},
++            {
++                "tenant": context.tenant_id,
++                "source": context.source_id,
++                "principal": claims.sub,
++                "credential": str(claims.credential_version),
++            },
+         )
+         source = (
+             connection.execute(
+diff --git a/tests/generation_test_support.py b/tests/generation_test_support.py
+index 4d2028e..a76c1fe 100644
+--- a/tests/generation_test_support.py
++++ b/tests/generation_test_support.py
+@@ -47,6 +47,13 @@ def activate_legacy_fixture(engine: Engine, tenant: str, generation: UUID) -> No
+             ).scalars()
+         )
+         for previous in old:
++            connection.execute(
++                text("""UPDATE platform.search_generation SET state='retained',
++                  version=version+1,retained_at=clock_timestamp()
++                  WHERE tenant_id=:tenant AND generation_id=:previous AND state='active'"""),
++                {"tenant": tenant, "previous": previous},
++            )
++            audit(connection, tenant, previous, "test-fixture")
+             retire_in_transaction(connection, tenant, previous)
+         connection.execute(
+             text("""UPDATE platform.search_generation
+@@ -56,3 +63,22 @@ def activate_legacy_fixture(engine: Engine, tenant: str, generation: UUID) -> No
+         )
+         audit(connection, tenant, generation, "test-fixture")
+         refresh_progress(connection, tenant)
++
++
++def withdraw_and_retire_legacy_fixture(engine: Engine, tenant: str, generation: UUID) -> None:
++    """Test-only empty-serving ABA setup, never a supported production transition.
++
++    Keep bootstrap-history qualification even though active retirement is now
++    forbidden: explicitly withdraw the fixture to retained before retiring it.
++    """
++    with worker_transaction(engine, tenant) as connection:
++        lock_tenant(connection, tenant)
++        connection.execute(
++            text("""UPDATE platform.search_generation SET state='retained',
++              version=version+1,retained_at=clock_timestamp()
++              WHERE tenant_id=:tenant AND generation_id=:generation AND state='active'"""),
++            {"tenant": tenant, "generation": generation},
++        )
++        audit(connection, tenant, generation, "test-only-withdrawal")
++        retire_in_transaction(connection, tenant, generation)
++        refresh_progress(connection, tenant)
+diff --git a/tests/test_acceptance.py b/tests/test_acceptance.py
+index 06526f1..65da5d4 100644
+--- a/tests/test_acceptance.py
++++ b/tests/test_acceptance.py
+@@ -1,6 +1,7 @@
+ import json
+ import os
+ from concurrent.futures import ThreadPoolExecutor
++from contextlib import ExitStack
+ from uuid import uuid4
+ 
+ import jwt
+@@ -65,25 +66,32 @@ def body(**changes):
+ @pytest.fixture
+ def setup():
+     settings = Settings()
+-    admin = create_engine(os.environ["TEST_ADMIN_URL"])
+-    runtime = build_engine(settings)
+     tenants = [f"acceptance-{uuid4()}" for _ in range(2)]
+-    tokens = []
+-    for tenant in tenants:
+-        principal, version = provision(admin, tenant, "source")
+-        tokens.append(issue_token(settings, tenant, "source", principal, version))
+-    principal, version = provision(admin, tenants[0], "other", own_items=False)
+-    other = issue_token(settings, tenants[0], "other", principal, version)
+-    with TestClient(app) as client:
+-        yield {
+-            "admin": admin,
+-            "runtime": runtime,
+-            "settings": settings,
+-            "tenants": tenants,
+-            "tokens": tokens,
+-            "other": other,
+-            "client": client,
+-        }
++    with ExitStack() as resources:
++        admin = create_engine(os.environ["TEST_ADMIN_URL"])
++        resources.callback(admin.dispose)
++        runtime = build_engine(settings)
++        resources.callback(runtime.dispose)
++        resources.callback(cleanup_tenants, admin, tenants)
++        tokens = []
++        for tenant in tenants:
++            principal, version = provision(admin, tenant, "source")
++            tokens.append(issue_token(settings, tenant, "source", principal, version))
++        principal, version = provision(admin, tenants[0], "other", own_items=False)
++        other = issue_token(settings, tenants[0], "other", principal, version)
++        with TestClient(app) as client:
++            yield {
++                "admin": admin,
++                "runtime": runtime,
++                "settings": settings,
++                "tenants": tenants,
++                "tokens": tokens,
++                "other": other,
++                "client": client,
++            }
++
++
++def cleanup_tenants(admin, tenants):
+     with admin.begin() as connection:
+         connection.execute(
+             text("""DELETE FROM platform.generation_rebuild_item
+@@ -118,8 +126,6 @@ def setup():
+                 text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
+                 {"a": tenants[0], "b": tenants[1]},
+             )
+-    runtime.dispose()
+-    admin.dispose()
+ 
+ 
+ def post(setup, value=None, token=None, **kwargs):
+diff --git a/tests/test_generation_construction.py b/tests/test_generation_construction.py
+index 0c60212..1d71d53 100644
+--- a/tests/test_generation_construction.py
++++ b/tests/test_generation_construction.py
+@@ -473,5 +473,5 @@ def test_construction_migration_history_guard_in_rollback_transaction(indexing):
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0036"
++            == "0040"
+         )
+diff --git a/tests/test_generation_planning.py b/tests/test_generation_planning.py
+index d797cb2..dedc322 100644
+--- a/tests/test_generation_planning.py
++++ b/tests/test_generation_planning.py
+@@ -8,6 +8,7 @@ import pytest
+ from alembic.migration import MigrationContext
+ from alembic.operations import Operations
+ from generation_test_support import activate_legacy_fixture
++from generation_test_support import withdraw_and_retire_legacy_fixture as retire
+ from sqlalchemy import text
+ from sqlalchemy.exc import DBAPIError
+ from test_acceptance import setup as setup
+@@ -26,7 +27,6 @@ from test_serving_baseline import (
+ 
+ from search_platform.configuration import generation_planning
+ from search_platform.contracts.generation_planning import GenerationPlanRequest
+-from search_platform.indexing.generations import retire
+ from search_platform.tenancy.authentication import verify_bearer
+ 
+ PLANS = "/v1/lexical-registries/catalog-default/activation-intents/activation-1/generation-plans"
+@@ -462,5 +462,5 @@ def test_generation_plan_migration_history_guard_in_rollback_transaction(indexin
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0036"
++            == "0040"
+         )
+diff --git a/tests/test_generation_validation.py b/tests/test_generation_validation.py
+index 2390f67..f698cd1 100644
+--- a/tests/test_generation_validation.py
++++ b/tests/test_generation_validation.py
+@@ -51,7 +51,7 @@ def _due(fixture):
+     with fixture["admin"].begin() as connection:
+         connection.execute(
+             text("""UPDATE platform.generation_validation
+-              SET next_attempt_at=clock_timestamp() WHERE tenant_id=:tenant"""),
++              SET next_attempt_at=clock_timestamp() WHERE tenant_id=:tenant AND status IN ('pending','retry_wait')"""),
+             {"tenant": fixture["tenants"][0]},
+         )
+ 
+@@ -392,7 +392,7 @@ def test_transient_engine_outage_retries_and_recovers(indexing, monkeypatch):
+     assert _request(indexing, generation).status_code == 202
+     original = indexing["adapter"].verify_validation_structure
+ 
+-    def unavailable(_generation):
++    def unavailable(_generation, _analyzer_version="1.0"):
+         raise EngineFailure("ENGINE_UNAVAILABLE")
+ 
+     monkeypatch.setattr(indexing["adapter"], "verify_validation_structure", unavailable)
+diff --git a/tests/test_indexing.py b/tests/test_indexing.py
+index 92f5ada..441f72a 100644
+--- a/tests/test_indexing.py
++++ b/tests/test_indexing.py
+@@ -11,7 +11,7 @@ from sqlalchemy.exc import DBAPIError
+ from test_acceptance import post
+ from test_acceptance import setup as setup
+ from test_projection import claim as projection_claim
+-from test_projection import finish, revision_two, rows
++from test_projection import finish, revision_two, rows, started_processes
+ from test_projection import projection as projection
+ 
+ from search_platform.configuration.settings import Settings
+@@ -26,11 +26,20 @@ from search_platform.projection.store import worker_transaction
+ @pytest.fixture
+ def indexing(projection):
+     adapter = OpenSearch(Settings())
+-    adapter.ready()
+-    projection["adapter"] = adapter
+-    yield projection
+-    with projection["admin"].begin() as connection:
+-        params = {"a": projection["tenants"][0], "b": projection["tenants"][1]}
++    try:
++        adapter.ready()
++        projection["adapter"] = adapter
++        yield projection
++    finally:
++        try:
++            cleanup_indexes(projection, adapter)
++        finally:
++            adapter.close()
++
++
++def cleanup_indexes(projection, adapter):
++    params = {"a": projection["tenants"][0], "b": projection["tenants"][1]}
++    with projection["admin"].connect() as connection:
+         generations = list(
+             connection.execute(
+                 text(
+@@ -39,17 +48,35 @@ def indexing(projection):
+                 params,
+             ).scalars()
+         )
++    try:
++        cleanup_generation_rows(projection)
++    finally:
++        delete_fixture_indexes(adapter, generations)
++
++
++def cleanup_generation_rows(projection):
++    with projection["admin"].begin() as connection:
++        params = {"a": projection["tenants"][0], "b": projection["tenants"][1]}
+         # Plan-bound identities point to plans, while historical plan evidence can
+         # point through a serving baseline to another generation. Remove only the
+         # constructed, still-unexecuted fixture rows before the older cleanup order.
++        connection.execute(
++            text("DELETE FROM platform.generation_cleanup WHERE tenant_id IN (:a,:b)"), params
++        )
++        connection.execute(
++            text("DELETE FROM platform.generation_abandonment WHERE tenant_id IN (:a,:b)"), params
++        )
++        connection.execute(
++            text("DELETE FROM platform.generation_retirement WHERE tenant_id IN (:a,:b)"), params
++        )
+         connection.execute(
+             text("DELETE FROM platform.generation_rollback WHERE tenant_id IN (:a,:b)"), params
+         )
+         for table in (
+-            "plan_generation_activation",
++            "plan_generation_activation_attempt",
+             "generation_activation",
+-            "generation_validation",
+-            "generation_catchup",
++            "generation_validation_attempt",
++            "generation_catchup_attempt",
+             "visibility_transition",
+             "visibility_progress",
+             "visibility_work",
+@@ -85,7 +112,7 @@ def indexing(projection):
+             params,
+         )
+         for table in (
+-            "plan_generation_activation",
++            "plan_generation_activation_attempt",
+             "generation_index_construction",
+             "generation_plan",
+             "serving_compatibility_analysis",
+@@ -97,8 +124,8 @@ def indexing(projection):
+             "index_transition",
+             "index_progress",
+             "index_work",
+-            "generation_validation",
+-            "generation_catchup",
++            "generation_validation_attempt",
++            "generation_catchup_attempt",
+             "generation_rebuild_item",
+             "generation_rebuild",
+             "reconciliation_work",
+@@ -109,10 +136,23 @@ def indexing(projection):
+             connection.execute(
+                 text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"), params
+             )
++
++
++def delete_fixture_indexes(adapter, generations):
++    errors = []
+     for generation in set(generations):
+-        response = adapter.request("DELETE", "/" + index_name(generation))
+-        assert response.status_code in (200, 404)
+-    adapter.close()
++        name = index_name(generation)
++        try:
++            response = adapter.request("DELETE", "/" + name)
++            assert response.status_code in (200, 404), (name, response.status_code)
++            if response.status_code == 200:
++                assert response.json().get("acknowledged") is True, name
++            assert adapter.request("HEAD", "/" + name).status_code == 404, name
++        except Exception as exc:
++            exc.add_note("Fixture index: " + name)
++            errors.append(exc)
++    if errors:
++        raise ExceptionGroup("Fixture index cleanup failed", errors)
+ 
+ 
+ def generation(f, tenant=None, identifier=None):
+@@ -293,9 +333,9 @@ def test_worker_process_restart_after_engine_ack(indexing):
+     child = multiprocessing.get_context("spawn").Process(
+         target=crash_after_http, args=(os.environ["TEST_WORKER_URL"], f["tenants"][0])
+     )
+-    child.start()
+-    child.join(30)
+-    assert child.exitcode == 23
++    with started_processes([child]):
++        child.join(30)
++        assert child.exitcode == 23
+     assert f["adapter"].get(gen, f["tenants"][0], "same-item")["_version"] == 1
+     assert rows(f, "index_progress") == []
+     time.sleep(1.1)
+diff --git a/tests/test_lexical_registry_compilation.py b/tests/test_lexical_registry_compilation.py
+index 842263b..57ae868 100644
+--- a/tests/test_lexical_registry_compilation.py
++++ b/tests/test_lexical_registry_compilation.py
+@@ -29,7 +29,7 @@ setup = setup_fixture
+ 
+ 
+ def compilation(compilation_id="compilation-1", **extra):
+-    value = {"compilation_id": compilation_id}
++    value = {"compilation_id": compilation_id, "compiler_version": "1.0"}
+     value.update(extra)
+     return value
+ 
+@@ -417,10 +417,11 @@ def test_openapi_exposes_closed_compilation_create_read_and_artifact_contract(se
+     assert not {
+         "tenant_id",
+         "registry_semantic_digest",
+-        "compiler_version",
+         "compiled_semantic_digest",
+         "compiled_artifact",
+     }.intersection(request["properties"])
++    assert request["properties"]["compiler_version"]["enum"] == ["1.0", "1.1"]
++    assert request["properties"]["compiler_version"]["default"] == "1.1"
+     response = components["LexicalRegistryCompilationResponse"]
+     assert response["additionalProperties"] is False
+     assert {
+diff --git a/tests/test_plan_generation_activation.py b/tests/test_plan_generation_activation.py
+index bde1652..bdb347b 100644
+--- a/tests/test_plan_generation_activation.py
++++ b/tests/test_plan_generation_activation.py
+@@ -372,7 +372,12 @@ def test_rls_privileges_and_downgrade_preserve_activation_evidence(indexing):
+     with indexing["admin"].connect() as connection:
+         assert connection.execute(
+             text("""SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
+-              WHERE oid='platform.plan_generation_activation'::regclass""")
++              WHERE oid='platform.plan_generation_activation_attempt'::regclass""")
++        ).scalar_one()
++        assert connection.execute(
++            text(
++                "SELECT 'security_invoker=true'=ANY(reloptions) FROM pg_class WHERE oid='platform.plan_generation_activation'::regclass"
++            )
+         ).scalar_one()
+         assert not connection.execute(
+             text("""SELECT has_table_privilege(
+diff --git a/tests/test_plan_generation_catchup.py b/tests/test_plan_generation_catchup.py
+index 03c81c5..7c78156 100644
+--- a/tests/test_plan_generation_catchup.py
++++ b/tests/test_plan_generation_catchup.py
+@@ -336,7 +336,12 @@ def test_database_immutability_rls_privileges_and_downgrade_retention(indexing):
+     with indexing["admin"].connect() as connection:
+         assert connection.execute(
+             text("""SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
+-              WHERE oid='platform.generation_catchup'::regclass""")
++              WHERE oid='platform.generation_catchup_attempt'::regclass""")
++        ).scalar_one()
++        assert connection.execute(
++            text(
++                "SELECT 'security_invoker=true'=ANY(reloptions) FROM pg_class WHERE oid='platform.generation_catchup'::regclass"
++            )
+         ).scalar_one()
+         assert not connection.execute(
+             text("""SELECT has_table_privilege(
+diff --git a/tests/test_plan_generation_rebuild.py b/tests/test_plan_generation_rebuild.py
+index e650e7c..7a9d653 100644
+--- a/tests/test_plan_generation_rebuild.py
++++ b/tests/test_plan_generation_rebuild.py
+@@ -54,7 +54,20 @@ def complete_compiled_index(fixture):
+     generation = setup_generation(fixture)
+     assert request_index(fixture).status_code == 202
+     work = take_index_build(fixture)
+-    assert compiled_index_construction.process(fixture["worker"], fixture["adapter"], work)
++    succeeded = compiled_index_construction.process(fixture["worker"], fixture["adapter"], work)
++    with fixture["admin"].connect() as connection:
++        diagnostic = (
++            connection.execute(
++                text(
++                    "SELECT status, attempts, last_error_code FROM platform.generation_index_construction "
++                    "WHERE tenant_id=:tenant AND generation_id=:generation"
++                ),
++                {"tenant": fixture["tenants"][0], "generation": generation["generation_id"]},
++            )
++            .mappings()
++            .one()
++        )
++    assert succeeded, dict(diagnostic)
+     return generation
+ 
+ 
+diff --git a/tests/test_plan_generation_validation.py b/tests/test_plan_generation_validation.py
+index 981fa23..56605bf 100644
+--- a/tests/test_plan_generation_validation.py
++++ b/tests/test_plan_generation_validation.py
+@@ -288,7 +288,12 @@ def test_database_immutability_rls_privileges_and_downgrade_retention(indexing):
+     with indexing["admin"].connect() as connection:
+         assert connection.execute(
+             text("""SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
+-              WHERE oid='platform.generation_validation'::regclass""")
++              WHERE oid='platform.generation_validation_attempt'::regclass""")
++        ).scalar_one()
++        assert connection.execute(
++            text(
++                "SELECT 'security_invoker=true'=ANY(reloptions) FROM pg_class WHERE oid='platform.generation_validation'::regclass"
++            )
+         ).scalar_one()
+         assert not connection.execute(
+             text("""SELECT has_table_privilege(
+diff --git a/tests/test_publication.py b/tests/test_publication.py
+index 9e7b031..ae920ae 100644
+--- a/tests/test_publication.py
++++ b/tests/test_publication.py
+@@ -12,6 +12,7 @@ from test_acceptance import post
+ from test_acceptance import setup as setup_fixture
+ from test_indexing import indexing as indexing_fixture
+ from test_projection import projection as projection_fixture
++from test_projection import started_processes
+ 
+ from search_platform.configuration.settings import Settings
+ from search_platform.contracts.publication import PublicationRequest
+@@ -284,9 +285,9 @@ def test_process_exit_after_commit_recovers_through_workers(indexing):
+             publication_body(["recover"]),
+         ),
+     )
+-    child.start()
+-    child.join(30)
+-    assert child.exitcode == 31
++    with started_processes([child]):
++        child.join(30)
++        assert child.exitcode == 31
+     project_all(indexing, tenant, "recovery-worker")
+     index_and_show(indexing, tenant, generation)
+     activate(indexing["admin"], tenant, generation)
+diff --git a/tests/test_reconciliation.py b/tests/test_reconciliation.py
+index f407973..e621471 100644
+--- a/tests/test_reconciliation.py
++++ b/tests/test_reconciliation.py
+@@ -1,6 +1,7 @@
+ from concurrent.futures import ThreadPoolExecutor
+ 
+ import pytest
++from generation_test_support import withdraw_and_retire_legacy_fixture
+ from sqlalchemy import text
+ from test_acceptance import body, post
+ from test_acceptance import setup as setup_fixture
+@@ -27,8 +28,18 @@ indexing = indexing_fixture
+ @pytest.fixture
+ def reconciliation(indexing):
+     yield indexing
++    cleanup_reconciliation(indexing)
++
++
++def cleanup_reconciliation(indexing):
+     with indexing["admin"].begin() as connection:
+-        connection.execute(text("DELETE FROM platform.outbox WHERE reconciliation_id IS NOT NULL"))
++        connection.execute(
++            text(
++                "DELETE FROM platform.outbox WHERE reconciliation_id IS NOT NULL "
++                "AND tenant_id IN (:a,:b)"
++            ),
++            {"a": indexing["tenants"][0], "b": indexing["tenants"][1]},
++        )
+         connection.execute(
+             text("DELETE FROM platform.reconciliation_work WHERE tenant_id IN (:a,:b)"),
+             {"a": indexing["tenants"][0], "b": indexing["tenants"][1]},
+@@ -241,12 +252,6 @@ def test_retired_generation_work_is_superseded(reconciliation):
+     tenant = fixture["tenants"][0]
+     request_items(fixture["worker"], tenant, "source", ["same-item"])
+     work = claimed(fixture)
+-    with fixture["admin"].begin() as connection:
+-        connection.execute(
+-            text("""UPDATE platform.search_generation SET state='retired',version=version+1,
+-            epoch=epoch+1,retired_at=clock_timestamp() WHERE tenant_id=:tenant
+-            AND generation_id=:generation"""),
+-            {"tenant": tenant, "generation": generation},
+-        )
++    withdraw_and_retire_legacy_fixture(fixture["admin"], tenant, generation)
+     assert evaluate(fixture["worker"], fixture["adapter"], work)
+     assert state(fixture)["state"] == "superseded"
+diff --git a/tests/test_search.py b/tests/test_search.py
+index 47a32fe..e4670d1 100644
+--- a/tests/test_search.py
++++ b/tests/test_search.py
+@@ -1,5 +1,7 @@
+ import os
+ 
++import httpx
++import pytest
+ from generation_test_support import activate_legacy_fixture as activate
+ from pydantic import SecretStr
+ from sqlalchemy import text
+@@ -198,3 +200,48 @@ def test_opensearch_outage_is_service_failure(indexing):
+         unavailable.close()
+     assert response.status_code == 503
+     assert response.json()["error"]["code"] == "SEARCH_UNAVAILABLE"
++
++
++@pytest.mark.parametrize(
++    "corruption",
++    [
++        "empty",
++        "missing_hits",
++        "invalid_hits",
++        "missing_shards",
++        "invalid_failed",
++        "missing_timeout",
++        "invalid_hit",
++    ],
++)
++def test_malformed_engine_response_never_becomes_empty_success(indexing, monkeypatch, corruption):
++    searchable_generation(indexing, 0, [("malformed", "Malformed catalog")])
++    assert get(indexing, 0).json()["items"]
++    adapter = indexing["client"].app.state.search_engine
++    original = adapter.request
++
++    def corrupt_response(method, path, **kwargs):
++        response = original(method, path, **kwargs)
++        if path.endswith("/_search"):
++            payload = response.json()
++            if corruption == "empty":
++                payload = {}
++            elif corruption == "missing_hits":
++                del payload["hits"]
++            elif corruption == "invalid_hits":
++                payload["hits"]["hits"] = None
++            elif corruption == "missing_shards":
++                del payload["_shards"]
++            elif corruption == "invalid_failed":
++                payload["_shards"]["failed"] = False
++            elif corruption == "missing_timeout":
++                del payload["timed_out"]
++            else:
++                payload["hits"]["hits"] = [None]
++            return httpx.Response(200, json=payload)
++        return response
++
++    monkeypatch.setattr(adapter, "request", corrupt_response)
++    response = get(indexing, 0)
++    assert response.status_code == 503, response.text
++    assert response.json()["error"]["code"] == "SEARCH_UNAVAILABLE"
+diff --git a/tests/test_serving_baseline.py b/tests/test_serving_baseline.py
+index 5684355..6d49432 100644
+--- a/tests/test_serving_baseline.py
++++ b/tests/test_serving_baseline.py
+@@ -5,6 +5,7 @@ from uuid import uuid4
+ 
+ import pytest
+ from generation_test_support import activate_legacy_fixture
++from generation_test_support import withdraw_and_retire_legacy_fixture as retire
+ from pydantic import ValidationError
+ from sqlalchemy import text
+ from sqlalchemy.exc import DBAPIError
+@@ -24,7 +25,6 @@ from search_platform.contracts.serving_baseline import (
+     FixedCatalogRuntime,
+ )
+ from search_platform.indexing.document import mapping
+-from search_platform.indexing.generations import retire
+ from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
+ 
+ BASE = "/v1/serving-baselines"
+@@ -87,7 +87,7 @@ def test_legacy_admission_exact_contract_fence_audit_and_recovery(indexing):
+     provenance = result["provenance"]
+     assert provenance["kind"] == "legacy_fixed_runtime"
+     assert "registry_id" not in provenance and "compilation_id" not in provenance
+-    assert provenance["runtime_contract"]["runtime_contract_version"] == "fixed_catalog_runtime/1.0"
++    assert provenance["runtime_contract"]["runtime_contract_version"] == "fixed_catalog_runtime/1.1"
+     assert provenance["runtime_contract"]["pagination"] == "first_page_only_no_cursor"
+     assert result["baseline_semantic_digest"] == serving_baseline.semantic_digest(
+         provenance["runtime_contract"]
+@@ -115,17 +115,16 @@ def test_contract_matches_real_mapping_and_query_builder(indexing):
+         and analyzer["tokenizer"] == contract["tokenizer"]
+     )
+     assert properties["title"]["analyzer"] == contract["analyzer"]
+-    # Capture the actual adapter request rather than duplicating its implementation.
++    # Capture the actual adapter request and a real engine response.
+     from unittest.mock import patch
+ 
+-    import httpx
+-
++    identifier = generation(indexing)
+     with patch.object(
+         indexing["adapter"],
+         "request",
+-        return_value=httpx.Response(200, json={"hits": {"hits": []}}),
++        wraps=indexing["adapter"].request,
+     ) as call:
+-        indexing["adapter"].lexical_search(uuid4(), "tenant", "word")
++        indexing["adapter"].lexical_search(identifier, "tenant", "word")
+     query = call.call_args.kwargs["json"]
+     assert query["size"] == contract["public_result_limit"]
+     assert query["query"]["bool"]["must"] == [{"match": {"title": {"query": "word"}}}]
+@@ -686,5 +685,5 @@ def test_migration_history_guard_in_rollback_transaction(indexing, evidence):
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0036"
++            == "0040"
+         )
+diff --git a/tests/test_unversioned_connector.py b/tests/test_unversioned_connector.py
+index 36ca37e..53f68ba 100644
+--- a/tests/test_unversioned_connector.py
++++ b/tests/test_unversioned_connector.py
+@@ -124,13 +124,15 @@ def connector_setup(setup, tmp_path: Path):
+         "connector": connector,
+         "worker": worker,
+     }
+-    with setup["admin"].begin() as connection:
+-        for table in ("snapshot_apply", "snapshot_item", "snapshot_chunk", "snapshot"):
+-            connection.execute(
+-                text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
+-                {"a": setup["tenants"][0], "b": setup["tenants"][1]},
+-            )
+-    worker.dispose()
++    try:
++        with setup["admin"].begin() as connection:
++            for table in ("snapshot_apply", "snapshot_item", "snapshot_chunk", "snapshot"):
++                connection.execute(
++                    text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
++                    {"a": setup["tenants"][0], "b": setup["tenants"][1]},
++                )
++    finally:
++        worker.dispose()
+ 
+ 
+ def canonical(fixture, item_id="same-item", token_index=0):
+diff --git a/tests/test_visibility.py b/tests/test_visibility.py
+index f8dac71..d16556b 100644
+--- a/tests/test_visibility.py
++++ b/tests/test_visibility.py
+@@ -12,7 +12,7 @@ from test_acceptance import setup as setup_fixture
+ from test_indexing import generation, take
+ from test_indexing import indexing as indexing_fixture
+ from test_projection import claim as projection_claim
+-from test_projection import finish
++from test_projection import finish, started_processes
+ from test_projection import projection as projection_fixture
+ 
+ from search_platform.configuration.settings import Settings
+@@ -163,9 +163,9 @@ def test_worker_crash_after_search_recovers(indexing):
+         target=crash_after_search,
+         args=(os.environ["TEST_WORKER_URL"], indexing["tenants"][0]),
+     )
+-    child.start()
+-    child.join(30)
+-    assert child.exitcode == 29
++    with started_processes([child]):
++        child.join(30)
++        assert child.exitcode == 29
+     assert rows(indexing, "visibility_progress") == []
+     time.sleep(1.1)
+     recovered = visibility_claim(indexing)

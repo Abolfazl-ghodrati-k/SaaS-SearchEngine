@@ -14,13 +14,15 @@ Digest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
 
 class FixedCatalogRuntime(Contract):
     runtime_contract_schema_version: Literal["1.0"] = "1.0"
-    runtime_contract_version: Literal["fixed_catalog_runtime/1.0"] = "fixed_catalog_runtime/1.0"
+    runtime_contract_version: Literal["fixed_catalog_runtime/1.0", "fixed_catalog_runtime/1.1"] = (
+        "fixed_catalog_runtime/1.0"
+    )
     surface: Literal["catalog"] = "catalog"
     searchable_fields: tuple[Literal["title"]] = ("title",)
     search_mode: Literal["match_default_or"] = "match_default_or"
     query_normalization: Literal["NFC_then_strip_reject_blank"] = "NFC_then_strip_reject_blank"
     query_max_length: Literal[256] = 256
-    analyzer: Literal["catalog_text_v1"] = "catalog_text_v1"
+    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] = "catalog_text_v1"
     char_mapping: tuple[Literal["U+200C=>U+0020"]] = ("U+200C=>U+0020",)
     tokenizer: Literal["standard"] = "standard"
     token_filters: tuple[
@@ -77,7 +79,7 @@ class CompiledRuntimeProvenance(Contract):
     registry_revision: PositiveRevision
     registry_semantic_digest: Digest
     compilation_id: OpaqueId
-    compiler_version: Literal["1.0"]
+    compiler_version: Literal["1.0", "1.1"]
     artifact_schema_version: Literal["1.0"]
     compiled_semantic_digest: Digest
 
@@ -121,7 +123,7 @@ class ServingCompatibilityResponse(ServingCompatibilityRequest):
     registry_id: str
     target_revision: int
     target_semantic_digest: Digest
-    compiler_version: Literal["1.0"]
+    compiler_version: Literal["1.0", "1.1"]
     artifact_schema_version: Literal["1.0"]
     compiled_semantic_digest: Digest
     baseline_semantic_digest: Digest | None

@@ -1,0 +1,88 @@
+--- inherited/src/search_platform/indexing/store.py
++++ final/src/search_platform/indexing/store.py
+@@ -11,6 +11,7 @@
+ from search_platform.indexing.compiled_index import construction_body, contract_digest
+ from search_platform.indexing.document import canonical_json, convert
+ from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
++from search_platform.infrastructure.tracing import workflow
+ from search_platform.projection.store import LeaseLost, worker_transaction
+ 
+ 
+@@ -166,22 +167,34 @@
+         ).scalar_one_or_none()
+         if completed is None:
+             raise LeaseLost()
+-        refresh_progress(connection, work["tenant_id"])
++        refresh_progress(connection, work["tenant_id"], work["item_id"])
+         transition(connection, work, "completed", "engine_acknowledged")
+         if checkpoint:
+             checkpoint()
+ 
+ 
+-def refresh_progress(connection: Connection, tenant: str) -> None:
+-    connection.execute(
+-        text("""UPDATE platform.item_materialization m SET indexing_state=CASE WHEN
++def refresh_progress(connection: Connection, tenant: str, item_id: str | None = None) -> None:
++    # An acknowledgment changes one item's progress. Generation topology changes
++    # use the default full refresh under the same tenant fence. Rewriting every
++    # materialization after every item creates quadratic work and serialized WAL.
++    predicate = (
++        ""
++        if item_id is None
++        else " AND m.item_id=:item AND m.placement_bucket="
++        "(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=:tenant)"
++    )
++    connection.execute(
++        text(
++            """UPDATE platform.item_materialization m SET indexing_state=CASE WHEN
+         EXISTS (SELECT FROM platform.search_generation g WHERE g.tenant_id=m.tenant_id AND g.state IN ('building','active'))
+         AND NOT EXISTS (SELECT FROM platform.search_generation g LEFT JOIN platform.index_progress p
+           ON p.tenant_id=g.tenant_id AND p.placement_bucket=g.placement_bucket AND p.generation_id=g.generation_id
+           AND p.item_id=m.item_id AND p.projection_revision>=m.projection_revision AND p.incarnation=m.incarnation
+           WHERE g.tenant_id=m.tenant_id AND g.state IN ('building','active') AND p.item_id IS NULL)
+-        THEN 'indexed' ELSE 'pending' END WHERE m.tenant_id=:tenant"""),
+-        {"tenant": tenant},
++        THEN 'indexed' ELSE 'pending' END WHERE m.tenant_id=:tenant"""
++            + predicate
++        ),
++        {"tenant": tenant, "item": item_id},
+     )
+ 
+ 
+@@ -201,6 +214,7 @@
+             transition(connection, work, state, code[:64])
+ 
+ 
++@workflow("index.process")
+ def process(
+     engine: Engine,
+     adapter: OpenSearch,
+@@ -230,6 +244,12 @@
+                 .mappings()
+                 .one_or_none()
+             )
++            source_id = connection.execute(
++                text(
++                    "SELECT source_id FROM platform.canonical_item WHERE tenant_id=:tenant AND item_id=:item"
++                ),
++                {"tenant": work["tenant_id"], "item": work["item_id"]},
++            ).scalar_one()
+             if owned is None or generation is None:
+                 raise LeaseLost()
+             if generation["generation_plan_id"] is not None:
+@@ -320,6 +340,15 @@
+             work["canonical_revision"],
+             work["projection_revision"],
+             work["materialization_hash"],
++            source_id=source_id,
++            grouping=artifact.grouping.model_dump(mode="json")
++            if compiled_target is not None and artifact.grouping is not None
++            else None,
++            catalog_schema=artifact.index_contract.schema_version
++            if compiled_target is not None
++            else "title-index-v1",
++            include_catalog=compiled_target is not None
++            and artifact.index_contract.schema_version.startswith("catalog-index-"),
+         )
+         adapter.ready()
+         if compiled_target is None:

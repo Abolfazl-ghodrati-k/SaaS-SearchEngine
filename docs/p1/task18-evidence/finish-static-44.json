@@ -1,0 +1,33 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/worker_scale_consumer.py:/app/qualification/task18/worker_scale_consumer.py:rw",
+    "tests",
+    "sh",
+    "-ec",
+    "uv run --no-sync ruff format qualification/task18/worker_scale_consumer.py\nuv run --no-sync ruff format --check src tests migrations qualification/task18\nuv run --no-sync ruff check src tests migrations qualification/task18\nuv run --no-sync mypy\nuv run --no-sync pytest -q -p no:cacheprovider tests/test_rich_catalog.py::test_category_reparent_validates_existing_descendant_depth_before_commit"
+  ],
+  "exit_code": 0,
+  "command_runtime_seconds": 27.63790596695617,
+  "pytest_summary": "1 passed, 2 warnings in 4.56s",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "errors": 0,
+  "warnings": 2,
+  "pytest_runtime_seconds": 4.56,
+  "pytest_completed": true
+}

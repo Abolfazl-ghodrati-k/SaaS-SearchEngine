@@ -1,0 +1,18 @@
+import subprocess,threading,signal,re,json,time
+from pathlib import Path
+p=subprocess.Popen(['/diag/ld-linux-x86-64.so.2','--library-path','/diag','/diag/strace','-f','-qq','-ttt','-e','trace=connect,read,write,close','-s','96','-p','229'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+timer=threading.Timer(20,lambda:p.send_signal(signal.SIGINT));timer.start();rows=[]
+try:
+ for l in p.stdout:
+  m=re.search(r'connect\((\d+), .*sun_path="([^"]+)"',l)
+  if m:rows.append({'time':time.time(),'kind':'connect','fd':int(m[1]),'endpoint':m[2]})
+  m=re.search(r'write\((\d+), "(GET|HEAD|POST|DELETE|PUT) ([^ ]+) HTTP/',l)
+  if m:rows.append({'time':time.time(),'kind':'http_write','fd':int(m[1]),'method':m[2],'path':m[3].split('?')[0]})
+  m=re.search(r'read\((\d+), "(GET|HEAD|POST|DELETE|PUT) ([^ ]+) HTTP/',l)
+  if m:rows.append({'time':time.time(),'kind':'http_read','fd':int(m[1]),'method':m[2],'path':m[3].split('?')[0]})
+  m=re.search(r'close\((\d+)\)',l)
+  if m:rows.append({'time':time.time(),'kind':'close','fd':int(m[1])})
+  if 'Operation not permitted' in l or 'cannot' in l:rows.append({'kind':'trace_error','message':l.strip()[:140]})
+finally:
+ timer.cancel();p.wait()
+Path('/evidence/lifecycle-health-trace.json').write_text(json.dumps(rows,indent=2)+'\n');print(json.dumps([r for r in rows if r['kind']=='http_read'][:20]));print('Events:',len(rows))

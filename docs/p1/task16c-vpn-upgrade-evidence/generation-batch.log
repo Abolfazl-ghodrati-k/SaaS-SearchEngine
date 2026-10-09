@@ -1,0 +1,83 @@
+ Container search-platform-tests-run-5e81ca46c964 Creating 
+ Container search-platform-tests-run-5e81ca46c964 Created 
+........................................................................ [ 26%]
+........................................................................ [ 52%]
+........................................................................ [ 79%]
+.....F..................................................                 [100%]
+=================================== FAILURES ===================================
+_______ test_change_after_passed_d_blocks_activation[mutation_revision] ________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-2ec6e44b-f9dd-470f-9b3d-a6138b3c68e0', 'acceptance-178af436-c2c9-41fe-8cbe-afa857bf49e1'], ...}
+field = 'mutation_revision'
+
+    @pytest.mark.parametrize(
+        "field", ["mutation_revision", "authority_generation", "scope_epoch", "placement_epoch"]
+    )
+    def test_change_after_passed_d_blocks_activation(indexing, field):
+>       _, created = pass_validation(indexing)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_plan_generation_activation.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_plan_generation_validation.py:88: in ready_generation
+    generation = complete_plan_rebuild(fixture)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_plan_generation_catchup.py:70: in complete_plan_rebuild
+    generation = complete_compiled_index(fixture)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-2ec6e44b-f9dd-470f-9b3d-a6138b3c68e0', 'acceptance-178af436-c2c9-41fe-8cbe-afa857bf49e1'], ...}
+
+    def complete_compiled_index(fixture):
+        generation = setup_generation(fixture)
+        assert request_index(fixture).status_code == 202
+        work = take_index_build(fixture)
+        succeeded = compiled_index_construction.process(fixture["worker"], fixture["adapter"], work)
+        with fixture["admin"].connect() as connection:
+            diagnostic = (
+                connection.execute(
+                    text(
+                        "SELECT status, attempts, last_error_code FROM platform.generation_index_construction "
+                        "WHERE tenant_id=:tenant AND generation_id=:generation"
+                    ),
+                    {"tenant": fixture["tenants"][0], "generation": generation["generation_id"]},
+                )
+                .mappings()
+                .one()
+            )
+>       assert succeeded, dict(diagnostic)
+E       AssertionError: {'status': 'constructing', 'attempts': 1, 'last_error_code': None}
+E       assert False
+
+tests/test_plan_generation_rebuild.py:70: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.infrastructure.opensearch:opensearch.py:107 engine_transport_failure method=PUT resource=sp-title-v1-6ead8e673a0f4897a754e984e73b0063 kind=ReadTimeout elapsed_seconds=1704.522
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+1705.19s call     tests/test_plan_generation_activation.py::test_change_after_passed_d_blocks_activation[mutation_revision]
+6.40s call     tests/test_generation_cleanup.py::test_expired_attempt_after_external_delete_cannot_complete
+6.28s call     tests/test_generation_cleanup.py::test_lease_expiry_during_external_proof_prevents_delete_start
+5.31s call     tests/test_generation_cleanup.py::test_cleanup_deletes_only_owned_retired_index_preserving_serving_and_history
+4.66s call     tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[during_delete]
+4.62s call     tests/test_generation_cleanup.py::test_serving_change_is_reobserved_under_lock_without_reopening_target[False]
+4.62s call     tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[before_delete]
+4.60s call     tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[before_completion_commit]
+4.50s call     tests/test_generation_cleanup.py::test_serving_change_is_reobserved_under_lock_without_reopening_target[True]
+4.39s call     tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[after_delete]
+=========================== short test summary info ============================
+FAILED tests/test_plan_generation_activation.py::test_change_after_passed_d_blocks_activation[mutation_revision]
+1 failed, 271 passed, 2 warnings in 2347.70s (0:39:07)
+

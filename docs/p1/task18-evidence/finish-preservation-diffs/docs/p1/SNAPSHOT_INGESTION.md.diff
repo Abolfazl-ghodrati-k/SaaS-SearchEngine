@@ -1,0 +1,66 @@
+--- inherited/docs/p1/SNAPSHOT_INGESTION.md
++++ final/docs/p1/SNAPSHOT_INGESTION.md
+@@ -1,6 +1,31 @@
+ # Durable snapshot ingestion
+ 
+-Snapshot ingestion stages a connector’s authoritative desired catalog without changing canonical state. PostgreSQL stores the snapshot, chunks, and normalized item payloads. Completion proves exact receipt and stops; publication is a separate future task.
++## Task 18 atomic scope publication
++
++`POST /v1/snapshots/{snapshot_id}/publication` publishes one complete READY scope
++in a single canonical transaction. The old scope stays authoritative throughout
++staging and validation. The transaction locks the owned scope, compares authority,
++epoch and mutation revision, validates incarnation-pinned catalog references,
++applies additions/updates/removals and advances the entire scope epoch together.
++Absent items become tombstones; desired items are published. Normal journal/outbox
++work propagates the committed boundary asynchronously.
++
++Admission is at most 1,000 distinct identities in the union of the old scope and
++the desired snapshot, including tombstones. Replacing the same 1,000 IDs remains
++admitted; disjoint replacement IDs count separately. Larger
++scopes receive `SNAPSHOT_SCOPE_LIMIT` and cannot partially publish through this path.
++Empty scopes, exact completion/publication retry and one-winner competing snapshots
++are supported. A normal mutation committed after enumeration invalidates the stale
++snapshot; a snapshot committed first invalidates ordinary writes with the old epoch.
++Actual SIGKILL qualification covers both sides of the authority commit.
++
++The preserved batch-apply endpoint remains an explicit non-atomic historical title
++workflow. Rich scopes require atomic publication and receive
++`ATOMIC_PUBLICATION_REQUIRED` from batch apply. Discover each source's own scope via
++`GET /v1/canonical/owned-item-scope`; multiple sources have independent scopes while
++item identity remains tenant-wide.
++
++Snapshot ingestion stages a connector’s authoritative desired catalog without changing canonical state. PostgreSQL stores the snapshot, chunks, and normalized item payloads. Completion proves exact receipt; publication is a separate fenced action.
+ 
+ ## Identity and lifecycle
+ 
+@@ -63,7 +88,11 @@
+ 
+ The restart proof uploads an out-of-order partial snapshot, restarts PostgreSQL, resumes and completes it, restarts again, and proves immutable completion plus exact retry.
+ 
+-## Task 18 completion and current apply boundary
++## Historical staging and batch-apply boundary
++
++The following dated sections preserve the earlier implementation record. The atomic
++scope publication above and [object-backed bulk imports](BULK_OBJECT_IMPORTS.md)
++are the current contracts; earlier missing-capability statements are historical.
+ 
+ Completion now streams canonical manifest bytes through a 100-row server-side
+ cursor instead of materializing the entire staged catalog in Python. Chunk
+@@ -82,7 +111,7 @@
+ PostgreSQL-staged item/title contract from missing full-shape, object-backed imports.
+ 
+ 
+-## Task 18 continuation capability boundary
++## Historical continuation capability boundary
+ 
+ The streamed manifest completion and bounded resumable canonical apply remain the
+ supported item/title ingestion paths. Task 18 migration 0040 changes search authority
+@@ -91,7 +120,7 @@
+ families and broader atomic snapshot-scope serving remain REQUIRED FOR P1 and BLOCKED
+ in the [same Task 18 matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md).
+ 
+-## Task 18 compiled-search continuation — 2026-10-04
++## Historical compiled-search continuation — 2026-10-04
+ 
+ Migration 0041 introduces source-private compiled-search cursor sessions. It does
+ not alter snapshot staging, manifests, READY completion, apply receipts/checkpoints

@@ -1,0 +1,56 @@
+time="2026-10-05T08:57:10+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container task18-rebuild-traffic-controller Creating 
+ Container task18-rebuild-traffic-controller Created 
+/app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+INFO:search_platform.requests:http_request request_id=42ea3cea-8ee0-43e7-b7d8-b8e7108c7c86 route=/v1/search method=POST status=200 duration_ms=239.669
+INFO:search_platform.requests:http_request request_id=05f50a7f-d0f5-447c-aef1-e421b6a76937 route=/v1/search method=POST status=200 duration_ms=71.155
+INFO:search_platform.requests:http_request request_id=996e9ee5-34d4-494b-a659-dea0f8831c5f route=/v1/search method=POST status=200 duration_ms=49.904
+INFO:search_platform.requests:http_request request_id=c9f5d609-bf8f-4199-9390-c8e03f9a36d9 route=/v1/search method=POST status=200 duration_ms=141.048
+INFO:search_platform.requests:http_request request_id=3e10dd49-3af8-4f01-85d8-ff6e2a42dada route=/v1/search method=POST status=200 duration_ms=82.554
+INFO:search_platform.requests:http_request request_id=494296dc-c566-4ae9-b4b8-e7c86354f4cd route=/v1/search method=POST status=200 duration_ms=57.073
+REBUILD_TRAFFIC_READY
+INFO:search_platform.audit:serving_baseline_captured tenant=task18-load-12f3e6f560dd-001 baseline=baseline-2 duplicate=True request_id=02e8df15-e35f-4c71-85c6-8aaec9ca1f62
+INFO:search_platform.requests:http_request request_id=02e8df15-e35f-4c71-85c6-8aaec9ca1f62 route=/v1/serving-baselines method=POST status=200 duration_ms=923.430
+INFO:search_platform.audit:lexical_registry_published tenant=task18-load-12f3e6f560dd-001 registry=catalog-default revision=2 duplicate=False request_id=4cbf5e7c-49dc-450a-89d2-5c16bd4633af
+INFO:search_platform.requests:http_request request_id=4cbf5e7c-49dc-450a-89d2-5c16bd4633af route=/v1/lexical-registries/{registry_id}/revisions method=POST status=201 duration_ms=64.234
+INFO:search_platform.audit:lexical_registry_activation_requested tenant=task18-load-12f3e6f560dd-001 registry=catalog-default revision=2 activation=activation-2 duplicate=False request_id=5d9d5efe-5df3-4167-966f-6ecd34950202
+INFO:search_platform.requests:http_request request_id=5d9d5efe-5df3-4167-966f-6ecd34950202 route=/v1/lexical-registries/{registry_id}/activation-intents method=POST status=201 duration_ms=35.174
+INFO:search_platform.audit:lexical_registry_compiled tenant=task18-load-12f3e6f560dd-001 registry=catalog-default revision=2 compilation=compilation-2 compiler=1.1 duplicate=False request_id=dd1ec873-787a-4e0f-935f-06538f77a372
+INFO:search_platform.requests:http_request request_id=dd1ec873-787a-4e0f-935f-06538f77a372 route=/v1/lexical-registries/{registry_id}/revisions/{revision}/compilations method=POST status=201 duration_ms=51.829
+INFO:search_platform.audit:serving_compatibility_created tenant=task18-load-12f3e6f560dd-001 analysis=serving-analysis-2 duplicate=False request_id=e4a80522-6314-46f9-bb00-0de8c65aaea3
+INFO:search_platform.requests:http_request request_id=e4a80522-6314-46f9-bb00-0de8c65aaea3 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/serving-compatibility-analyses method=POST status=201 duration_ms=82.877
+INFO:search_platform.audit:generation_plan_created tenant=task18-load-12f3e6f560dd-001 plan=plan-2 analysis=serving-analysis-2 duplicate=False request_id=3b3b3955-8183-4f47-ab6d-203b6883e7af
+INFO:search_platform.requests:http_request request_id=3b3b3955-8183-4f47-ab6d-203b6883e7af route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans method=POST status=201 duration_ms=57.641
+INFO:search_platform.audit:generation_constructed tenant=task18-load-12f3e6f560dd-001 plan=plan-2 generation=b8b55ab9-a89a-4ea8-9964-ec178766b2bc duplicate=False request_id=62ae38ca-6410-43c3-9dbe-118fa1a3d019
+INFO:search_platform.requests:http_request request_id=62ae38ca-6410-43c3-9dbe-118fa1a3d019 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation method=POST status=201 duration_ms=46.010
+INFO:search_platform.audit:compiled_index_construction_requested tenant=task18-load-12f3e6f560dd-001 plan=plan-2 generation=b8b55ab9-a89a-4ea8-9964-ec178766b2bc duplicate=False request_id=da20e753-925b-4a31-b1d6-8905ac5e8992
+INFO:search_platform.requests:http_request request_id=da20e753-925b-4a31-b1d6-8905ac5e8992 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=POST status=202 duration_ms=242.333
+INFO:search_platform.audit:generation_rebuild_requested tenant=task18-load-12f3e6f560dd-001 plan=plan-2 generation=b8b55ab9-a89a-4ea8-9964-ec178766b2bc baseline=sha256:ab731169a5b85d2631e5f21c0483fa004d9ff56597c184b5bf4bacc9263c0200 duplicate=False request_id=d3eb7017-ce00-46bc-a7b6-9422dfbce58d
+INFO:search_platform.requests:http_request request_id=d3eb7017-ce00-46bc-a7b6-9422dfbce58d route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=POST status=202 duration_ms=86.376
+Traceback (most recent call last):
+  File "/app/qualification/task18/rebuild_traffic.py", line 188, in <module>
+    main()
+  File "/app/qualification/task18/rebuild_traffic.py", line 136, in main
+    target, activate = profiles.replacement_profile(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_profile_search.py", line 193, in replacement_profile
+    (converge or converge_item)(fixture, UUID(target["generation_id"]))
+  File "/app/qualification/task18/rebuild_traffic.py", line 142, in <lambda>
+    converge=lambda fixture, generation: consumers.converge(fixture),
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/qualification/task18/persistent_workers.py", line 105, in converge
+    _visibility, third = self.stage()
+                         ^^^^^^^^^^^^
+  File "/app/qualification/task18/persistent_workers.py", line 82, in stage
+    json.loads(self.root.joinpath(str(phase) + "-" + str(i) + ".json").read_text())
+  File "/usr/local/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/json/decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/json/decoder.py", line 356, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+

@@ -1,0 +1,541 @@
+ Container search-platform-test-postgres-1 Running 
+ Container search-platform-test-opensearch-1 Running 
+ Container search-platform-test-migrate-1 Recreate 
+ Container search-platform-test-migrate-1 Recreated 
+ Container search-platform-test-postgres-1 Waiting 
+ Container search-platform-test-postgres-1 Healthy 
+ Container search-platform-test-migrate-1 Starting 
+ Container search-platform-test-migrate-1 Started 
+ Container search-platform-test-opensearch-1 Waiting 
+ Container search-platform-test-migrate-1 Waiting 
+ Container search-platform-test-opensearch-1 Healthy 
+ Container search-platform-test-migrate-1 Exited 
+ Container search-platform-tests-run-cb59bccfedf4 Creating 
+ Container search-platform-tests-run-cb59bccfedf4 Created 
+.EFE.................................E                                   [100%]
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_incremental_rebuild_configuration_boundary_and_rollback[10] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 361, in from_call
+  |     result: TResult | None = func()
+  |                              ^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 250, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds),
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+  |     raise exception
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     teardown.throw(exception)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 873, in pytest_runtest_teardown
+  |     yield
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     teardown.throw(exception)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 905, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+  |     res = hook_impl.function(*args)
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 199, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 579, in teardown_exact
+  |     raise exceptions[0]
+  | ExceptionGroup: errors while tearing down <Function test_incremental_rebuild_configuration_boundary_and_rollback[10]> (3 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "generation_rebuild" violates foreign key constraint "generation_catchup_placement_bucket_tenant_id_generation_i_fkey" on table "generation_catchup_attempt"
+    | DETAIL:  Key (placement_bucket, tenant_id, generation_id)=(0, acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b, 97916006-3bcc-4808-a518-0ae7407f21fd) is still referenced from table "generation_catchup_attempt".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_acceptance.py", line 70, in setup
+    |     with ExitStack() as resources:
+    |          ^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 610, in __exit__
+    |     raise exc_details[1]
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 595, in __exit__
+    |     if cb(*exc_details):
+    |        ^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 478, in _exit_wrapper
+    |     callback(*args, **kwds)
+    |   File "/app/tests/test_acceptance.py", line 101, in cleanup_tenants
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "generation_rebuild" violates foreign key constraint "generation_catchup_placement_bucket_tenant_id_generation_i_fkey" on table "generation_catchup_attempt"
+    | DETAIL:  Key (placement_bucket, tenant_id, generation_id)=(0, acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b, 97916006-3bcc-4808-a518-0ae7407f21fd) is still referenced from table "generation_catchup_attempt".
+    | [SQL: DELETE FROM platform.generation_rebuild
+    |               WHERE tenant_id IN (%(a)s,%(b)s)]
+    | [parameters: {'a': 'acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b', 'b': 'acceptance-be2d6dee-938b-4139-8244-006930fc3725'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "item_materialization_b0" violates foreign key constraint "index_work_placement_bucket_tenant_id_item_id_fkey1" on table "index_work"
+    | DETAIL:  Key (placement_bucket, tenant_id, item_id)=(0, acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b, a) is still referenced from table "index_work".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_projection.py", line 42, in projection
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "item_materialization_b0" violates foreign key constraint "index_work_placement_bucket_tenant_id_item_id_fkey1" on table "index_work"
+    | DETAIL:  Key (placement_bucket, tenant_id, item_id)=(0, acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b, a) is still referenced from table "index_work".
+    | [SQL: DELETE FROM platform.item_materialization WHERE tenant_id IN (%(a)s,%(b)s)]
+    | [parameters: {'a': 'acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b', 'b': 'acceptance-be2d6dee-938b-4139-8244-006930fc3725'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +---------------- 3 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "generation_transition" violates foreign key constraint "serving_baseline_placement_bucket_tenant_id_generation_id__fkey" on table "serving_baseline"
+    | DETAIL:  Key (placement_bucket, tenant_id, generation_id, version, state)=(0, acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b, 97916006-3bcc-4808-a518-0ae7407f21fd, 3, active) is still referenced from table "serving_baseline".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_indexing.py", line 35, in indexing
+    |     cleanup_indexes(projection, adapter)
+    |   File "/app/tests/test_indexing.py", line 52, in cleanup_indexes
+    |     cleanup_generation_rows(projection)
+    |   File "/app/tests/test_indexing.py", line 101, in cleanup_generation_rows
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "generation_transition" violates foreign key constraint "serving_baseline_placement_bucket_tenant_id_generation_id__fkey" on table "serving_baseline"
+    | DETAIL:  Key (placement_bucket, tenant_id, generation_id, version, state)=(0, acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b, 97916006-3bcc-4808-a518-0ae7407f21fd, 3, active) is still referenced from table "serving_baseline".
+    | [SQL: DELETE FROM platform.generation_transition t
+    |               USING platform.search_generation g
+    |               WHERE (t.placement_bucket,t.tenant_id,t.generation_id)=
+    |                 (g.placement_bucket,g.tenant_id,g.generation_id)
+    |                 AND g.tenant_id IN (%(a)s,%(b)s) AND g.generation_plan_id IS NOT NULL]
+    | [parameters: {'a': 'acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b', 'b': 'acceptance-be2d6dee-938b-4139-8244-006930fc3725'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +------------------------------------
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:55 request_rejected code=SEARCH_CURSOR_STALE request_id=8e4485f0-3cc9-42a8-9958-a5e263d87fab tenant=acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b source=source
+WARNING  search_platform.audit:main.py:55 request_rejected code=SEARCH_CURSOR_STALE request_id=32712e28-d778-4bc4-8a0d-f6453ba36f4d tenant=acceptance-acf369fa-5aa4-42d9-acfa-0267542ab08b source=source
+_ ERROR at teardown of test_incremental_rebuild_configuration_boundary_and_rollback[0.1] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 361, in from_call
+  |     result: TResult | None = func()
+  |                              ^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 250, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds),
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+  |     raise exception
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     teardown.throw(exception)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 873, in pytest_runtest_teardown
+  |     yield
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     teardown.throw(exception)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 905, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+  |     res = hook_impl.function(*args)
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 199, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 579, in teardown_exact
+  |     raise exceptions[0]
+  | ExceptionGroup: errors while tearing down <Function test_incremental_rebuild_configuration_boundary_and_rollback[0.1]> (3 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "generation_rebuild" violates foreign key constraint "generation_catchup_placement_bucket_tenant_id_generation_i_fkey" on table "generation_catchup_attempt"
+    | DETAIL:  Key (placement_bucket, tenant_id, generation_id)=(0, acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9, db47bc92-25f2-4bd5-8c19-661ab94ab0e8) is still referenced from table "generation_catchup_attempt".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_acceptance.py", line 70, in setup
+    |     with ExitStack() as resources:
+    |          ^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 610, in __exit__
+    |     raise exc_details[1]
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 595, in __exit__
+    |     if cb(*exc_details):
+    |        ^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 478, in _exit_wrapper
+    |     callback(*args, **kwds)
+    |   File "/app/tests/test_acceptance.py", line 101, in cleanup_tenants
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "generation_rebuild" violates foreign key constraint "generation_catchup_placement_bucket_tenant_id_generation_i_fkey" on table "generation_catchup_attempt"
+    | DETAIL:  Key (placement_bucket, tenant_id, generation_id)=(0, acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9, db47bc92-25f2-4bd5-8c19-661ab94ab0e8) is still referenced from table "generation_catchup_attempt".
+    | [SQL: DELETE FROM platform.generation_rebuild
+    |               WHERE tenant_id IN (%(a)s,%(b)s)]
+    | [parameters: {'a': 'acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9', 'b': 'acceptance-a1f8859e-dc4c-4655-ade1-e5af88c4a105'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "item_materialization_b0" violates foreign key constraint "index_work_placement_bucket_tenant_id_item_id_fkey1" on table "index_work"
+    | DETAIL:  Key (placement_bucket, tenant_id, item_id)=(0, acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9, a) is still referenced from table "index_work".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_projection.py", line 42, in projection
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "item_materialization_b0" violates foreign key constraint "index_work_placement_bucket_tenant_id_item_id_fkey1" on table "index_work"
+    | DETAIL:  Key (placement_bucket, tenant_id, item_id)=(0, acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9, a) is still referenced from table "index_work".
+    | [SQL: DELETE FROM platform.item_materialization WHERE tenant_id IN (%(a)s,%(b)s)]
+    | [parameters: {'a': 'acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9', 'b': 'acceptance-a1f8859e-dc4c-4655-ade1-e5af88c4a105'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +---------------- 3 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "generation_transition" violates foreign key constraint "serving_baseline_placement_bucket_tenant_id_generation_id__fkey" on table "serving_baseline"
+    | DETAIL:  Key (placement_bucket, tenant_id, generation_id, version, state)=(0, acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9, db47bc92-25f2-4bd5-8c19-661ab94ab0e8, 3, active) is still referenced from table "serving_baseline".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_indexing.py", line 35, in indexing
+    |     cleanup_indexes(projection, adapter)
+    |   File "/app/tests/test_indexing.py", line 52, in cleanup_indexes
+    |     cleanup_generation_rows(projection)
+    |   File "/app/tests/test_indexing.py", line 101, in cleanup_generation_rows
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "generation_transition" violates foreign key constraint "serving_baseline_placement_bucket_tenant_id_generation_id__fkey" on table "serving_baseline"
+    | DETAIL:  Key (placement_bucket, tenant_id, generation_id, version, state)=(0, acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9, db47bc92-25f2-4bd5-8c19-661ab94ab0e8, 3, active) is still referenced from table "serving_baseline".
+    | [SQL: DELETE FROM platform.generation_transition t
+    |               USING platform.search_generation g
+    |               WHERE (t.placement_bucket,t.tenant_id,t.generation_id)=
+    |                 (g.placement_bucket,g.tenant_id,g.generation_id)
+    |                 AND g.tenant_id IN (%(a)s,%(b)s) AND g.generation_plan_id IS NOT NULL]
+    | [parameters: {'a': 'acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9', 'b': 'acceptance-a1f8859e-dc4c-4655-ade1-e5af88c4a105'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +------------------------------------
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:55 request_rejected code=SEARCH_CURSOR_MISMATCH request_id=57cd2f60-c1e1-4331-af90-750ebab714e5 tenant=acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9 source=source
+_ ERROR at teardown of test_0041_populated_upgrade_preserves_generation_and_guards_active_sessions _
+
+    @pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+        assert not children, ("Surviving fixture children", children)
+        assert not new_sessions, ("Leaked PostgreSQL sessions", new_sessions)
+>       assert not differences, ("Leaked or removed dependency resources", differences)
+E       AssertionError: ('Leaked or removed dependency resources', {'tenants': {'added': {'acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9', '...204-a8e4e1b2fd8a', 'bb0c5a6a-71d6-4da1-9578-72b1aa7de24d', 'db47bc92-25f2-4bd5-8c19-661ab94ab0e8'}, 'removed': set()}})
+E       assert not {'tenants': {'added': {'acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9', 'acceptance-a1f8859e-dc4c-4655-ade1-e5af88c4...a204-a8e4e1b2fd8a', 'bb0c5a6a-71d6-4da1-9578-72b1aa7de24d', 'db47bc92-25f2-4bd5-8c19-661ab94ab0e8'}, 'removed': set()}}
+
+tests/conftest.py:101: AssertionError
+=================================== FAILURES ===================================
+______ test_incremental_rebuild_configuration_boundary_and_rollback[0.1] _______
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9', 'acceptance-a1f8859e-dc4c-4655-ade1-e5af88c4a105'], ...}
+new_weight = 0.1
+
+    @pytest.mark.parametrize("new_weight", [10, 0.1])
+    def test_incremental_rebuild_configuration_boundary_and_rollback(indexing, new_weight):
+        previous = populated(indexing)
+        created = post(
+            indexing,
+            body(
+                event_id="incremental-c",
+                entity={"type": "item", "id": "c"},
+                payload={"title": "shared item"},
+            ),
+        )
+        assert created.status_code == 202
+        assert (
+            publication(
+                indexing, 0, ["c"], value=publication_body(["c"], publication_id="publication-2")
+            ).status_code
+            == 202
+        )
+        converge_item(indexing, UUID(previous["generation_id"]))
+        requests = [
+            {"q": "shared", "size": 4, "facets": ["identifier"]},
+        ] + [
+            {
+                "q": "shared",
+                "size": 4,
+                "facets": ["identifier"],
+                "sort": {"field": "identifier", "direction": direction},
+                "filters": [{"field": "identifier", "operator": "in", "value": ["a", "c"]}],
+            }
+            for direction in ("asc", "desc")
+        ]
+        before = [search(indexing, request).json() for request in requests]
+        cursor_request = {"q": "shared", "size": 1}
+        cursor = search(indexing, cursor_request).json()["next_cursor"]
+        target, request_activation = replacement_profile(indexing, previous, new_weight)
+        assert [search(indexing, request).json() for request in requests] == before
+        request_activation()
+        assert (
+            plan_activation.process(indexing["worker"], indexing["adapter"], take_activation(indexing))
+            == "active"
+        )
+        after = [search(indexing, request).json() for request in requests]
+        for original, rebuilt in zip(before, after, strict=True):
+            assert (
+                original["facets"] == rebuilt["facets"]
+                and original["item_total"] == rebuilt["item_total"]
+            )
+            if new_weight == 10 or original is not before[0]:
+                assert original["items"] == rebuilt["items"]
+            assert rebuilt["generation_id"] == target["generation_id"]
+        assert after[0]["items"][0]["item_id"] == ("shared" if new_weight == 10 else "a")
+>       assert search(indexing, {**cursor_request, "cursor": cursor}).status_code == 409
+E       AssertionError: assert 400 == 409
+E        +  where 400 = <Response [400 Bad Request]>.status_code
+E        +    where <Response [400 Bad Request]> = search({'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9', 'acceptance-a1f8859e-dc4c-4655-ade1-e5af88c4a105'], ...}, {'q': 'shared', 'size': 1, 'cursor': 'v1.4Jy4SC3i-tl76JW5gCPdvFW4HJJCzK_Z_0R5wrdL1PEAAQ.466ce9cc1d900ff46cd171886b1bf7bd29225c6cbdb4adabb48f1ca218b5f45d'})
+
+tests/test_profile_search.py:248: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:55 request_rejected code=SEARCH_CURSOR_MISMATCH request_id=57cd2f60-c1e1-4331-af90-750ebab714e5 tenant=acceptance-14d0fe02-ed28-46e1-95b0-a4abf5f359b9 source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_profile_search.py::test_incremental_rebuild_configuration_boundary_and_rollback[0.1]
+ERROR tests/test_profile_search.py::test_incremental_rebuild_configuration_boundary_and_rollback[10]
+ERROR tests/test_profile_search.py::test_incremental_rebuild_configuration_boundary_and_rollback[0.1]
+ERROR tests/test_profile_search_migrations.py::test_0041_populated_upgrade_preserves_generation_and_guards_active_sessions
+1 failed, 34 passed, 2 warnings, 3 errors in 218.58s (0:03:38)
+

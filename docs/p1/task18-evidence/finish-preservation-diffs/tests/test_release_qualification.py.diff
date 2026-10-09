@@ -1,0 +1,77 @@
+--- inherited/tests/test_release_qualification.py
++++ final/tests/test_release_qualification.py
+@@ -39,7 +39,7 @@
+ from search_platform.indexing import plan_activation, rollback
+ from search_platform.indexing.store import claim as claim_index
+ from search_platform.indexing.store import process as process_index
+-from search_platform.infrastructure.database import build_engine
++from search_platform.infrastructure.database import SCHEMA_REVISION, build_engine
+ from search_platform.infrastructure.local_provision import issue_token, provision
+ from search_platform.main import app
+ from search_platform.tenancy.authentication import verify_bearer
+@@ -277,6 +277,41 @@
+             ).one() == (False, False)
+     finally:
+         admin.dispose()
++
++
++def test_client_wait_deadline_rolls_back_acceptance_and_replaces_pool_connection(
++    setup, monkeypatch
++):
++    from search_platform.infrastructure import database
++
++    engine = setup["client"].app.state.engine
++    real_clock = database.monotonic
++    clock = iter((0.0, 6.0))
++    armed = [False]
++
++    def expire(connection, cursor, statement, parameters, context, executemany):
++        if not armed[0] and "INSERT INTO platform.mutation_receipt" in statement:
++            armed[0] = True
++            monkeypatch.setattr(database, "monotonic", lambda: next(clock, 6.0))
++
++    event.listen(engine, "before_cursor_execute", expire)
++    try:
++        response = post(setup)
++        assert armed[0] and response.status_code == 503, response.text
++    finally:
++        monkeypatch.setattr(database, "monotonic", real_clock)
++        event.remove(engine, "before_cursor_execute", expire)
++    with setup["admin"].connect() as connection:
++        for table in ("canonical_item", "mutation_receipt", "mutation_journal", "outbox"):
++            assert (
++                connection.execute(
++                    text(f"SELECT count(*) FROM platform.{table} WHERE tenant_id=:t"),
++                    {"t": setup["tenants"][0]},
++                ).scalar_one()
++                == 0
++            )
++    assert post(setup).status_code == 202
++    assert post(setup).status_code == 200
+ 
+ 
+ def schema_inventory(connection):
+@@ -361,13 +396,18 @@
+         with engines[1].connect() as connection:
+             assert schema_inventory(connection) == expected
+             for table, rows in before.items():
+-                assert (
+-                    connection.execute(text(f"SELECT to_jsonb(t) FROM platform.{table} t")).all()
+-                    == rows
+-                )
++                after = connection.execute(
++                    text(f"SELECT to_jsonb(t) FROM platform.{table} t")
++                ).all()
++                assert len(after) == len(rows)
++                for old_row, new_row in zip(rows, after, strict=True):
++                    assert {key: new_row[0][key] for key in old_row[0]} == old_row[0]
++                    assert all(
++                        value is None for key, value in new_row[0].items() if key not in old_row[0]
++                    )
+             assert (
+                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                == "0041"
++                == SCHEMA_REVISION
+             )
+         assert result.status == "accepted"
+     finally:

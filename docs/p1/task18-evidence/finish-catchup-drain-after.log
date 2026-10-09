@@ -1,0 +1,39 @@
+SET
+                                                                                                                                                                QUERY PLAN                                                                                                                                                                
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.56..13.53 rows=1 width=10) (actual time=450.531..450.537 rows=0 loops=1)
+   Buffers: shared hit=100504 read=4
+   ->  Nested Loop Left Join  (cost=0.56..170397.67 rows=13143 width=10) (actual time=450.529..450.535 rows=0 loops=1)
+         Filter: ((p.item_id IS NULL) OR (p.projection_revision < b.required_projection_revision) OR ((p.projection_revision = b.required_projection_revision) AND ((p.canonical_revision < b.required_canonical_revision) OR (p.incarnation <> b.required_incarnation) OR (p.materialization_hash <> b.required_materialization_hash))))
+         Rows Removed by Filter: 20000
+         Buffers: shared hit=100504 read=4
+         ->  Seq Scan on generation_rebuild_item b  (cost=0.00..863.01 rows=19665 width=161) (actual time=0.111..14.763 rows=20000 loops=1)
+               Filter: ((placement_bucket = 0) AND (tenant_id = 'task18-load-12f3e6f560dd-001'::text) AND (generation_id = 'b8b55ab9-a89a-4ea8-9964-ec178766b2bc'::uuid))
+               Rows Removed by Filter: 307
+               Buffers: shared hit=508
+         ->  Memoize  (cost=0.56..8.71 rows=1 width=100) (actual time=0.019..0.020 rows=1 loops=20000)
+               Cache Key: b.placement_bucket, b.tenant_id, b.generation_id, b.item_id
+               Cache Mode: binary
+               Hits: 0  Misses: 20000  Evictions: 0  Overflows: 0  Memory Usage: 5352kB
+               Buffers: shared hit=99996 read=4
+               ->  Subquery Scan on p  (cost=0.55..8.70 rows=1 width=100) (actual time=0.017..0.018 rows=1 loops=20000)
+                     Buffers: shared hit=99996 read=4
+                     ->  Limit  (cost=0.55..8.69 rows=1 width=158) (actual time=0.016..0.016 rows=1 loops=20000)
+                           Buffers: shared hit=99996 read=4
+                           ->  Append  (cost=0.55..33.12 rows=4 width=158) (actual time=0.015..0.015 rows=1 loops=20000)
+                                 Buffers: shared hit=99996 read=4
+                                 ->  Index Scan using index_progress_b0_pkey on index_progress_b0 p_2  (cost=0.55..8.58 rows=1 width=158) (actual time=0.014..0.014 rows=1 loops=20000)
+                                       Index Cond: ((placement_bucket = b.placement_bucket) AND (tenant_id = b.tenant_id) AND (generation_id = b.generation_id) AND (item_id = b.item_id))
+                                       Buffers: shared hit=99996 read=4
+                                 ->  Index Scan using index_progress_b1_pkey on index_progress_b1 p_3  (cost=0.15..8.17 rows=1 width=158) (never executed)
+                                       Index Cond: ((placement_bucket = b.placement_bucket) AND (tenant_id = b.tenant_id) AND (generation_id = b.generation_id) AND (item_id = b.item_id))
+                                 ->  Index Scan using index_progress_b2_pkey on index_progress_b2 p_4  (cost=0.15..8.17 rows=1 width=158) (never executed)
+                                       Index Cond: ((placement_bucket = b.placement_bucket) AND (tenant_id = b.tenant_id) AND (generation_id = b.generation_id) AND (item_id = b.item_id))
+                                 ->  Index Scan using index_progress_b3_pkey on index_progress_b3 p_5  (cost=0.15..8.17 rows=1 width=158) (never executed)
+                                       Index Cond: ((placement_bucket = b.placement_bucket) AND (tenant_id = b.tenant_id) AND (generation_id = b.generation_id) AND (item_id = b.item_id))
+ Planning:
+   Buffers: shared hit=679 read=4
+ Planning Time: 2.967 ms
+ Execution Time: 451.422 ms
+(34 rows)
+

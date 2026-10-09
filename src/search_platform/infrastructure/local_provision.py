@@ -4,6 +4,7 @@ No public token minting endpoint. Run only with the local admin database URL.
 """
 
 import argparse
+import hashlib
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -32,13 +33,30 @@ def provision(
             {"tenant": tenant, "source": source, "principal": str(uuid4())},
         )
         if own_items:
-            connection.execute(
+            existing_scope = connection.execute(
                 text(
-                    "INSERT INTO platform.ownership_scope (tenant_id,source_id) "
-                    "VALUES (:tenant,:source) ON CONFLICT DO NOTHING"
+                    "SELECT scope_id FROM platform.ownership_scope WHERE tenant_id=:tenant AND source_id=:source AND entity_type='item' AND domain='metadata'"
                 ),
                 {"tenant": tenant, "source": source},
-            )
+            ).scalar_one_or_none()
+            if existing_scope is None:
+                scope = (
+                    "items"
+                    if connection.execute(
+                        text(
+                            "SELECT 1 FROM platform.ownership_scope WHERE tenant_id=:tenant AND scope_id='items'"
+                        ),
+                        {"tenant": tenant},
+                    ).scalar_one_or_none()
+                    is None
+                    else "items-" + hashlib.sha256(source.encode()).hexdigest()[:32]
+                )
+                connection.execute(
+                    text(
+                        "INSERT INTO platform.ownership_scope(tenant_id,source_id,scope_id) VALUES(:tenant,:source,:scope) ON CONFLICT DO NOTHING"
+                    ),
+                    {"tenant": tenant, "source": source, "scope": scope},
+                )
         row = (
             connection.execute(
                 text(

@@ -1,0 +1,788 @@
+time="2026-10-08T19:55:02+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-test-opensearch-1 Running 
+ Container search-platform-test-postgres-1 Running 
+ Container search-platform-test-migrate-1 Recreate 
+ Container search-platform-test-migrate-1 Recreated 
+ Container search-platform-test-postgres-1 Waiting 
+ Container search-platform-test-postgres-1 Healthy 
+ Container search-platform-test-migrate-1 Starting 
+ Container search-platform-test-migrate-1 Started 
+ Container search-platform-test-opensearch-1 Waiting 
+ Container search-platform-test-migrate-1 Waiting 
+ Container search-platform-test-opensearch-1 Healthy 
+ Container search-platform-test-migrate-1 Exited 
+ Container search-platform-tests-run-c975524f20e8 Creating 
+ Container search-platform-tests-run-c975524f20e8 Created 
+285 files already formatted
+All checks passed!
+Success: no issues found in 124 source files
+........................................................................ [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 25%]
+........................................................................ [ 33%]
+........................................................................ [ 41%]
+............F
+Failure captured immediately: tests/test_generation_retirement.py::test_retirement_serializes_with_real_serving_activation[activation]
+@contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+>           yield
+
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:250: in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py:256: in handle_request
+    raise exc from None
+.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py:236: in handle_request
+    response = connection.handle_request(
+.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py:103: in handle_request
+    return self._connection.handle_request(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py:136: in handle_request
+    raise exc
+.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py:106: in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py:177: in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py:217: in _receive_event
+    data = self._network_stream.read(
+.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py:126: in read
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+map = {<class 'TimeoutError'>: <class 'httpcore.ReadTimeout'>, <class 'OSError'>: <class 'httpcore.ReadError'>}
+
+    @contextlib.contextmanager
+    def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+        try:
+            yield
+        except Exception as exc:  # noqa: PIE786
+            for from_exc, to_exc in map.items():
+                if isinstance(exc, from_exc):
+>                   raise to_exc(exc) from exc
+E                   httpcore.ReadTimeout: The read operation timed out
+
+.venv/lib/python3.12/site-packages/httpcore/_exceptions.py:14: ReadTimeout
+
+The above exception was the direct cause of the following exception:
+
+self = <search_platform.infrastructure.opensearch.OpenSearch object at 0x7fc26d6c3ef0>
+method = 'PUT', path = '/sp-title-v1-0400af4c09f94be1ad4609807759dc1b'
+kwargs = {'json': {'settings': {'number_of_shards': 1, 'number_of_replicas': 0, 'analysis': {'char_filter': {'zwnj_space': {'ty...hema_version': 'title-index-v1', 'mapping_hash': 'c0a67ab99f5199caf6e6f7b73ab1805a426df9d55ab5b45fa69d75e5abfc5fd0'}}}}
+
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        started = time.monotonic()
+        try:
+>           return self.client.request(method, path, **kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/search_platform/infrastructure/opensearch.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:249: in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+            yield
+        except Exception as exc:
+            mapped_exc = None
+    
+            for from_exc, to_exc in HTTPCORE_EXC_MAP.items():
+                if not isinstance(exc, from_exc):
+                    continue
+                # We want to map to the most specific exception we can find.
+                # Eg if `exc` is an `httpcore.ReadTimeout`, we want to map to
+                # `httpx.ReadTimeout`, not just `httpx.TimeoutException`.
+                if mapped_exc is None or issubclass(to_exc, mapped_exc):
+                    mapped_exc = to_exc
+    
+            if mapped_exc is None:  # pragma: no cover
+                raise
+    
+            message = str(exc)
+>           raise mapped_exc(message) from exc
+E           httpx.ReadTimeout: The read operation timed out
+
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:118: ReadTimeout
+
+The above exception was the direct cause of the following exception:
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-1cb8aedc-4ece-40a5-a400-871560eed756', 'acceptance-22f88f64-1411-489b-8ed8-bf9b55ad6647'], ...}
+winner = 'activation'
+
+    @pytest.mark.parametrize("winner", ["retirement", "activation"])
+    def test_retirement_serializes_with_real_serving_activation(indexing, winner):
+        target, _, _ = retained_target(indexing)
+        # Complete source fixture construction deliveries before the existing helper
+        # expects to claim its candidate's sole outstanding delivery.
+        while work := claim_index(indexing["worker"], indexing["tenants"][0], "source-setup"):
+            assert process_index(indexing["worker"], indexing["adapter"], work)
+>       candidate, _ = _validated(indexing)
+                       ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_retirement.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_generation_activation.py:54: in _validated
+    generation, _ = managed_generation(fixture)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_generation_rebuild.py:32: in managed_generation
+    prepare(fixture["worker"], fixture["adapter"], tenant, generation)
+src/search_platform/indexing/generations.py:66: in prepare
+    adapter.create(generation, row["analyzer_version"])
+src/search_platform/infrastructure/opensearch.py:250: in create
+    response = self.request(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <search_platform.infrastructure.opensearch.OpenSearch object at 0x7fc26d6c3ef0>
+method = 'PUT', path = '/sp-title-v1-0400af4c09f94be1ad4609807759dc1b'
+kwargs = {'json': {'settings': {'number_of_shards': 1, 'number_of_replicas': 0, 'analysis': {'char_filter': {'zwnj_space': {'ty...hema_version': 'title-index-v1', 'mapping_hash': 'c0a67ab99f5199caf6e6f7b73ab1805a426df9d55ab5b45fa69d75e5abfc5fd0'}}}}
+
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        started = time.monotonic()
+        try:
+            return self.client.request(method, path, **kwargs)
+        except httpx.TransportError as exc:
+            logger.warning(
+                "engine_transport_failure method=%s resource=%s kind=%s elapsed_seconds=%.3f",
+                method,
+                path.lstrip("/").split("/", 1)[0].split("?", 1)[0],
+                type(exc).__name__,
+                time.monotonic() - started,
+            )
+>           raise EngineFailure("ENGINE_UNAVAILABLE") from exc
+E           search_platform.infrastructure.opensearch.EngineFailure: ENGINE_UNAVAILABLE
+
+src/search_platform/infrastructure/opensearch.py:115: EngineFailure
+E
+Failure captured immediately: tests/test_generation_retirement.py::test_retirement_serializes_with_real_serving_activation[activation]
++ Exception Group Traceback (most recent call last):
+  |   File "/app/tests/test_indexing.py", line 35, in indexing
+  |     cleanup_indexes(projection, adapter)
+  |   File "/app/tests/test_indexing.py", line 54, in cleanup_indexes
+  |     delete_fixture_indexes(adapter, generations)
+  |   File "/app/tests/test_indexing.py", line 155, in delete_fixture_indexes
+  |     raise ExceptionGroup("Fixture index cleanup failed", errors)
+  | ExceptionGroup: Fixture index cleanup failed (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    |     yield
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    |     resp = self._pool.handle_request(req)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    |     raise exc from None
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    |     response = connection.handle_request(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 103, in handle_request
+    |     return self._connection.handle_request(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 136, in handle_request
+    |     raise exc
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 106, in handle_request
+    |     ) = self._receive_response_headers(**kwargs)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 177, in _receive_response_headers
+    |     event = self._receive_event(timeout=timeout)
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 217, in _receive_event
+    |     data = self._network_stream.read(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py", line 126, in read
+    |     with map_exceptions(exc_map):
+    |          ^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    |     raise to_exc(exc) from exc
+    | httpcore.ReadTimeout: The read operation timed out
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/src/search_platform/infrastructure/opensearch.py", line 106, in request
+    |     return self.client.request(method, path, **kwargs)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    |     with map_httpcore_exceptions():
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    |     raise mapped_exc(message) from exc
+    | httpx.ReadTimeout: The read operation timed out
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/tests/test_indexing.py", line 146, in delete_fixture_indexes
+    |     response = adapter.request("DELETE", "/" + name)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/src/search_platform/infrastructure/opensearch.py", line 115, in request
+    |     raise EngineFailure("ENGINE_UNAVAILABLE") from exc
+    | search_platform.infrastructure.opensearch.EngineFailure: ENGINE_UNAVAILABLE
+    | Fixture index: sp-title-v1-0400af4c09f94be1ad4609807759dc1b
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    |     yield
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    |     resp = self._pool.handle_request(req)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    |     raise exc from None
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    |     response = connection.handle_request(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 103, in handle_request
+    |     return self._connection.handle_request(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 136, in handle_request
+    |     raise exc
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 106, in handle_request
+    |     ) = self._receive_response_headers(**kwargs)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 177, in _receive_response_headers
+    |     event = self._receive_event(timeout=timeout)
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 217, in _receive_event
+    |     data = self._network_stream.read(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py", line 126, in read
+    |     with map_exceptions(exc_map):
+    |          ^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    |     raise to_exc(exc) from exc
+    | httpcore.ReadTimeout: The read operation timed out
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/src/search_platform/infrastructure/opensearch.py", line 106, in request
+    |     return self.client.request(method, path, **kwargs)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    |     with map_httpcore_exceptions():
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    |     raise mapped_exc(message) from exc
+    | httpx.ReadTimeout: The read operation timed out
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/tests/test_indexing.py", line 146, in delete_fixture_indexes
+    |     response = adapter.request("DELETE", "/" + name)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/src/search_platform/infrastructure/opensearch.py", line 115, in request
+    |     raise EngineFailure("ENGINE_UNAVAILABLE") from exc
+    | search_platform.infrastructure.opensearch.EngineFailure: ENGINE_UNAVAILABLE
+    | Fixture index: sp-title-v1-ba1d6af6f36e4175a0d437441bde4730
+    +------------------------------------
+.......................................................... [ 50%]
+........................................................................ [ 58%]
+........................................................................ [ 66%]
+.......F
+Failure captured immediately: tests/test_plan_generation_validation.py::test_post_d_mutation_leaves_observation_immutable_and_stales_attempt
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-aa0621ea-d5ed-42e4-a09e-f7b42051121c', 'acceptance-dfc61a51-50a8-496f-bdfd-c01d2ab9b018'], ...}
+
+    def test_post_d_mutation_leaves_observation_immutable_and_stales_attempt(indexing):
+>       _, created = ready_generation(indexing)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_plan_generation_validation.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_validation.py:88: in ready_generation
+    generation = complete_plan_rebuild(fixture)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_plan_generation_catchup.py:70: in complete_plan_rebuild
+    generation = complete_compiled_index(fixture)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-aa0621ea-d5ed-42e4-a09e-f7b42051121c', 'acceptance-dfc61a51-50a8-496f-bdfd-c01d2ab9b018'], ...}
+
+    def complete_compiled_index(fixture):
+        generation = setup_generation(fixture)
+        assert request_index(fixture).status_code == 202
+        work = take_index_build(fixture)
+        succeeded = compiled_index_construction.process(fixture["worker"], fixture["adapter"], work)
+        with fixture["admin"].connect() as connection:
+            diagnostic = (
+                connection.execute(
+                    text(
+                        "SELECT status, attempts, last_error_code FROM platform.generation_index_construction "
+                        "WHERE tenant_id=:tenant AND generation_id=:generation"
+                    ),
+                    {"tenant": fixture["tenants"][0], "generation": generation["generation_id"]},
+                )
+                .mappings()
+                .one()
+            )
+>       assert succeeded, dict(diagnostic)
+E       AssertionError: {'status': 'retry_wait', 'attempts': 1, 'last_error_code': 'ENGINE_UNAVAILABLE'}
+E       assert False
+
+tests/test_plan_generation_rebuild.py:70: AssertionError
+................................................................ [ 75%]
+........................................................................ [ 83%]
+........................................................................ [ 91%]
+.......................................................................  [100%]
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_retirement_serializes_with_real_serving_activation[activation] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/app/tests/test_indexing.py", line 35, in indexing
+  |     cleanup_indexes(projection, adapter)
+  |   File "/app/tests/test_indexing.py", line 54, in cleanup_indexes
+  |     delete_fixture_indexes(adapter, generations)
+  |   File "/app/tests/test_indexing.py", line 155, in delete_fixture_indexes
+  |     raise ExceptionGroup("Fixture index cleanup failed", errors)
+  | ExceptionGroup: Fixture index cleanup failed (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    |     yield
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    |     resp = self._pool.handle_request(req)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    |     raise exc from None
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    |     response = connection.handle_request(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 103, in handle_request
+    |     return self._connection.handle_request(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 136, in handle_request
+    |     raise exc
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 106, in handle_request
+    |     ) = self._receive_response_headers(**kwargs)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 177, in _receive_response_headers
+    |     event = self._receive_event(timeout=timeout)
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 217, in _receive_event
+    |     data = self._network_stream.read(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py", line 126, in read
+    |     with map_exceptions(exc_map):
+    |          ^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    |     raise to_exc(exc) from exc
+    | httpcore.ReadTimeout: The read operation timed out
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/src/search_platform/infrastructure/opensearch.py", line 106, in request
+    |     return self.client.request(method, path, **kwargs)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    |     with map_httpcore_exceptions():
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    |     raise mapped_exc(message) from exc
+    | httpx.ReadTimeout: The read operation timed out
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/tests/test_indexing.py", line 146, in delete_fixture_indexes
+    |     response = adapter.request("DELETE", "/" + name)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/src/search_platform/infrastructure/opensearch.py", line 115, in request
+    |     raise EngineFailure("ENGINE_UNAVAILABLE") from exc
+    | search_platform.infrastructure.opensearch.EngineFailure: ENGINE_UNAVAILABLE
+    | Fixture index: sp-title-v1-0400af4c09f94be1ad4609807759dc1b
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    |     yield
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    |     resp = self._pool.handle_request(req)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    |     raise exc from None
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    |     response = connection.handle_request(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py", line 103, in handle_request
+    |     return self._connection.handle_request(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 136, in handle_request
+    |     raise exc
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 106, in handle_request
+    |     ) = self._receive_response_headers(**kwargs)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 177, in _receive_response_headers
+    |     event = self._receive_event(timeout=timeout)
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py", line 217, in _receive_event
+    |     data = self._network_stream.read(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py", line 126, in read
+    |     with map_exceptions(exc_map):
+    |          ^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/app/.venv/lib/python3.12/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    |     raise to_exc(exc) from exc
+    | httpcore.ReadTimeout: The read operation timed out
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/src/search_platform/infrastructure/opensearch.py", line 106, in request
+    |     return self.client.request(method, path, **kwargs)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    |     with map_httpcore_exceptions():
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    |     self.gen.throw(value)
+    |   File "/app/.venv/lib/python3.12/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    |     raise mapped_exc(message) from exc
+    | httpx.ReadTimeout: The read operation timed out
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/tests/test_indexing.py", line 146, in delete_fixture_indexes
+    |     response = adapter.request("DELETE", "/" + name)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/src/search_platform/infrastructure/opensearch.py", line 115, in request
+    |     raise EngineFailure("ENGINE_UNAVAILABLE") from exc
+    | search_platform.infrastructure.opensearch.EngineFailure: ENGINE_UNAVAILABLE
+    | Fixture index: sp-title-v1-ba1d6af6f36e4175a0d437441bde4730
+    +------------------------------------
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.infrastructure.opensearch:opensearch.py:108 engine_transport_failure method=PUT resource=sp-title-v1-0400af4c09f94be1ad4609807759dc1b kind=ReadTimeout elapsed_seconds=5.007
+---------------------------- Captured log teardown -----------------------------
+WARNING  search_platform.infrastructure.opensearch:opensearch.py:108 engine_transport_failure method=DELETE resource=sp-title-v1-0400af4c09f94be1ad4609807759dc1b kind=ReadTimeout elapsed_seconds=5.021
+WARNING  search_platform.infrastructure.opensearch:opensearch.py:108 engine_transport_failure method=DELETE resource=sp-title-v1-ba1d6af6f36e4175a0d437441bde4730 kind=ReadTimeout elapsed_seconds=5.019
+=================================== FAILURES ===================================
+_____ test_retirement_serializes_with_real_serving_activation[activation] ______
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+>           yield
+
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:250: in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py:256: in handle_request
+    raise exc from None
+.venv/lib/python3.12/site-packages/httpcore/_sync/connection_pool.py:236: in handle_request
+    response = connection.handle_request(
+.venv/lib/python3.12/site-packages/httpcore/_sync/connection.py:103: in handle_request
+    return self._connection.handle_request(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py:136: in handle_request
+    raise exc
+.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py:106: in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py:177: in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_sync/http11.py:217: in _receive_event
+    data = self._network_stream.read(
+.venv/lib/python3.12/site-packages/httpcore/_backends/sync.py:126: in read
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+map = {<class 'TimeoutError'>: <class 'httpcore.ReadTimeout'>, <class 'OSError'>: <class 'httpcore.ReadError'>}
+
+    @contextlib.contextmanager
+    def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+        try:
+            yield
+        except Exception as exc:  # noqa: PIE786
+            for from_exc, to_exc in map.items():
+                if isinstance(exc, from_exc):
+>                   raise to_exc(exc) from exc
+E                   httpcore.ReadTimeout: The read operation timed out
+
+.venv/lib/python3.12/site-packages/httpcore/_exceptions.py:14: ReadTimeout
+
+The above exception was the direct cause of the following exception:
+
+self = <search_platform.infrastructure.opensearch.OpenSearch object at 0x7fc26d6c3ef0>
+method = 'PUT', path = '/sp-title-v1-0400af4c09f94be1ad4609807759dc1b'
+kwargs = {'json': {'settings': {'number_of_shards': 1, 'number_of_replicas': 0, 'analysis': {'char_filter': {'zwnj_space': {'ty...hema_version': 'title-index-v1', 'mapping_hash': 'c0a67ab99f5199caf6e6f7b73ab1805a426df9d55ab5b45fa69d75e5abfc5fd0'}}}}
+
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        started = time.monotonic()
+        try:
+>           return self.client.request(method, path, **kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/search_platform/infrastructure/opensearch.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/httpx/_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:914: in send
+    response = self._send_handling_auth(
+.venv/lib/python3.12/site-packages/httpx/_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv/lib/python3.12/site-packages/httpx/_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:249: in handle_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+            yield
+        except Exception as exc:
+            mapped_exc = None
+    
+            for from_exc, to_exc in HTTPCORE_EXC_MAP.items():
+                if not isinstance(exc, from_exc):
+                    continue
+                # We want to map to the most specific exception we can find.
+                # Eg if `exc` is an `httpcore.ReadTimeout`, we want to map to
+                # `httpx.ReadTimeout`, not just `httpx.TimeoutException`.
+                if mapped_exc is None or issubclass(to_exc, mapped_exc):
+                    mapped_exc = to_exc
+    
+            if mapped_exc is None:  # pragma: no cover
+                raise
+    
+            message = str(exc)
+>           raise mapped_exc(message) from exc
+E           httpx.ReadTimeout: The read operation timed out
+
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:118: ReadTimeout
+
+The above exception was the direct cause of the following exception:
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-1cb8aedc-4ece-40a5-a400-871560eed756', 'acceptance-22f88f64-1411-489b-8ed8-bf9b55ad6647'], ...}
+winner = 'activation'
+
+    @pytest.mark.parametrize("winner", ["retirement", "activation"])
+    def test_retirement_serializes_with_real_serving_activation(indexing, winner):
+        target, _, _ = retained_target(indexing)
+        # Complete source fixture construction deliveries before the existing helper
+        # expects to claim its candidate's sole outstanding delivery.
+        while work := claim_index(indexing["worker"], indexing["tenants"][0], "source-setup"):
+            assert process_index(indexing["worker"], indexing["adapter"], work)
+>       candidate, _ = _validated(indexing)
+                       ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_retirement.py:427: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_generation_activation.py:54: in _validated
+    generation, _ = managed_generation(fixture)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_generation_rebuild.py:32: in managed_generation
+    prepare(fixture["worker"], fixture["adapter"], tenant, generation)
+src/search_platform/indexing/generations.py:66: in prepare
+    adapter.create(generation, row["analyzer_version"])
+src/search_platform/infrastructure/opensearch.py:250: in create
+    response = self.request(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <search_platform.infrastructure.opensearch.OpenSearch object at 0x7fc26d6c3ef0>
+method = 'PUT', path = '/sp-title-v1-0400af4c09f94be1ad4609807759dc1b'
+kwargs = {'json': {'settings': {'number_of_shards': 1, 'number_of_replicas': 0, 'analysis': {'char_filter': {'zwnj_space': {'ty...hema_version': 'title-index-v1', 'mapping_hash': 'c0a67ab99f5199caf6e6f7b73ab1805a426df9d55ab5b45fa69d75e5abfc5fd0'}}}}
+
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        started = time.monotonic()
+        try:
+            return self.client.request(method, path, **kwargs)
+        except httpx.TransportError as exc:
+            logger.warning(
+                "engine_transport_failure method=%s resource=%s kind=%s elapsed_seconds=%.3f",
+                method,
+                path.lstrip("/").split("/", 1)[0].split("?", 1)[0],
+                type(exc).__name__,
+                time.monotonic() - started,
+            )
+>           raise EngineFailure("ENGINE_UNAVAILABLE") from exc
+E           search_platform.infrastructure.opensearch.EngineFailure: ENGINE_UNAVAILABLE
+
+src/search_platform/infrastructure/opensearch.py:115: EngineFailure
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.infrastructure.opensearch:opensearch.py:108 engine_transport_failure method=PUT resource=sp-title-v1-0400af4c09f94be1ad4609807759dc1b kind=ReadTimeout elapsed_seconds=5.007
+_____ test_post_d_mutation_leaves_observation_immutable_and_stales_attempt _____
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-aa0621ea-d5ed-42e4-a09e-f7b42051121c', 'acceptance-dfc61a51-50a8-496f-bdfd-c01d2ab9b018'], ...}
+
+    def test_post_d_mutation_leaves_observation_immutable_and_stales_attempt(indexing):
+>       _, created = ready_generation(indexing)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_plan_generation_validation.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_validation.py:88: in ready_generation
+    generation = complete_plan_rebuild(fixture)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_plan_generation_catchup.py:70: in complete_plan_rebuild
+    generation = complete_compiled_index(fixture)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-aa0621ea-d5ed-42e4-a09e-f7b42051121c', 'acceptance-dfc61a51-50a8-496f-bdfd-c01d2ab9b018'], ...}
+
+    def complete_compiled_index(fixture):
+        generation = setup_generation(fixture)
+        assert request_index(fixture).status_code == 202
+        work = take_index_build(fixture)
+        succeeded = compiled_index_construction.process(fixture["worker"], fixture["adapter"], work)
+        with fixture["admin"].connect() as connection:
+            diagnostic = (
+                connection.execute(
+                    text(
+                        "SELECT status, attempts, last_error_code FROM platform.generation_index_construction "
+                        "WHERE tenant_id=:tenant AND generation_id=:generation"
+                    ),
+                    {"tenant": fixture["tenants"][0], "generation": generation["generation_id"]},
+                )
+                .mappings()
+                .one()
+            )
+>       assert succeeded, dict(diagnostic)
+E       AssertionError: {'status': 'retry_wait', 'attempts': 1, 'last_error_code': 'ENGINE_UNAVAILABLE'}
+E       assert False
+
+tests/test_plan_generation_rebuild.py:70: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.infrastructure.opensearch:opensearch.py:108 engine_transport_failure method=PUT resource=sp-title-v1-2cd97b1d5adc44dd8135e71f5381a0aa kind=ReadTimeout elapsed_seconds=5.007
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_generation_retirement.py::test_retirement_serializes_with_real_serving_activation[activation]
+FAILED tests/test_plan_generation_validation.py::test_post_d_mutation_leaves_observation_immutable_and_stales_attempt
+ERROR tests/test_generation_retirement.py::test_retirement_serializes_with_real_serving_activation[activation]
+2 failed, 860 passed, 2 warnings, 1 error in 1931.84s (0:32:11)
+

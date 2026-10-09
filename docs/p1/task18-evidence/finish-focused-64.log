@@ -1,0 +1,44 @@
+time="2026-10-05T12:20:12+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-6af4d904a152 Creating 
+ Container search-platform-tests-run-6af4d904a152 Created 
+.............................................................E           [100%]
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_engine_cannot_forge_rich_facets_or_remove_dependency_evidence _
+
+    @pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+        assert not children, ("Surviving fixture children", children)
+>       assert not new_sessions, ("Leaked PostgreSQL sessions", new_sessions)
+E       AssertionError: ('Leaked PostgreSQL sessions', {601714, 601723, 601724, 601725, 601726, 601728, ...})
+E       assert not {601714, 601723, 601724, 601725, 601726, 601728, ...}
+
+tests/conftest.py:100: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_rich_profile_search.py::test_engine_cannot_forge_rich_facets_or_remove_dependency_evidence
+61 passed, 2 warnings, 1 error in 432.15s (0:07:12)
+

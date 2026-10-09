@@ -4,8 +4,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from opentelemetry import trace
 
-from search_platform.canonical_acceptance.recovery import read_entity, read_scope
+from search_platform.canonical_acceptance.recovery import read_entity, read_owned_scope, read_scope
 from search_platform.canonical_acceptance.service import accept_item, read_receipt
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import (
@@ -33,7 +34,8 @@ def authenticate(
     authorization = (
         None if credentials is None else f"{credentials.scheme} {credentials.credentials}"
     )
-    claims = verify_bearer(authorization, Settings())
+    settings = getattr(request.app.state, "settings", None)
+    claims = verify_bearer(authorization, settings if settings is not None else Settings())
     request.state.claims = claims
     return claims
 
@@ -106,6 +108,7 @@ def create(
             400, "INVALID_REQUEST", "Idempotency-Key must equal event_id when supplied."
         )
     result = accept_item(request.app.state.engine, claims, mutation, request.state.request_id)
+    trace.get_current_span().set_attribute("workflow.receipt_id", str(result.receipt_id))
     response.status_code = 200 if result.duplicate else 202
     logger.info(
         "canonical_acceptance tenant=%s source=%s receipt=%s duplicate=%s request_id=%s",
@@ -131,3 +134,12 @@ def receipt(
         request.state.request_id,
     )
     return result
+
+
+@router.get(
+    "/v1/canonical/owned-item-scope", response_model=CanonicalScopeCheckpoint, responses=errors
+)
+def owned_item_scope(
+    request: Request, claims: Annotated[Claims, Depends(authenticate)]
+) -> CanonicalScopeCheckpoint:
+    return read_owned_scope(request.app.state.engine, claims)

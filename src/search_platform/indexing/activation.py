@@ -123,6 +123,14 @@ def activate(
         if checkpoint:
             checkpoint("after_scope_lock")
 
+        lifecycle = connection.execute(
+            text("""SELECT state FROM platform.search_generation
+              WHERE tenant_id=:tenant AND generation_id=:generation"""),
+            {"tenant": context.tenant_id, "generation": generation},
+        ).scalar_one_or_none()
+        if lifecycle == "retired":
+            _reject(409, "GENERATION_RETIRED", "A retired generation cannot be activated.")
+
         existing_request = (
             connection.execute(
                 text("""SELECT * FROM platform.generation_activation
@@ -244,8 +252,10 @@ def activate(
 
         inconsistent = connection.execute(
             text("""SELECT 1 FROM platform.generation_rebuild_item b
-              LEFT JOIN platform.index_progress p
-                USING (placement_bucket,tenant_id,generation_id,item_id)
+              LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
+                WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
+                  (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
+                LIMIT 1) p ON true
               WHERE b.tenant_id=:tenant AND b.generation_id=:generation
                 AND (p.item_id IS NULL OR p.projection_revision<b.required_projection_revision
                   OR p.canonical_revision<b.required_canonical_revision
@@ -258,8 +268,10 @@ def activate(
             _reject(409, "NOT_READY", "Required generation indexing work is inconsistent.")
         blocking = connection.execute(
             text("""SELECT 1 FROM platform.index_work w
-              LEFT JOIN platform.index_progress p
-                USING (placement_bucket,tenant_id,generation_id,item_id)
+              LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
+                WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
+                  (w.placement_bucket,w.tenant_id,w.generation_id,w.item_id)
+                LIMIT 1) p ON true
               WHERE w.tenant_id=:tenant AND w.generation_id=:generation
                 AND w.state='quarantined'
                 AND (p.item_id IS NULL OR p.projection_revision<w.projection_revision)

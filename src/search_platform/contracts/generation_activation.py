@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,7 +27,16 @@ class PlanGenerationActivationRequest(Contract):
     """Intentionally empty: every identity and proof is server-derived."""
 
 
+class PlanGenerationActivationAttemptRequest(Contract):
+    generation_activation_id: UUID
+    supersedes_id: UUID | None
+    validation_id: UUID
+
+
 class PlanGenerationActivationStatus(Contract):
+    attempt_number: int
+    supersedes_id: UUID | None
+    is_current: bool
     generation_activation_id: str
     tenant_id: str
     generation_id: str

@@ -1,0 +1,45 @@
+time="2026-10-05T00:01:53+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-5, search-platform-qualification-api-4, search-platform-qualification-api-2, search-platform-qualification-api-1, search-platform-qualification-api-3, search-platform-qualification-api-8, search-platform-qualification-api-9, search-platform-qualification-api-6, search-platform-qualification-api-10, search-platform-qualification-api-7) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-f52f4289027b Creating 
+ Container search-platform-tests-run-f52f4289027b Created 
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___ test_model_brand_replace_preserves_existing_item_brand_model_consistency ___
+
+setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-e484f8da-dbd0-4314-998a-ddeef6c23296', 'acceptance-f26fcee6-453b-4087-8429-59a278e71e32'], ...}
+
+    def test_model_brand_replace_preserves_existing_item_brand_model_consistency(setup):
+        from test_mutation_lifecycle import mutation
+    
+        f = setup
+        first = send(f, "brand", "first").json()
+        second = send(f, "brand", "second").json()
+        model = send(
+            f, "model", "model", payload={"type": "model", "name": "model", "brand": ref(first)}
+        ).json()
+        created = post(f, body(payload={"title": "model item", "catalog": {"brand": ref(first), "model": ref(model)}}))
+        assert created.status_code == 202, created.text
+        changed = send(
+            f, "model", "model", operation="replace", incarnation=model["incarnation"],
+            expected_head_revision=1,
+            payload={"type": "model", "name": "moved model", "brand": ref(second)},
+        )
+>       assert changed.status_code == 409, changed.text
+E       AssertionError: {"entity_type":"model","entity_id":"model","incarnation":"d01d4640-73f4-4fae-9d1e-a18c83f84206","head_revision":2,"domain_revision":2,"lifecycle":"unpublished","duplicate":false}
+E       assert 202 == 409
+E        +  where 202 = <Response [202 Accepted]>.status_code
+
+tests/test_rich_catalog.py:55: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_rich_catalog.py::test_model_brand_replace_preserves_existing_item_brand_model_consistency
+1 failed, 2 warnings in 3.81s
+

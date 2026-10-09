@@ -11,7 +11,7 @@ PositiveFence = Annotated[int, Field(strict=True, ge=1, le=9223372036854775807)]
 
 
 class PublicationScope(Contract):
-    scope_id: Literal["items"]
+    scope_id: OpaqueId
     item_ids: Annotated[list[OpaqueId], Field(min_length=1, max_length=1000)]
 
     @field_validator("item_ids")

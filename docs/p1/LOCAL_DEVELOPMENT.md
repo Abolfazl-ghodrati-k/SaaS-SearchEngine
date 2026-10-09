@@ -4,7 +4,7 @@ Historical slice record. For the current services, indexing and startup instruct
 
 This records the P1.0 foundation. The current [durable worker and isolated-test setup](DURABLE_PROJECTION.md) is documented separately. For the current authenticated item-create API, credential setup and request example, see [P1.1 item acceptance](ITEM_ACCEPTANCE.md).
 
-P0 Tasks 05–14 remain frozen. This bootstrap prepares the Task 15 first acceptance slice; it does not implement a canonical mutation endpoint or claim the P1.1 vertical slice is complete.
+P0 Tasks 05â€“14 remain frozen. This bootstrap prepares the Task 15 first acceptance slice; it does not implement a canonical mutation endpoint or claim the P1.1 vertical slice is complete.
 
 ## Stack and rationale
 
@@ -45,7 +45,7 @@ docker compose down
 
 Migration `0001` introduces tenant placement metadata and forced RLS. Runtime can only read its transaction-local tenant; provisioning stays privileged. No HTTP endpoint accepts arbitrary tenant context. The internal context helper is not authentication: P1.1 must derive it from verified credentials and enforce source/domain permissions. Runtime receives no tenant-table write permission.
 
-Placement buckets are persisted allocation metadata, not a Python hash. The bootstrap's 0–255 allocation range is a local implementation bound, not a production partition-count decision. P1.1 must enforce a single mapping through composite foreign keys and hash-partition high-volume tables by the stable bucket. Tenant IDs remain in every logical key.
+Placement buckets are persisted allocation metadata, not a Python hash. The bootstrap's 0â€“255 allocation range is a local implementation bound, not a production partition-count decision. P1.1 must enforce a single mapping through composite foreign keys and hash-partition high-volume tables by the stable bucket. Tenant IDs remain in every logical key.
 
 To author the next migration, add an explicitly reviewed revision under `migrations/versions`, then update the expected schema revision in the database adapter with that slice. Apply with `docker compose run --rm migrate`; rebuild first when source changes. Never run migrations separately in each API process. Destructive downgrades are development-only and require explicit operator intent.
 

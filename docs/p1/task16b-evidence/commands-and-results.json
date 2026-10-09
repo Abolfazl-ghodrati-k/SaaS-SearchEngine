@@ -1,0 +1,70 @@
+{
+  "status": "BLOCKED",
+  "new_focused_run": {
+    "command": "docker run --rm --entrypoint sh -v \"$PWD:/workspace\" -w /workspace search-platform-dev:local -c 'ruff format docs/p1/tools/docker_socket_audit.py && ruff format --check . && ruff check . && mypy && PYTHONDONTWRITEBYTECODE=1 pytest -q -p no:cacheprovider tests/test_fixture_lifecycle.py::test_connector_sqlite_connection_closes_without_gc'",
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "pytest_runtime_seconds": 2.76,
+    "exit_code": 0,
+    "log": "static-and-local-regressions.log"
+  },
+  "full_suite_runs": [
+    {
+      "run": 1,
+      "status": "not_run",
+      "reason": "No qualified correction/mitigation; test OpenSearch is OOM-killed",
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "errors": null,
+      "warnings": null,
+      "exit_code": null,
+      "runtime_seconds": null
+    },
+    {
+      "run": 2,
+      "status": "not_run",
+      "reason": "No qualified correction/mitigation; test OpenSearch is OOM-killed",
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "errors": null,
+      "warnings": null,
+      "exit_code": null,
+      "runtime_seconds": null
+    }
+  ],
+  "static": {
+    "format_files": 280,
+    "ruff_check": "passed",
+    "mypy_command": "mypy",
+    "mypy_source_files": 95,
+    "mypy": "passed",
+    "diff_check": "passed",
+    "diff_check_exit_code": 0
+  },
+  "idle_repetition": {
+    "first_pairs": 136293,
+    "last_pairs": 136334,
+    "pair_delta": 41,
+    "elapsed_seconds": 41.76468348503113,
+    "pairs_per_second": 0.9816906673001556,
+    "bounded": false
+  },
+  "qualified_mitigation": null,
+  "historical_timeout_signature_reproduced": false,
+  "global_oom_evidence": "kernel-oom-events.log",
+  "socket_diagnostic_command": "docker run --rm --pid host --network host --cap-add SYS_PTRACE --user 0 --entrypoint python -v \"$PWD:/workspace:ro\" -w /workspace search-platform-dev:local docs/p1/tools/docker_socket_audit.py --samples 3 --interval 15 --phase idle-after-trace",
+  "preservation": "worktree-preservation.json",
+  "new_static_run_exit_code": 0,
+  "tracing_note": "Sanitized connect/read/write/close lifecycle PID 229, 20 seconds; exact sanitization in sanitized-trace-source.txt. Temporary host strace and seven runtime files mounted /diag; no raw HTTP buffers retained.",
+  "diagnostic_negative_control": {
+    "command": "docker run --rm --pid host --cap-add SYS_PTRACE --user 0 --entrypoint python -v \"$PWD:/workspace:ro\" -w /workspace search-platform-dev:local docs/p1/tools/docker_socket_audit.py",
+    "exit_code": 1,
+    "expected_result": "Reject missing VM host network namespace",
+    "log": "preflight-network-mismatch.log"
+  }
+}

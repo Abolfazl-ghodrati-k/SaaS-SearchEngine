@@ -32,6 +32,21 @@ def fixed_runtime() -> FixedCatalogRuntime:
     return FixedCatalogRuntime()
 
 
+def versioned_runtime(version: str) -> FixedCatalogRuntime:
+    runtime = fixed_runtime()
+    if version == "1.0":
+        return runtime
+    if version != "1.1":
+        raise AcceptanceError(409, "RUNTIME_NOT_SUPPORTED", "Unsupported analyzer runtime.")
+    return FixedCatalogRuntime.model_validate(
+        {
+            **runtime.model_dump(),
+            "runtime_contract_version": "fixed_catalog_runtime/1.1",
+            "analyzer": "catalog_text_v2",
+        }
+    )
+
+
 def current_generation(connection: Connection, tenant: str) -> RowMapping | None:
     return (
         connection.execute(
@@ -106,7 +121,7 @@ def response(row: RowMapping) -> ServingBaselineResponse:
         )
     contract = FixedCatalogRuntime.model_validate(row["runtime_contract"])
     if (
-        contract != fixed_runtime()
+        contract != versioned_runtime(contract.runtime_contract_version.rsplit("/", 1)[1])
         or semantic_digest(contract.model_dump(mode="json")) != row["baseline_semantic_digest"]
     ):
         raise AcceptanceError(
@@ -165,7 +180,7 @@ def create(
             raise AcceptanceError(
                 409, "RUNTIME_NOT_SUPPORTED", "Generation runtime is not supported."
             )
-        contract = fixed_runtime().model_dump(mode="json")
+        contract = versioned_runtime(generation["analyzer_version"]).model_dump(mode="json")
         row = (
             connection.execute(
                 text("""INSERT INTO platform.serving_baseline

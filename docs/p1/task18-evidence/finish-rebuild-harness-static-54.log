@@ -1,0 +1,46 @@
+time="2026-10-05T08:20:23+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-74f27a711f67 Creating 
+ Container search-platform-tests-run-74f27a711f67 Created 
+2 files reformatted, 29 files left unchanged
+282 files already formatted
+I001 [*] Import block is un-sorted or un-formatted
+  --> qualification/task18/rebuild_traffic.py:7:1
+   |
+ 5 |   """
+ 6 |
+ 7 | / import json
+ 8 | | import logging
+ 9 | | import os
+10 | | import time
+11 | | from contextlib import ExitStack
+12 | | from pathlib import Path
+13 | |
+14 | | import pytest
+15 | | from persistent_workers import Workers
+16 | | import test_profile_search as profiles
+17 | | from fastapi.testclient import TestClient
+18 | | from sqlalchemy import create_engine, text
+19 | | from test_generation_rollback import finish_rollback, request_rollback
+20 | | from test_plan_generation_activation import take_activation
+21 | | from test_rich_profile_search import rich_fields, traversal
+22 | |
+23 | | from search_platform.configuration.settings import Settings
+24 | | from search_platform.indexing import plan_activation
+25 | | from search_platform.infrastructure.database import build_engine
+26 | | from search_platform.infrastructure.local_provision import issue_token
+27 | | from search_platform.infrastructure.opensearch import OpenSearch
+28 | | from search_platform.main import app
+   | |____________________________________^
+help: Organize imports
+   |
+14 | import pytest
+   - from persistent_workers import Workers
+15 | import test_profile_search as profiles
+16 | from fastapi.testclient import TestClient
+17 + from persistent_workers import Workers
+18 | from sqlalchemy import create_engine, text
+   |
+
+Found 1 error.
+[*] 1 fixable with the `--fix` option.
+

@@ -1,0 +1,242 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-ingestion-api
+  namespace: search-platform
+spec:
+  replicas: 3
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: search-ingestion-api
+  template:
+    metadata:
+      labels:
+        app: search-ingestion-api
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: search-ingestion-api
+      containers:
+      - name: ingestion
+        image: search-platform-dev:local
+        args:
+        - uvicorn
+        - search_platform.main:app
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8000'
+        - --limit-concurrency
+        - '64'
+        - --backlog
+        - '128'
+        - --workers
+        - '2'
+        - --timeout-graceful-shutdown
+        - '20'
+        envFrom:
+        - secretRef:
+            name: search-ingestion-api
+        env:
+        - name: DATABASE_POOL_SIZE
+          value: '2'
+        - name: API_ROLE
+          value: ingestion
+        - name: OPENSEARCH_VERIFY_CERTS
+          value: 'true'
+        - name: OBJECT_STORAGE_DIRECTORY
+          value: /artifacts
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            cpu: '2'
+            memory: 1Gi
+          limits:
+            cpu: '2'
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 8000
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 8000
+          periodSeconds: 10
+        volumeMounts:
+        - name: temporary
+          mountPath: /tmp
+        - name: objects
+          mountPath: /artifacts
+      volumes:
+      - name: temporary
+        emptyDir:
+          sizeLimit: 128Mi
+      - name: objects
+        persistentVolumeClaim:
+          claimName: catalog-objects
+      serviceAccountName: search-platform
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: search-ingestion-api
+  namespace: search-platform
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: search-ingestion-api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-ingestion-api
+  namespace: search-platform
+spec:
+  selector:
+    app: search-ingestion-api
+  ports:
+  - port: 8000
+    targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-control-api
+  namespace: search-platform
+spec:
+  replicas: 3
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: search-control-api
+  template:
+    metadata:
+      labels:
+        app: search-control-api
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: search-control-api
+      containers:
+      - name: control
+        image: search-platform-dev:local
+        args:
+        - uvicorn
+        - search_platform.main:app
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8000'
+        - --limit-concurrency
+        - '64'
+        - --backlog
+        - '128'
+        - --workers
+        - '2'
+        - --timeout-graceful-shutdown
+        - '20'
+        envFrom:
+        - secretRef:
+            name: search-control-api
+        env:
+        - name: DATABASE_POOL_SIZE
+          value: '2'
+        - name: API_ROLE
+          value: control
+        - name: OPENSEARCH_VERIFY_CERTS
+          value: 'true'
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            cpu: '2'
+            memory: 1Gi
+          limits:
+            cpu: '2'
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 8000
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 8000
+          periodSeconds: 10
+        volumeMounts:
+        - name: temporary
+          mountPath: /tmp
+      volumes:
+      - name: temporary
+        emptyDir:
+          sizeLimit: 128Mi
+      serviceAccountName: search-platform
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: search-control-api
+  namespace: search-platform
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: search-control-api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-control-api
+  namespace: search-platform
+spec:
+  selector:
+    app: search-control-api
+  ports:
+  - port: 8000
+    targetPort: 8000

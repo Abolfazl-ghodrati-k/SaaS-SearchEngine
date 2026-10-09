@@ -1,0 +1,80 @@
+[
+  {
+    "name": "/search-platform-test-postgres-1",
+    "image": "postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641",
+    "image_id": "sha256:144950fc417143e9cb6b561a4d141a9f582700f442d0713c722a3c39a3d5b5ff",
+    "constraints": {
+      "NanoCpus": 0,
+      "CpuQuota": 0,
+      "CpuPeriod": 0,
+      "Memory": 0,
+      "MemorySwap": 0,
+      "PidsLimit": null,
+      "ShmSize": 67108864,
+      "Ulimits": null,
+      "RestartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      }
+    },
+    "healthcheck": {
+      "Interval": 2000000000,
+      "Timeout": 3000000000,
+      "Retries": 30
+    },
+    "state": {
+      "Status": "running",
+      "Running": true,
+      "OOMKilled": false,
+      "StartedAt": "2026-10-01T10:40:07.94212729Z",
+      "Restarting": false
+    },
+    "health_status": "healthy",
+    "restart_count": 0
+  },
+  {
+    "name": "/search-platform-test-opensearch-1",
+    "image": "opensearchproject/opensearch:3.8.0@sha256:bcc1797519726ceb6d651d4a3e60b7c30da91793914a8dfe75fd441d4f641509",
+    "image_id": "sha256:d1df36acebbe9404e158fbdcc35084883469d754ee6e191621c5f3a75ad685f5",
+    "constraints": {
+      "NanoCpus": 0,
+      "CpuQuota": 0,
+      "CpuPeriod": 0,
+      "Memory": 0,
+      "MemorySwap": 0,
+      "PidsLimit": null,
+      "ShmSize": 67108864,
+      "Ulimits": [
+        {
+          "Name": "nofile",
+          "Hard": 65536,
+          "Soft": 65536
+        },
+        {
+          "Name": "memlock",
+          "Hard": -1,
+          "Soft": -1
+        }
+      ],
+      "RestartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      }
+    },
+    "healthcheck": {
+      "Interval": 5000000000,
+      "Timeout": 5000000000,
+      "StartPeriod": 30000000000,
+      "Retries": 60
+    },
+    "state": {
+      "Status": "running",
+      "Running": true,
+      "OOMKilled": false,
+      "StartedAt": "2026-10-01T10:40:07.924471658Z",
+      "Restarting": false
+    },
+    "health_status": "healthy",
+    "restart_count": 0
+  }
+]

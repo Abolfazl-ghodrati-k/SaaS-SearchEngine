@@ -1,0 +1,373 @@
+time="2026-10-08T19:02:19+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-c9966e52370d Creating 
+ Container search-platform-tests-run-c9966e52370d Created 
+F
+Failure captured immediately: tests/test_connector_state_initialization.py::test_transient_wal_lock_preserves_durable_delivery_and_checkpoint[export]
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff114ce0>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_transient_wal_lock_preser0')
+transport = 'export'
+
+    @pytest.mark.parametrize("transport", ["export", "webhook"])
+    def test_transient_wal_lock_preserves_durable_delivery_and_checkpoint(
+        monkeypatch, tmp_path, transport
+    ):
+        opened, original = fault_connections(monkeypatch, sqlite3.SQLITE_BUSY)
+        posts = []
+        record = {"entity_type": "brand", "entity_id": "brand", "payload": {"name": "durable"}}
+        with platform_client(posts) as client:
+            platform = connectors.PlatformClient(client, "source", "test-token")
+            if transport == "export":
+                path = tmp_path / "export.ndjson"
+                path.write_text(json.dumps(record) + "\n")
+>               assert connectors.ExportConnector(platform).import_ndjson(path, "run") == 1
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_connector_state_initialization.py:78: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/connectors/catalog_connectors.py:188: in import_ndjson
+    state.execute("PRAGMA journal_mode=WAL")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9fee54a50>
+statement = 'PRAGMA journal_mode=WAL', args = (), kwargs = {}
+
+    def execute(self, statement, *args, **kwargs):
+        if statement == "PRAGMA journal_mode=WAL":
+            self.attempts += 1
+            if code is not None and (persistent or self.attempts == 1):
+                error = sqlite3.OperationalError(
+                    "database is locked" if code == sqlite3.SQLITE_BUSY else "disk I/O error"
+                )
+                error.sqlite_errorcode = code
+>               raise error
+E               sqlite3.OperationalError: database is locked
+
+tests/test_connector_state_initialization.py:30: OperationalError
+F
+Failure captured immediately: tests/test_connector_state_initialization.py::test_transient_wal_lock_preserves_durable_delivery_and_checkpoint[webhook]
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff119070>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_transient_wal_lock_preser1')
+transport = 'webhook'
+
+    @pytest.mark.parametrize("transport", ["export", "webhook"])
+    def test_transient_wal_lock_preserves_durable_delivery_and_checkpoint(
+        monkeypatch, tmp_path, transport
+    ):
+        opened, original = fault_connections(monkeypatch, sqlite3.SQLITE_BUSY)
+        posts = []
+        record = {"entity_type": "brand", "entity_id": "brand", "payload": {"name": "durable"}}
+        with platform_client(posts) as client:
+            platform = connectors.PlatformClient(client, "source", "test-token")
+            if transport == "export":
+                path = tmp_path / "export.ndjson"
+                path.write_text(json.dumps(record) + "\n")
+                assert connectors.ExportConnector(platform).import_ndjson(path, "run") == 1
+                assert connectors.ExportConnector(platform).import_ndjson(path, "run") == 1
+                state = path.with_name(path.name + ".search-platform.sqlite")
+                with original(state) as restored:
+                    assert restored.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+                    assert restored.execute("SELECT done FROM export_job").fetchall() == [(1,)]
+            else:
+                with httpx.Client(
+                    base_url="https://remote.invalid",
+                    transport=httpx.MockTransport(lambda _: httpx.Response(200, json=record)),
+                ) as remote:
+>                   connector = connectors.RestWebhookConnector(
+                        platform, remote, tmp_path / "webhook.sqlite", b"k" * 32
+                    )
+
+tests/test_connector_state_initialization.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/connectors/catalog_connectors.py:267: in __init__
+    self.db.execute("PRAGMA journal_mode=WAL")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9fee55d50>
+statement = 'PRAGMA journal_mode=WAL', args = (), kwargs = {}
+
+    def execute(self, statement, *args, **kwargs):
+        if statement == "PRAGMA journal_mode=WAL":
+            self.attempts += 1
+            if code is not None and (persistent or self.attempts == 1):
+                error = sqlite3.OperationalError(
+                    "database is locked" if code == sqlite3.SQLITE_BUSY else "disk I/O error"
+                )
+                error.sqlite_errorcode = code
+>               raise error
+E               sqlite3.OperationalError: database is locked
+
+tests/test_connector_state_initialization.py:30: OperationalError
+F
+Failure captured immediately: tests/test_connector_state_initialization.py::test_persistent_wal_busy_keeps_the_existing_ten_second_budget_and_closes_state
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff155850>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_persistent_wal_busy_keeps0')
+
+    def test_persistent_wal_busy_keeps_the_existing_ten_second_budget_and_closes_state(
+        monkeypatch, tmp_path
+    ):
+        opened, _ = fault_connections(monkeypatch, sqlite3.SQLITE_BUSY, persistent=True)
+        clock = [0.0]
+        monkeypatch.setattr(connectors.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(connectors.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+        posts = []
+        with platform_client(posts) as client, httpx.Client() as remote:
+            with pytest.raises(connectors.ConnectorFailure, match="CONNECTOR_STATE_BUSY"):
+>               connectors.RestWebhookConnector(
+                    connectors.PlatformClient(client, "source", "test-token"),
+                    remote,
+                    tmp_path / "busy.sqlite",
+                    b"k" * 32,
+                )
+
+tests/test_connector_state_initialization.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/connectors/catalog_connectors.py:267: in __init__
+    self.db.execute("PRAGMA journal_mode=WAL")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9feda7050>
+statement = 'PRAGMA journal_mode=WAL', args = (), kwargs = {}
+
+    def execute(self, statement, *args, **kwargs):
+        if statement == "PRAGMA journal_mode=WAL":
+            self.attempts += 1
+            if code is not None and (persistent or self.attempts == 1):
+                error = sqlite3.OperationalError(
+                    "database is locked" if code == sqlite3.SQLITE_BUSY else "disk I/O error"
+                )
+                error.sqlite_errorcode = code
+>               raise error
+E               sqlite3.OperationalError: database is locked
+
+tests/test_connector_state_initialization.py:30: OperationalError
+F
+Failure captured immediately: tests/test_connector_state_initialization.py::test_non_busy_initialization_fault_closes_state_without_retry
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff081eb0>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_non_busy_initialization_f0')
+
+    def test_non_busy_initialization_fault_closes_state_without_retry(monkeypatch, tmp_path):
+        opened, _ = fault_connections(monkeypatch, sqlite3.SQLITE_IOERR)
+        with platform_client([]) as client, httpx.Client() as remote:
+            with pytest.raises(sqlite3.OperationalError, match="disk I/O"):
+                connectors.RestWebhookConnector(
+                    connectors.PlatformClient(client, "source", "test-token"),
+                    remote,
+                    tmp_path / "io.sqlite",
+                    b"k" * 32,
+                )
+>       assert opened[0].attempts == 1 and opened[0].closed
+E       assert (1 == 1 and False)
+E        +  where 1 = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9feda7b50>.attempts
+E        +  and   False = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9feda7b50>.closed
+
+tests/test_connector_state_initialization.py:137: AssertionError
+F
+Failure captured immediately: tests/test_connector_state_initialization.py::test_routing_lookup_failure_closes_initialized_sidecar
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff087050>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_routing_lookup_failure_cl0')
+
+    def test_routing_lookup_failure_closes_initialized_sidecar(monkeypatch, tmp_path):
+        opened, _ = fault_connections(monkeypatch)
+        with platform_client([], binding_failure=True) as client, httpx.Client() as remote:
+            with pytest.raises(connectors.ConnectorFailure, match="PLATFORM_503"):
+                connectors.RestWebhookConnector(
+                    connectors.PlatformClient(client, "source", "test-token"),
+                    remote,
+                    tmp_path / "binding.sqlite",
+                    b"k" * 32,
+                )
+>       assert opened[0].closed
+E       assert False
+E        +  where False = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9fed14350>.closed
+
+tests/test_connector_state_initialization.py:150: AssertionError
+                                                                    [100%]
+=================================== FAILURES ===================================
+__ test_transient_wal_lock_preserves_durable_delivery_and_checkpoint[export] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff114ce0>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_transient_wal_lock_preser0')
+transport = 'export'
+
+    @pytest.mark.parametrize("transport", ["export", "webhook"])
+    def test_transient_wal_lock_preserves_durable_delivery_and_checkpoint(
+        monkeypatch, tmp_path, transport
+    ):
+        opened, original = fault_connections(monkeypatch, sqlite3.SQLITE_BUSY)
+        posts = []
+        record = {"entity_type": "brand", "entity_id": "brand", "payload": {"name": "durable"}}
+        with platform_client(posts) as client:
+            platform = connectors.PlatformClient(client, "source", "test-token")
+            if transport == "export":
+                path = tmp_path / "export.ndjson"
+                path.write_text(json.dumps(record) + "\n")
+>               assert connectors.ExportConnector(platform).import_ndjson(path, "run") == 1
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_connector_state_initialization.py:78: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/connectors/catalog_connectors.py:188: in import_ndjson
+    state.execute("PRAGMA journal_mode=WAL")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9fee54a50>
+statement = 'PRAGMA journal_mode=WAL', args = (), kwargs = {}
+
+    def execute(self, statement, *args, **kwargs):
+        if statement == "PRAGMA journal_mode=WAL":
+            self.attempts += 1
+            if code is not None and (persistent or self.attempts == 1):
+                error = sqlite3.OperationalError(
+                    "database is locked" if code == sqlite3.SQLITE_BUSY else "disk I/O error"
+                )
+                error.sqlite_errorcode = code
+>               raise error
+E               sqlite3.OperationalError: database is locked
+
+tests/test_connector_state_initialization.py:30: OperationalError
+__ test_transient_wal_lock_preserves_durable_delivery_and_checkpoint[webhook] __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff119070>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_transient_wal_lock_preser1')
+transport = 'webhook'
+
+    @pytest.mark.parametrize("transport", ["export", "webhook"])
+    def test_transient_wal_lock_preserves_durable_delivery_and_checkpoint(
+        monkeypatch, tmp_path, transport
+    ):
+        opened, original = fault_connections(monkeypatch, sqlite3.SQLITE_BUSY)
+        posts = []
+        record = {"entity_type": "brand", "entity_id": "brand", "payload": {"name": "durable"}}
+        with platform_client(posts) as client:
+            platform = connectors.PlatformClient(client, "source", "test-token")
+            if transport == "export":
+                path = tmp_path / "export.ndjson"
+                path.write_text(json.dumps(record) + "\n")
+                assert connectors.ExportConnector(platform).import_ndjson(path, "run") == 1
+                assert connectors.ExportConnector(platform).import_ndjson(path, "run") == 1
+                state = path.with_name(path.name + ".search-platform.sqlite")
+                with original(state) as restored:
+                    assert restored.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+                    assert restored.execute("SELECT done FROM export_job").fetchall() == [(1,)]
+            else:
+                with httpx.Client(
+                    base_url="https://remote.invalid",
+                    transport=httpx.MockTransport(lambda _: httpx.Response(200, json=record)),
+                ) as remote:
+>                   connector = connectors.RestWebhookConnector(
+                        platform, remote, tmp_path / "webhook.sqlite", b"k" * 32
+                    )
+
+tests/test_connector_state_initialization.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/connectors/catalog_connectors.py:267: in __init__
+    self.db.execute("PRAGMA journal_mode=WAL")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9fee55d50>
+statement = 'PRAGMA journal_mode=WAL', args = (), kwargs = {}
+
+    def execute(self, statement, *args, **kwargs):
+        if statement == "PRAGMA journal_mode=WAL":
+            self.attempts += 1
+            if code is not None and (persistent or self.attempts == 1):
+                error = sqlite3.OperationalError(
+                    "database is locked" if code == sqlite3.SQLITE_BUSY else "disk I/O error"
+                )
+                error.sqlite_errorcode = code
+>               raise error
+E               sqlite3.OperationalError: database is locked
+
+tests/test_connector_state_initialization.py:30: OperationalError
+_ test_persistent_wal_busy_keeps_the_existing_ten_second_budget_and_closes_state _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff155850>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_persistent_wal_busy_keeps0')
+
+    def test_persistent_wal_busy_keeps_the_existing_ten_second_budget_and_closes_state(
+        monkeypatch, tmp_path
+    ):
+        opened, _ = fault_connections(monkeypatch, sqlite3.SQLITE_BUSY, persistent=True)
+        clock = [0.0]
+        monkeypatch.setattr(connectors.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(connectors.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+        posts = []
+        with platform_client(posts) as client, httpx.Client() as remote:
+            with pytest.raises(connectors.ConnectorFailure, match="CONNECTOR_STATE_BUSY"):
+>               connectors.RestWebhookConnector(
+                    connectors.PlatformClient(client, "source", "test-token"),
+                    remote,
+                    tmp_path / "busy.sqlite",
+                    b"k" * 32,
+                )
+
+tests/test_connector_state_initialization.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/connectors/catalog_connectors.py:267: in __init__
+    self.db.execute("PRAGMA journal_mode=WAL")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9feda7050>
+statement = 'PRAGMA journal_mode=WAL', args = (), kwargs = {}
+
+    def execute(self, statement, *args, **kwargs):
+        if statement == "PRAGMA journal_mode=WAL":
+            self.attempts += 1
+            if code is not None and (persistent or self.attempts == 1):
+                error = sqlite3.OperationalError(
+                    "database is locked" if code == sqlite3.SQLITE_BUSY else "disk I/O error"
+                )
+                error.sqlite_errorcode = code
+>               raise error
+E               sqlite3.OperationalError: database is locked
+
+tests/test_connector_state_initialization.py:30: OperationalError
+________ test_non_busy_initialization_fault_closes_state_without_retry _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff081eb0>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_non_busy_initialization_f0')
+
+    def test_non_busy_initialization_fault_closes_state_without_retry(monkeypatch, tmp_path):
+        opened, _ = fault_connections(monkeypatch, sqlite3.SQLITE_IOERR)
+        with platform_client([]) as client, httpx.Client() as remote:
+            with pytest.raises(sqlite3.OperationalError, match="disk I/O"):
+                connectors.RestWebhookConnector(
+                    connectors.PlatformClient(client, "source", "test-token"),
+                    remote,
+                    tmp_path / "io.sqlite",
+                    b"k" * 32,
+                )
+>       assert opened[0].attempts == 1 and opened[0].closed
+E       assert (1 == 1 and False)
+E        +  where 1 = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9feda7b50>.attempts
+E        +  and   False = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9feda7b50>.closed
+
+tests/test_connector_state_initialization.py:137: AssertionError
+____________ test_routing_lookup_failure_closes_initialized_sidecar ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd9ff087050>
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_routing_lookup_failure_cl0')
+
+    def test_routing_lookup_failure_closes_initialized_sidecar(monkeypatch, tmp_path):
+        opened, _ = fault_connections(monkeypatch)
+        with platform_client([], binding_failure=True) as client, httpx.Client() as remote:
+            with pytest.raises(connectors.ConnectorFailure, match="PLATFORM_503"):
+                connectors.RestWebhookConnector(
+                    connectors.PlatformClient(client, "source", "test-token"),
+                    remote,
+                    tmp_path / "binding.sqlite",
+                    b"k" * 32,
+                )
+>       assert opened[0].closed
+E       assert False
+E        +  where False = <test_connector_state_initialization.fault_connections.<locals>.Connection object at 0x7fd9fed14350>.closed
+
+tests/test_connector_state_initialization.py:150: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_connector_state_initialization.py::test_transient_wal_lock_preserves_durable_delivery_and_checkpoint[export]
+FAILED tests/test_connector_state_initialization.py::test_transient_wal_lock_preserves_durable_delivery_and_checkpoint[webhook]
+FAILED tests/test_connector_state_initialization.py::test_persistent_wal_busy_keeps_the_existing_ten_second_budget_and_closes_state
+FAILED tests/test_connector_state_initialization.py::test_non_busy_initialization_fault_closes_state_without_retry
+FAILED tests/test_connector_state_initialization.py::test_routing_lookup_failure_closes_initialized_sidecar
+5 failed in 0.88s
+

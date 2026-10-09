@@ -1,0 +1,426 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: search-platform
+  labels:
+    app.kubernetes.io/part-of: search-platform
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: search-platform
+  namespace: search-platform
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-projection
+  namespace: search-platform
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: search-projection
+  template:
+    metadata:
+      labels:
+        app: search-projection
+    spec:
+      serviceAccountName: search-platform
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: search-projection
+      containers:
+      - name: projection
+        image: search-platform-dev:local
+        args:
+        - python
+        - -m
+        - search_platform.projection.worker
+        envFrom:
+        - secretRef:
+            name: search-worker
+        env:
+        - name: DATABASE_POOL_SIZE
+          value: '2'
+        - name: OPENSEARCH_VERIFY_CERTS
+          value: 'true'
+        - name: OBJECT_STORAGE_DIRECTORY
+          value: /artifacts
+        resources:
+          requests:
+            cpu: '1'
+            memory: 512Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - search_platform.projection.worker
+            - --healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - search_platform.projection.worker
+            - --healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        volumeMounts:
+        - name: temporary
+          mountPath: /tmp
+      volumes:
+      - name: temporary
+        emptyDir:
+          sizeLimit: 128Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: search-projection
+  namespace: search-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: search-projection
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-indexer
+  namespace: search-platform
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: search-indexer
+  template:
+    metadata:
+      labels:
+        app: search-indexer
+    spec:
+      serviceAccountName: search-platform
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: search-indexer
+      containers:
+      - name: indexer
+        image: search-platform-dev:local
+        args:
+        - python
+        - -m
+        - search_platform.indexing.worker
+        envFrom:
+        - secretRef:
+            name: search-worker-engine
+        env:
+        - name: DATABASE_POOL_SIZE
+          value: '2'
+        - name: OPENSEARCH_VERIFY_CERTS
+          value: 'true'
+        - name: OBJECT_STORAGE_DIRECTORY
+          value: /artifacts
+        resources:
+          requests:
+            cpu: '1'
+            memory: 512Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - search_platform.indexing.worker
+            - --healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - search_platform.indexing.worker
+            - --healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        volumeMounts:
+        - name: temporary
+          mountPath: /tmp
+      volumes:
+      - name: temporary
+        emptyDir:
+          sizeLimit: 128Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: search-indexer
+  namespace: search-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: search-indexer
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-reconciler
+  namespace: search-platform
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: search-reconciler
+  template:
+    metadata:
+      labels:
+        app: search-reconciler
+    spec:
+      serviceAccountName: search-platform
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: search-reconciler
+      containers:
+      - name: reconciler
+        image: search-platform-dev:local
+        args:
+        - python
+        - -m
+        - search_platform.reconciliation.worker
+        envFrom:
+        - secretRef:
+            name: search-worker-engine
+        env:
+        - name: DATABASE_POOL_SIZE
+          value: '2'
+        - name: OPENSEARCH_VERIFY_CERTS
+          value: 'true'
+        - name: OBJECT_STORAGE_DIRECTORY
+          value: /artifacts
+        resources:
+          requests:
+            cpu: '1'
+            memory: 512Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - search_platform.reconciliation.worker
+            - --healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - search_platform.reconciliation.worker
+            - --healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        volumeMounts:
+        - name: temporary
+          mountPath: /tmp
+      volumes:
+      - name: temporary
+        emptyDir:
+          sizeLimit: 128Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: search-reconciler
+  namespace: search-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: search-reconciler
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-ingestion
+  namespace: search-platform
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: search-ingestion
+  template:
+    metadata:
+      labels:
+        app: search-ingestion
+    spec:
+      serviceAccountName: search-platform
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: search-ingestion
+      containers:
+      - name: ingestion
+        image: search-platform-dev:local
+        args:
+        - python
+        - -m
+        - search_platform.ingestion.worker
+        envFrom:
+        - secretRef:
+            name: search-ingestion
+        env:
+        - name: DATABASE_POOL_SIZE
+          value: '2'
+        - name: OPENSEARCH_VERIFY_CERTS
+          value: 'true'
+        - name: OBJECT_STORAGE_DIRECTORY
+          value: /artifacts
+        resources:
+          requests:
+            cpu: '1'
+            memory: 512Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - search_platform.ingestion.worker
+            - --healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - search_platform.ingestion.worker
+            - --healthcheck
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        volumeMounts:
+        - name: temporary
+          mountPath: /tmp
+        - name: objects
+          mountPath: /artifacts
+      volumes:
+      - name: temporary
+        emptyDir:
+          sizeLimit: 128Mi
+      - name: objects
+        persistentVolumeClaim:
+          claimName: catalog-objects
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: search-ingestion
+  namespace: search-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: search-ingestion

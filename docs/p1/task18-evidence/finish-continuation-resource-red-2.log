@@ -1,0 +1,41 @@
+time="2026-10-09T09:35:23+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-d81a92f2c545 Creating 
+ Container search-platform-tests-run-d81a92f2c545 Created 
+....F                                                                    [100%]
+=================================== FAILURES ===================================
+__ test_resource_command_timeout_is_preserved_instead_of_aborting_collection ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f5db5689ac0>
+
+    def test_resource_command_timeout_is_preserved_instead_of_aborting_collection(monkeypatch):
+        def timed_out(args, **kwargs):
+            assert kwargs["timeout"] == 15
+            raise subprocess.TimeoutExpired(args, 15)
+    
+        monkeypatch.setattr(capture_resources.subprocess, "run", timed_out)
+>       assert capture_resources.command(["docker", "stats", "--no-stream"]) == {
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "error": "Resource command exceeded its 15-second deadline",
+            "timeout_seconds": 15,
+        }
+
+qualification/task18/test_capture_resources.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+qualification/task18/capture_resources.py:12: in command
+    result = subprocess.run(args, capture_output=True, text=True, timeout=15)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = ['docker', 'stats', '--no-stream']
+kwargs = {'capture_output': True, 'text': True, 'timeout': 15}
+
+    def timed_out(args, **kwargs):
+        assert kwargs["timeout"] == 15
+>       raise subprocess.TimeoutExpired(args, 15)
+E       subprocess.TimeoutExpired: Command '['docker', 'stats', '--no-stream']' timed out after 15 seconds
+
+qualification/task18/test_capture_resources.py:93: TimeoutExpired
+=========================== short test summary info ============================
+FAILED qualification/task18/test_capture_resources.py::test_resource_command_timeout_is_preserved_instead_of_aborting_collection
+1 failed, 4 passed in 0.11s
+

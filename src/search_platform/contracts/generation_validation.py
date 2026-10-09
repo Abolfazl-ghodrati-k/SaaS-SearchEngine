@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -58,7 +59,18 @@ class PlanGenerationValidationRequest(Contract):
     """Intentionally empty: the server derives provenance and observation D."""
 
 
+class PlanGenerationValidationAttemptRequest(Contract):
+    validation_id: UUID
+    supersedes_id: UUID | None
+    catchup_id: UUID
+
+
 class PlanGenerationValidationStatus(Contract):
+    catchup_id: UUID
+    attempt_number: PositiveRevision
+    supersedes_id: UUID | None
+    is_current: bool
+    serving_fence: Digest
     validation_id: str
     tenant_id: str
     generation_id: str

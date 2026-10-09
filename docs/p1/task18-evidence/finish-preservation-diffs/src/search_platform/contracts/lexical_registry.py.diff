@@ -1,0 +1,329 @@
+--- inherited/src/search_platform/contracts/lexical_registry.py
++++ final/src/search_platform/contracts/lexical_registry.py
+@@ -3,9 +3,62 @@
+ from datetime import datetime
+ from typing import Annotated, Literal
+ 
+-from pydantic import BaseModel, ConfigDict, Field, model_validator
++from pydantic import (
++    BaseModel,
++    ConfigDict,
++    Field,
++    model_validator,
++)
+ 
+ from search_platform.contracts.acceptance import OpaqueId
++
++CatalogPath = Literal[
++    "title",
++    "item_id",
++    "brand_id",
++    "brand_name",
++    "model_id",
++    "model_name",
++    "category_ids",
++    "taxonomy_ids",
++    "group_id",
++    "group_key",
++    "source_id",
++    "source_priority",
++    "offers.offer_id",
++    "offers.seller_id",
++    "offers.market",
++    "offers.condition",
++    "offers.price_amount",
++    "offers.currency",
++    "offers.amount_scale",
++    "offers.eligible",
++    "offers.delivery_days",
++    "offers.discount_amount",
++    "offers.stock_state",
++    "offers.inventory_id",
++    "offers.discount_bps",
++    "offers.delivery_minutes",
++    "offers.payment_methods",
++    "offers.delivery_methods",
++    "offers.service_area_ids",
++    "offers.quantity",
++    "offers.quantity_unit",
++    "description",
++    "identifiers",
++    "category_direct_ids",
++    "views",
++    "sales",
++    "popularity",
++    "business_score",
++    "created_at",
++    "attributes.value_ids",
++    "attributes.numeric_scaled",
++    "attributes.boolean_value",
++    "attributes.text",
++]
++FieldType = Literal["text", "keyword", "long", "boolean"]
++FilterOperator = Literal["equals", "in", "exists", "range"]
+ 
+ Weight = Annotated[float, Field(gt=0, le=10, allow_inf_nan=False)]
+ PositiveRevision = Annotated[int, Field(strict=True, ge=1, le=9223372036854775807)]
+@@ -15,10 +68,18 @@
+     model_config = ConfigDict(extra="forbid")
+ 
+ 
+-class LexicalField(Contract):
++class AttributeSelection(Contract):
++    attribute_key: OpaqueId | None = Field(default=None, exclude_if=lambda value: value is None)
++    attribute_unit: OpaqueId | None = Field(default=None, exclude_if=lambda value: value is None)
++    attribute_scale: Annotated[int, Field(strict=True, ge=0, le=6)] | None = Field(
++        default=None, exclude_if=lambda value: value is None
++    )
++
++
++class LexicalField(AttributeSelection):
+     name: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+-    path: Literal["title", "item_id"]
+-    type: Literal["text", "keyword"]
++    path: CatalogPath
++    type: FieldType
+     searchable: bool = False
+     weight: Weight | None = None
+     filterable: bool = False
+@@ -28,7 +89,32 @@
+ 
+     @model_validator(mode="after")
+     def capabilities_match_supported_path(self) -> "LexicalField":
+-        expected_type = {"title": "text", "item_id": "keyword"}[self.path]
++        from search_platform.catalog.projection import ATTRIBUTE_TYPES, OFFER_TYPES, ROOT_TYPES
++
++        expected_type = {
++            "title": "text",
++            "item_id": "keyword",
++            **ROOT_TYPES,
++            **{"offers." + k: v for k, v in OFFER_TYPES.items()},
++            **{"attributes." + k: v for k, v in ATTRIBUTE_TYPES.items()},
++        }[self.path]
++        if self.path.startswith("attributes."):
++            if self.attribute_key is None:
++                raise ValueError("attribute fields require a configured key")
++            if self.path == "attributes.numeric_scaled" and (
++                self.attribute_unit is None or self.attribute_scale is None
++            ):
++                raise ValueError("numeric attributes require exact unit and scale")
++            if self.path != "attributes.numeric_scaled" and (
++                self.attribute_unit is not None or self.attribute_scale is not None
++            ):
++                raise ValueError("unit/scale only apply to numeric attributes")
++        elif (
++            self.attribute_key is not None
++            or self.attribute_unit is not None
++            or self.attribute_scale is not None
++        ):
++            raise ValueError("attribute selectors require an attribute path")
+         if self.type != expected_type:
+             raise ValueError(f"{self.path} requires field type {expected_type}")
+         if self.type == "text":
+@@ -49,6 +135,8 @@
+                 object.__setattr__(self, "facet_bucket_limit", 10)
+             if not self.facetable and self.facet_bucket_limit is not None:
+                 raise ValueError("facet_bucket_limit requires facetable=true")
++        if self.searchable and self.type not in ("text", "keyword"):
++            raise ValueError("numeric and boolean fields do not support lexical search")
+         return self
+ 
+ 
+@@ -64,7 +152,24 @@
+         return self
+ 
+ 
++class GroupingRecipe(Contract):
++    mode: Literal["none", "canonical_group", "canonical_group_attributes"]
++    attribute_keys: Annotated[list[OpaqueId], Field(max_length=8)] = Field(default_factory=list)
++
++    @model_validator(mode="after")
++    def valid_keys(self) -> "GroupingRecipe":
++        if len(self.attribute_keys) != len(set(self.attribute_keys)):
++            raise ValueError("grouping keys must be unique")
++        if (self.mode == "canonical_group_attributes") != bool(self.attribute_keys):
++            raise ValueError("only attribute grouping requires categorical keys")
++        return self
++
++
+ class LexicalRegistryCandidate(Contract):
++    replicas: Annotated[int, Field(strict=True, ge=0, le=2)] | None = Field(
++        default=None, exclude_if=lambda value: value is None
++    )
++    grouping: GroupingRecipe | None = Field(default=None, exclude_if=lambda value: value is None)
+     schema_version: Literal["1.0"]
+     registry_id: OpaqueId
+     revision: PositiveRevision
+@@ -75,25 +180,41 @@
+     @model_validator(mode="after")
+     def unique_and_searchable(self) -> "LexicalRegistryCandidate":
+         names = [field.name for field in self.fields]
+-        paths = [field.path for field in self.fields]
++        paths = [(field.path, field.attribute_key) for field in self.fields]
+         if len(names) != len(set(names)):
+             raise ValueError("logical field names must be unique")
+         if len(paths) != len(set(paths)):
+             raise ValueError("field paths must be unique")
+         if not any(field.searchable for field in self.fields):
+             raise ValueError("at least one searchable field is required")
++        attribute_kinds: dict[str, tuple[str, str | None, int | None]] = {}
++        for field in self.fields:
++            if field.attribute_key is not None:
++                meaning = (field.path, field.attribute_unit, field.attribute_scale)
++                previous = attribute_kinds.setdefault(field.attribute_key, meaning)
++                if previous != meaning:
++                    raise ValueError("one attribute key has one kind, unit and scale per registry")
++        selectors = {(f.attribute_key, f.path) for f in self.fields}
++        if self.grouping is not None:
++            if any(
++                (key, "attributes.value_ids") not in selectors
++                for key in self.grouping.attribute_keys
++            ):
++                raise ValueError("grouping keys require registered categorical attributes")
++            if self.grouping.mode != "none" and not any(f.path == "group_id" for f in self.fields):
++                raise ValueError("grouping requires a registered canonical group field")
+         return self
+ 
+ 
+-class LexicalFieldPreview(Contract):
++class LexicalFieldPreview(AttributeSelection):
+     name: str
+     path: str
+-    type: Literal["text", "keyword"]
++    type: FieldType
+     searchable: bool
+     lexical_mode: Literal["analyzed", "exact", "disabled"]
+     weight: float | None
+     filterable: bool
+-    filter_operators: list[Literal["equals", "in", "exists"]]
++    filter_operators: list[FilterOperator]
+     facetable: bool
+     facet_bucket_limit: int | None
+     sortable: bool
+@@ -101,6 +222,10 @@
+ 
+ 
+ class LexicalRegistryPreview(Contract):
++    replicas: Annotated[int, Field(strict=True, ge=0, le=2)] | None = Field(
++        default=None, exclude_if=lambda value: value is None
++    )
++    grouping: GroupingRecipe | None = Field(default=None, exclude_if=lambda value: value is None)
+     tenant_id: str
+     schema_version: Literal["1.0"]
+     registry_id: str
+@@ -114,6 +239,10 @@
+ 
+ 
+ class NormalizedLexicalRegistry(Contract):
++    replicas: Annotated[int, Field(strict=True, ge=0, le=2)] | None = Field(
++        default=None, exclude_if=lambda value: value is None
++    )
++    grouping: GroupingRecipe | None = Field(default=None, exclude_if=lambda value: value is None)
+     schema_version: Literal["1.0"]
+     registry_id: str
+     revision: int
+@@ -191,7 +320,7 @@
+ 
+ 
+ class LexicalRegistryCompatibilityDifference(Contract):
+-    dimension: Literal["schema", "surface", "field", "pagination", "tie_break"]
++    dimension: Literal["schema", "surface", "field", "pagination", "tie_break", "grouping"]
+     subject: str
+     attribute: str
+     baseline: DifferenceValue
+@@ -260,25 +389,25 @@
+     ]
+ 
+ 
+-class CompiledRegistryField(Contract):
++class CompiledRegistryField(AttributeSelection):
+     name: str
+-    path: Literal["title", "item_id"]
+-    indexed_type: Literal["text", "keyword"]
++    path: CatalogPath
++    indexed_type: FieldType
+     lexical_mode: Literal["analyzed", "exact", "disabled"]
+     analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+     searchable: bool
+     boost: float | None
+     filterable: bool
+-    filter_operators: list[Literal["equals", "in", "exists"]]
++    filter_operators: list[FilterOperator]
+     facetable: bool
+     facet_bucket_limit: int | None
+     sortable: bool
+     sort_directions: list[Literal["asc", "desc"]]
+ 
+ 
+-class CompiledSearchField(Contract):
++class CompiledSearchField(AttributeSelection):
+     name: str
+-    path: Literal["title", "item_id"]
++    path: CatalogPath
+     query_mode: Literal["match", "term"]
+     analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+     boost: float
+@@ -295,21 +424,21 @@
+     mandatory_filters: list[CompiledMandatoryFilter]
+ 
+ 
+-class CompiledFilterField(Contract):
++class CompiledFilterField(AttributeSelection):
+     name: str
+-    path: Literal["item_id"]
+-    operators: list[Literal["equals", "in", "exists"]]
+-
+-
+-class CompiledFacetField(Contract):
++    path: CatalogPath
++    operators: list[FilterOperator]
++
++
++class CompiledFacetField(AttributeSelection):
+     name: str
+-    path: Literal["item_id"]
++    path: CatalogPath
+     bucket_limit: int
+ 
+ 
+-class CompiledSortField(Contract):
++class CompiledSortField(AttributeSelection):
+     name: str
+-    path: Literal["item_id"]
++    path: CatalogPath
+     directions: list[Literal["asc", "desc"]]
+ 
+ 
+@@ -337,26 +466,29 @@
+ 
+ class CompiledIndexSettings(Contract):
+     number_of_shards: Literal[1] = 1
+-    number_of_replicas: Literal[0] = 0
++    number_of_replicas: Annotated[int, Field(strict=True, ge=0, le=2)] = 0
+     analyzers: list[CompiledAnalyzer]
+ 
+ 
+ class CompiledIndexProperty(Contract):
+     path: str
+-    indexed_type: Literal["keyword", "long", "boolean", "text"]
++    indexed_type: Literal["keyword", "long", "boolean", "text", "date", "nested", "object"]
+     indexed: bool
+     doc_values: bool
+     analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+ 
+ 
+ class CompiledIndexContract(Contract):
+-    schema_version: Literal["title-index-v1"] = "title-index-v1"
++    schema_version: Literal["title-index-v1", "catalog-index-v1", "catalog-index-v2"] = (
++        "title-index-v1"
++    )
+     dynamic: Literal["strict"] = "strict"
+     settings: CompiledIndexSettings
+     properties: list[CompiledIndexProperty]
+ 
+ 
+ class CompiledLexicalRegistry(Contract):
++    grouping: GroupingRecipe | None = Field(default=None, exclude_if=lambda value: value is None)
+     artifact_schema_version: Literal["1.0"] = "1.0"
+     registry_schema_version: Literal["1.0"]
+     surface: Literal["catalog"]

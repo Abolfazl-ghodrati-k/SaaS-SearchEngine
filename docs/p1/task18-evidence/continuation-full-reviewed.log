@@ -1,0 +1,137 @@
+ Container search-platform-test-postgres-1 Running 
+ Container search-platform-test-opensearch-1 Running 
+ Container search-platform-test-postgres-1 Waiting 
+ Container search-platform-test-postgres-1 Healthy 
+ Container search-platform-test-migrate-1 Starting 
+ Container search-platform-test-migrate-1 Started 
+ Container search-platform-test-migrate-1 Waiting 
+ Container search-platform-test-opensearch-1 Waiting 
+ Container search-platform-test-opensearch-1 Healthy 
+ Container search-platform-test-migrate-1 Exited 
+ Container search-platform-tests-run-8f7f333706bf Creating 
+ Container search-platform-tests-run-8f7f333706bf Created 
+217 files already formatted
+All checks passed!
+Success: no issues found in 98 source files
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+................................................F....................... [ 30%]
+........................................................................ [ 40%]
+........................................................................ [ 50%]
+...............F........................................................ [ 60%]
+........................................................................ [ 70%]
+........................................................................ [ 80%]
+........................................................................ [ 90%]
+...................................................................      [100%]
+=================================== FAILURES ===================================
+__ test_real_process_crashes_reconcile_external_deletion[before_persistence] ___
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-82a28cb2-c5be-465f-a6df-10716f3f5473', 'acceptance-22b84bd6-6b80-4ec6-9551-d8f532b4da2d'], ...}
+stage = 'before_persistence'
+
+    @pytest.mark.parametrize(
+        "stage",
+        [
+            "before_persistence",
+            "after_persistence",
+            "before_delete",
+            "during_delete",
+            "after_delete",
+            "before_completion_commit",
+            "after_completion",
+        ],
+    )
+    def test_real_process_crashes_reconcile_external_deletion(indexing, stage):
+>       target, _, _ = retired_target(indexing)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_cleanup.py:395: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_generation_cleanup.py:48: in retired_target
+    target, plan, source = retained_target(fixture)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_generation_rollback.py:39: in retained_target
+    target, created = pass_validation(fixture)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_plan_generation_activation.py:66: in pass_validation
+    assert finish_validation(fixture)["readiness_result"] == "passed"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_plan_generation_validation.py:82: in finish_validation
+    step_validation(fixture)
+tests/test_plan_generation_validation.py:68: in step_validation
+    work = take_validation(fixture)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-82a28cb2-c5be-465f-a6df-10716f3f5473', 'acceptance-22b84bd6-6b80-4ec6-9551-d8f532b4da2d'], ...}
+worker = 'plan-validation', lease = 30
+
+    def take_validation(fixture, *, worker="plan-validation", lease=30):
+        work = validation.claim(fixture["worker"], fixture["tenants"][0], worker, lease)
+>       assert work is not None
+E       assert None is not None
+
+tests/test_plan_generation_validation.py:63: AssertionError
+______________ test_transient_engine_outage_retries_and_recovers _______________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-9de3e528-80b5-40a8-895c-6eb62a09bf73', 'acceptance-9205d12d-0c30-4792-9bb7-27497e9dec0e'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f07f8158650>
+
+    def test_transient_engine_outage_retries_and_recovers(indexing, monkeypatch):
+        generation, _ = _caught(indexing)
+        assert _request(indexing, generation).status_code == 202
+        original = indexing["adapter"].verify_validation_structure
+    
+        def unavailable(_generation):
+            raise EngineFailure("ENGINE_UNAVAILABLE")
+    
+        monkeypatch.setattr(indexing["adapter"], "verify_validation_structure", unavailable)
+>       assert _step(indexing) == "retry_wait"
+               ^^^^^^^^^^^^^^^
+
+tests/test_generation_validation.py:399: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_generation_validation.py:81: in _step
+    return process_validation(fixture["worker"], fixture["adapter"], work)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/search_platform/indexing/validation.py:1383: in process
+    return _process_preflight(engine, adapter, work, job, counts)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+engine = Engine(postgresql+psycopg://search_worker:***@test-postgres:5432/search_test)
+adapter = <search_platform.infrastructure.opensearch.OpenSearch object at 0x7f07f6419fd0>
+work = {'placement_bucket': 0, 'tenant_id': 'acceptance-9de3e528-80b5-40a8-895c-6eb62a09bf73', 'generation_id': UUID('785b1617-b3e6-4513-825b-1253f5d5d783'), 'generation_epoch': 1, ...}
+job = {'placement_bucket': 0, 'tenant_id': 'acceptance-9de3e528-80b5-40a8-895c-6eb62a09bf73', 'generation_id': UUID('785b161...5-0801-4c0d-955f-bb3f6f930471'), 'attempt_number': 1, 'supersedes_id': None, 'is_current': True, 'serving_fence': None}
+counts = {'total': 1, 'active': 0, 'unpublished': 1, 'tombstoned': 0, 'stale': 0}
+
+    def _process_preflight(
+        engine: Engine, adapter: OpenSearch, work: dict[str, Any], job: RowMapping, counts: RowMapping
+    ) -> str:
+        if job["generation_plan_id"] is None:
+            with worker_transaction(engine, work["tenant_id"]) as connection:
+                analyzer_version = connection.execute(
+                    text(
+                        "SELECT analyzer_version FROM platform.search_generation WHERE tenant_id=:tenant_id AND generation_id=:generation_id"
+                    ),
+                    work,
+                ).scalar_one()
+>           adapter.verify_validation_structure(UUID(str(job["generation_id"])), analyzer_version)
+E           TypeError: test_transient_engine_outage_retries_and_recovers.<locals>.unavailable() takes 1 positional argument but 2 were given
+
+src/search_platform/indexing/validation.py:929: TypeError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[before_persistence]
+FAILED tests/test_generation_validation.py::test_transient_engine_outage_retries_and_recovers
+2 failed, 713 passed, 2 warnings in 1353.79s (0:22:33)
+

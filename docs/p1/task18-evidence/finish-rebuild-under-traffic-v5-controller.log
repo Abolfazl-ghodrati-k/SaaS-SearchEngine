@@ -1,0 +1,29 @@
+time="2026-10-05T09:10:23+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container task18-rebuild-traffic-controller Creating 
+ Container task18-rebuild-traffic-controller Created 
+/app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+INFO:search_platform.requests:http_request request_id=84ad7d8c-59d6-4bc2-bab3-69a6c1375f62 route=/v1/search method=POST status=200 duration_ms=278.213
+INFO:search_platform.requests:http_request request_id=533db051-c115-45de-b9ff-2ec288fa6129 route=/v1/search method=POST status=200 duration_ms=76.246
+INFO:search_platform.requests:http_request request_id=f88813ae-f961-4857-b42d-ae20921c89cd route=/v1/search method=POST status=200 duration_ms=47.741
+INFO:search_platform.requests:http_request request_id=879591bb-e1ca-4900-9441-c28401bc04f4 route=/v1/search method=POST status=200 duration_ms=157.404
+INFO:search_platform.requests:http_request request_id=33448062-fe3d-44bd-801f-8094eb8e4762 route=/v1/search method=POST status=200 duration_ms=83.585
+INFO:search_platform.requests:http_request request_id=bb0c22f2-804b-4e92-8b61-7d27ecfa8fef route=/v1/search method=POST status=200 duration_ms=35.777
+REBUILD_TRAFFIC_READY
+INFO:search_platform.requests:http_request request_id=85ae3384-afcc-4a97-a959-6831dd6c58e6 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation method=GET status=200 duration_ms=1072.011
+INFO:search_platform.requests:http_request request_id=e59cfaef-f913-49e4-84cf-4de86b3075db route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=GET status=200 duration_ms=60.339
+INFO:search_platform.audit:generation_rebuild_requested tenant=task18-load-12f3e6f560dd-001 plan=plan-2 generation=b8b55ab9-a89a-4ea8-9964-ec178766b2bc baseline=sha256:ab731169a5b85d2631e5f21c0483fa004d9ff56597c184b5bf4bacc9263c0200 duplicate=True request_id=7ce3919a-6d82-4b2e-963f-4a0238218b0e
+INFO:search_platform.requests:http_request request_id=7ce3919a-6d82-4b2e-963f-4a0238218b0e route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=POST status=200 duration_ms=58.056
+Traceback (most recent call last):
+  File "/app/qualification/task18/rebuild_traffic.py", line 190, in <module>
+    main()
+  File "/app/qualification/task18/rebuild_traffic.py", line 136, in main
+    target, activate = profiles.replacement_profile(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_profile_search.py", line 204, in replacement_profile
+    request("rebuild")
+  File "/app/tests/test_profile_search.py", line 197, in request
+    assert response.status_code == 202, response.text
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {"tenant_id":"task18-load-12f3e6f560dd-001","generation_id":"b8b55ab9-a89a-4ea8-9964-ec178766b2bc","generation_plan_id":"plan-2","physical_index":"sp-title-v1-b8b55ab9a89a4ea89964ec178766b2bc","generation_version":2,"generation_epoch":1,"schema_version":"title-index-v1","index_contract_digest":"sha256:e6c48ee082d9cf24d68042c91edad5019a03be7662321c27b54ed5cedc991dfa","baseline_digest":"sha256:ab731169a5b85d2631e5f21c0483fa004d9ff56597c184b5bf4bacc9263c0200","baseline_item_upper_bound":"shared","boundary":[{"source_id":"source","scope_id":"items","mutation_revision":18,"authority_generation":1,"scope_epoch":1,"placement_epoch":1}],"status":"retry_wait","phase":"scan","cursor_item_id":"","batch_size":100,"processed_count":0,"enqueued_count":0,"populated_count":0,"attempts":35,"last_error_code":"MATERIALIZATION_NOT_CURRENT","requested_principal_id":"5e7d866b-f57b-4bc9-b77a-1b0ae02d548e","requested_source_id":"source","requested_request_id":"d3eb7017-ce00-46bc-a7b6-9422dfbce58d","requested_at":"2026-10-05T05:27:23.625741Z","started_at":"2026-10-05T05:27:23.653344Z","index_verified_at":"2026-10-05T05:28:13.905981Z","updated_at":"2026-10-05T05:28:13.919550Z","completed_at":null,"duplicate":true}
+

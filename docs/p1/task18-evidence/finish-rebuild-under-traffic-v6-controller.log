@@ -1,0 +1,36 @@
+time="2026-10-05T09:12:25+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container task18-rebuild-traffic-controller Creating 
+ Container task18-rebuild-traffic-controller Created 
+/app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+INFO:search_platform.requests:http_request request_id=5557f44e-2b1e-42db-9fb8-6b166b0bd810 route=/v1/search method=POST status=200 duration_ms=258.369
+INFO:search_platform.requests:http_request request_id=7e8a600c-c576-46c3-b9b5-1448ae3b7271 route=/v1/search method=POST status=200 duration_ms=78.163
+INFO:search_platform.requests:http_request request_id=079cbf22-b502-44a2-904c-8eb5d30e90ed route=/v1/search method=POST status=200 duration_ms=63.111
+INFO:search_platform.requests:http_request request_id=67c9a179-8a66-4774-9d73-e98ec253d3d4 route=/v1/search method=POST status=200 duration_ms=117.139
+INFO:search_platform.requests:http_request request_id=f7f09192-fa44-4aff-b4af-47e78ae988d7 route=/v1/search method=POST status=200 duration_ms=79.162
+INFO:search_platform.requests:http_request request_id=92b14a11-81db-45b2-bf3a-2eecbf8dd673 route=/v1/search method=POST status=200 duration_ms=64.825
+REBUILD_TRAFFIC_READY
+INFO:search_platform.requests:http_request request_id=5b7875d6-d39c-4b27-bbb3-bbc513b6d61b route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation method=GET status=200 duration_ms=1051.299
+INFO:search_platform.requests:http_request request_id=f82320ed-c0a4-4df4-a223-cd87fe2bd631 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=GET status=200 duration_ms=43.807
+INFO:search_platform.audit:generation_rebuild_requested tenant=task18-load-12f3e6f560dd-001 plan=plan-2 generation=b8b55ab9-a89a-4ea8-9964-ec178766b2bc baseline=sha256:ab731169a5b85d2631e5f21c0483fa004d9ff56597c184b5bf4bacc9263c0200 duplicate=True request_id=771a7878-d9c0-4724-a20f-cc59961cc572
+INFO:search_platform.requests:http_request request_id=771a7878-d9c0-4724-a20f-cc59961cc572 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=POST status=200 duration_ms=72.816
+Traceback (most recent call last):
+  File "/app/qualification/task18/rebuild_traffic.py", line 190, in <module>
+    main()
+  File "/app/qualification/task18/rebuild_traffic.py", line 136, in main
+    target, activate = profiles.replacement_profile(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_profile_search.py", line 211, in replacement_profile
+    (converge or converge_item)(fixture, UUID(target["generation_id"]))
+  File "/app/qualification/task18/rebuild_traffic.py", line 143, in <lambda>
+    converge=lambda fixture, generation: consumers.converge(fixture),
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/qualification/task18/persistent_workers.py", line 90, in converge
+    indexing, second = self.stage()
+                       ^^^^^^^^^^^^
+  File "/app/qualification/task18/persistent_workers.py", line 74, in stage
+    self.wait(
+  File "/app/qualification/task18/persistent_workers.py", line 66, in wait
+    raise RuntimeError("Persistent consumer failed: " + str(errors))
+RuntimeError: Persistent consumer failed: ['engine_transport_failure method=PUT resource=sp-title-v1-b8b55ab9a89a4ea89964ec178766b2bc kind=ReadTimeout elapsed_seconds=5.008\nTraceback (most recent call last):\n  File "/app/qualification/task18/persistent_consumer.py", line 82, in <module>\n    main()\n  File "/app/qualification/task18/persistent_consumer.py", line 60, in main\n    assert process(engine, adapter, work)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n', '', '', '']
+

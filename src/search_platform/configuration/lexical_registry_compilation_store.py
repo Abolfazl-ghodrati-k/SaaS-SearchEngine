@@ -1,13 +1,14 @@
 """Transactional persistence for deterministic lexical registry compilations."""
 
+import json
 from datetime import datetime
+from functools import lru_cache
 from typing import Any
 
 from sqlalchemy import Connection, Engine, RowMapping, text
 
 from search_platform.configuration.lexical_registry_compilation import (
     ARTIFACT_SCHEMA_VERSION,
-    COMPILER_VERSION,
     canonical_artifact,
     compile_registry,
     compiled_digest,
@@ -21,6 +22,16 @@ from search_platform.contracts.lexical_registry import (
     LexicalRegistryCompilationResponse,
 )
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
+
+
+@lru_cache(maxsize=128)
+def _compiled_registry_digest(configuration: str, compiler: str) -> str:
+    from search_platform.contracts.lexical_registry import NormalizedLexicalRegistry
+
+    # Only pure compilation is cached. Every request still reads and hashes the
+    # exact stored registry/artifact and checks all generation/credential fences.
+    normalized = NormalizedLexicalRegistry.model_validate_json(configuration)
+    return compiled_digest(compile_registry(normalized, compiler))
 
 
 def _verify_registry(connection: Connection, compilation: RowMapping) -> None:
@@ -45,13 +56,31 @@ def _verify_registry(connection: Connection, compilation: RowMapping) -> None:
             "COMPILATION_INPUT_INTEGRITY_FAILURE",
             "Stored compilation input binding verification failed.",
         )
-    reconstruct_normalized(registry)
+    normalized = reconstruct_normalized(registry)
+    if (
+        compilation["compiler_version"] in ("1.0", "1.1")
+        and _compiled_registry_digest(
+            json.dumps(
+                normalized.model_dump(mode="json"),
+                sort_keys=True,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ),
+            compilation["compiler_version"],
+        )
+        != compilation["compiled_semantic_digest"]
+    ):
+        raise AcceptanceError(
+            500,
+            "COMPILED_ARTIFACT_INTEGRITY_FAILURE",
+            "Compiled semantics do not match the versioned canonical compiler.",
+        )
 
 
 def _response(
     row: RowMapping, *, duplicate: bool | None = None
 ) -> LexicalRegistryCompilationResponse | LexicalRegistryCompilationCreationResponse:
-    if row["compiler_version"] != COMPILER_VERSION:
+    if row["compiler_version"] not in ("1.0", "1.1"):
         raise AcceptanceError(
             500,
             "COMPILER_VERSION_UNSUPPORTED",
@@ -66,6 +95,16 @@ def _response(
             500,
             "COMPILED_ARTIFACT_SCHEMA_UNSUPPORTED",
             "Stored compilation uses an unsupported artifact schema.",
+        )
+    expected_analyzer = "catalog_text_v1" if row["compiler_version"] == "1.0" else "catalog_text_v2"
+    if any(
+        analyzer.name != expected_analyzer
+        for analyzer in artifact.index_contract.settings.analyzers
+    ):
+        raise AcceptanceError(
+            500,
+            "COMPILATION_SEMANTICS_MISMATCH",
+            "Compiler analyzer identity does not match artifact.",
         )
     if compiled_digest(artifact) != row["compiled_semantic_digest"]:
         raise AcceptanceError(
@@ -135,7 +174,7 @@ def create(
             "compilation": request.compilation_id,
             "registry": registry_id,
             "revision": revision,
-            "compiler": COMPILER_VERSION,
+            "compiler": request.compiler_version,
         }
         existing = (
             connection.execute(
@@ -150,7 +189,10 @@ def create(
             if (
                 existing["registry_id"] != registry_id
                 or existing["registry_revision"] != revision
-                or existing["compiler_version"] != COMPILER_VERSION
+                or (
+                    "compiler_version" in request.model_fields_set
+                    and existing["compiler_version"] != request.compiler_version
+                )
             ):
                 raise AcceptanceError(
                     409,
@@ -178,7 +220,7 @@ def create(
                 "Lexical registry revision was not found.",
             )
         registry = reconstruct_normalized(registry_row)
-        artifact = compile_registry(registry)
+        artifact = compile_registry(registry, request.compiler_version)
         artifact_digest = compiled_digest(artifact)
         created_at = connection.execute(text("SELECT clock_timestamp()")).scalar_one()
         assert isinstance(created_at, datetime)

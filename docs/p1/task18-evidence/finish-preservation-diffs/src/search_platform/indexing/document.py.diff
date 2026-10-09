@@ -1,0 +1,144 @@
+--- inherited/src/search_platform/indexing/document.py
++++ final/src/search_platform/indexing/document.py
+@@ -19,6 +19,7 @@
+     incarnation: UUID
+     lifecycle: str
+     metadata: dict[str, Any]
++    catalog: dict[str, Any] | None = None
+ 
+ 
+ def canonical_json(value: Any) -> str:
+@@ -48,6 +49,11 @@
+     canonical_revision: int,
+     projection_revision: int,
+     content_hash: str,
++    *,
++    include_catalog: bool = False,
++    source_id: str | None = None,
++    catalog_schema: str = "catalog-index-v1",
++    grouping: dict[str, Any] | None = None,
+ ) -> dict[str, Any]:
+     model = MaterializedItem.model_validate(document)
+     if (
+@@ -81,6 +87,11 @@
+     }
+     if title is not None:
+         indexed["title"] = title
++    if include_catalog:
++        indexed.update(
++            catalog_index_fields(model.catalog, tenant, item, source_id, catalog_schema, grouping)
++        )
++        indexed["schema_version"] = catalog_schema
+     return indexed
+ 
+ 
+@@ -136,3 +147,109 @@
+         "mapping_hash": fingerprint,
+     }
+     return body
++
++
++def generation_has_catalog(connection: Any, tenant: str, generation: UUID) -> bool:
++    from sqlalchemy import text
++
++    artifact = connection.execute(
++        text("""SELECT c.compiled_artifact FROM platform.search_generation g
++      LEFT JOIN platform.lexical_registry_compilation c ON c.tenant_id=g.tenant_id AND c.compilation_id=g.compilation_id
++      WHERE g.tenant_id=:tenant AND g.generation_id=:generation"""),
++        {"tenant": tenant, "generation": generation},
++    ).scalar_one()
++    return artifact is not None and artifact["index_contract"]["schema_version"].startswith(
++        "catalog-index-"
++    )
++
++
++def catalog_index_fields(
++    catalog: dict[str, Any] | None,
++    tenant: str,
++    item: str,
++    source: str | None,
++    schema: str = "catalog-index-v1",
++    grouping: dict[str, Any] | None = None,
++) -> dict[str, Any]:
++    from search_platform.catalog.projection import OFFER_TYPES_V1, ROOT_TYPES, ROOT_TYPES_V1
++
++    body = catalog or {}
++    roots = ROOT_TYPES if schema == "catalog-index-v2" else ROOT_TYPES_V1
++    result = {
++        key: value
++        for key, value in body.items()
++        if key in roots or key == "offers" or schema == "catalog-index-v2" and key == "attributes"
++    }
++    if schema == "catalog-index-v1" and "offers" in result:
++        result["offers"] = [
++            {key: value for key, value in offer.items() if key in OFFER_TYPES_V1}
++            for offer in result["offers"]
++        ]
++    result["catalog_dependencies"] = body.get("dependencies", [])
++    if source is not None:
++        result.setdefault("source_id", source)
++    result.setdefault("source_priority", 0)
++    result.setdefault("catalog_offer_set_revision", 0)
++    result.setdefault("group_key", "item:" + identity(tenant, item))
++    if grouping is not None:
++        result["group_key"] = grouping_key(result, tenant, item, grouping)
++    return result
++
++
++def grouping_key(body: dict[str, Any], tenant: str, item: str, recipe: dict[str, Any]) -> str:
++    singleton = "item:" + identity(tenant, item)
++    if recipe["mode"] == "none" or not body.get("group_id"):
++        return singleton
++    group_id = body["group_id"]
++    dependency = next(
++        (
++            d
++            for d in body.get("catalog_dependencies", [])
++            if d.get("type") == "group" and d.get("id") == group_id
++        ),
++        None,
++    )
++    if dependency is None or dependency.get("lifecycle") != "active":
++        return singleton
++    parts = ["group", tenant, group_id, dependency["incarnation"]]
++    for key in recipe.get("attribute_keys", []):
++        attribute = next(
++            (
++                a
++                for a in body.get("attributes", [])
++                if a.get("key") == key and a.get("kind") == "categorical"
++            ),
++            None,
++        )
++        if attribute is None or len(attribute["value_ids"]) != 1:
++            return singleton
++        parts.extend([key, attribute["value_ids"][0]])
++    encoded = b"\x02"
++    for part in parts:
++        value = part.encode("utf-8")
++        encoded += len(value).to_bytes(4, "big") + value
++    return "g2-" + base64.urlsafe_b64encode(encoded).decode().rstrip("=")
++
++
++def generation_grouping(connection: Any, tenant: str, generation: UUID) -> dict[str, Any] | None:
++    from sqlalchemy import text
++
++    value = connection.execute(
++        text("""SELECT c.compiled_artifact->'grouping' FROM platform.search_generation g
++      LEFT JOIN platform.lexical_registry_compilation c ON c.tenant_id=g.tenant_id AND c.compilation_id=g.compilation_id
++      WHERE g.tenant_id=:tenant AND g.generation_id=:generation"""),
++        {"tenant": tenant, "generation": generation},
++    ).scalar_one()
++    return dict(value) if value is not None else None
++
++
++def generation_catalog_schema(connection: Any, tenant: str, generation: UUID) -> str:
++    from sqlalchemy import text
++
++    value = connection.execute(
++        text("""SELECT c.compiled_artifact#>>'{index_contract,schema_version}' FROM platform.search_generation g
++      LEFT JOIN platform.lexical_registry_compilation c ON c.tenant_id=g.tenant_id AND c.compilation_id=g.compilation_id
++      WHERE g.tenant_id=:tenant AND g.generation_id=:generation"""),
++        {"tenant": tenant, "generation": generation},
++    ).scalar_one()
++    return value or "title-index-v1"

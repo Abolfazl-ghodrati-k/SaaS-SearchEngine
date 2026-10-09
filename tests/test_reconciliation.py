@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from generation_test_support import withdraw_and_retire_legacy_fixture
 from sqlalchemy import text
 from test_acceptance import body, post
 from test_acceptance import setup as setup_fixture
@@ -27,8 +28,18 @@ indexing = indexing_fixture
 @pytest.fixture
 def reconciliation(indexing):
     yield indexing
+    cleanup_reconciliation(indexing)
+
+
+def cleanup_reconciliation(indexing):
     with indexing["admin"].begin() as connection:
-        connection.execute(text("DELETE FROM platform.outbox WHERE reconciliation_id IS NOT NULL"))
+        connection.execute(
+            text(
+                "DELETE FROM platform.outbox WHERE reconciliation_id IS NOT NULL "
+                "AND tenant_id IN (:a,:b)"
+            ),
+            {"a": indexing["tenants"][0], "b": indexing["tenants"][1]},
+        )
         connection.execute(
             text("DELETE FROM platform.reconciliation_work WHERE tenant_id IN (:a,:b)"),
             {"a": indexing["tenants"][0], "b": indexing["tenants"][1]},
@@ -241,12 +252,6 @@ def test_retired_generation_work_is_superseded(reconciliation):
     tenant = fixture["tenants"][0]
     request_items(fixture["worker"], tenant, "source", ["same-item"])
     work = claimed(fixture)
-    with fixture["admin"].begin() as connection:
-        connection.execute(
-            text("""UPDATE platform.search_generation SET state='retired',version=version+1,
-            epoch=epoch+1,retired_at=clock_timestamp() WHERE tenant_id=:tenant
-            AND generation_id=:generation"""),
-            {"tenant": tenant, "generation": generation},
-        )
+    withdraw_and_retire_legacy_fixture(fixture["admin"], tenant, generation)
     assert evaluate(fixture["worker"], fixture["adapter"], work)
     assert state(fixture)["state"] == "superseded"

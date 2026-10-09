@@ -1,0 +1,25 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "-T",
+    "tests",
+    "python",
+    "/app/qualification/task18/api_loss.py"
+  ],
+  "owned_fault": "docker stop -t 0 search-platform-qualification-api-1",
+  "restore": "docker start search-platform-qualification-api-1; successful ready probe",
+  "exit_code": 0,
+  "seconds": 59.52355034503853
+}

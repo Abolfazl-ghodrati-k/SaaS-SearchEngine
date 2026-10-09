@@ -1,0 +1,97 @@
+# Isolated local pilot; invoke only through qualification/pilot/run.py.
+x-pilot-runtime: &pilot-runtime
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+services:
+  postgres:
+    cpus: 1.0
+    mem_limit: 1g
+    mem_reservation: 256m
+    shm_size: 128m
+    restart: unless-stopped
+    command: [postgres, -c, max_connections=64, -c, shared_buffers=128MB, -c, work_mem=8MB, -c, maintenance_work_mem=64MB, -c, effective_cache_size=512MB, -c, log_min_duration_statement=500]
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  opensearch:
+    cpus: 2.0
+    mem_limit: 3g
+    mem_reservation: 1536m
+    restart: unless-stopped
+    environment:
+      OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
+    logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+  migrate:
+    cpus: 0.5
+    mem_limit: 512m
+  catalog-object-init:
+    cpus: 0.25
+    mem_limit: 128m
+  api:
+    <<: *pilot-runtime
+    cpus: 2.0
+    mem_limit: 768m
+    mem_reservation: 128m
+    environment:
+      DATABASE_POOL_SIZE: "5"
+    command: [uvicorn, search_platform.main:app, --host, 0.0.0.0, --port, "8000", --workers, "${PILOT_API_PROCESSES:-1}", --limit-concurrency, "64", --backlog, "128", --no-access-log]
+    depends_on:
+      opensearch:
+        condition: service_healthy
+  worker:
+    <<: *pilot-runtime
+    cpus: 0.5
+    mem_limit: 256m
+    mem_reservation: 64m
+    environment:
+      DATABASE_POOL_SIZE: "2"
+      WORKER_POLL_SECONDS: "0.1"
+  indexer:
+    <<: *pilot-runtime
+    cpus: 1.0
+    mem_limit: 512m
+    mem_reservation: 128m
+    environment:
+      DATABASE_POOL_SIZE: "2"
+      WORKER_POLL_SECONDS: "0.1"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+  reconciler:
+    <<: *pilot-runtime
+    cpus: 0.25
+    mem_limit: 256m
+    mem_reservation: 64m
+    environment:
+      DATABASE_POOL_SIZE: "1"
+  snapshot-applier:
+    <<: *pilot-runtime
+    cpus: 0.25
+    mem_limit: 256m
+    mem_reservation: 64m
+    environment:
+      DATABASE_POOL_SIZE: "1"
+  pilot-driver:
+    image: search-platform-dev:local
+    init: true
+    profiles: [pilot]
+    cpus: 1.0
+    mem_limit: 512m
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    volumes:
+      - ./qualification/pilot:/pilot:ro
+      - ${PILOT_OUTPUT:?Use qualification/pilot/run.py}:/evidence
+    environment:
+      AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY}
+      DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@postgres:5432/search
+      TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@postgres:5432/search
+      TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+      OPENSEARCH_URL: https://opensearch:9200
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
+      PILOT_BASE_URL: http://api:8000
+    command: [python, /pilot/journey.py]
+networks:
+  default:
+    internal: true

@@ -1,0 +1,59 @@
+{
+  "frozen_before_execution": true,
+  "corpus": "100 tenants / 2,000,000 roots; existing manifest unchanged",
+  "local_soak": {
+    "minimum_seconds": 600,
+    "qps": 50,
+    "operations": [
+      "lexical",
+      "filtered",
+      "price_sort",
+      "faceted",
+      "grouped",
+      "pagination"
+    ],
+    "thresholds": {
+      "p95_ms_less_than": 400,
+      "p99_ms_less_than": 800,
+      "unexpected_errors": 0,
+      "completion_fraction_at_least": 0.95
+    }
+  },
+  "rebuild_under_traffic": {
+    "tenant_index": 1,
+    "roots": 20000,
+    "qps": 50,
+    "minimum_seconds": 600,
+    "maximum_seconds": 3600,
+    "until": "normal configuration rebuild, catchup, validation, activation and retained rollback finish",
+    "allowed_fault_response": "only tenant 1 pagination typed 409 SEARCH_CURSOR_STALE / 410 SEARCH_CURSOR_EXPIRED; new traversal on next request; other responses must succeed",
+    "thresholds": "same local latency targets, recorded honestly under competing fixed CPU resources",
+    "configuration_change": {
+      "identifier_weight": [
+        10,
+        20
+      ],
+      "registry_revision": [
+        1,
+        2
+      ]
+    }
+  },
+  "noisy_neighbor": {
+    "seconds": 600,
+    "qps": 50,
+    "dominant_tenant": 0,
+    "dominant_fraction": 0.8,
+    "neighbors": 99,
+    "operations": [
+      "lexical",
+      "filtered",
+      "price_sort",
+      "faceted",
+      "grouped"
+    ],
+    "pagination_exclusion": "intentional separate fairness workload avoids exceeding declared 128 cursor quota; pagination qualified separately",
+    "thresholds": "same latency/error/completion targets, plus per-tenant recorded latency and neighbor errors=0"
+  },
+  "scope_limit": "These local diagnostics do not qualify required regional 3-zone hardware, 30-minute repeated rates, 24-hour soak, 1M admitted-scope snapshot, or chosen real customer."
+}

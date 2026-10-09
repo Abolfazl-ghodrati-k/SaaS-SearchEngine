@@ -1,0 +1,33 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18:/app/qualification/task18:rw",
+    "tests",
+    "sh",
+    "-ec",
+    "uv run --no-sync ruff format qualification/task18\nuv run --no-sync ruff check --fix qualification/task18\nuv run --no-sync ruff format --check src tests migrations\nuv run --no-sync ruff check src tests migrations\nuv run --no-sync mypy"
+  ],
+  "exit_code": 0,
+  "command_runtime_seconds": 25.778105028963182,
+  "pytest_summary": "Found 1 error (1 fixed, 0 remaining).",
+  "passed": 0,
+  "failed": 0,
+  "skipped": 0,
+  "errors": 1,
+  "warnings": 0,
+  "pytest_runtime_seconds": null,
+  "pytest_completed": false
+}

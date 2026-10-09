@@ -336,7 +336,12 @@ def test_database_immutability_rls_privileges_and_downgrade_retention(indexing):
     with indexing["admin"].connect() as connection:
         assert connection.execute(
             text("""SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
-              WHERE oid='platform.generation_catchup'::regclass""")
+              WHERE oid='platform.generation_catchup_attempt'::regclass""")
+        ).scalar_one()
+        assert connection.execute(
+            text(
+                "SELECT 'security_invoker=true'=ANY(reloptions) FROM pg_class WHERE oid='platform.generation_catchup'::regclass"
+            )
         ).scalar_one()
         assert not connection.execute(
             text("""SELECT has_table_privilege(
@@ -361,5 +366,54 @@ def test_database_immutability_rls_privileges_and_downgrade_retention(indexing):
             with Operations.context(MigrationContext.configure(connection)):
                 with pytest.raises(DBAPIError, match="Retain plan-bound generation catch-up"):
                     migration.downgrade()
+        finally:
+            transaction.rollback()
+
+
+def test_proof_lookup_upgrade_roundtrip_preserves_populated_authority_and_privileges(indexing):
+    complete_plan_rebuild(indexing)
+    assert request_catchup(indexing).status_code == 202
+    assert finish_catchup(indexing) == "caught_up"
+    spec = importlib.util.spec_from_file_location(
+        "bounded_proof_migration",
+        Path(__file__).resolve().parents[1]
+        / "migrations/versions/0060_bounded_generation_proof_lookup.py",
+    )
+    assert spec is not None and spec.loader is not None
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    with indexing["admin"].connect() as connection:
+        transaction = connection.begin()
+        try:
+            authority = (
+                connection.execute(
+                    text(
+                        "SELECT row_to_json(c) FROM platform.generation_catchup c WHERE tenant_id=:t"
+                    ),
+                    {"t": indexing["tenants"][0]},
+                )
+                .scalars()
+                .all()
+            )
+            function = text("""SELECT proowner,prosecdef,proacl::text,proconfig,
+                pg_get_functiondef(oid) FROM pg_proc
+                WHERE oid='platform.guard_plan_generation_catchup()'::regprocedure""")
+            before = connection.execute(function).one()
+            with Operations.context(MigrationContext.configure(connection)):
+                migration.downgrade()
+                assert connection.execute(function).one()[:4] == before[:4]
+                migration.upgrade()
+            assert connection.execute(function).one() == before
+            assert (
+                connection.execute(
+                    text(
+                        "SELECT row_to_json(c) FROM platform.generation_catchup c WHERE tenant_id=:t"
+                    ),
+                    {"t": indexing["tenants"][0]},
+                )
+                .scalars()
+                .all()
+                == authority
+            )
         finally:
             transaction.rollback()

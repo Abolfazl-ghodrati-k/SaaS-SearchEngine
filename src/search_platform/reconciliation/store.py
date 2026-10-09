@@ -353,6 +353,12 @@ def evaluate(engine: Engine, adapter: OpenSearch, work: dict[str, Any]) -> bool:
                             index["materialization_hash"] == materialization["content_hash"],
                         )
                     )
+                    from search_platform.indexing.document import (
+                        generation_catalog_schema,
+                        generation_grouping,
+                        generation_has_catalog,
+                    )
+
                     document = convert(
                         materialization["document"],
                         work["tenant_id"],
@@ -361,6 +367,16 @@ def evaluate(engine: Engine, adapter: OpenSearch, work: dict[str, Any]) -> bool:
                         canonical["head_revision"],
                         materialization["projection_revision"],
                         materialization["content_hash"],
+                        source_id=canonical["source_id"],
+                        grouping=generation_grouping(
+                            connection, work["tenant_id"], work["generation_id"]
+                        ),
+                        catalog_schema=generation_catalog_schema(
+                            connection, work["tenant_id"], work["generation_id"]
+                        ),
+                        include_catalog=generation_has_catalog(
+                            connection, work["tenant_id"], work["generation_id"]
+                        ),
                     )
                     remote = adapter.get(work["generation_id"], work["tenant_id"], work["item_id"])
                     remote_current = remote is not None and remote.get("_source") == document

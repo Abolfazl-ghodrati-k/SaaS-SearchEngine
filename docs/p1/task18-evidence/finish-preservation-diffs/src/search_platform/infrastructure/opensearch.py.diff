@@ -1,0 +1,17 @@
+--- inherited/src/search_platform/infrastructure/opensearch.py
++++ final/src/search_platform/infrastructure/opensearch.py
+@@ -323,6 +323,14 @@
+                 raise EngineFailure("ENGINE_UNAVAILABLE")
+             if count.json().get("count") != 0:
+                 raise EngineFailure("GENERATION_INDEX_NOT_EMPTY", True)
++        if int(expected["settings"].get("number_of_replicas", 0)) > 0:
++            health = self.request(
++                "GET",
++                f"/_cluster/health/{name}",
++                params={"wait_for_status": "green", "timeout": "2s"},
++            )
++            if health.status_code != 200 or health.json().get("status") != "green":
++                raise EngineFailure("GENERATION_REPLICAS_UNAVAILABLE")
+ 
+     def create_compiled(self, name: str, body: dict[str, Any]) -> None:
+         """Create or recover one deterministic index, then prove its exact semantics."""

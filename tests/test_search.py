@@ -1,5 +1,7 @@
 import os
 
+import httpx
+import pytest
 from generation_test_support import activate_legacy_fixture as activate
 from pydantic import SecretStr
 from sqlalchemy import text
@@ -197,4 +199,49 @@ def test_opensearch_outage_is_service_failure(indexing):
         indexing["client"].app.state.search_engine = original
         unavailable.close()
     assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SEARCH_UNAVAILABLE"
+
+
+@pytest.mark.parametrize(
+    "corruption",
+    [
+        "empty",
+        "missing_hits",
+        "invalid_hits",
+        "missing_shards",
+        "invalid_failed",
+        "missing_timeout",
+        "invalid_hit",
+    ],
+)
+def test_malformed_engine_response_never_becomes_empty_success(indexing, monkeypatch, corruption):
+    searchable_generation(indexing, 0, [("malformed", "Malformed catalog")])
+    assert get(indexing, 0).json()["items"]
+    adapter = indexing["client"].app.state.search_engine
+    original = adapter.request
+
+    def corrupt_response(method, path, **kwargs):
+        response = original(method, path, **kwargs)
+        if path.endswith("/_search"):
+            payload = response.json()
+            if corruption == "empty":
+                payload = {}
+            elif corruption == "missing_hits":
+                del payload["hits"]
+            elif corruption == "invalid_hits":
+                payload["hits"]["hits"] = None
+            elif corruption == "missing_shards":
+                del payload["_shards"]
+            elif corruption == "invalid_failed":
+                payload["_shards"]["failed"] = False
+            elif corruption == "missing_timeout":
+                del payload["timed_out"]
+            else:
+                payload["hits"]["hits"] = [None]
+            return httpx.Response(200, json=payload)
+        return response
+
+    monkeypatch.setattr(adapter, "request", corrupt_response)
+    response = get(indexing, 0)
+    assert response.status_code == 503, response.text
     assert response.json()["error"]["code"] == "SEARCH_UNAVAILABLE"

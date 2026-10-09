@@ -41,9 +41,13 @@ Status is deliberately conservative: implementation evidence is not an exit gate
 - **Dependencies/APIs/data:** P0 revision/checkpoint agreement and secrets/deployment foundation; basic search/filter/cursor, catalog/category equivalence, status/config/health and exposure contract; full catalog, taxonomy, deletes and replayable updates.
 - **Tests/benchmarks/observability:** ordering/idempotency/crash/poison/race/authorization/rebuild tests; ingest visibility, disk, lexical baseline and backpressure; exact title/brand/model, filter and dedup checks; stage lag, DLQ age, coverage, traces and revision watermarks.
 - **Exit/risks:** searchable projection, deterministic replay/delete behavior, verified switch/rollback and restricted traffic. Risks: mapping growth, offer identity, snapshot gaps, update fan-out.
-- **Completed evidence:** migrations plus `src/search_platform` implement canonical acceptance, projection, OpenSearch indexing, generation catch-up/activation/rollback, snapshot application and observability; tests cover real PostgreSQL RLS, retry/crash boundaries, tenant isolation and generation races. **Durable Serving-Baseline Provenance: COMPLETE. P1.3 Task 6 — Durable Generation Planning: COMPLETE. P1.3 Task 7 — Durable Generation Construction: COMPLETE. P1.3 Task 8 — Compiled OpenSearch Index Construction: COMPLETE. P1.3 Task 9 — Durable Initial Population: COMPLETE. P1.3 Task 10 — Durable Plan-Bound Catch-Up: COMPLETE. P1.3 Task 11 — Durable Plan-Bound Serving-Readiness Validation: COMPLETE. P1.3 Task 12 — Plan-Bound Activation: COMPLETE. P1.3 Task 13 — Durable Retained-Generation Rollback: COMPLETE.**
+- **Completed evidence:** migrations plus `src/search_platform` implement canonical acceptance, projection, OpenSearch indexing, generation catch-up/activation/rollback/retirement, snapshot application and observability; tests cover real PostgreSQL RLS, retry/crash boundaries, tenant isolation and generation races. **Durable Serving-Baseline Provenance: COMPLETE. P1.3 Task 6 — Durable Generation Planning: COMPLETE. P1.3 Task 7 — Durable Generation Construction: COMPLETE. P1.3 Task 8 — Compiled OpenSearch Index Construction: COMPLETE. P1.3 Task 9 — Durable Initial Population: COMPLETE. P1.3 Task 10 — Durable Plan-Bound Catch-Up: COMPLETE. P1.3 Task 11 — Durable Plan-Bound Serving-Readiness Validation: COMPLETE. P1.3 Task 12 — Plan-Bound Activation: COMPLETE. P1.3 Task 13 — Durable Retained-Generation Rollback: COMPLETE. P1.3 Task 14 — Durable Generation Retirement: COMPLETE. P1.3 Task 15 — Durable Physical Index Garbage Collection: COMPLETE.**
 - **Task 13 repository-wide qualification:** rollback-focused tests **20 passed**; complete generation regressions **197 passed**; projection tests **20 passed**, including parent-failure and partial-startup cleanup regressions; five successive paired multiprocessing runs passed under concurrent generation-test load. Full repository suite: **513 passed, 0 failed, 2 existing deprecation warnings**. Ruff format/lint, strict mypy, and `git diff --check` passed. [Projection multiprocessing qualification](p1/DURABLE_PROJECTION.md#multiprocessing-qualification) records the startup/cleanup investigation. Rollback semantics and migration `0036` were unchanged by this qualification fix.
-- **Remaining:** continue the P1.3 lexical-registry lifecycle and prove the full P1 release exit gates; the current smallest next task is stated below.
+- **Task 14 repository-wide qualification:** retirement-focused tests **31 passed**; projection and search-serving regressions **26 passed**; final migration `0037` passed fresh install, empty downgrade to `0036`, re-upgrade, and evidence-preserving downgrade refusal. Full repository suite: **544 passed, 0 failed, 2 existing deprecation warnings**, exit code **0**. Ruff format/lint, strict mypy, and `git diff --check` passed. No physical-index cleanup or Task 15 behavior was implemented.
+- **Task 15 repository-wide qualification:** cleanup and migration tests **44 passed**; the combined focused cleanup, migration and projection run **64 passed**, including the unchanged four-process projection deadline. Migration `0038` passed fresh install, upgrade from `0037`, empty downgrade/re-upgrade and evidence-preserving downgrade refusal. Full repository suite: **588 passed, 0 failed, 2 existing deprecation warnings**, exit code **0**. Ruff formatting (**201 files**), lint, strict mypy (**95 source files**) and `git diff --check` passed. Explicit cleanup preserves retirement history, verifies exact compiled ownership and index UUID, fences leased deletion, pins in-flight search resources and reconciles actual deletion across process crashes. [Task 15 design and qualification](p1/DURABLE_PHYSICAL_INDEX_GARBAGE_COLLECTION.md) records the contract, failure boundaries and legacy ownership limitation.
+- **Final release qualification (2026-10-02): P1 RELEASE BLOCKED.** The real-infrastructure audit and stabilization are recorded in the [release qualification report](p1/P1_RELEASE_QUALIFICATION.md), with [operating instructions](p1/OPERATIONS.md). Missing full P1 search/catalog/ingestion contracts, a fresh plan-bound catch-up/validation recovery path after canonical drift, and applicable measurement/restricted-traffic/operational evidence block release. The frozen P0 handoff also assigns production hardening/pilot gates to P1 while this roadmap assigns production reliability/migration to P3; that boundary must be reconciled explicitly, without treating local tests as production evidence. Tasks 6–15 remain COMPLETE; P1 remains IN PROGRESS.
+- **Final qualification test evidence:** corrected focused suites passed **25** and **14** tests. The latest complete real-infrastructure suite recorded **600 passed, 5 failed, 1 teardown error, 0 skipped, 2 existing warnings**, exit **1**, pytest runtime **1455.01 s**. Index setup/cleanup exceeded the existing engine request budget; the dependency stability gate remains blocked. Complete-repository Ruff formatting (**276 files**), lint, strict mypy (**95 source files**) and `git diff --check` passed. No deadlines, concurrency, fences or ownership rules were weakened.
+- **Remaining:** close the documented full P1 release blockers, stabilize dependency availability under index churn, and rerun qualification. Any automatic retention count/TTL policy requires a separately authorized scope; Task 15 does not invent that policy.
 
 ### P2 — Persian lexical relevance and trustworthy fallback
 
@@ -145,8 +149,127 @@ Dates are omitted because the repository and supplied amendment do not provide r
 
 ## Current next task
 
-**P1.3 Task 14 — Retained-generation retirement and cleanup policy.** Task 13 now
-implements explicit, plan-bound rollback with canonical catch-up and leaves the replaced
-physical generation intact as `retained`. The next boundary may define retirement,
-retention count/TTL, and physical deletion without weakening rollback evidence or
-conflating cleanup with serving authority. Task 14 has not been started.
+**Close the P1 release blockers.** Final qualification found the implemented foundation
+insufficient for the full release. Complete the declared product/ingestion contracts,
+define and implement immutable plan-bound drift recovery and abandoned-resource
+reclamation, reconcile the P0 handoff/roadmap production boundary, and produce the
+applicable performance, restricted-traffic, operational and pilot evidence. See the
+[qualification report](p1/P1_RELEASE_QUALIFICATION.md) for concrete gaps and test results.
+The latest full suite also failed during engine index setup/cleanup; that dependency
+stability gate must pass without hiding failures or weakening test limits.
+Tasks 6–15 remain COMPLETE at their existing boundaries; P1 remains IN PROGRESS.
+A future automatic retention count/TTL policy must be separately authorized and
+preserve the retirement, ownership and cleanup guarantees documented for Tasks 14–15.
+
+
+## Task 17 canonical drift and abandonment amendment — 2026-10-03
+
+Task 16 remains COMPLETE in its supported Docker Desktop 4.93.0 environment; the
+historical full-suite failure above is superseded by its recorded qualification.
+Task 17 now implements separate durable catch-up, validation and activation
+attempts, and explicit abandonment with Task 15 physical reclamation. Its final
+qualification/decision is recorded in
+[durable recovery and abandonment](p1/DURABLE_GENERATION_RECOVERY_AND_ABANDONMENT.md).
+Overall P1 remains IN PROGRESS. Subsequent release work still includes declared
+capability/runtime parity, production performance, restore, pilot evidence and
+roadmap/frozen-handoff production-timing reconciliation. None is closed by Task 17.
+
+Task 17 final decision: **COMPLETE**. Its 664-test full suite, 319 existing
+lifecycle regressions, 48 new tests and static/preservation gates passed. Only the
+canonical drift/reclamation blocker is closed; overall P1 remains IN PROGRESS.
+
+## Historical Task 18 capability-parity audit — 2026-10-03
+
+**Task 18 BLOCKED; P1 remains IN PROGRESS.** The
+[capability matrix and counterexamples](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md)
+distinguish the implemented item/title/CAS slice from promised P1 delivery. Task 18
+adds bounded snapshot manifest completion, explicit unsupported-query rejection,
+strict engine candidate checks and current canonical title proof. It adds public
+lifecycle/rebuild/recovery/rollback, concurrency, Unicode and SIGKILL qualification.
+
+Executable failures remain for the declared ZWNJ-to-space analyzer behavior and
+for tenant-wide search using a different registered source: engine tenant filtering
+and source-scoped canonical RLS do not expose the same serving surface. Both failing
+tests are retained. Versioned analyzer/index evolution and a qualified serving
+read-authority contract remain necessary; neither existing fingerprints nor
+canonical source-read permissions were overwritten.
+
+Typed filters, configured facets/sorts/weights, cursor/PIT pagination, full catalog/
+taxonomy and group/offer/inventory semantics, native ordering, bulk/object-backed
+imports and two full-shape connectors remain **required but incomplete P1 work**.
+They have not been moved to P2 or declared optional. Later semantic, prediction,
+personalization, conversational/MCP and image features retain their existing future
+phase assignments. Production measurement, restricted traffic, restore/HA/pilot
+and the frozen-handoff/roadmap production-timing reconciliation also remain open.
+Task 18 does not close the capability-parity release blocker. Exact run outcomes are
+recorded in [release qualification](p1/P1_RELEASE_QUALIFICATION.md).
+
+
+## Historical Task 18 continuation — 2026-10-03
+
+The preceding Task 18 report remains historical. Its two executable counterexamples
+are now fixed through migration 0040: versioned analyzer 1.1 implements ZWNJ-to-space,
+and bounded tenant serving proofs reconcile public search with forced source-owned
+canonical RLS. Historical analyzer/compiler 1.0 evidence and rollback semantics remain
+interpretable. New versions use the existing managed generation lifecycle.
+
+**Task 18 remains BLOCKED; P1 remains IN PROGRESS.** The updated
+[capability matrix](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) explicitly keeps
+configured fields/weights, filters, facets, sorts, cursor/PIT pagination, full catalog/
+taxonomy/groups/offers/inventory, native ordering, asynchronous bulk, object-backed
+imports, full-shape connectors and broader atomic snapshot serving as required P1
+blockers. No incomplete capability has been moved to a later task or future product
+phase. Semantic/vector, prediction, personalization, conversational/MCP, image and
+explicitly deferred deployment tiers remain post-P1 under their existing authorities.
+Executable qualification and preservation evidence are recorded in the same
+[release qualification](p1/P1_RELEASE_QUALIFICATION.md).
+
+## Historical Task 18 compiled search implementation — 2026-10-04
+
+**Task 18 remains BLOCKED; P1 remains IN PROGRESS.** Migration 0041 adds forced-RLS
+ephemeral search sessions. `POST /v1/search` executes immutable generation-bound
+title/identifier fields and weights, string identifier filters, exact verified item
+facets with explicit bucket completeness, configured ID sorts and opaque PIT-backed
+pages. GET retains its qualified title behavior. The ordinary compiler/plan,
+construction/B/C/D, projection/visibility, activation and retained rollback architecture
+continues to govern serving changes. Latest registry publication alone cannot change
+an active generation's behavior.
+
+The exact admitted ungrouped profile rejects more than 1,000 complete candidates;
+it does not silently truncate totals or required facets. Source-private sessions bind
+credentials, request, generation/fence and compiled digest, recheck canonical proof,
+expire after 120 seconds and enforce concurrent source quotas. This bounded local
+profile does not qualify all required P1 retrieval or deployed capacity.
+
+Richer numeric/range filters, multi-entity/group/offer facets, same-offer sorts,
+brand/model/category/taxonomy/groups/offers/inventory, durable reference fan-out and
+grouping, native ordering, whole-snapshot replacement, bulk/object imports,
+full-shape file/REST/webhook connectors and complete richer-profile parity remain
+required implementation work in the [same Task 18 matrix](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md).
+Performance/traffic/restore/HA/pilot campaigns remain P1 release gates under the frozen
+handoff's P1.4/P1.5; their matrix row remains blocked while functional gaps remain.
+Final executable counts, retained failures and preservation evidence are recorded in
+[release qualification](p1/P1_RELEASE_QUALIFICATION.md). No Task 19 is created.
+
+
+## Task 18 final software qualification — 2026-10-08
+
+**Task 18 capability-parity blocker is CLOSED at schema `0061`.** The combined
+regression passed 675 tests; the exact final Docker gate passed
+862 tests, zero failures/skips/errors, exit zero. Ruff and strict mypy
+passed. The [current matrix](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) is
+23 qualified P1 / 1 external release campaign blocked / 2 explicit post-P1.
+All repository-solvable catalog/search/ingestion, migrations, security, concurrency,
+crash recovery and local operational qualification work is complete. No Task 19
+was created; no inherited migration or staged set was rewritten.
+
+**P1 release remains BLOCKED** by the actual managed regional production campaign
+and literal chosen-customer source/query-adapter acceptance required by frozen
+Task 15 P1.4/P1.5 and Task 14. Only a local Docker Desktop context is available;
+no provider cell or customer access was supplied. Local warm 50-QPS profiles,
+fairness, ingestion, failure, promotion, PITR and restore successes are retained
+alongside failed cold/system/sustained/rebuild-under-traffic measurements. Those failures
+do not establish production capacity. Candidate deployment and pilot configuration,
+acceptance/rollback procedures and complete evidence are in the
+[final release report](p1/P1_RELEASE_QUALIFICATION.md) and
+[performance/restore/HA guide](p1/PERFORMANCE_RESTORE_HA.md).

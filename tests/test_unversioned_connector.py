@@ -124,13 +124,15 @@ def connector_setup(setup, tmp_path: Path):
         "connector": connector,
         "worker": worker,
     }
-    with setup["admin"].begin() as connection:
-        for table in ("snapshot_apply", "snapshot_item", "snapshot_chunk", "snapshot"):
-            connection.execute(
-                text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
-                {"a": setup["tenants"][0], "b": setup["tenants"][1]},
-            )
-    worker.dispose()
+    try:
+        with setup["admin"].begin() as connection:
+            for table in ("snapshot_apply", "snapshot_item", "snapshot_chunk", "snapshot"):
+                connection.execute(
+                    text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
+                    {"a": setup["tenants"][0], "b": setup["tenants"][1]},
+                )
+    finally:
+        worker.dispose()
 
 
 def canonical(fixture, item_id="same-item", token_index=0):

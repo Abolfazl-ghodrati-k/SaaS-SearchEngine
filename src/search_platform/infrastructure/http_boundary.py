@@ -22,10 +22,16 @@ class HttpBoundary:
         request_id = str(uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
         is_chunk = scope["path"].startswith("/v1/snapshots/") and "/chunks/" in scope["path"]
-        limit = MAX_SNAPSHOT_CHUNK_BYTES if is_chunk else MAX_BODY_BYTES
-        bounded = scope["path"] == "/v1/canonical/mutations" or scope["path"].startswith(
-            "/v1/snapshots"
+        is_bulk_records = (
+            scope["path"].startswith("/v1/canonical/bulk-operations/")
+            and "/records/" in scope["path"]
         )
+        limit = (
+            1048576 if is_bulk_records else MAX_SNAPSHOT_CHUNK_BYTES if is_chunk else MAX_BODY_BYTES
+        )
+        bounded = scope["path"] in ("/v1/canonical/mutations", "/v1/search") or scope[
+            "path"
+        ].startswith(("/v1/snapshots", "/v1/catalog", "/v1/canonical/bulk-operations"))
         if bounded and scope["method"] in ("POST", "PUT"):
             body = bytearray()
             while True:

@@ -1,0 +1,31 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "tests",
+    "sh",
+    "-ec",
+    "uv run --no-sync ruff format --check src tests migrations\nuv run --no-sync ruff check src tests migrations\nuv run --no-sync mypy\nuv run --no-sync pytest -q -p no:cacheprovider tests/test_index_progress_scope.py"
+  ],
+  "exit_code": 0,
+  "command_runtime_seconds": 32.388842910004314,
+  "pytest_summary": "1 passed, 2 warnings in 5.94s",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "errors": 0,
+  "warnings": 2,
+  "pytest_runtime_seconds": 5.94,
+  "pytest_completed": true
+}

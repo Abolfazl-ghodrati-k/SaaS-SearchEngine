@@ -15,6 +15,7 @@ from search_platform.contracts.generation_validation import (
     GenerationValidationStatus,
     PlanGenerationValidationStatus,
 )
+from search_platform.indexing import attempts as recovery_attempts
 from search_platform.indexing.catchup import _compare, _snapshot
 from search_platform.indexing.compiled_index import construction_body, contract_digest
 from search_platform.indexing.document import canonical_json, convert, identity, index_name
@@ -26,7 +27,7 @@ from search_platform.projection.store import LeaseLost, worker_transaction
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 OWNED = """v.placement_bucket=:placement_bucket AND v.tenant_id=:tenant_id
-  AND v.generation_id=:generation_id AND v.status='validating'
+  AND v.generation_id=:generation_id AND v.validation_id=:validation_id AND v.status='validating'
   AND v.lease_token=:lease_token AND v.lease_until>clock_timestamp()"""
 BOUNDARY_FIELDS = (
     "source_id",
@@ -116,6 +117,11 @@ def _plan_status(
     row: RowMapping | dict[str, Any], duplicate: bool = False
 ) -> PlanGenerationValidationStatus:
     return PlanGenerationValidationStatus(
+        catchup_id=row["catchup_id"],
+        attempt_number=row["attempt_number"],
+        supersedes_id=row["supersedes_id"],
+        is_current=row["is_current"],
+        serving_fence=row["serving_fence"],
         validation_id=str(row["validation_id"]),
         tenant_id=row["tenant_id"],
         generation_id=str(row["generation_id"]),
@@ -331,9 +337,13 @@ def _verify_plan_resource(
     )
     catchup = (
         connection.execute(
-            text("""SELECT * FROM platform.generation_catchup
-              WHERE tenant_id=:tenant AND generation_id=:generation"""),
-            {"tenant": generation["tenant_id"], "generation": generation["generation_id"]},
+            text("""SELECT * FROM platform.generation_catchup_attempt
+              WHERE tenant_id=:tenant AND generation_id=:generation AND catchup_id=:catchup"""),
+            {
+                "tenant": generation["tenant_id"],
+                "generation": generation["generation_id"],
+                "catchup": row["catchup_id"],
+            },
         )
         .mappings()
         .one_or_none()
@@ -390,6 +400,10 @@ def request_plan(
     activation_id: str,
     plan_id: str,
     request_id: str,
+    *,
+    validation_id: UUID | None = None,
+    supersedes_id: UUID | None = None,
+    catchup_id: UUID | None = None,
 ) -> PlanGenerationValidationStatus:
     """Capture immutable observation D and request readiness validation."""
     with authenticated_transaction(engine, claims) as (connection, context):
@@ -398,24 +412,15 @@ def request_plan(
             connection, context.tenant_id, registry_id, activation_id, plan_id
         )
         _require_controller(connection, context.tenant_id, context.source_id, lock=True)
-        existing = (
-            connection.execute(
-                text("""SELECT * FROM platform.generation_validation
-                  WHERE tenant_id=:tenant AND generation_id=:generation"""),
-                {"tenant": context.tenant_id, "generation": generation["generation_id"]},
-            )
-            .mappings()
-            .one_or_none()
+        existing, previous = recovery_attempts.select_attempt(
+            connection, generation, "validation", validation_id, supersedes_id, catchup_id
         )
         if existing is not None:
-            if existing["generation_plan_id"] is None:
-                raise AcceptanceError(
-                    409,
-                    "GENERATION_VALIDATION_CONFLICT",
-                    "A conflicting legacy validation already exists for the generation.",
-                )
-            _verify_plan_resource(connection, generation, existing)
             return _plan_status(existing, True)
+        if validation_id is not None:
+            recovery_attempts.applicable(connection, generation)
+        if previous is not None:
+            recovery_attempts.relinquish(connection, generation, "validation")
 
         construction = (
             connection.execute(
@@ -463,6 +468,10 @@ def request_plan(
                 "GENERATION_NOT_VALIDATION_READY",
                 "Construction, rebuild, catch-up, and seeding must be complete and non-serving.",
             )
+        if catchup_id is not None and catchup["catchup_id"] != catchup_id:
+            raise AcceptanceError(
+                409, "CATCHUP_ATTEMPT_STALE", "Validation must bind the current catch-up attempt."
+            )
         artifact = compiled_index_construction._load_artifact(connection, generation)
         digest = contract_digest(artifact)
         if (
@@ -498,8 +507,10 @@ def request_plan(
                     OR p.incarnation<>b.required_incarnation
                     OR p.materialization_hash<>b.required_materialization_hash))) AS incomplete
               FROM platform.generation_rebuild_item b
-              LEFT JOIN platform.index_progress p
-                USING (placement_bucket,tenant_id,generation_id,item_id)
+              LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
+                WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
+                  (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
+                LIMIT 1) p ON true
               WHERE b.tenant_id=:tenant AND b.generation_id=:generation"""),
                 {"tenant": context.tenant_id, "generation": generation["generation_id"]},
             )
@@ -526,17 +537,17 @@ def request_plan(
                    registry_revision,compilation_id,compiled_semantic_digest,generation_version,
                    index_contract_digest,rebuild_baseline_digest,catchup_target_digest,
                    observation_digest,observation_classification,requested_principal_id,
-                   requested_request_id)
+                   requested_request_id,catchup_id,supersedes_id)
                   VALUES (:bucket,:tenant,:generation,:validation,:epoch,:schema,:physical,
                     :placement,:source,CAST(:boundary AS jsonb),:plan,:activation,:registry,
                     :revision,:compilation,:compiled_digest,:version,:contract,:baseline_digest,
-                    :target_digest,:observation_digest,:classification,:principal,:request)
+                    :target_digest,:observation_digest,:classification,:principal,:request,:catchup_id,:supersedes_id)
                   RETURNING *"""),
                 {
                     "bucket": generation["placement_bucket"],
                     "tenant": context.tenant_id,
                     "generation": generation["generation_id"],
-                    "validation": uuid4(),
+                    "validation": validation_id or uuid4(),
                     "epoch": generation["epoch"],
                     "schema": generation["schema_version"],
                     "physical": generation["physical_index"],
@@ -557,6 +568,8 @@ def request_plan(
                     "classification": classification,
                     "principal": claims.sub,
                     "request": request_id,
+                    "catchup_id": catchup["catchup_id"],
+                    "supersedes_id": supersedes_id,
                 },
             )
             .mappings()
@@ -571,12 +584,18 @@ def read_plan(
     registry_id: str,
     activation_id: str,
     plan_id: str,
+    *,
+    validation_id: UUID | None = None,
 ) -> PlanGenerationValidationStatus:
     with authenticated_transaction(engine, claims) as (connection, context):
         generation = compiled_index_construction._generation_for_plan(
             connection, context.tenant_id, registry_id, activation_id, plan_id
         )
         _require_controller(connection, context.tenant_id, context.source_id)
+        if validation_id is not None:
+            return _plan_status(
+                recovery_attempts.read_attempt(connection, generation, "validation", validation_id)
+            )
         row = (
             connection.execute(
                 text("""SELECT * FROM platform.generation_validation
@@ -755,6 +774,26 @@ def _guard(connection: Connection, work: dict[str, Any]) -> tuple[RowMapping | N
         entry["placement_epoch"] != job["placement_epoch"] for entry in current
     ):
         return None, _close(connection, work, "superseded", "PLACEMENT_FENCE_CHANGED")
+    if job["generation_plan_id"] is not None:
+        if not recovery_attempts.actor_current(
+            connection,
+            job["tenant_id"],
+            job["requested_by_source_id"],
+            job["requested_principal_id"],
+        ):
+            return None, _close(connection, work, "superseded", "GENERATION_CONTROL_STALE")
+        current_catchup = connection.execute(
+            text("""SELECT catchup_id FROM platform.generation_catchup
+          WHERE tenant_id=:tenant_id AND generation_id=:generation_id AND status='caught_up'"""),
+            work,
+        ).scalar_one_or_none()
+        if current_catchup != job["catchup_id"]:
+            return None, _close(connection, work, "superseded", "CATCHUP_ATTEMPT_CHANGED")
+        fence = connection.execute(
+            text("SELECT platform.generation_cleanup_serving_fence(:tenant_id)"), work
+        ).scalar_one()
+        if fence != job["serving_fence"]:
+            return None, _close(connection, work, "superseded", "GENERATION_SERVING_FENCE_STALE")
     error, changed = _compare(
         job["validation_boundary"], current, str(job["requested_by_source_id"])
     )
@@ -791,7 +830,7 @@ def _preflight_counts(connection: Connection, job: RowMapping) -> RowMapping:
 def _expected_page(connection: Connection, job: RowMapping) -> list[RowMapping]:
     return list(
         connection.execute(
-            text("""SELECT c.item_id,c.incarnation,c.head_revision,c.lifecycle,c.projection_revision,
+            text("""SELECT c.item_id,c.source_id,c.incarnation,c.head_revision,c.lifecycle,c.projection_revision,
               m.document,m.content_hash FROM platform.canonical_item c
               JOIN platform.item_materialization m USING (placement_bucket,tenant_id,item_id)
               WHERE c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
@@ -882,7 +921,14 @@ def _process_preflight(
     engine: Engine, adapter: OpenSearch, work: dict[str, Any], job: RowMapping, counts: RowMapping
 ) -> str:
     if job["generation_plan_id"] is None:
-        adapter.verify_validation_structure(UUID(str(job["generation_id"])))
+        with worker_transaction(engine, work["tenant_id"]) as connection:
+            analyzer_version = connection.execute(
+                text(
+                    "SELECT analyzer_version FROM platform.search_generation WHERE tenant_id=:tenant_id AND generation_id=:generation_id"
+                ),
+                work,
+            ).scalar_one()
+        adapter.verify_validation_structure(UUID(str(job["generation_id"])), analyzer_version)
     if int(counts["stale"]):
         with worker_transaction(engine, work["tenant_id"]) as connection:
             return _close(connection, work, "failed", "MATERIALIZATION_NOT_CURRENT")
@@ -912,6 +958,13 @@ def _process_reconcile(
     rows: list[RowMapping],
 ) -> str:
     started = time.perf_counter()
+    from search_platform.indexing.document import generation_catalog_schema, generation_grouping
+
+    with worker_transaction(engine, str(job["tenant_id"])) as connection:
+        grouping = generation_grouping(connection, str(job["tenant_id"]), job["generation_id"])
+        catalog_schema = generation_catalog_schema(
+            connection, str(job["tenant_id"]), job["generation_id"]
+        )
     expected = [
         (
             str(row["item_id"]),
@@ -923,6 +976,10 @@ def _process_reconcile(
                 int(row["head_revision"]),
                 int(row["projection_revision"]),
                 str(row["content_hash"]),
+                source_id=str(row["source_id"]),
+                include_catalog=catalog_schema.startswith("catalog-index-"),
+                catalog_schema=catalog_schema,
+                grouping=grouping,
             ),
         )
         for row in rows
@@ -1010,11 +1067,15 @@ def _process_aggregate(
             )
         _record(result, mismatches={"unexpected": extra, "tenant": other_tenants})
         return result
+    from search_platform.indexing.document import generation_catalog_schema
+
+    with worker_transaction(engine, str(job["tenant_id"])) as connection:
+        schema = generation_catalog_schema(connection, str(job["tenant_id"]), job["generation_id"])
     exact = (
         counts["total"] == job["expected_documents"]
         and counts["lifecycles"] == expected_lifecycle
         and counts["tenants"] == {job["tenant_id"]: job["expected_documents"]}
-        and counts["schemas"] == {"title-index-v1": job["expected_documents"]}
+        and counts["schemas"] == {schema: job["expected_documents"]}
         and counts["searchable"] == job["expected_active"]
     )
     with worker_transaction(engine, work["tenant_id"]) as connection:
@@ -1206,8 +1267,10 @@ def _plan_convergence_current(engine: Engine, work: dict[str, Any]) -> bool:
               FROM platform.generation_catchup c
               LEFT JOIN platform.generation_rebuild_item b
                 USING (placement_bucket,tenant_id,generation_id)
-              LEFT JOIN platform.index_progress p
-                USING (placement_bucket,tenant_id,generation_id,item_id)
+              LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
+                WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
+                  (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
+                LIMIT 1) p ON true
               WHERE c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
                 AND c.generation_id=:generation_id
               GROUP BY c.status,c.target_digest,c.converged_requirement_count"""),

@@ -1,0 +1,96 @@
+ Container search-platform-tests-run-c58dfa0dd435 Creating 
+ Container search-platform-tests-run-c58dfa0dd435 Created 
+2 files reformatted, 247 files left unchanged
+All checks passed!
+Success: no issues found in 114 source files
+...........................................FE
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_correlated_numeric_filters_sort_facets_and_invalid_types _
+
+    @pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+        assert not children, ("Surviving fixture children", children)
+        assert not new_sessions, ("Leaked PostgreSQL sessions", new_sessions)
+>       assert not differences, ("Leaked or removed dependency resources", differences)
+E       AssertionError: ('Leaked or removed dependency resources', {'tenants': {'added': set(), 'removed': {'acceptance-5f452751-499f-4412-883...fac2f4e29fc', 'Slwo-sKpQ_m7A2v-5QyuXQ'), ('sp-title-v1-91a2929fa621426b85b0eb31acf1b32d', 'Ha9BQsjrRY6lakhst7LNtw')}}})
+E       assert not {'tenants': {'added': set(), 'removed': {'acceptance-5f452751-499f-4412-8834-dd01bb6deba6', 'acceptance-7a170124-be3e-...4fac2f4e29fc', 'Slwo-sKpQ_m7A2v-5QyuXQ'), ('sp-title-v1-91a2929fa621426b85b0eb31acf1b32d', 'Ha9BQsjrRY6lakhst7LNtw')}}}
+
+tests/conftest.py:101: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:59 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=4160ad45-c93e-4461-b446-8fd125baf383 tenant=acceptance-15aab8c6-d5f1-48c4-82e4-063f9ea5aaec source=source
+=================================== FAILURES ===================================
+________ test_correlated_numeric_filters_sort_facets_and_invalid_types _________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-15aab8c6-d5f1-48c4-82e4-063f9ea5aaec', 'acceptance-bb0ef5b3-8b0e-4729-a219-42fa12ba9b36'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f40c4f28290>
+
+    def test_correlated_numeric_filters_sort_facets_and_invalid_types(indexing, monkeypatch):
+        f = indexing
+>       rich(f, monkeypatch)
+
+tests/test_rich_profile_search.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rich_profile_search.py:46: in rich
+    target = profile_tests.populated(f)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-15aab8c6-d5f1-48c4-82e4-063f9ea5aaec', 'acceptance-bb0ef5b3-8b0e-4729-a219-42fa12ba9b36'], ...}
+identifier_weight = 10, compiler_version = '1.1'
+
+    def populated(fixture, *, identifier_weight=10, compiler_version="1.1"):
+        for identifier, title in (("a", "shared item"), ("b", "shared item"), ("shared", "other")):
+            response = post(
+                fixture,
+                body(
+                    event_id="create-" + identifier,
+                    entity={"type": "item", "id": identifier},
+                    payload={"title": title},
+                ),
+            )
+            assert response.status_code == 202, response.text
+        assert publication(fixture, 0, ["a", "b", "shared"]).status_code == 202
+        previous = bootstrap(fixture)
+        assert capture(fixture, baseline_request(fixture, previous)).status_code == 201
+        value = registry_publication(
+            fields=profile_fields(identifier_weight), pagination={"default_size": 2, "maximum_size": 4}
+        )
+>       assert publish(fixture, value).status_code == 201
+E       AssertionError: assert 400 == 201
+E        +  where 400 = <Response [400 Bad Request]>.status_code
+E        +    where <Response [400 Bad Request]> = publish({'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-15aab8c6-d5f1-48c4-82e4-063f9ea5aaec', 'acceptance-bb0ef5b3-8b0e-4729-a219-42fa12ba9b36'], ...}, {'publication_id': 'registry-publication-1', 'expected_head_revision': None, 'candidate': {'schema_version': '1.0', 'registry_id': 'catalog-default', 'revision': 1, 'surface': 'catalog', ...}})
+
+tests/test_profile_search.py:88: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:59 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=4160ad45-c93e-4461-b446-8fd125baf383 tenant=acceptance-15aab8c6-d5f1-48c4-82e4-063f9ea5aaec source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_rich_profile_search.py::test_correlated_numeric_filters_sort_facets_and_invalid_types
+ERROR tests/test_rich_profile_search.py::test_correlated_numeric_filters_sort_facets_and_invalid_types
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 43 passed, 2 warnings, 1 error in 36.72s
+

@@ -1,0 +1,176 @@
+time="2026-10-04T15:59:59+03:30" level=warning msg="Found orphan containers (search-platform-qualification-api-1, search-platform-qualification-gateway-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-28a134bcf2a6 Creating 
+ Container search-platform-tests-run-28a134bcf2a6 Created 
+1 file reformatted, 265 files left unchanged
+Found 1 error (1 fixed, 0 remaining).
+Success: no issues found in 119 source files
+.................F.................................F..............F      [100%]
+=================================== FAILURES ===================================
+_ test_connector_checkpoint_binding_allows_fresh_token_for_same_registered_source _
+
+authorization = 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzZWFyY2gtbG9jYWwtaXNzdWVyIiwiYXVkIjoic2VhcmNoLWNhbm9uaWNhbC1hc...iI6MSwiaWF0IjoxNzkxMTE3MDU3LCJuYmYiOjE3OTExMTcwNTcsImV4cCI6MTc5MTExNzk1OH0.s1k-PSl-8NeOlrqjz3ZXsZjpY5cZLeS8WfIGvd0D-sI'
+settings = Settings(database_pool_size=5, database_url=SecretStr('**********'), auth_signing_key=SecretStr('**********'), auth_is...m-objects', worker_poll_seconds=1.0, worker_lease_seconds=30, worker_retry_base_seconds=2, worker_retry_max_seconds=60)
+
+    def verify_bearer(authorization: str | None, settings: Settings) -> Claims:
+        try:
+            if authorization is None or len(authorization) > 4096:
+                raise ValueError("Missing credential")
+            scheme, token = authorization.split(" ", 1)
+            if scheme.lower() != "bearer":
+                raise ValueError("Invalid scheme")
+            data = jwt.decode(
+                token,
+                settings.auth_signing_key.get_secret_value(),
+                algorithms=["HS256"],
+                issuer=settings.auth_issuer,
+                audience=settings.auth_audience,
+                options={
+                    "require": [
+                        "exp",
+                        "iat",
+                        "nbf",
+                        "sub",
+                        "iss",
+                        "aud",
+                        "tenant_id",
+                        "source_id",
+                        "credential_version",
+                    ]
+                },
+            )
+            claims = Claims.model_validate(data)
+            if not 0 < claims.exp - claims.iat <= 900 or claims.nbf != claims.iat:
+>               raise ValueError("Invalid token lifetime")
+E               ValueError: Invalid token lifetime
+
+src/search_platform/tenancy/authentication.py:56: ValueError
+
+The above exception was the direct cause of the following exception:
+
+setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-761452cc-0efd-4179-a7f2-31bada8f0e54', 'acceptance-7f7e6f2d-6988-4a27-96da-3d1f58ad4685'], ...}
+tmp_path = PosixPath('/tmp/pytest-of-unknown/pytest-0/test_connector_checkpoint_bind0')
+
+    def test_connector_checkpoint_binding_allows_fresh_token_for_same_registered_source(
+        setup, tmp_path
+    ):
+        import jwt
+    
+        from search_platform.tenancy.authentication import verify_bearer
+    
+        f = setup
+        claims = verify_bearer("Bearer " + f["tokens"][0], f["settings"])
+        payload = jwt.decode(f["tokens"][0], options={"verify_signature": False})
+        payload["iat"] -= 1
+        payload["nbf"] -= 1
+        renewed = jwt.encode(
+            payload, f["settings"].auth_signing_key.get_secret_value(), algorithm="HS256"
+        )
+        assert renewed != f["tokens"][0]
+>       refreshed = verify_bearer("Bearer " + renewed, f["settings"])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_full_shape_connectors.py:283: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+authorization = 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzZWFyY2gtbG9jYWwtaXNzdWVyIiwiYXVkIjoic2VhcmNoLWNhbm9uaWNhbC1hc...iI6MSwiaWF0IjoxNzkxMTE3MDU3LCJuYmYiOjE3OTExMTcwNTcsImV4cCI6MTc5MTExNzk1OH0.s1k-PSl-8NeOlrqjz3ZXsZjpY5cZLeS8WfIGvd0D-sI'
+settings = Settings(database_pool_size=5, database_url=SecretStr('**********'), auth_signing_key=SecretStr('**********'), auth_is...m-objects', worker_poll_seconds=1.0, worker_lease_seconds=30, worker_retry_base_seconds=2, worker_retry_max_seconds=60)
+
+    def verify_bearer(authorization: str | None, settings: Settings) -> Claims:
+        try:
+            if authorization is None or len(authorization) > 4096:
+                raise ValueError("Missing credential")
+            scheme, token = authorization.split(" ", 1)
+            if scheme.lower() != "bearer":
+                raise ValueError("Invalid scheme")
+            data = jwt.decode(
+                token,
+                settings.auth_signing_key.get_secret_value(),
+                algorithms=["HS256"],
+                issuer=settings.auth_issuer,
+                audience=settings.auth_audience,
+                options={
+                    "require": [
+                        "exp",
+                        "iat",
+                        "nbf",
+                        "sub",
+                        "iss",
+                        "aud",
+                        "tenant_id",
+                        "source_id",
+                        "credential_version",
+                    ]
+                },
+            )
+            claims = Claims.model_validate(data)
+            if not 0 < claims.exp - claims.iat <= 900 or claims.nbf != claims.iat:
+                raise ValueError("Invalid token lifetime")
+            return claims
+        except (TypeError, ValueError, jwt.InvalidTokenError, ValidationError) as exc:
+>           raise AcceptanceError(
+                401, "AUTHENTICATION_FAILED", "Valid bearer credentials required."
+            ) from exc
+E           search_platform.contracts.errors.AcceptanceError: AUTHENTICATION_FAILED
+
+src/search_platform/tenancy/authentication.py:59: AcceptanceError
+____________ test_openapi_exposes_closed_versioned_preview_contract ____________
+
+setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a401cb8a-6cf2-497d-9b51-282f60bd4188', 'acceptance-dcfd8928-982e-46e4-a092-0f1e8cf93b58'], ...}
+
+    def test_openapi_exposes_closed_versioned_preview_contract(setup):
+        schema = setup["client"].get("/openapi.json").json()
+        operation = schema["paths"]["/v1/lexical-registries/preview"]["post"]
+        assert operation["requestBody"]["content"]["application/json"]["schema"] == {
+            "$ref": "#/components/schemas/LexicalRegistryCandidate"
+        }
+        candidate_schema = schema["components"]["schemas"]["LexicalRegistryCandidate"]
+        assert candidate_schema["additionalProperties"] is False
+>       pagination = schema["components"]["schemas"]["PaginationPolicy"]
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'PaginationPolicy'
+
+tests/test_lexical_registry.py:270: KeyError
+__ test_openapi_exposes_closed_compilation_create_read_and_artifact_contract ___
+
+setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-7ddac6fd-3972-495e-bb81-0bf486390bb9', 'acceptance-7abd55c3-3285-48e8-8fe3-d8ae707738b7'], ...}
+
+    def test_openapi_exposes_closed_compilation_create_read_and_artifact_contract(setup):
+        schema = setup["client"].get("/openapi.json").json()
+        base = "/v1/lexical-registries/{registry_id}/revisions/{revision}/compilations"
+        create = schema["paths"][base]["post"]
+        read = schema["paths"][base + "/{compilation_id}"]["get"]
+        assert {"200", "201", "400", "401", "404", "409"}.issubset(create["responses"])
+        assert {"200", "400", "401", "404"}.issubset(read["responses"])
+        components = schema["components"]["schemas"]
+        request = components["LexicalRegistryCompilationRequest"]
+        assert request["additionalProperties"] is False
+        assert request["required"] == ["compilation_id"]
+        assert not {
+            "tenant_id",
+            "registry_semantic_digest",
+            "compiled_semantic_digest",
+            "compiled_artifact",
+        }.intersection(request["properties"])
+        assert request["properties"]["compiler_version"]["enum"] == ["1.0", "1.1"]
+        assert request["properties"]["compiler_version"]["default"] == "1.1"
+        response = components["LexicalRegistryCompilationResponse"]
+>       assert response["additionalProperties"] is False
+E       assert True is False
+
+tests/test_lexical_registry_compilation.py:426: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_full_shape_connectors.py::test_connector_checkpoint_binding_allows_fresh_token_for_same_registered_source
+FAILED tests/test_lexical_registry.py::test_openapi_exposes_closed_versioned_preview_contract
+FAILED tests/test_lexical_registry_compilation.py::test_openapi_exposes_closed_compilation_create_read_and_artifact_contract
+3 failed, 64 passed, 2 warnings in 83.48s (0:01:23)
+

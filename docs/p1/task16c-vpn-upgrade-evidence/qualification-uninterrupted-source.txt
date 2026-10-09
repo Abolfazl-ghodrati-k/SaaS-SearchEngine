@@ -1,0 +1,69 @@
+import json,re,subprocess,time
+from pathlib import Path
+p=Path('/home/babi/Documents/Codes/SaasSearchEngine/docs/p1/task16c-vpn-upgrade-evidence')
+compose=['docker','compose','--env-file','.env.example','--profile','test']
+run_tests=compose+['run','--rm','--no-deps','tests']
+results=[]
+
+def run(name,command,*,input_source=None,log_suffix='.log',phase=True):
+    if phase:p.joinpath('phase.txt').write_text(name+'\n')
+    start=time.time()
+    p.joinpath(name+'-started.json').write_text(json.dumps({'command':command,'start_epoch':start},indent=2)+'\n')
+    with p.joinpath(name+log_suffix).open('w') as output, p.joinpath(name+'-stderr.log').open('w') as error:
+        process=subprocess.run(command,input=input_source,stdout=output,stderr=error if input_source is not None else subprocess.STDOUT)
+    finish=time.time()
+    result={'name':name,'command':command,'start_epoch':start,'end_epoch':finish,'wall_runtime_seconds':finish-start,'exit_code':process.returncode}
+    log=p.joinpath(name+log_suffix).read_text()
+    summaries=[line for line in log.splitlines() if re.search(r'\d+ (passed|failed|errors?|skipped).* in [\d.]+s',line)]
+    if summaries:
+        summary=summaries[-1]
+        for key in ['passed','failed','errors','skipped','warnings']:
+            match=re.search(r'(\d+) '+('errors?' if key=='errors' else key)+r'\b',summary)
+            result[key]=int(match[1]) if match else 0
+        result['pytest_runtime_seconds']=float(re.search(r'in ([\d.]+)s',summary)[1])
+    p.joinpath(name+'-result.json').write_text(json.dumps(result,indent=2)+'\n')
+    results.append(result)
+    with p.joinpath('qualification-events.jsonl').open('a') as events:events.write(json.dumps(result)+'\n')
+    print(name,'exit',process.returncode,'seconds',round(finish-start,2),flush=True)
+    if process.returncode:
+        p.joinpath('phase.txt').write_text('needs-investigation\n')
+        raise SystemExit(process.returncode)
+    return result
+
+def checkpoint(name):
+    p.joinpath('phase.txt').write_text(name+'\n')
+    inventory=Path('/tmp/task16-expanded-inventory.py').read_bytes()
+    run(name+'-inventory',compose+['run','--rm','--no-deps','-T','tests','python','-'],input_source=inventory,log_suffix='.json',phase=False)
+    before=json.loads(p.joinpath('post-upgrade-inventory.json').read_text())
+    after=json.loads(p.joinpath(name+'-inventory.json').read_text())
+    if before!=after:
+        p.joinpath('phase.txt').write_text('needs-investigation\n')
+        raise RuntimeError('Inherited dependency identities changed')
+    audit=Path('/tmp/task16-docker-upgrade/checkpoint-audit.py').read_bytes()
+    run(name+'-sockets',['docker','run','--rm','--pid','host','--network','host','--cap-add','SYS_PTRACE','--user','0','--entrypoint','python','-i','-v',str(Path.cwd())+':/workspace:ro','-w','/workspace','search-platform-dev:local','-'],input_source=audit,log_suffix='.json',phase=False)
+    run(name+'-opensearch',['docker','inspect','--format','{{json .State}}','search-platform-test-opensearch-1'],log_suffix='.json',phase=False)
+    sql="SELECT json_build_object('other_client_sessions',(SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()),'advisory_locks',(SELECT count(*) FROM pg_locks WHERE locktype='advisory'),'waiting_locks',(SELECT count(*) FROM pg_locks WHERE NOT granted));"
+    run(name+'-postgres',compose+['exec','-T','test-postgres','psql','-U','search_admin','-d','search_test','-Atc',sql],log_suffix='.json',phase=False)
+    state=json.loads(p.joinpath(name+'-opensearch.json').read_text());locks=json.loads(p.joinpath(name+'-postgres.json').read_text())
+    if state.get('OOMKilled') or state.get('Health',{}).get('Status')!='healthy' or any(locks.values()):
+        p.joinpath('phase.txt').write_text('needs-investigation\n')
+        raise RuntimeError('Unexpected dependency health or client/lock state')
+
+run('suspend-failure-rerun',run_tests+['pytest','-q','-p','no:cacheprovider','tests/test_plan_generation_activation.py::test_change_after_passed_d_blocks_activation[mutation_revision]'])
+run('generation-batch-uninterrupted',run_tests+['sh','-c','pytest -q -p no:cacheprovider --durations=10 tests/test_*generation*.py tests/test_compiled_index_construction.py'])
+run('lifecycle-regressions',run_tests+['pytest','-q','-p','no:cacheprovider','tests/test_fixture_lifecycle.py'])
+checkpoint('before-full-runs')
+run('full-suite-1',compose+['run','--rm','tests'])
+checkpoint('after-full-suite-1')
+run('full-suite-2',compose+['run','--rm','tests'])
+checkpoint('after-full-suite-2')
+run('transport-after-tests',compose+['run','--rm','--no-deps','-T','tests','python','-'],input_source=Path('/tmp/task16-expanded-transport.py').read_bytes(),log_suffix='.json')
+run('static-verification',['docker','run','--rm','--entrypoint','sh','-v',str(Path.cwd())+':/workspace:ro','-w','/workspace','-e','PYTHONPYCACHEPREFIX=/tmp/python-cache','search-platform-dev:local','-c','ruff format --check . && ruff check . && mypy --cache-dir=/tmp/mypy-cache'])
+p.joinpath('phase.txt').write_text('post-full-idle\n')
+idle_start=time.time()
+for interval in range(10):time.sleep(30)
+p.joinpath('post-full-idle-period.json').write_text(json.dumps({'start_epoch':idle_start,'end_epoch':time.time(),'seconds':time.time()-idle_start,'sleep_inhibited':True},indent=2)+'\n')
+checkpoint('after-post-full-idle')
+p.joinpath('phase.txt').write_text('qualification-complete-awaiting-docs\n')
+p.joinpath('qualification-results.json').write_text(json.dumps(results,indent=2)+'\n')
+print('Uninterrupted qualifications completed; no Docker restart occurred.',flush=True)

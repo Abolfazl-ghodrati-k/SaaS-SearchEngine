@@ -51,7 +51,7 @@ def _due(fixture):
     with fixture["admin"].begin() as connection:
         connection.execute(
             text("""UPDATE platform.generation_validation
-              SET next_attempt_at=clock_timestamp() WHERE tenant_id=:tenant"""),
+              SET next_attempt_at=clock_timestamp() WHERE tenant_id=:tenant AND status IN ('pending','retry_wait')"""),
             {"tenant": fixture["tenants"][0]},
         )
 
@@ -392,7 +392,7 @@ def test_transient_engine_outage_retries_and_recovers(indexing, monkeypatch):
     assert _request(indexing, generation).status_code == 202
     original = indexing["adapter"].verify_validation_structure
 
-    def unavailable(_generation):
+    def unavailable(_generation, _analyzer_version="1.0"):
         raise EngineFailure("ENGINE_UNAVAILABLE")
 
     monkeypatch.setattr(indexing["adapter"], "verify_validation_structure", unavailable)

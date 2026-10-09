@@ -1,0 +1,20 @@
+{
+  "frozen_before_execution": true,
+  "comparison": "four persistent worker processes versus the preserved four-thread and separately spawned 1/2/4 process runs",
+  "resources": "same four-CPU/1GiB container, fixed test PG/engine; four worker-role pools of one connection each",
+  "timing": "workers initialized before any bulk record staging; startup seconds reported separately; the entire measured post-publication projection/index/visibility pipeline is included without subtracting stages or startup after timing starts",
+  "normal_paths": "normal claim/process implementations, durable source/generation/incarnation/lease/tenant fences; no result/artifact/authority cache",
+  "unchanged_gates": {
+    "bulk_roots_per_second": 10,
+    "engine_index_roots_per_second": 10,
+    "pipeline_roots_per_second": 5,
+    "fanout_102_seconds_maximum": 60,
+    "snapshot_1000_commit_seconds_maximum": 100,
+    "errors": 0
+  },
+  "previous_failed_measurements": [
+    "finish-ingestion-performance-failed-2.json",
+    "finish-ingestion-performance-failed-3.json"
+  ],
+  "source_index_sha256": "899cd2c56dcb719d1080fe0b9dc7c305721d093d419eaba828064e876d119dc8"
+}

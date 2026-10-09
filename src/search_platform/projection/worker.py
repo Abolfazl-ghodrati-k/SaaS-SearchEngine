@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from search_platform.configuration.settings import Settings
 from search_platform.infrastructure.database import build_engine, check_database
+from search_platform.infrastructure.tracing import active, configure, workflow
 from search_platform.projection.store import (
     Claim,
     LeaseLost,
@@ -29,6 +30,7 @@ HEARTBEAT = Path("/tmp/search-worker-heartbeat")
 logger = logging.getLogger(__name__)
 
 
+@workflow("projection.process")
 def process_claim(engine: Engine, claim: Claim, settings: Settings) -> bool:
     try:
         snapshot = read_snapshot(engine, claim)
@@ -79,6 +81,8 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     settings = Settings()
+    trace_runtime = configure(settings, "projection")
+    active.set(trace_runtime)
     engine = build_engine(settings)
     worker_id = str(uuid4())
     cursor = ""
@@ -100,6 +104,17 @@ def main() -> None:
                     if stop.is_set():
                         break
                     cursor = tenant
+                    from search_platform.catalog.worker import (
+                        claim as claim_fanout,
+                    )
+                    from search_platform.catalog.worker import (
+                        process as process_fanout,
+                    )
+
+                    fanout = claim_fanout(engine, tenant, settings.worker_lease_seconds)
+                    if fanout is not None:
+                        worked = True
+                        process_fanout(engine, fanout)
                     claim = claim_work(engine, tenant, worker_id, settings.worker_lease_seconds)
                     if claim is not None:
                         worked = True
@@ -116,6 +131,8 @@ def main() -> None:
     finally:
         HEARTBEAT.unlink(missing_ok=True)
         engine.dispose()
+        if trace_runtime is not None:
+            trace_runtime.close()
 
 
 if __name__ == "__main__":

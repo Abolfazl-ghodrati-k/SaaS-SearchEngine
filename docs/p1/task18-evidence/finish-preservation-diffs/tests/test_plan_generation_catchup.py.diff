@@ -1,0 +1,55 @@
+--- inherited/tests/test_plan_generation_catchup.py
++++ final/tests/test_plan_generation_catchup.py
+@@ -368,3 +368,52 @@
+                     migration.downgrade()
+         finally:
+             transaction.rollback()
++
++
++def test_proof_lookup_upgrade_roundtrip_preserves_populated_authority_and_privileges(indexing):
++    complete_plan_rebuild(indexing)
++    assert request_catchup(indexing).status_code == 202
++    assert finish_catchup(indexing) == "caught_up"
++    spec = importlib.util.spec_from_file_location(
++        "bounded_proof_migration",
++        Path(__file__).resolve().parents[1]
++        / "migrations/versions/0060_bounded_generation_proof_lookup.py",
++    )
++    assert spec is not None and spec.loader is not None
++    migration = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(migration)
++    with indexing["admin"].connect() as connection:
++        transaction = connection.begin()
++        try:
++            authority = (
++                connection.execute(
++                    text(
++                        "SELECT row_to_json(c) FROM platform.generation_catchup c WHERE tenant_id=:t"
++                    ),
++                    {"t": indexing["tenants"][0]},
++                )
++                .scalars()
++                .all()
++            )
++            function = text("""SELECT proowner,prosecdef,proacl::text,proconfig,
++                pg_get_functiondef(oid) FROM pg_proc
++                WHERE oid='platform.guard_plan_generation_catchup()'::regprocedure""")
++            before = connection.execute(function).one()
++            with Operations.context(MigrationContext.configure(connection)):
++                migration.downgrade()
++                assert connection.execute(function).one()[:4] == before[:4]
++                migration.upgrade()
++            assert connection.execute(function).one() == before
++            assert (
++                connection.execute(
++                    text(
++                        "SELECT row_to_json(c) FROM platform.generation_catchup c WHERE tenant_id=:t"
++                    ),
++                    {"t": indexing["tenants"][0]},
++                )
++                .scalars()
++                .all()
++                == authority
++            )
++        finally:
++            transaction.rollback()

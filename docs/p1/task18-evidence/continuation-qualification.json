@@ -1,0 +1,449 @@
+{
+  "task": 18,
+  "status": "BLOCKED",
+  "qualification_state": "completed",
+  "recorded_at_utc": "2026-10-03T19:20:13.502726+00:00",
+  "schema_head": "0040",
+  "original_executable_blockers": "resolved",
+  "capability_parity_blocker": "open",
+  "matrix": [
+    {
+      "capability": "Item/title create, replace, patch, delete, recreate, visibility, read and projection",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Existing CAS/incarnation/scope fences; receipt/journal/outbox; complete materializations",
+      "evidence": "Public lifecycle, stale title/head/incarnation and SIGKILL tests",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Atomic publication of 1\u20131000 explicit caller-owned items",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Canonical scope/row locks; immutable publication evidence; ordinary workers",
+      "evidence": "Publication regressions and Task 18 lifecycle cases",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Snapshot staging, immutable manifest completion and resumable bounded apply",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "100 records/chunk, 1000 chunks, 100000 items; streamed completion; bounded apply transactions",
+      "evidence": "Snapshot suites, lazy digest memory bound and multibatch integration",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Atomic whole admitted snapshot-scope replacement/publication",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "READY is atomic; current apply changes active canonical items batch by batch; broader scope serving switch absent",
+      "evidence": "Frozen handoff versus current apply audit",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Source-owned canonical reads, receipts and checkpoint recovery",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Forced source RLS and source-qualified public reads",
+      "evidence": "Canonical recovery/security regressions",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Unicode lexical title matching, including space/ZWNJ equivalence",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Analyzer semantics 1.1 (`catalog_text_v2`), NFC canonical titles/query; standard tokenizer; digit/Arabic/Persian filters",
+      "evidence": "Original failing test unchanged; space, repeated/mixed whitespace, NFC and managed parity tests",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Tenant-wide authorized search and canonical title proof",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "One PostgreSQL-selected, resource-pinned generation; bounded tenant serving-proof function; source canonical RLS unchanged",
+      "evidence": "Original failing test unchanged; same-tenant different-source API; foreign tenant/bounds/privileges tests",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Deterministic first search window",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Fixed 20 engine candidates; score descending, exact item ID ascending; current canonical postfilter",
+      "evidence": "Repeated/equal-score tests",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Configured searchable fields and weights at query time",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Registry/compiler store these; public runtime still uses fixed title query",
+      "evidence": "Public OpenAPI/runtime inspection",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Configured typed filters",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "No public filter request contract or execution; unknown parameters reject",
+      "evidence": "Registry versus runtime inspection",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Configured facets and authorized eligible counts",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "No public facet execution",
+      "evidence": "Registry versus runtime inspection",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Configured sorts and same-offer correlation",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Only fixed relevance/ID ordering exists",
+      "evidence": "Frozen handoff and runtime inspection",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Opaque cursor/PIT pagination and serving-fence rejection",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "No cursor or PIT public serving contract",
+      "evidence": "Public OpenAPI/runtime inspection",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Brand/model/category/taxonomy and groups/offers/independent inventory",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Canonical schema and converter support only item/title; no required families or pinned references",
+      "evidence": "Canonical schema, routes and frozen catalog contract",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Required reverse-reference fan-out, grouping and deduplication",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Required richer entity dependencies absent",
+      "evidence": "Projection and frozen catalog/index audit",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Native deterministic source ordering",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Source registration and mutation ordering support platform CAS only",
+      "evidence": "Closed ordering schema",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Asynchronous resumable bulk record ingestion",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Required operation/chunk/validate/commit/status/abort lifecycle absent",
+      "evidence": "Frozen bulk API versus current routes",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Object-backed chunks/manifests and imports",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Snapshot bytes staged in PostgreSQL; no object-backed import path",
+      "evidence": "Snapshot/connector audit",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "File/export plus a distinct full-shape REST/webhook connector",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Existing unversioned REST fixture is title-only; full grouped/multi-offer campaign absent",
+      "evidence": "Frozen integration boundary and connector audit",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Versioned analyzer/compiler evolution and historical rollback interpretation",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Immutable analyzer version; compiler 1.0/1.1; managed plan\u2192construction\u2192B/C/D\u2192activation; old bytes retained",
+      "evidence": "Versioned rebuild, wrong-analyzer rejection, old/new real analysis and rollback tests",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Incremental/rebuild serving equivalence for supported title profiles",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Same canonical converter and ordinary journal/outbox/index/visibility machinery",
+      "evidence": "Lifecycle parity and new Unicode/compiler-1.1 parity",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Equivalence for all required richer/filter/facet/sort/cursor profiles",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Those profiles do not exist",
+      "evidence": "Capability audit",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Tasks 6\u201317 lifecycle/security/concurrency/crash boundaries",
+      "requirement": "REQUIRED FOR P1",
+      "boundary": "Existing leases, resource locks, immutable attempts and physical ownership retained",
+      "evidence": "Relevant regressions plus full-suite gate in evidence",
+      "classification": "QUALIFIED P1"
+    },
+    {
+      "capability": "Performance, restricted traffic, restore/HA and customer pilot campaign",
+      "requirement": "REQUIRED FOR P1; separate release gates",
+      "boundary": "Local correctness tests do not establish deployed/customer evidence; roadmap timing conflict remains open",
+      "evidence": "Release qualification",
+      "classification": "BLOCKED"
+    },
+    {
+      "capability": "Semantic/hybrid/vector retrieval, category prediction, personalization, conversational/MCP and image features",
+      "requirement": "EXPLICITLY POST-P1",
+      "boundary": "Later roadmap phases; no P1 implementation claim",
+      "evidence": "Roadmap future phases",
+      "classification": "EXPLICIT POST-P1"
+    },
+    {
+      "capability": "Dedicated placement/movement automation and multi-region serving",
+      "requirement": "EXPLICITLY POST-P1",
+      "boundary": "Frozen handoff section 6 defers offering these tiers",
+      "evidence": "Frozen handoff",
+      "classification": "EXPLICIT POST-P1"
+    }
+  ],
+  "independent_reproductions": {
+    "zwnj": {
+      "command": [
+        "docker",
+        "compose",
+        "--env-file",
+        ".env.example",
+        "--profile",
+        "test",
+        "run",
+        "--rm",
+        "tests",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_capability_parity.py::test_real_analyzer_unicode_behavior"
+      ],
+      "exit_code": 1,
+      "command_runtime_seconds": 37.5,
+      "pytest_summary": "1 failed, 3 passed, 2 warnings in 17.54s",
+      "pytest_runtime_seconds": 17.54,
+      "pytest_completed": true,
+      "passed": 3,
+      "failed": 1,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 2
+    },
+    "tenant_authority": {
+      "command": [
+        "docker",
+        "compose",
+        "--env-file",
+        ".env.example",
+        "--profile",
+        "test",
+        "run",
+        "--rm",
+        "tests",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_capability_parity.py::test_identical_ids_and_text_are_tenant_isolated_and_search_is_tenant_wide"
+      ],
+      "exit_code": 1,
+      "command_runtime_seconds": 30.863,
+      "pytest_summary": "1 failed, 2 warnings in 14.11s",
+      "pytest_runtime_seconds": 14.11,
+      "pytest_completed": true,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 2
+    }
+  },
+  "focused": {
+    "command": [
+      "docker",
+      "compose",
+      "--env-file",
+      ".env.example",
+      "--profile",
+      "test",
+      "run",
+      "--rm",
+      "tests",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "tests/test_capability_parity.py",
+      "tests/test_capability_parity_remediation.py"
+    ],
+    "exit_code": 0,
+    "command_runtime_seconds": 180.382,
+    "pytest_summary": "51 passed, 2 warnings in 156.30s (0:02:36)",
+    "pytest_runtime_seconds": 156.3,
+    "pytest_completed": true,
+    "passed": 51,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2
+  },
+  "lifecycle_regressions": {
+    "command": [
+      "docker",
+      "compose",
+      "--env-file",
+      ".env.example",
+      "--profile",
+      "test",
+      "run",
+      "--rm",
+      "tests",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "tests/test_release_qualification.py",
+      "tests/test_generation_recovery_migrations.py",
+      "tests/test_mutation_lifecycle.py",
+      "tests/test_publication.py",
+      "tests/test_snapshot.py",
+      "tests/test_snapshot_apply.py",
+      "tests/test_search.py",
+      "tests/test_visibility_lifecycle.py",
+      "tests/test_canonical_recovery.py",
+      "tests/test_projection.py",
+      "tests/test_indexing.py",
+      "tests/test_generation_planning.py",
+      "tests/test_generation_construction.py",
+      "tests/test_compiled_index_construction.py",
+      "tests/test_plan_generation_rebuild.py",
+      "tests/test_plan_generation_catchup.py",
+      "tests/test_plan_generation_validation.py",
+      "tests/test_plan_generation_activation.py",
+      "tests/test_generation_rollback.py",
+      "tests/test_generation_retirement.py",
+      "tests/test_generation_cleanup.py",
+      "tests/test_generation_recovery.py",
+      "tests/test_generation_abandonment.py"
+    ],
+    "exit_code": 0,
+    "command_runtime_seconds": 1267.155,
+    "pytest_summary": "382 passed, 2 warnings in 1242.90s (0:20:42)",
+    "pytest_runtime_seconds": 1242.9,
+    "pytest_completed": true,
+    "passed": 382,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2
+  },
+  "failed_full_gate_retained": {
+    "command": [
+      "docker",
+      "compose",
+      "--env-file",
+      ".env.example",
+      "--profile",
+      "test",
+      "run",
+      "--rm",
+      "tests"
+    ],
+    "exit_code": 1,
+    "command_runtime_seconds": 1408.239,
+    "pytest_summary": "2 failed, 713 passed, 2 warnings in 1353.79s (0:22:33)",
+    "pytest_runtime_seconds": 1353.79,
+    "pytest_completed": true,
+    "passed": 713,
+    "failed": 2,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2
+  },
+  "failed_case_rerun": {
+    "command": [
+      "docker",
+      "compose",
+      "--env-file",
+      ".env.example",
+      "--profile",
+      "test",
+      "run",
+      "--rm",
+      "tests",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion",
+      "tests/test_generation_validation.py"
+    ],
+    "exit_code": 0,
+    "command_runtime_seconds": 96.299,
+    "pytest_summary": "31 passed, 2 warnings in 81.87s (0:01:21)",
+    "pytest_runtime_seconds": 81.87,
+    "pytest_completed": true,
+    "passed": 31,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2
+  },
+  "whole_repository_static": {
+    "command": [
+      "docker",
+      "compose",
+      "--env-file",
+      ".env.example",
+      "--profile",
+      "test",
+      "run",
+      "--rm",
+      "--no-deps",
+      "--user",
+      "1000:1000",
+      "-v",
+      "/home/babi/Documents/Codes/SaasSearchEngine:/work",
+      "-w",
+      "/work",
+      "--entrypoint",
+      "sh",
+      "tests",
+      "-c",
+      "ruff format --check . && ruff check . && mypy"
+    ],
+    "exit_code": 0,
+    "runtime_seconds": 26.343,
+    "ruff_formatted_python_files": 304,
+    "ruff_check_passed": true,
+    "mypy_source_files": 98,
+    "mypy_passed": true
+  },
+  "final_full_gate": {
+    "command": [
+      "docker",
+      "compose",
+      "--env-file",
+      ".env.example",
+      "--profile",
+      "test",
+      "run",
+      "--rm",
+      "tests"
+    ],
+    "exit_code": 0,
+    "command_runtime_seconds": 1151.001,
+    "pytest_summary": "715 passed, 2 warnings in 1116.92s (0:18:36)",
+    "pytest_runtime_seconds": 1116.92,
+    "pytest_completed": true,
+    "passed": 715,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2
+  },
+  "preservation": "continuation-preservation.json",
+  "source_changes": "continuation-source.diff",
+  "earlier_failed_runs_retained": true,
+  "next_task_created": false,
+  "qualified_matrix_rows": 10,
+  "blocked_matrix_rows": 14,
+  "post_p1_matrix_rows": 2,
+  "final_image": "sha256:742d2ee2dbce6e19be9a5f11625bc6a7e41465c0bf4cacf2cbeadea010ca71e7",
+  "failed_cleanup_setup_root_cause": "unconfirmed; passed in lifecycle regressions, targeted rerun, and final full gate",
+  "test_timing_limits_changed": false,
+  "git_diff_check": {
+    "exit_code": 0,
+    "log": "continuation-diff-check-final.log"
+  }
+}

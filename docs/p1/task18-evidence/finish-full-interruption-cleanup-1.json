@@ -1,0 +1,23 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "tests",
+    "python",
+    "-c",
+    "import os,json\nfrom sqlalchemy import create_engine,text\nfrom test_acceptance import cleanup_tenants\ntenants=['acceptance-1ef0f76f-e354-4d8c-b72b-312b57d87ed1','acceptance-cebf6f16-8032-4f2e-992f-b3d7b5e6acf9']\nengine=create_engine(os.environ['TEST_ADMIN_URL'])\ntry:\n with engine.connect() as c:\n  before=set(c.execute(text('SELECT tenant_id FROM platform.tenant')).scalars())\n  assert set(tenants)<=before\n  assert c.execute(text('SELECT count(*) FROM platform.search_generation WHERE tenant_id IN (:a,:b)'),dict(a=tenants[0],b=tenants[1])).scalar_one()==0\n cleanup_tenants(engine,tenants)\n with engine.connect() as c:\n  after=set(c.execute(text('SELECT tenant_id FROM platform.tenant')).scalars())\n assert after==before-set(tenants)\n print(json.dumps(dict(owned_interrupted_test_tenants=tenants,removed=2,unrelated_tenants_preserved=True)))\nfinally:\n engine.dispose()\n"
+  ],
+  "exit_code": 0,
+  "command_runtime_seconds": 8.287450517000252
+}

@@ -1,0 +1,90 @@
+{
+  "task18_status": "BLOCKED",
+  "capability_parity_blocker_closed": false,
+  "p1_status": "IN PROGRESS",
+  "implemented_corrections": [
+    "bounded_snapshot_manifest_streaming",
+    "reject_unsupported_or_repeated_search_parameters",
+    "validate_engine_candidate_identity_types_duplicates_and_bounds",
+    "compare_served_title_with_canonical_title"
+  ],
+  "unresolved_contract_failures": [
+    "ZWNJ_to_space_analyzer_semantics",
+    "tenant_wide_search_vs_source_scoped_canonical_RLS"
+  ],
+  "broader_missing_p1_capabilities": [
+    "compiled_filter_facet_sort_weight_cursor_runtime",
+    "taxonomy_category_brand_model",
+    "groups_offers_inventory_same_offer_dedup",
+    "native_bulk_object_backed_ingestion",
+    "two_distinct_full_shape_connectors"
+  ],
+  "full_suite": {
+    "command": [
+      "docker",
+      "compose",
+      "--env-file",
+      ".env.example",
+      "--profile",
+      "test",
+      "run",
+      "--rm",
+      "tests"
+    ],
+    "exit_code": 1,
+    "command_runtime_seconds": 1112.876,
+    "pytest_summary": "2 failed, 698 passed, 2 warnings in 1087.90s (0:18:07)",
+    "pytest_runtime_seconds": 1087.9,
+    "pytest_completed": true,
+    "passed": 698,
+    "failed": 2,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2
+  },
+  "regressions": {
+    "command": [
+      "docker",
+      "compose",
+      "--env-file",
+      ".env.example",
+      "--profile",
+      "test",
+      "run",
+      "--rm",
+      "tests",
+      "pytest",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "tests/test_release_qualification.py",
+      "tests/test_generation_recovery_migrations.py",
+      "tests/test_mutation_lifecycle.py",
+      "tests/test_publication.py",
+      "tests/test_snapshot.py",
+      "tests/test_snapshot_apply.py",
+      "tests/test_search.py",
+      "tests/test_visibility_lifecycle.py",
+      "tests/test_canonical_recovery.py"
+    ],
+    "exit_code": 0,
+    "command_runtime_seconds": 127.078,
+    "pytest_summary": "116 passed, 2 warnings in 114.18s (0:01:54)",
+    "pytest_runtime_seconds": 114.18,
+    "pytest_completed": true,
+    "passed": 116,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2
+  },
+  "static": {
+    "ruff_format_exit_code": 0,
+    "ruff_check_exit_code": 0,
+    "ruff_python_files": 301,
+    "mypy_exit_code": 0,
+    "mypy_source_files": 98,
+    "mypy_strict": true
+  },
+  "git_diff_check_exit_code": 0
+}

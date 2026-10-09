@@ -1,13 +1,14 @@
 """Leased, plan-bound publication of one still-applicable validated generation."""
 
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, Engine, RowMapping, text
 
 from search_platform.configuration import compiled_index_construction, serving_baseline
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.generation_activation import PlanGenerationActivationStatus
+from search_platform.indexing import attempts as recovery_attempts
 from search_platform.indexing.catchup import _snapshot
 from search_platform.indexing.compiled_index import construction_body, contract_digest
 from search_platform.indexing.rebuild import _baseline_digest, _require_controller
@@ -19,6 +20,7 @@ from search_platform.indexing.validation import (
     _request_boundary,
     _verify_plan_resource,
 )
+from search_platform.infrastructure.tracing import workflow
 from search_platform.projection.store import LeaseLost, worker_transaction
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
@@ -32,6 +34,9 @@ def _status(
     row: RowMapping | dict[str, Any], duplicate: bool = False
 ) -> PlanGenerationActivationStatus:
     return PlanGenerationActivationStatus(
+        attempt_number=row["attempt_number"],
+        supersedes_id=row["supersedes_id"],
+        is_current=row["is_current"],
         generation_activation_id=str(row["generation_activation_id"]),
         tenant_id=row["tenant_id"],
         generation_id=str(row["generation_id"]),
@@ -151,6 +156,12 @@ def _prove(
 ) -> tuple[RowMapping, RowMapping, RowMapping, RowMapping, dict[str, Any]]:
     construction, rebuild, catchup, raw_validation = _resources(connection, generation)
     validation = _require_passed(raw_validation)
+    if catchup is None or validation["catchup_id"] != catchup["catchup_id"]:
+        raise AcceptanceError(
+            409,
+            "CATCHUP_ATTEMPT_STALE",
+            "Validation does not authorize the current catch-up attempt.",
+        )
     _verify_plan_resource(connection, generation, validation)
     artifact = compiled_index_construction._load_artifact(connection, generation)
     digest = contract_digest(artifact)
@@ -212,7 +223,7 @@ def _prove(
         .one()
     )
     fence, _ = serving_baseline.serving_fence(connection, generation["tenant_id"])
-    if fence != plan["serving_fence"]:
+    if fence != plan["serving_fence"] or fence != validation["serving_fence"]:
         raise AcceptanceError(
             409,
             "GENERATION_SERVING_FENCE_STALE",
@@ -239,6 +250,10 @@ def request(
     activation_id: str,
     plan_id: str,
     request_id: str,
+    *,
+    generation_activation_id: UUID | None = None,
+    supersedes_id: UUID | None = None,
+    validation_id: UUID | None = None,
 ) -> PlanGenerationActivationStatus:
     """Create one durable attempt only after re-proving passed D and serving fences."""
     with authenticated_transaction(engine, claims) as (connection, context):
@@ -247,20 +262,82 @@ def request(
             connection, context.tenant_id, registry_id, activation_id, plan_id
         )
         _require_controller(connection, context.tenant_id, context.source_id, lock=True)
+        identity_clause = (
+            "generation_activation_id=:identity"
+            if generation_activation_id
+            else "generation_plan_id=:plan AND attempt_number=1"
+        )
         existing = (
             connection.execute(
-                text("""SELECT * FROM platform.plan_generation_activation
-                  WHERE tenant_id=:tenant AND generation_plan_id=:plan"""),
-                {"tenant": context.tenant_id, "plan": plan_id},
+                text(
+                    "SELECT * FROM platform.plan_generation_activation_attempt WHERE tenant_id=:tenant AND "
+                    + identity_clause
+                ),
+                {
+                    "tenant": context.tenant_id,
+                    "plan": plan_id,
+                    "identity": generation_activation_id,
+                },
             )
             .mappings()
             .one_or_none()
         )
         if existing is not None:
+            if existing["generation_plan_id"] != plan_id or (
+                generation_activation_id is not None
+                and (
+                    existing["supersedes_id"] != supersedes_id
+                    or existing["validation_id"] != validation_id
+                )
+            ):
+                raise AcceptanceError(
+                    409, "IDEMPOTENCY_CONFLICT", "Activation attempt identity conflicts."
+                )
             return _status(existing, True)
+        previous = (
+            connection.execute(
+                text(
+                    "SELECT * FROM platform.plan_generation_activation WHERE tenant_id=:tenant AND generation_plan_id=:plan"
+                ),
+                {"tenant": context.tenant_id, "plan": plan_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if (previous is None and supersedes_id is not None) or (
+            previous is not None
+            and (
+                previous["generation_activation_id"] != supersedes_id
+                or previous["status"] not in ("invalidated", "failed")
+            )
+        ):
+            raise AcceptanceError(
+                409,
+                "ACTIVATION_PREDECESSOR_CONFLICT",
+                "Activation requires an exact failed or invalidated predecessor.",
+            )
         _, rebuild, catchup, validation, proof = _prove(
             connection, generation, context.source_id, worker=False
         )
+        if validation_id is not None and validation["validation_id"] != validation_id:
+            raise AcceptanceError(
+                409,
+                "VALIDATION_ATTEMPT_STALE",
+                "Activation must use the current validation attempt.",
+            )
+        if previous is not None:
+            if previous["validation_id"] == validation["validation_id"]:
+                raise AcceptanceError(
+                    409,
+                    "FRESH_VALIDATION_REQUIRED",
+                    "Revalidate before retrying an invalidated activation.",
+                )
+            connection.execute(
+                text(
+                    "UPDATE platform.plan_generation_activation_attempt SET is_current=false WHERE tenant_id=:tenant AND generation_activation_id=:identity"
+                ),
+                {"tenant": context.tenant_id, "identity": previous["generation_activation_id"]},
+            )
         active = serving_baseline.current_generation(connection, context.tenant_id)
         row = (
             connection.execute(
@@ -273,18 +350,18 @@ def request(
                    observation_digest,validation_completed_at,expected_serving_fence,
                    previous_generation_id,previous_generation_version,
                    previous_generation_epoch,previous_generation_activated_at,
-                   requested_principal_id,requested_source_id,requested_request_id)
+                   requested_principal_id,requested_source_id,requested_request_id,supersedes_id)
                   VALUES (:bucket,:tenant,:activation_resource,:generation,:plan,
                     :activation_intent,:registry,:registry_revision,:compilation,
                     :compiled_digest,:physical,:generation_version,:generation_epoch,:schema,
                     :contract_digest,:baseline_digest,:target_digest,:validation,
                     :observation_digest,:validation_completed_at,:serving_fence,
                     :previous_generation,:previous_version,:previous_epoch,
-                    :previous_activated_at,:principal,:source,:request) RETURNING *"""),
+                    :previous_activated_at,:principal,:source,:request,:supersedes_id) RETURNING *"""),
                 {
                     "bucket": generation["placement_bucket"],
                     "tenant": context.tenant_id,
-                    "activation_resource": uuid4(),
+                    "activation_resource": generation_activation_id or uuid4(),
                     "generation": generation["generation_id"],
                     "plan": plan_id,
                     "activation_intent": activation_id,
@@ -310,6 +387,7 @@ def request(
                     "principal": claims.sub,
                     "source": context.source_id,
                     "request": request_id,
+                    "supersedes_id": supersedes_id,
                 },
             )
             .mappings()
@@ -319,7 +397,13 @@ def request(
 
 
 def read(
-    engine: Engine, claims: Claims, registry_id: str, activation_id: str, plan_id: str
+    engine: Engine,
+    claims: Claims,
+    registry_id: str,
+    activation_id: str,
+    plan_id: str,
+    *,
+    generation_activation_id: UUID | None = None,
 ) -> PlanGenerationActivationStatus:
     with authenticated_transaction(engine, claims) as (connection, context):
         generation = compiled_index_construction._generation_for_plan(
@@ -328,13 +412,14 @@ def read(
         _require_controller(connection, context.tenant_id, context.source_id)
         row = (
             connection.execute(
-                text("""SELECT * FROM platform.plan_generation_activation
+                text("""SELECT * FROM platform.plan_generation_activation_attempt
                   WHERE tenant_id=:tenant AND generation_plan_id=:plan
-                    AND generation_id=:generation"""),
+                    AND generation_id=:generation AND (CAST(:identity AS uuid) IS NULL AND is_current OR generation_activation_id=CAST(:identity AS uuid))"""),
                 {
                     "tenant": context.tenant_id,
                     "plan": plan_id,
                     "generation": generation["generation_id"],
+                    "identity": generation_activation_id,
                 },
             )
             .mappings()
@@ -436,6 +521,12 @@ def _worker_proof(
     current = _current_boundary(connection, work["tenant_id"], "", worker=True)
     job = _owned_job(connection, work)
     generation = _worker_generation(connection, job)
+    if not recovery_attempts.actor_current(
+        connection, job["tenant_id"], job["requested_source_id"], job["requested_principal_id"]
+    ):
+        raise AcceptanceError(
+            409, "GENERATION_CONTROL_STALE", "The activation controller is no longer authoritative."
+        )
     _, _, _, validation, proof = _prove(
         connection,
         generation,
@@ -468,6 +559,7 @@ def _worker_proof(
     return job, generation, proof
 
 
+@workflow("generation.activation", transition=True)
 def process(engine: Engine, adapter: Any, work: dict[str, Any]) -> str:
     """Verify the exact index, then atomically swap PostgreSQL lifecycle state."""
     try:

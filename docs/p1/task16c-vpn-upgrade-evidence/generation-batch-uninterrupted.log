@@ -1,0 +1,28 @@
+ Container search-platform-tests-run-0e6b6d50efc1 Creating 
+ Container search-platform-tests-run-0e6b6d50efc1 Created 
+........................................................................ [ 26%]
+........................................................................ [ 52%]
+........................................................................ [ 79%]
+........................................................                 [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+6.64s call     tests/test_generation_cleanup.py::test_lease_expiry_during_external_proof_prevents_delete_start
+6.38s call     tests/test_generation_cleanup.py::test_expired_attempt_after_external_delete_cannot_complete
+4.92s call     tests/test_generation_cleanup.py::test_cleanup_deletes_only_owned_retired_index_preserving_serving_and_history
+4.65s call     tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[during_delete]
+4.54s call     tests/test_generation_cleanup.py::test_serving_change_is_reobserved_under_lock_without_reopening_target[False]
+4.43s call     tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[after_delete]
+4.42s call     tests/test_generation_cleanup.py::test_serving_change_is_reobserved_under_lock_without_reopening_target[True]
+4.42s call     tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[before_delete]
+4.37s call     tests/test_generation_cleanup.py::test_real_process_crashes_reconcile_external_deletion[before_completion_commit]
+4.25s call     tests/test_generation_retirement.py::test_retirement_serializes_with_real_serving_activation[retirement]
+272 passed, 2 warnings in 644.55s (0:10:44)

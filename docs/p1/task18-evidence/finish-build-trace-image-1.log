@@ -1,0 +1,132 @@
+ Image search-platform-dev:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.02kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 761B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+#3 ...
+
+#4 [internal] load metadata for ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82
+#4 DONE 1.8s
+
+#3 [internal] load metadata for docker.io/library/python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+#3 DONE 1.9s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 113B 0.0s done
+#5 DONE 0.0s
+
+#6 [stage-1  1/10] FROM docker.io/library/python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+#6 DONE 0.0s
+
+#7 [uv 1/1] FROM ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 476.10kB 0.1s done
+#8 DONE 0.1s
+
+#9 [stage-1  2/10] COPY --from=uv /uv /usr/local/bin/uv
+#9 CACHED
+
+#10 [stage-1  3/10] WORKDIR /app
+#10 CACHED
+
+#11 [stage-1  4/10] COPY pyproject.toml uv.lock ./
+#11 DONE 0.1s
+
+#12 [stage-1  5/10] RUN uv sync --frozen --no-install-project
+#12 0.645 Using CPython 3.12.13 interpreter at: /usr/local/bin/python3
+#12 0.645 Creating virtual environment at: .venv
+#12 24.26 Downloading mypy (14.1MiB)
+#12 24.26 Downloading sqlalchemy (3.2MiB)
+#12 24.27 Downloading psycopg-binary (5.0MiB)
+#12 25.48 Downloading pydantic-core (2.0MiB)
+#12 25.90 Downloading ruff (9.9MiB)
+#12 27.78 Downloading pygments (1.2MiB)
+#12 28.06  Downloaded pydantic-core
+#12 28.86  Downloaded pygments
+#12 32.21  Downloaded sqlalchemy
+#12 32.42  Downloaded psycopg-binary
+#12 34.58  Downloaded ruff
+#12 36.27  Downloaded mypy
+#12 36.28 Prepared 47 packages in 35.61s
+#12 36.94 Installed 47 packages in 661ms
+#12 36.94  + alembic==1.20.0
+#12 36.94  + annotated-doc==0.0.5
+#12 36.94  + annotated-types==0.8.0
+#12 36.94  + anyio==4.15.1
+#12 36.94  + certifi==2026.7.22
+#12 36.94  + charset-normalizer==3.5.2
+#12 36.94  + click==8.5.0
+#12 36.94  + fastapi==0.141.1
+#12 36.94  + googleapis-common-protos==1.75.5
+#12 36.94  + greenlet==3.5.5
+#12 36.94  + h11==0.16.0
+#12 36.94  + httpcore==1.0.9
+#12 36.94  + httpx==0.28.1
+#12 36.94  + idna==3.19
+#12 36.94  + iniconfig==2.3.0
+#12 36.94  + librt==0.15.0
+#12 36.94  + mako==1.4.1
+#12 36.94  + markupsafe==3.0.3
+#12 36.94  + mypy==1.20.2
+#12 36.94  + mypy-extensions==1.1.0
+#12 36.94  + opentelemetry-api==1.44.0
+#12 36.94  + opentelemetry-exporter-otlp-proto-common==1.44.0
+#12 36.94  + opentelemetry-exporter-otlp-proto-http==1.44.0
+#12 36.94  + opentelemetry-proto==1.44.0
+#12 36.94  + opentelemetry-sdk==1.44.0
+#12 36.94  + opentelemetry-semantic-conventions==0.65b0
+#12 36.94  + packaging==26.3
+#12 36.94  + pathspec==1.1.1
+#12 36.94  + pluggy==1.6.0
+#12 36.94  + protobuf==7.36.2
+#12 36.94  + psycopg==3.3.5
+#12 36.94  + psycopg-binary==3.3.5
+#12 36.94  + pydantic==2.13.5
+#12 36.94  + pydantic-core==2.46.5
+#12 36.94  + pydantic-settings==2.15.0
+#12 36.94  + pygments==2.21.0
+#12 36.94  + pyjwt==2.14.0
+#12 36.94  + pytest==9.1.1
+#12 36.94  + python-dotenv==1.2.3
+#12 36.94  + requests==2.34.2
+#12 36.94  + ruff==0.16.7
+#12 36.94  + sqlalchemy==2.0.52
+#12 36.94  + starlette==1.6.0
+#12 36.94  + typing-extensions==4.16.0
+#12 36.94  + typing-inspection==0.4.4
+#12 36.94  + urllib3==2.8.0
+#12 36.94  + uvicorn==0.52.4
+#12 DONE 37.8s
+
+#13 [stage-1  6/10] COPY src ./src
+#13 DONE 0.2s
+
+#14 [stage-1  7/10] COPY migrations ./migrations
+#14 DONE 0.1s
+
+#15 [stage-1  8/10] COPY alembic.ini ./
+#15 DONE 0.1s
+
+#16 [stage-1  9/10] COPY tests ./tests
+#16 DONE 0.1s
+
+#17 [stage-1 10/10] RUN useradd --uid 10001 --create-home app
+#17 DONE 0.5s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 2.0s done
+#18 writing image sha256:1c0e1f4211e3d5cc541017ac785aa459525fab1acf7fc0e844e9d10a12bd96be done
+#18 naming to docker.io/library/search-platform-dev:local 0.0s done
+#18 DONE 2.0s
+
+#19 resolving provenance for metadata file
+#19 DONE 0.0s
+ Image search-platform-dev:local Built 

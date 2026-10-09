@@ -12,7 +12,7 @@ from test_acceptance import setup as setup_fixture
 from test_indexing import generation, take
 from test_indexing import indexing as indexing_fixture
 from test_projection import claim as projection_claim
-from test_projection import finish
+from test_projection import finish, started_processes
 from test_projection import projection as projection_fixture
 
 from search_platform.configuration.settings import Settings
@@ -163,9 +163,9 @@ def test_worker_crash_after_search_recovers(indexing):
         target=crash_after_search,
         args=(os.environ["TEST_WORKER_URL"], indexing["tenants"][0]),
     )
-    child.start()
-    child.join(30)
-    assert child.exitcode == 29
+    with started_processes([child]):
+        child.join(30)
+        assert child.exitcode == 29
     assert rows(indexing, "visibility_progress") == []
     time.sleep(1.1)
     recovered = visibility_claim(indexing)

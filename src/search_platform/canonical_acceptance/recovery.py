@@ -91,3 +91,16 @@ def read_scope(engine: Engine, claims: Claims, scope_id: str) -> CanonicalScopeC
             source_id=context.source_id,
             **row,
         )
+
+
+def read_owned_scope(engine: Engine, claims: Claims) -> CanonicalScopeCheckpoint:
+    with authenticated_transaction(engine, claims) as (connection, context):
+        scope = connection.execute(
+            text(
+                "SELECT scope_id FROM platform.ownership_scope WHERE tenant_id=:tenant AND source_id=:source AND entity_type='item' AND domain='metadata'"
+            ),
+            {"tenant": context.tenant_id, "source": context.source_id},
+        ).scalar_one_or_none()
+        if scope is None:
+            raise AcceptanceError(403, "AUTHORIZATION_FAILED", "Owned item scope required.")
+    return read_scope(engine, claims, scope)

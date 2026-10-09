@@ -24,10 +24,42 @@ def construction_body(
             "type": field.indexed_type,
             "index": field.indexed,
         }
-        if field.indexed_type != "text":
+        if field.indexed_type not in ("text", "nested", "object"):
             value["doc_values"] = field.doc_values
         if field.analyzer is not None:
             value["analyzer"] = field.analyzer
+        if field.indexed_type == "nested":
+            from search_platform.catalog.projection import (
+                ATTRIBUTE_TYPES,
+                OFFER_TYPES,
+                OFFER_TYPES_V1,
+            )
+
+            nested_types = (
+                ATTRIBUTE_TYPES
+                if field.path == "attributes"
+                else OFFER_TYPES
+                if artifact.index_contract.schema_version == "catalog-index-v2"
+                else OFFER_TYPES_V1
+            )
+            value = {
+                "type": "nested",
+                "dynamic": "strict",
+                "properties": {
+                    path: {
+                        "type": kind,
+                        **({"coerce": False} if kind == "long" else {}),
+                        **({"analyzer": "catalog_text_v2"} if kind == "text" else {}),
+                    }
+                    for path, kind in nested_types.items()
+                },
+            }
+        elif field.indexed_type == "object":
+            value = {"type": "object", "enabled": False}
+        elif field.indexed_type == "long" and artifact.index_contract.schema_version.startswith(
+            "catalog-index-"
+        ):
+            value["coerce"] = False
         properties[field.path] = value
 
     settings: dict[str, Any] = {
@@ -39,7 +71,12 @@ def construction_body(
         char_filter_names = {name for analyzer in analyzers for name in analyzer.char_filters}
         settings["analysis"] = {
             "char_filter": {
-                name: {"type": "mapping", "mappings": ["\u200c=>\u0020"]}
+                name: {
+                    "type": "mapping",
+                    "mappings": [
+                        r"\u200c=>\u0020" if name == "zwnj_space_v2" else "\u200c=>\u0020"
+                    ],
+                }
                 for name in sorted(char_filter_names)
             },
             "analyzer": {

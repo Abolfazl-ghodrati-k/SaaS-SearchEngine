@@ -1,0 +1,74 @@
+ Container search-platform-tests-run-17777beb7749 Creating 
+ Container search-platform-tests-run-17777beb7749 Created 
+...F...F............................                                     [100%]
+=================================== FAILURES ===================================
+__ test_identical_ids_and_text_are_tenant_isolated_and_search_is_tenant_wide ___
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-c39adac8-f884-43d8-9793-c1f41a71044c', 'acceptance-53faeec5-3e7b-4e92-b756-5f6e0887ce2a'], ...}
+
+    def test_identical_ids_and_text_are_tenant_isolated_and_search_is_tenant_wide(indexing):
+        for index in (0, 1):
+            accept(indexing, body(payload={"title": "identical catalog"}), index)
+            assert publication(indexing, index, ["same-item"]).status_code == 202
+            project_all(indexing, indexing["tenants"][index])
+            bootstrap(indexing, index)
+            assert_results(indexing, "identical", "identical catalog", index)
+        tenant_wide = indexing["client"].get(
+            "/v1/search?q=identical", headers={"Authorization": "Bearer " + indexing["other"]}
+        )
+>       assert tenant_wide.status_code == 200 and len(tenant_wide.json()["items"]) == 1
+E       assert (200 == 200 and 0 == 1)
+E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   0 = len([])
+
+tests/test_capability_parity.py:288: AssertionError
+_ test_real_analyzer_unicode_behavior[\u0645\u06cc \u0631\u0648\u062f-\u0645\u06cc\u200c\u0631\u0648\u062f] _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-d36944f4-db83-4de5-b784-0809ff65331d', 'acceptance-3822c047-7c9a-4afc-af54-2f2a49545478'], ...}
+query = 'می رود', title = 'می\u200cرود'
+
+    @pytest.mark.parametrize(
+        "query,title",
+        [("cafe\u0301", "Café"), ("كالا", "کالا"), ("۱۲۳", "123"), ("می رود", "می\u200cرود")],
+    )
+    def test_real_analyzer_unicode_behavior(indexing, query, title):
+        accept(indexing, body(payload={"title": title}))
+        assert publication(indexing, 0, ["same-item"]).status_code == 202
+        project_all(indexing, indexing["tenants"][0])
+        bootstrap(indexing)
+>       assert_results(indexing, query, title)
+
+tests/test_capability_parity.py:312: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-d36944f4-db83-4de5-b784-0809ff65331d', 'acceptance-3822c047-7c9a-4afc-af54-2f2a49545478'], ...}
+query = 'می رود', title = 'می\u200cرود', index = 0
+
+    def assert_results(fixture, query, title, index=0):
+        response = get(fixture, index, query)
+        assert response.status_code == 200, response.text
+>       assert response.json() == {
+            "items": [] if title is None else [{"item_id": "same-item", "title": title}]
+        }
+E       AssertionError: assert {'items': []} == {'items': [{'...ی\u200cرود'}]}
+E         
+E         Differing items:
+E         {'items': []} != {'items': [{'item_id': 'same-item', 'title': 'می\u200cرود'}]}
+E         Use -v to get more diff
+
+tests/test_capability_parity.py:132: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_capability_parity.py::test_identical_ids_and_text_are_tenant_isolated_and_search_is_tenant_wide
+FAILED tests/test_capability_parity.py::test_real_analyzer_unicode_behavior[\u0645\u06cc \u0631\u0648\u062f-\u0645\u06cc\u200c\u0631\u0648\u062f]
+2 failed, 34 passed, 2 warnings in 70.72s (0:01:10)
+

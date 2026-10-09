@@ -11,7 +11,17 @@ from search_platform.contracts.errors import AcceptanceError
 from search_platform.indexing.compiled_index import construction_body, contract_digest
 from search_platform.indexing.document import canonical_json, convert
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+from search_platform.infrastructure.tracing import workflow
 from search_platform.projection.store import LeaseLost, worker_transaction
+
+
+def lock_resource(connection: Connection, generation: UUID, *, shared: bool = False) -> None:
+    """Readers pin the concrete resource; creation and deletion take exclusive locks."""
+    function = "pg_advisory_xact_lock_shared" if shared else "pg_advisory_xact_lock"
+    connection.execute(
+        text(f"SELECT {function}(hashtextextended(:identity,0))"),
+        {"identity": f"generation-resource:{generation}"},
+    )
 
 
 def lock_tenant(connection: Connection, tenant: str) -> None:
@@ -157,22 +167,34 @@ def finish(
         ).scalar_one_or_none()
         if completed is None:
             raise LeaseLost()
-        refresh_progress(connection, work["tenant_id"])
+        refresh_progress(connection, work["tenant_id"], work["item_id"])
         transition(connection, work, "completed", "engine_acknowledged")
         if checkpoint:
             checkpoint()
 
 
-def refresh_progress(connection: Connection, tenant: str) -> None:
+def refresh_progress(connection: Connection, tenant: str, item_id: str | None = None) -> None:
+    # An acknowledgment changes one item's progress. Generation topology changes
+    # use the default full refresh under the same tenant fence. Rewriting every
+    # materialization after every item creates quadratic work and serialized WAL.
+    predicate = (
+        ""
+        if item_id is None
+        else " AND m.item_id=:item AND m.placement_bucket="
+        "(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=:tenant)"
+    )
     connection.execute(
-        text("""UPDATE platform.item_materialization m SET indexing_state=CASE WHEN
+        text(
+            """UPDATE platform.item_materialization m SET indexing_state=CASE WHEN
         EXISTS (SELECT FROM platform.search_generation g WHERE g.tenant_id=m.tenant_id AND g.state IN ('building','active'))
         AND NOT EXISTS (SELECT FROM platform.search_generation g LEFT JOIN platform.index_progress p
           ON p.tenant_id=g.tenant_id AND p.placement_bucket=g.placement_bucket AND p.generation_id=g.generation_id
           AND p.item_id=m.item_id AND p.projection_revision>=m.projection_revision AND p.incarnation=m.incarnation
           WHERE g.tenant_id=m.tenant_id AND g.state IN ('building','active') AND p.item_id IS NULL)
-        THEN 'indexed' ELSE 'pending' END WHERE m.tenant_id=:tenant"""),
-        {"tenant": tenant},
+        THEN 'indexed' ELSE 'pending' END WHERE m.tenant_id=:tenant"""
+            + predicate
+        ),
+        {"tenant": tenant, "item": item_id},
     )
 
 
@@ -192,6 +214,7 @@ def retry(engine: Engine, work: dict[str, Any], code: str, terminal: bool = Fals
             transition(connection, work, state, code[:64])
 
 
+@workflow("index.process")
 def process(
     engine: Engine,
     adapter: OpenSearch,
@@ -221,6 +244,12 @@ def process(
                 .mappings()
                 .one_or_none()
             )
+            source_id = connection.execute(
+                text(
+                    "SELECT source_id FROM platform.canonical_item WHERE tenant_id=:tenant AND item_id=:item"
+                ),
+                {"tenant": work["tenant_id"], "item": work["item_id"]},
+            ).scalar_one()
             if owned is None or generation is None:
                 raise LeaseLost()
             if generation["generation_plan_id"] is not None:
@@ -265,7 +294,7 @@ def process(
                     or rebuild["generation_plan_id"] != generation["generation_plan_id"]
                     or rebuild["physical_index"] != generation["physical_index"]
                     or (
-                        generation["state"] != "retained"
+                        generation["state"] == "building"
                         and rebuild["generation_version"] != generation["version"]
                     )
                     or rebuild["generation_epoch"] != generation["epoch"]
@@ -278,8 +307,19 @@ def process(
                 ):
                     raise EngineFailure("GENERATION_REBUILD_PROVENANCE_FAILURE", True)
                 compiled_index_construction._verify_plan_binding(connection, generation)
-                artifact = compiled_index_construction._load_artifact(connection, generation)
-                digest = contract_digest(artifact)
+                if generation["state"] == "active":
+                    from search_platform.indexing.rollback import _prior_activation, _provenance
+
+                    activation = _prior_activation(connection, generation)
+                    artifact, digest = _provenance(connection, generation, activation)
+                    if (
+                        rebuild["status"] != "rebuilt"
+                        or activation["serving_generation_version"] > generation["version"]
+                    ):
+                        raise EngineFailure("GENERATION_REBUILD_PROVENANCE_FAILURE", True)
+                else:
+                    artifact = compiled_index_construction._load_artifact(connection, generation)
+                    digest = contract_digest(artifact)
                 if (
                     construction["index_contract_digest"] != digest
                     or rebuild["index_contract_digest"] != digest
@@ -300,10 +340,21 @@ def process(
             work["canonical_revision"],
             work["projection_revision"],
             work["materialization_hash"],
+            source_id=source_id,
+            grouping=artifact.grouping.model_dump(mode="json")
+            if compiled_target is not None and artifact.grouping is not None
+            else None,
+            catalog_schema=artifact.index_contract.schema_version
+            if compiled_target is not None
+            else "title-index-v1",
+            include_catalog=compiled_target is not None
+            and artifact.index_contract.schema_version.startswith("catalog-index-"),
         )
         adapter.ready()
         if compiled_target is None:
-            adapter.write(UUID(str(work["generation_id"])), document)
+            adapter.write(
+                UUID(str(work["generation_id"])), document, generation["analyzer_version"]
+            )
         else:
             adapter.write_compiled(compiled_target[0], document, compiled_target[1])
         if after_write:

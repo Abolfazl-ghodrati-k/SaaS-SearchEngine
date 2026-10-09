@@ -17,6 +17,7 @@ from search_platform.indexing.validation import (
     _clean_boundary,
     _request_boundary,
 )
+from search_platform.infrastructure.tracing import workflow
 from search_platform.projection.store import LeaseLost, worker_transaction
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
@@ -547,9 +548,10 @@ def _scan(connection: Connection, work: dict[str, Any], job: RowMapping) -> str:
 def _drain(connection: Connection, work: dict[str, Any]) -> str:
     unsatisfied = connection.execute(
         text("""SELECT 1 FROM platform.generation_rebuild_item b
-          LEFT JOIN platform.index_progress p
-            ON (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
+          LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
+            WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
                (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
+            LIMIT 1) p ON true
           WHERE b.placement_bucket=:placement_bucket AND b.tenant_id=:tenant_id
             AND b.generation_id=:target_generation_id AND (p.item_id IS NULL
               OR p.projection_revision<b.required_projection_revision
@@ -655,6 +657,7 @@ def _commit(
     return str(changed)
 
 
+@workflow("generation.rollback", transition=True)
 def process(engine: Engine, adapter: Any, work: dict[str, Any]) -> str:
     """Verify, converge one bounded page, or atomically publish the rollback target."""
     try:

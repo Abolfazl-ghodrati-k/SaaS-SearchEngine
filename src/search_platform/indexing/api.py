@@ -6,22 +6,40 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Request, Response
 
 from search_platform.canonical_acceptance.api import authenticate, errors
+from search_platform.configuration.serving_baseline_api import key_matches
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.contracts.generation_abandonment import (
+    GenerationAbandonmentRequest,
+    GenerationAbandonmentStatus,
+)
 from search_platform.contracts.generation_activation import GenerationActivationResult
 from search_platform.contracts.generation_catchup import GenerationCatchupStatus
+from search_platform.contracts.generation_cleanup import (
+    GenerationCleanupRequest,
+    GenerationCleanupStatus,
+)
 from search_platform.contracts.generation_rebuild import GenerationRebuildStatus
 from search_platform.contracts.generation_rebuild_diagnostics import GenerationRebuildDiagnostics
+from search_platform.contracts.generation_retirement import (
+    GenerationRetirementRequest,
+    GenerationRetirementStatus,
+)
 from search_platform.contracts.generation_rollback import (
     GenerationRollbackRequest,
     GenerationRollbackStatus,
 )
 from search_platform.contracts.generation_validation import GenerationValidationStatus
+from search_platform.indexing import abandonment
 from search_platform.indexing.activation import activate
 from search_platform.indexing.catchup import read as read_catchup
 from search_platform.indexing.catchup import request as request_catchup_job
+from search_platform.indexing.cleanup import read as read_cleanup
+from search_platform.indexing.cleanup import request as request_cleanup_job
 from search_platform.indexing.observability import read_diagnostics
 from search_platform.indexing.rebuild import read
 from search_platform.indexing.rebuild import request as request_rebuild_job
+from search_platform.indexing.retirement import read as read_retirement
+from search_platform.indexing.retirement import request as retire_generation
 from search_platform.indexing.rollback import read as read_rollback
 from search_platform.indexing.rollback import request as request_rollback_job
 from search_platform.indexing.validation import read as read_validation
@@ -29,6 +47,76 @@ from search_platform.indexing.validation import request as request_validation_jo
 from search_platform.tenancy.authentication import Claims
 
 router = APIRouter()
+
+
+@router.post(
+    "/v1/generations/{generation_id}/cleanup",
+    response_model=GenerationCleanupStatus,
+    status_code=202,
+    responses={**errors, 200: {"model": GenerationCleanupStatus}},
+    description="Persist exact retired-generation physical cleanup authority for leased execution.",
+)
+def request_generation_cleanup(
+    generation_id: UUID,
+    body: GenerationCleanupRequest,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+    cleanup_id: Annotated[UUID, Header(alias="Idempotency-Key")],
+) -> GenerationCleanupStatus:
+    result = request_cleanup_job(
+        request.app.state.engine, claims, generation_id, cleanup_id, request.state.request_id
+    )
+    response.status_code = 200 if result.duplicate else 202
+    return result
+
+
+@router.get(
+    "/v1/generations/{generation_id}/cleanup",
+    response_model=GenerationCleanupStatus,
+    responses=errors,
+)
+def get_generation_cleanup(
+    generation_id: UUID,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> GenerationCleanupStatus:
+    return read_cleanup(request.app.state.engine, claims, generation_id)
+
+
+@router.post(
+    "/v1/generations/{generation_id}/retirement",
+    response_model=GenerationRetirementStatus,
+    status_code=201,
+    responses={**errors, 200: {"model": GenerationRetirementStatus}},
+    description="Atomically retire one retained generation; its physical index and history remain.",
+)
+def request_generation_retirement(
+    generation_id: UUID,
+    body: GenerationRetirementRequest,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+    retirement_id: Annotated[UUID, Header(alias="Idempotency-Key")],
+) -> GenerationRetirementStatus:
+    result = retire_generation(
+        request.app.state.engine, claims, generation_id, retirement_id, request.state.request_id
+    )
+    response.status_code = 200 if result.duplicate else 201
+    return result
+
+
+@router.get(
+    "/v1/generations/{generation_id}/retirement",
+    response_model=GenerationRetirementStatus,
+    responses=errors,
+)
+def get_generation_retirement(
+    generation_id: UUID,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> GenerationRetirementStatus:
+    return read_retirement(request.app.state.engine, claims, generation_id)
 
 
 @router.post(
@@ -181,3 +269,35 @@ def get_rebuild_diagnostics(
     generation_id: UUID, request: Request, claims: Annotated[Claims, Depends(authenticate)]
 ) -> GenerationRebuildDiagnostics:
     return read_diagnostics(request.app.state.engine, claims, generation_id)
+
+
+@router.post(
+    "/v1/generations/{generation_id}/abandonment",
+    response_model=GenerationAbandonmentStatus,
+    status_code=201,
+    responses=errors,
+)
+def abandon_generation(
+    generation_id: UUID,
+    body: GenerationAbandonmentRequest,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> GenerationAbandonmentStatus:
+    key_matches(request, str(body.abandonment_id))
+    result = abandonment.request(
+        request.app.state.engine, claims, generation_id, body, request.state.request_id
+    )
+    response.status_code = 200 if result.duplicate else 201
+    return result
+
+
+@router.get(
+    "/v1/generations/{generation_id}/abandonment",
+    response_model=GenerationAbandonmentStatus,
+    responses=errors,
+)
+def get_abandonment(
+    generation_id: UUID, request: Request, claims: Annotated[Claims, Depends(authenticate)]
+) -> GenerationAbandonmentStatus:
+    return abandonment.read(request.app.state.engine, claims, generation_id)

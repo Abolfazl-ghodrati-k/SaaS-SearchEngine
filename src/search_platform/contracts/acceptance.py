@@ -2,10 +2,20 @@
 
 import unicodedata
 from datetime import datetime, timezone
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+if TYPE_CHECKING:
+    from search_platform.contracts.catalog import ItemCatalog
 
 OpaqueId = Annotated[str, Field(min_length=1, max_length=128, pattern=r"^[^\x00-\x1f\x7f]+$")]
 Revision = Annotated[int, Field(strict=True, ge=0, le=9223372036854775807)]
@@ -26,7 +36,16 @@ class Ordering(Contract):
     expected_domain_revision: Revision
 
 
+class NativeOrdering(Contract):
+    mode: Literal["native"]
+    source_version: Revision
+    expected_head_revision: Revision = 0
+    expected_domain_revision: Revision = 0
+
+
 class ItemMetadata(Contract):
+    catalog: "ItemCatalog | None" = Field(default=None, exclude_if=lambda value: value is None)
+
     title: str = Field(min_length=1, max_length=1024, pattern=r"^[^\x00]+$")
 
     @field_validator("title")
@@ -36,6 +55,8 @@ class ItemMetadata(Contract):
 
 
 class ItemPatch(Contract):
+    catalog: "ItemCatalog | None" = None
+
     title: str | None = Field(default=None, min_length=1, max_length=1024, pattern=r"^[^\x00]+$")
 
     @field_validator("title")
@@ -61,7 +82,7 @@ class MutationBase(Contract):
     domain: Literal["metadata", "lifecycle"]
     authority_generation: Annotated[int, Field(strict=True, ge=1, le=9223372036854775807)]
     scope_epoch: Annotated[int, Field(strict=True, ge=1, le=9223372036854775807)]
-    ordering: Ordering
+    ordering: Annotated[Ordering | NativeOrdering, Field(discriminator="mode")]
     observed_at: AwareDatetime
     trace: Trace | None = None
 
@@ -90,7 +111,7 @@ class ItemReplace(ExistingMutation):
 class ItemPatchMutation(ExistingMutation):
     domain: Literal["metadata"]
     operation: Literal["patch"]
-    field_mask: Annotated[list[Literal["title"]], Field(min_length=1, max_length=16)]
+    field_mask: Annotated[list[Literal["title", "catalog"]], Field(min_length=1, max_length=16)]
     payload: ItemPatch
 
     @model_validator(mode="after")
@@ -99,7 +120,7 @@ class ItemPatchMutation(ExistingMutation):
         supplied = self.payload.model_fields_set
         if len(mask) != len(self.field_mask) or mask != supplied:
             raise ValueError("field_mask must exactly name supplied patch fields")
-        if self.payload.title is None:
+        if "title" in self.payload.model_fields_set and self.payload.title is None:
             raise ValueError("title is not nullable")
         return self
 
@@ -201,3 +222,9 @@ class ErrorDetail(Contract):
 class ErrorResponse(Contract):
     request_id: str
     error: ErrorDetail
+
+
+from search_platform.contracts.catalog import ItemCatalog  # noqa: E402
+
+ItemMetadata.model_rebuild()
+ItemPatch.model_rebuild()

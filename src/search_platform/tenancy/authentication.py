@@ -1,8 +1,8 @@
 """Local trusted-issuer bearer verification; no tenant selection from HTTP payloads."""
 
 from collections.abc import Iterator
-from contextlib import contextmanager
-from typing import Annotated
+from contextlib import contextmanager, nullcontext
+from typing import Annotated, ContextManager
 
 import jwt
 from pydantic import BaseModel, Field, ValidationError
@@ -62,36 +62,68 @@ def verify_bearer(authorization: str | None, settings: Settings) -> Claims:
 
 
 @contextmanager
+def _connection_transaction(connection: Connection) -> Iterator[Connection]:
+    with connection.begin():
+        yield connection
+
+
+@contextmanager
 def authenticated_transaction(
-    engine: Engine, claims: Claims
+    engine: Engine | Connection, claims: Claims, *, compact: bool = False
 ) -> Iterator[tuple[Connection, TenantContext]]:
     context = TenantContext(tenant_id=claims.tenant_id, source_id=claims.source_id)
-    with engine.begin() as connection:
-        connection.execute(
-            text(
-                "SELECT set_config('app.tenant_id', :tenant, true), "
-                "set_config('app.source_id', :source, true)"
-            ),
-            {"tenant": context.tenant_id, "source": context.source_id},
-        )
-        source = (
+    transaction: ContextManager[Connection]
+    if isinstance(engine, Connection):
+        if not engine.in_transaction():
+            if not compact:
+                raise ValueError("Shared canonical connection needs an active transaction")
+            transaction = _connection_transaction(engine)
+        else:
+            transaction = nullcontext(engine)
+    else:
+        transaction = engine.begin()
+    with transaction as connection:
+        parameters = {
+            "tenant": context.tenant_id,
+            "source": context.source_id,
+            "principal": claims.sub,
+            "credential": claims.credential_version,
+        }
+        if compact:
+            valid = connection.execute(
+                text(
+                    "SELECT platform.authenticate_source_context(:tenant,:source,:principal,:credential)"
+                ),
+                parameters,
+            ).scalar_one()
+        else:
             connection.execute(
                 text(
-                    "SELECT principal_id, active, credential_version "
-                    "FROM platform.source_registration WHERE tenant_id=:tenant "
-                    "AND source_id=:source"
+                    "SELECT set_config('app.tenant_id', :tenant, true), "
+                    "set_config('app.source_id', :source, true), "
+                    "set_config('app.principal_id', :principal, true), "
+                    "set_config('app.credential_version', CAST(:credential AS text), true)"
                 ),
-                {"tenant": context.tenant_id, "source": context.source_id},
+                parameters,
             )
-            .mappings()
-            .one_or_none()
-        )
-        if (
-            source is None
-            or not source["active"]
-            or source["principal_id"] != claims.sub
-            or source["credential_version"] != claims.credential_version
-        ):
+            source = (
+                connection.execute(
+                    text(
+                        "SELECT principal_id,active,credential_version FROM platform.source_registration "
+                        "WHERE tenant_id=:tenant AND source_id=:source"
+                    ),
+                    parameters,
+                )
+                .mappings()
+                .one_or_none()
+            )
+            valid = (
+                source is not None
+                and source["active"]
+                and source["principal_id"] == claims.sub
+                and source["credential_version"] == claims.credential_version
+            )
+        if not valid:
             raise AcceptanceError(
                 401, "AUTHENTICATION_FAILED", "Valid bearer credentials required."
             )

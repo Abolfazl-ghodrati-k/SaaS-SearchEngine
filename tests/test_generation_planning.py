@@ -8,6 +8,7 @@ import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from generation_test_support import activate_legacy_fixture
+from generation_test_support import withdraw_and_retire_legacy_fixture as retire
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from test_acceptance import setup as setup
@@ -26,7 +27,7 @@ from test_serving_baseline import (
 
 from search_platform.configuration import generation_planning
 from search_platform.contracts.generation_planning import GenerationPlanRequest
-from search_platform.indexing.generations import retire
+from search_platform.infrastructure.database import SCHEMA_REVISION
 from search_platform.tenancy.authentication import verify_bearer
 
 PLANS = "/v1/lexical-registries/catalog-default/activation-intents/activation-1/generation-plans"
@@ -397,11 +398,13 @@ def test_plan_creation_has_no_execution_or_search_side_effects(indexing):
             .json()
         )
 
-    before = snapshot()
-    before_indices = indices()
     search_before = indexing["client"].get(
         "/v1/search", params={"q": "anything"}, headers=headers(indexing)
     )
+    # The baseline probe legitimately consumes a durable search-budget token.
+    # Freeze the inventory after that probe to isolate the plan's side effects.
+    before = snapshot()
+    before_indices = indices()
     assert create_plan(indexing).status_code == 201
     assert snapshot() == before
     assert indices() == before_indices
@@ -462,5 +465,5 @@ def test_generation_plan_migration_history_guard_in_rollback_transaction(indexin
     with indexing["admin"].connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0036"
+            == SCHEMA_REVISION
         )

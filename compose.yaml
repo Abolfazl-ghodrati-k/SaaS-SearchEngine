@@ -41,10 +41,17 @@ services:
     restart: "no"
   api:
     <<: *app
+    volumes: [catalog-objects:/artifacts]
     environment:
       <<: *environment
       OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
       OPENSEARCH_VERIFY_CERTS: "false"
+      OBJECT_STORAGE_DIRECTORY: /artifacts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      catalog-object-init:
+        condition: service_completed_successfully
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=3)"]
@@ -128,6 +135,31 @@ services:
       <<: *environment
       DATABASE_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@postgres:5432/search
     entrypoint: [python, -m, search_platform.indexing.generations]
+  catalog-object-init:
+    <<: *app
+    depends_on: {}
+    user: "0:0"
+    entrypoint: [sh, -c, "mkdir -p /artifacts && chown 10001:10001 /artifacts && chmod 700 /artifacts"]
+    volumes: [catalog-objects:/artifacts]
+  ingestion-worker:
+    <<: *app
+    profiles: [ingestion]
+    environment:
+      <<: *environment
+      WORKER_DATABASE_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+      OBJECT_STORAGE_DIRECTORY: /artifacts
+    volumes: [catalog-objects:/artifacts]
+    command: [python, -m, search_platform.ingestion.worker]
+    healthcheck:
+      test: [CMD, python, -m, search_platform.ingestion.worker, --healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      catalog-object-init:
+        condition: service_completed_successfully
   test-opensearch:
     <<: *opensearch
     profiles: [test]
@@ -174,6 +206,7 @@ services:
       DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@test-postgres:5432/search_test
       TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@test-postgres:5432/search_test
       TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@test-postgres:5432/search_test
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
       OPENSEARCH_URL: https://test-opensearch:9200
       OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
       OPENSEARCH_VERIFY_CERTS: "false"
@@ -198,6 +231,7 @@ services:
       timeout: 3s
       retries: 20
 volumes:
+  catalog-objects:
   opensearch-data:
   test-opensearch-data:
   postgres-data:

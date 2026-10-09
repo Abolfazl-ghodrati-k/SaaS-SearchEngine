@@ -125,3 +125,14 @@ def snapshot_apply_diagnostics(
     request: Request, claims: Annotated[Claims, Depends(authenticate)]
 ) -> SnapshotApplyDiagnostics:
     return read_diagnostics(request.app.state.engine, claims)
+
+
+@router.post("/v1/snapshots/{snapshot_id}/publication", responses=errors)
+def publish_snapshot(
+    snapshot_id: str,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> dict[str, object]:
+    from search_platform.snapshot.atomic import publish
+
+    return publish(request.app.state.engine, claims, snapshot_id)

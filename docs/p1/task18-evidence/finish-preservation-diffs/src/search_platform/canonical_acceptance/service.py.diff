@@ -1,0 +1,171 @@
+--- inherited/src/search_platform/canonical_acceptance/service.py
++++ final/src/search_platform/canonical_acceptance/service.py
+@@ -7,7 +7,7 @@
+ from typing import Any
+ from uuid import UUID, uuid4
+ 
+-from sqlalchemy import Engine, RowMapping, text
++from sqlalchemy import Connection, Engine, RowMapping, text
+ 
+ from search_platform.contracts.acceptance import (
+     AcceptanceResponse,
+@@ -71,7 +71,7 @@
+ 
+ 
+ def accept_item(
+-    engine: Engine,
++    engine: Engine | Connection,
+     claims: Claims,
+     mutation: ItemMutation,
+     request_id: str,
+@@ -151,6 +151,72 @@
+                 )
+             if mutation.scope_epoch != scope["scope_epoch"]:
+                 raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Scope epoch is not current.")
++            native = mutation.ordering.mode == "native"
++            catalog_schema = connection.execute(
++                text("SELECT to_regclass('platform.catalog_ordering') IS NOT NULL")
++            ).scalar_one()
++            policy = (
++                (
++                    connection.execute(
++                        text(
++                            "SELECT mode FROM platform.catalog_ordering WHERE tenant_id=:tenant AND source_id=:source AND entity_type='item'"
++                        ),
++                        params,
++                    ).scalar_one_or_none()
++                    or "platform_cas"
++                )
++                if catalog_schema
++                else "platform_cas"
++            )
++            if policy != mutation.ordering.mode:
++                raise AcceptanceError(
++                    409,
++                    "ORDERING_MODE_CONFLICT",
++                    "Mutation ordering does not match source registration.",
++                )
++            if native:
++                from search_platform.contracts.acceptance import NativeOrdering
++
++                assert isinstance(mutation.ordering, NativeOrdering)
++                previous_version = (
++                    connection.execute(
++                        text(
++                            "SELECT * FROM platform.native_item_version WHERE tenant_id=:tenant AND source_id=:source AND item_id=:item AND domain=:domain FOR UPDATE"
++                        ),
++                        {**params, "item": mutation.entity.id, "domain": mutation.domain},
++                    )
++                    .mappings()
++                    .one_or_none()
++                )
++                if (
++                    previous_version is not None
++                    and (previous_version["authority_generation"], previous_version["scope_epoch"])
++                    == (scope["authority_generation"], scope["scope_epoch"])
++                    and mutation.ordering.source_version < previous_version["source_version"]
++                ):
++                    raise AcceptanceError(
++                        409,
++                        "SOURCE_VERSION_STALE",
++                        "Native source version must advance within its domain.",
++                    )
++                if (
++                    previous_version is not None
++                    and (previous_version["authority_generation"], previous_version["scope_epoch"])
++                    == (scope["authority_generation"], scope["scope_epoch"])
++                    and mutation.ordering.source_version == previous_version["source_version"]
++                ):
++                    from search_platform.canonical_acceptance.native import noop
++
++                    row = noop(
++                        connection,
++                        params,
++                        mutation,
++                        request_id,
++                        claims.sub,
++                        canonical,
++                        normalized_hash,
++                    )
++                    return response_from_row(row, False)
+             accepted_at = connection.execute(text("SELECT clock_timestamp()")).scalar_one()
+             assert isinstance(accepted_at, datetime)
+             params.update(
+@@ -187,7 +253,9 @@
+                     incarnation=uuid4(),
+                     head=1,
+                     domain_revision=1,
+-                    metadata=json.dumps(mutation.payload.model_dump(), ensure_ascii=False),
++                    metadata=json.dumps(
++                        mutation.payload.model_dump(mode="json"), ensure_ascii=False
++                    ),
+                 )
+                 inserted = connection.execute(
+                     text("""INSERT INTO platform.canonical_item
+@@ -249,7 +317,7 @@
+                     raise AcceptanceError(
+                         409, "INCARNATION_CONFLICT", "Item incarnation is not current."
+                     )
+-                if (
++                if (not native or mutation.operation in ("patch", "recreate")) and (
+                     mutation.ordering.expected_head_revision != current["head_revision"]
+                     or mutation.ordering.expected_domain_revision != current["domain_revision"]
+                 ):
+@@ -304,10 +372,11 @@
+                     new_domain += 1
+                     if isinstance(mutation, ItemPatchMutation):
+                         metadata = dict(current["metadata"])
+-                        assert mutation.payload.title is not None
+-                        metadata["title"] = mutation.payload.title
++                        metadata.update(
++                            mutation.payload.model_dump(mode="json", exclude_unset=True)
++                        )
+                     else:
+-                        metadata = mutation.payload.model_dump()
++                        metadata = mutation.payload.model_dump(mode="json")
+                     if mutation.operation == "recreate":
+                         new_generation += 1
+                         new_lifecycle = "unpublished"
+@@ -344,6 +413,23 @@
+                     domain_revision=new_domain,
+                     metadata=json.dumps(metadata, ensure_ascii=False),
+                 )
++            from search_platform.catalog.service import validate_item
++            from search_platform.contracts.acceptance import ItemMetadata
++
++            stored_metadata = json.loads(params["metadata"])
++            catalog = (
++                None
++                if mutation.operation == "delete"
++                else ItemMetadata.model_validate(stored_metadata).catalog
++            )
++            if catalog_schema:
++                validate_item(
++                    connection, tenant.tenant_id, tenant.source_id, mutation.entity.id, catalog
++                )
++            elif catalog is not None:
++                raise AcceptanceError(
++                    409, "SCHEMA_UPGRADE_REQUIRED", "Rich catalog requires current migrations."
++                )
+             if checkpoint:
+                 checkpoint("canonical")
+             row = (
+@@ -385,6 +471,18 @@
+                 ),
+                 params,
+             )
++            if native:
++                assert isinstance(mutation.ordering, NativeOrdering)
++                connection.execute(
++                    text("""INSERT INTO platform.native_item_version(tenant_id,source_id,item_id,domain,authority_generation,scope_epoch,source_version)
++                  VALUES(:tenant,:source,:item,:domain,:authority,:epoch,:version) ON CONFLICT(tenant_id,source_id,item_id,domain)
++                  DO UPDATE SET authority_generation=excluded.authority_generation,scope_epoch=excluded.scope_epoch,source_version=excluded.source_version"""),
++                    {
++                        **params,
++                        "domain": mutation.domain,
++                        "version": mutation.ordering.source_version,
++                    },
++                )
+             if checkpoint:
+                 checkpoint("before_commit")
+             result = response_from_row(row, False)

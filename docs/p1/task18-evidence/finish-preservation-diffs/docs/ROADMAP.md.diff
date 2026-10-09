@@ -1,0 +1,56 @@
+--- inherited/docs/ROADMAP.md
++++ final/docs/ROADMAP.md
+@@ -178,7 +178,7 @@
+ lifecycle regressions, 48 new tests and static/preservation gates passed. Only the
+ canonical drift/reclamation blocker is closed; overall P1 remains IN PROGRESS.
+ 
+-## Task 18 capability-parity audit — 2026-10-03
++## Historical Task 18 capability-parity audit — 2026-10-03
+ 
+ **Task 18 BLOCKED; P1 remains IN PROGRESS.** The
+ [capability matrix and counterexamples](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md)
+@@ -205,7 +205,7 @@
+ recorded in [release qualification](p1/P1_RELEASE_QUALIFICATION.md).
+ 
+ 
+-## Task 18 continuation — 2026-10-03
++## Historical Task 18 continuation — 2026-10-03
+ 
+ The preceding Task 18 report remains historical. Its two executable counterexamples
+ are now fixed through migration 0040: versioned analyzer 1.1 implements ZWNJ-to-space,
+@@ -224,7 +224,7 @@
+ Executable qualification and preservation evidence are recorded in the same
+ [release qualification](p1/P1_RELEASE_QUALIFICATION.md).
+ 
+-## Task 18 compiled search implementation — 2026-10-04
++## Historical Task 18 compiled search implementation — 2026-10-04
+ 
+ **Task 18 remains BLOCKED; P1 remains IN PROGRESS.** Migration 0041 adds forced-RLS
+ ephemeral search sessions. `POST /v1/search` executes immutable generation-bound
+@@ -250,3 +250,26 @@
+ handoff's P1.4/P1.5; their matrix row remains blocked while functional gaps remain.
+ Final executable counts, retained failures and preservation evidence are recorded in
+ [release qualification](p1/P1_RELEASE_QUALIFICATION.md). No Task 19 is created.
++
++
++## Task 18 final software qualification — 2026-10-08
++
++**Task 18 capability-parity blocker is CLOSED at schema `0061`.** The combined
++regression passed 675 tests; the exact final Docker gate passed
++862 tests, zero failures/skips/errors, exit zero. Ruff and strict mypy
++passed. The [current matrix](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) is
++23 qualified P1 / 1 external release campaign blocked / 2 explicit post-P1.
++All repository-solvable catalog/search/ingestion, migrations, security, concurrency,
++crash recovery and local operational qualification work is complete. No Task 19
++was created; no inherited migration or staged set was rewritten.
++
++**P1 release remains BLOCKED** by the actual managed regional production campaign
++and literal chosen-customer source/query-adapter acceptance required by frozen
++Task 15 P1.4/P1.5 and Task 14. Only a local Docker Desktop context is available;
++no provider cell or customer access was supplied. Local warm 50-QPS profiles,
++fairness, ingestion, failure, promotion, PITR and restore successes are retained
++alongside failed cold/system/sustained/rebuild-under-traffic measurements. Those failures
++do not establish production capacity. Candidate deployment and pilot configuration,
++acceptance/rollback procedures and complete evidence are in the
++[final release report](p1/P1_RELEASE_QUALIFICATION.md) and
++[performance/restore/HA guide](p1/PERFORMANCE_RESTORE_HA.md).

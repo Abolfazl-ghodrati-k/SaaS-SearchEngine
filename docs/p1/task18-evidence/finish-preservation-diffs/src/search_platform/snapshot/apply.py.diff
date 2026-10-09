@@ -1,0 +1,40 @@
+--- inherited/src/search_platform/snapshot/apply.py
++++ final/src/search_platform/snapshot/apply.py
+@@ -74,6 +74,21 @@
+         if snapshot["status"] != "ready":
+             raise AcceptanceError(
+                 409, "SNAPSHOT_NOT_READY", "Only a READY snapshot may be applied."
++            )
++        if connection.execute(
++            text("""SELECT 1 FROM platform.snapshot_item WHERE tenant_id=:tenant AND source_id=:source AND snapshot_id=:snapshot AND payload->'catalog' IS NOT NULL
++          UNION ALL SELECT 1 FROM platform.canonical_item WHERE tenant_id=:tenant AND source_id=:source AND scope_id=:scope AND metadata->'catalog' IS NOT NULL LIMIT 1"""),
++            {
++                "tenant": context.tenant_id,
++                "source": context.source_id,
++                "snapshot": snapshot_id,
++                "scope": snapshot["scope_id"],
++            },
++        ).scalar_one_or_none():
++            raise AcceptanceError(
++                409,
++                "ATOMIC_PUBLICATION_REQUIRED",
++                "Rich snapshot scopes require the atomic publication endpoint.",
+             )
+         scope = (
+             connection.execute(
+@@ -413,12 +428,10 @@
+     connection: Connection, claim: ApplyClaim, item_id: str, target_scope_epoch: int
+ ) -> None:
+     updated = connection.execute(
+-        text("""UPDATE platform.canonical_item SET scope_epoch=:epoch
+-        WHERE placement_bucket=:bucket AND tenant_id=:tenant AND source_id=:source
+-          AND item_id=:item RETURNING 1"""),
++        text("SELECT platform.advance_snapshot_item_epoch(:tenant,:source,:snapshot,:item,:epoch)"),
+         {**claim.params(), "item": item_id, "epoch": target_scope_epoch},
+-    ).scalar_one_or_none()
+-    if updated is None:
++    ).scalar_one()
++    if not updated:
+         raise ApplyLeaseLost()
+ 
+ 

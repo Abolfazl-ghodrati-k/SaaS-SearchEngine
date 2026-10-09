@@ -1,0 +1,378 @@
+ Container search-platform-tests-run-a0ca5b09fb5e Creating 
+ Container search-platform-tests-run-a0ca5b09fb5e Created 
+.......F.F.........FF
+=================================== FAILURES ===================================
+_____________ test_terminal_plan_drift_refuses_recovery[topology] ______________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f3c9cf21340>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f3c9cca2f90>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f3c9cf21a30>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f3c9cf23560>
+parameters = [{'tenant': 'acceptance-d6a6a4df-cc50-400f-84ab-b4e662961001'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=search_test) at 0x7f3c9e719d90>
+query = "INSERT INTO platform.ownership_scope (tenant_id,source_id,scope_id,authority_generation,scope_epoch,lifecycle_allowed...,source_id,'new-scope',authority_generation,scope_epoch,false FROM platform.ownership_scope WHERE tenant_id=%(tenant)s"
+params = {'tenant': 'acceptance-d6a6a4df-cc50-400f-84ab-b4e662961001'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "ownership_scope_tenant_id_entity_type_domain_key"
+E           DETAIL:  Key (tenant_id, entity_type, domain)=(acceptance-d6a6a4df-cc50-400f-84ab-b4e662961001, item, metadata) already exists.
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: UniqueViolation
+
+The above exception was the direct cause of the following exception:
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-d6a6a4df-cc50-400f-84ab-b4e662961001', 'acceptance-955abd35-b2d6-4d4b-a7a0-8e9b975f2411'], ...}
+change = 'topology'
+
+    @pytest.mark.parametrize("change", ["authority", "scope", "placement", "topology", "serving"])
+    def test_terminal_plan_drift_refuses_recovery(indexing, change):
+        _, _ = pass_validation(indexing)
+        c1 = get_catchup(indexing).json()
+        with indexing["admin"].begin() as connection:
+            if change == "serving":
+                # A serving history change invalidates the bootstrap plan, including ABA.
+                connection.execute(
+                    text(
+                        "UPDATE platform.search_generation SET activated_at=clock_timestamp() WHERE tenant_id=:tenant"
+                    ),
+                    {"tenant": indexing["tenants"][0]},
+                )
+            elif change == "placement":
+                connection.execute(
+                    text(
+                        "UPDATE platform.tenant SET placement_epoch=placement_epoch+1 WHERE tenant_id=:tenant"
+                    ),
+                    {"tenant": indexing["tenants"][0]},
+                )
+            elif change == "topology":
+>               connection.execute(
+                    text(
+                        "INSERT INTO platform.ownership_scope (tenant_id,source_id,scope_id,authority_generation,scope_epoch,lifecycle_allowed) SELECT tenant_id,source_id,'new-scope',authority_generation,scope_epoch,false FROM platform.ownership_scope WHERE tenant_id=:tenant"
+                    ),
+                    {"tenant": indexing["tenants"][0]},
+                )
+
+tests/test_generation_recovery.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=search_test) at 0x7f3c9e719d90>
+query = "INSERT INTO platform.ownership_scope (tenant_id,source_id,scope_id,authority_generation,scope_epoch,lifecycle_allowed...,source_id,'new-scope',authority_generation,scope_epoch,false FROM platform.ownership_scope WHERE tenant_id=%(tenant)s"
+params = {'tenant': 'acceptance-d6a6a4df-cc50-400f-84ab-b4e662961001'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "ownership_scope_tenant_id_entity_type_domain_key"
+E           DETAIL:  Key (tenant_id, entity_type, domain)=(acceptance-d6a6a4df-cc50-400f-84ab-b4e662961001, item, metadata) already exists.
+E           [SQL: INSERT INTO platform.ownership_scope (tenant_id,source_id,scope_id,authority_generation,scope_epoch,lifecycle_allowed) SELECT tenant_id,source_id,'new-scope',authority_generation,scope_epoch,false FROM platform.ownership_scope WHERE tenant_id=%(tenant)s]
+E           [parameters: {'tenant': 'acceptance-d6a6a4df-cc50-400f-84ab-b4e662961001'}]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: IntegrityError
+________________ test_recovery_stale_worker_and_lease_takeover _________________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-e9ff7e52-0887-4ddc-8c62-91efce2ab106', 'acceptance-1cb7be9a-7b6b-4da3-b27f-cc79850ac0df'], ...}
+
+    def test_recovery_stale_worker_and_lease_takeover(indexing):
+        generation, created = pass_validation(indexing)
+        c1 = get_catchup(indexing).json()
+        mutate_and_project(
+            indexing, mutation("patch", created, event="lease-drift", title="Lease takeover")
+        )
+        assert create_c(indexing, c1["catchup_id"]).status_code == 202
+        old = take_catchup(indexing)
+        with indexing["admin"].begin() as connection:
+            connection.execute(
+                text(
+                    "UPDATE platform.generation_catchup SET lease_until=clock_timestamp()-interval '1 second' WHERE tenant_id=:tenant"
+                ),
+                {"tenant": indexing["tenants"][0]},
+            )
+        fresh = take_catchup(indexing)
+        with pytest.raises(LeaseLost):
+            catchup.process(indexing["worker"], old, adapter=indexing["adapter"])
+        assert catchup.process(indexing["worker"], fresh, adapter=indexing["adapter"]) == "pending"
+>       converge(indexing, generation)
+
+tests/test_generation_recovery.py:268: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_generation_recovery.py:61: in converge
+    assert finish_catchup(fixture) == "caught_up"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_plan_generation_catchup.py:86: in finish_catchup
+    fixture["worker"], take_catchup(fixture), adapter=fixture["adapter"]
+                       ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-e9ff7e52-0887-4ddc-8c62-91efce2ab106', 'acceptance-1cb7be9a-7b6b-4da3-b27f-cc79850ac0df'], ...}
+worker = 'plan-catchup', lease = 30
+
+    def take_catchup(fixture, *, worker="plan-catchup", lease=30):
+        work = catchup.claim(fixture["worker"], fixture["tenants"][0], worker, lease)
+>       assert work is not None
+E       assert None is not None
+
+tests/test_plan_generation_catchup.py:56: AssertionError
+________ test_never_served_abandonment_and_managed_cleanup[constructed] ________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-ae9aa001-8eb4-4d0a-b7c5-77e39ac03b86', 'acceptance-8a4de573-ca66-4afd-af8b-5a88941f5e1b'], ...}
+phase = 'constructed'
+
+    @pytest.mark.parametrize(
+        "phase", ["constructed", "prepared", "rebuilt", "caught_up", "failed_recovery"]
+    )
+    def test_never_served_abandonment_and_managed_cleanup(indexing, phase):
+        if phase == "constructed":
+            target = setup_generation(indexing)
+        elif phase == "prepared":
+            target = complete_compiled_index(indexing)
+        else:
+            target = complete_plan_rebuild(indexing)
+            if phase in ("caught_up", "failed_recovery"):
+                assert request_catchup(indexing).status_code == 202
+                if phase == "caught_up":
+                    assert finish_catchup(indexing) == "caught_up"
+                else:
+                    work = take_catchup(indexing)
+                    assert catchup.retry(indexing["worker"], work, "TEST_FAILURE", terminal=True)
+        generation = target["generation_id"]
+        identifier = str(uuid4())
+        response = abandon(indexing, generation, identifier)
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"request_id":"6bfab836-41cf-47c7-b222-a3cb8f148696","error":{"code":"DURABILITY_UNAVAILABLE","message":"Canonical durability is unavailable; retry the identical event and body.","retryable":true,"retry_after_ms":1000,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 503 == 201
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests/test_generation_abandonment.py:63: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:54 request_rejected code=DURABILITY_UNAVAILABLE request_id=6bfab836-41cf-47c7-b222-a3cb8f148696 tenant=acceptance-ae9aa001-8eb4-4d0a-b7c5-77e39ac03b86 source=source
+_________ test_never_served_abandonment_and_managed_cleanup[prepared] __________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-c3b046ff-b13e-47c3-bccc-a81f1f37b149', 'acceptance-0509461e-ba12-47f0-87ac-24b6299a42b8'], ...}
+phase = 'prepared'
+
+    @pytest.mark.parametrize(
+        "phase", ["constructed", "prepared", "rebuilt", "caught_up", "failed_recovery"]
+    )
+    def test_never_served_abandonment_and_managed_cleanup(indexing, phase):
+        if phase == "constructed":
+            target = setup_generation(indexing)
+        elif phase == "prepared":
+            target = complete_compiled_index(indexing)
+        else:
+            target = complete_plan_rebuild(indexing)
+            if phase in ("caught_up", "failed_recovery"):
+                assert request_catchup(indexing).status_code == 202
+                if phase == "caught_up":
+                    assert finish_catchup(indexing) == "caught_up"
+                else:
+                    work = take_catchup(indexing)
+                    assert catchup.retry(indexing["worker"], work, "TEST_FAILURE", terminal=True)
+        generation = target["generation_id"]
+        identifier = str(uuid4())
+        response = abandon(indexing, generation, identifier)
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"request_id":"d3544e8e-0eb8-40d2-a890-031e48de057b","error":{"code":"DURABILITY_UNAVAILABLE","message":"Canonical durability is unavailable; retry the identical event and body.","retryable":true,"retry_after_ms":1000,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 503 == 201
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests/test_generation_abandonment.py:63: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:54 request_rejected code=DURABILITY_UNAVAILABLE request_id=d3544e8e-0eb8-40d2-a890-031e48de057b tenant=acceptance-c3b046ff-b13e-47c3-bccc-a81f1f37b149 source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_generation_recovery.py::test_terminal_plan_drift_refuses_recovery[topology]
+FAILED tests/test_generation_recovery.py::test_recovery_stale_worker_and_lease_takeover
+FAILED tests/test_generation_abandonment.py::test_never_served_abandonment_and_managed_cleanup[constructed]
+FAILED tests/test_generation_abandonment.py::test_never_served_abandonment_and_managed_cleanup[prepared]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 4 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+4 failed, 17 passed, 2 warnings in 82.84s (0:01:22)
+

@@ -1,0 +1,144 @@
+ Container search-platform-tests-run-120197fe02a2 Creating 
+ Container search-platform-tests-run-120197fe02a2 Created 
+2 files reformatted, 259 files left unchanged
+Found 5 errors (5 fixed, 0 remaining).
+Success: no issues found in 118 source files
+FFF..............................                                        [100%]
+=================================== FAILURES ===================================
+________ test_correlated_numeric_filters_sort_facets_and_invalid_types _________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-f9090cfd-18c0-4b9e-8eb2-78b299ef08ba', 'acceptance-14bb4015-8ab2-40a8-8e46-dcc68f84a06a'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f28ba2749b0>
+
+    def test_correlated_numeric_filters_sort_facets_and_invalid_types(indexing, monkeypatch):
+        f = indexing
+>       rich(f, monkeypatch)
+
+tests/test_rich_profile_search.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rich_profile_search.py:47: in rich
+    target = profile_tests.populated(f)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_profile_search.py:83: in populated
+    previous = bootstrap(fixture)
+               ^^^^^^^^^^^^^^^^^^
+tests/test_capability_parity.py:121: in bootstrap
+    converge_item(fixture, generation, index)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-f9090cfd-18c0-4b9e-8eb2-78b299ef08ba', 'acceptance-14bb4015-8ab2-40a8-8e46-dcc68f84a06a'], ...}
+generation = UUID('7cedfb8b-cd17-43ab-9e19-e2bb6df84c2a'), index = 0
+
+    def converge_item(fixture, generation, index=0):
+        tenant = fixture["tenants"][index]
+        while work := claim_work(fixture["worker"], tenant, "parity-projection"):
+            assert process_claim(fixture["worker"], work, fixture["worker_settings"])
+        while work := claim_index(fixture["worker"], tenant, "parity-index"):
+>           assert process_index(fixture["worker"], fixture["adapter"], work)
+E           AssertionError: assert False
+E            +  where False = process_index(Engine(postgresql+psycopg://search_worker:***@test-postgres:5432/search_test), <search_platform.infrastructure.opensearch.OpenSearch object at 0x7f28ba266e70>, {'placement_bucket': 0, 'tenant_id': 'acceptance-f9090cfd-18c0-4b9e-8eb2-78b299ef08ba', 'generation_id': UUID('7cedfb8b-cd17-43ab-9e19-e2bb6df84c2a'), 'item_id': 'a', ...})
+
+tests/test_capability_parity.py:84: AssertionError
+__________ test_grouped_cursor_counts_items_facets_and_unique_groups ___________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-c5b502fa-ca45-4b1d-914a-48b0b4b8597a', 'acceptance-a3355bfa-1a3d-4477-9c32-d8c5f8b130b5'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f28b8b91430>
+
+    def test_grouped_cursor_counts_items_facets_and_unique_groups(indexing, monkeypatch):
+        f = indexing
+>       target, brand = rich(f, monkeypatch)
+                        ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rich_profile_search.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rich_profile_search.py:47: in rich
+    target = profile_tests.populated(f)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_profile_search.py:83: in populated
+    previous = bootstrap(fixture)
+               ^^^^^^^^^^^^^^^^^^
+tests/test_capability_parity.py:121: in bootstrap
+    converge_item(fixture, generation, index)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-c5b502fa-ca45-4b1d-914a-48b0b4b8597a', 'acceptance-a3355bfa-1a3d-4477-9c32-d8c5f8b130b5'], ...}
+generation = UUID('037e777a-1900-49b5-a962-ac83f3389d11'), index = 0
+
+    def converge_item(fixture, generation, index=0):
+        tenant = fixture["tenants"][index]
+        while work := claim_work(fixture["worker"], tenant, "parity-projection"):
+            assert process_claim(fixture["worker"], work, fixture["worker_settings"])
+        while work := claim_index(fixture["worker"], tenant, "parity-index"):
+>           assert process_index(fixture["worker"], fixture["adapter"], work)
+E           AssertionError: assert False
+E            +  where False = process_index(Engine(postgresql+psycopg://search_worker:***@test-postgres:5432/search_test), <search_platform.infrastructure.opensearch.OpenSearch object at 0x7f28b8f1bcb0>, {'placement_bucket': 0, 'tenant_id': 'acceptance-c5b502fa-ca45-4b1d-914a-48b0b4b8597a', 'generation_id': UUID('037e777a-1900-49b5-a962-ac83f3389d11'), 'item_id': 'a', ...})
+
+tests/test_capability_parity.py:84: AssertionError
+_______ test_rich_incremental_independent_rebuild_and_retained_rollback ________
+
+transitioning_profile = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-40ae5682-86cb-4b9b-816b-f174df3521cd', 'acceptance-d26ed7da-cc2f-48d0-a11d-6ecd0e612faf'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f28b8e750d0>
+
+    def test_rich_incremental_independent_rebuild_and_retained_rollback(
+        transitioning_profile, monkeypatch
+    ):
+        from test_generation_rollback import finish_rollback, request_rollback
+        from test_plan_generation_activation import take_activation
+    
+        from search_platform.indexing import plan_activation
+    
+        f = transitioning_profile
+>       previous, _ = rich(f, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_rich_profile_search.py:202: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rich_profile_search.py:47: in rich
+    target = profile_tests.populated(f)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_profile_search.py:83: in populated
+    previous = bootstrap(fixture)
+               ^^^^^^^^^^^^^^^^^^
+tests/test_capability_parity.py:121: in bootstrap
+    converge_item(fixture, generation, index)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-40ae5682-86cb-4b9b-816b-f174df3521cd', 'acceptance-d26ed7da-cc2f-48d0-a11d-6ecd0e612faf'], ...}
+generation = UUID('6d951e76-22b4-4721-bccd-e5d653a4baff'), index = 0
+
+    def converge_item(fixture, generation, index=0):
+        tenant = fixture["tenants"][index]
+        while work := claim_work(fixture["worker"], tenant, "parity-projection"):
+            assert process_claim(fixture["worker"], work, fixture["worker_settings"])
+        while work := claim_index(fixture["worker"], tenant, "parity-index"):
+>           assert process_index(fixture["worker"], fixture["adapter"], work)
+E           AssertionError: assert False
+E            +  where False = process_index(Engine(postgresql+psycopg://search_worker:***@test-postgres:5432/search_test), <search_platform.infrastructure.opensearch.OpenSearch object at 0x7f28b8b9f200>, {'placement_bucket': 0, 'tenant_id': 'acceptance-40ae5682-86cb-4b9b-816b-f174df3521cd', 'generation_id': UUID('6d951e76-22b4-4721-bccd-e5d653a4baff'), 'item_id': 'a', ...})
+
+tests/test_capability_parity.py:84: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/test_full_shape_connectors.py::test_export_and_rest_import_all_catalog_families_and_resolve_incarnations
+tests/test_full_shape_connectors.py::test_webhook_duplicate_out_of_order_refresh_signature_and_restart
+  /app/.venv/lib/python3.12/site-packages/httpx/_client.py:1053: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+    return self.request(
+
+tests/test_full_shape_connectors.py::test_export_and_rest_import_all_catalog_families_and_resolve_incarnations
+tests/test_full_shape_connectors.py::test_webhook_duplicate_out_of_order_refresh_signature_and_restart
+  /app/src/search_platform/connectors/catalog_connectors.py:31: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+    response = self.client.request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_rich_profile_search.py::test_correlated_numeric_filters_sort_facets_and_invalid_types
+FAILED tests/test_rich_profile_search.py::test_grouped_cursor_counts_items_facets_and_unique_groups
+FAILED tests/test_rich_profile_search.py::test_rich_incremental_independent_rebuild_and_retained_rollback
+3 failed, 30 passed, 6 warnings in 47.98s
+

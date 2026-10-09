@@ -15,7 +15,7 @@ Exact Serving Baseline (or explicit bootstrap) ─────────┘
                          ↓
             Generation Construction (0030)
                          ↓
-       Index Construction (0031) → [future] Rebuild → Catch-up → Validation → Activation
+       Index Construction (0031) → Rebuild → Catch-up → Validation → Activation
                          ↓
                  Serving Baseline
 ```
@@ -163,8 +163,9 @@ creates and recovers a plan after OpenSearch is stopped.
 Migration `0029_generation_planning.py` is the linear successor to `0028`. It creates the
 plan table, supporting uniqueness/indexes, composite foreign keys, insertion guard, forced
 RLS and narrow grants. Downgrade refuses to discard plan history; an empty schema can move
-`0029 → 0028 → 0029` cleanly. The current runtime schema expectation is `0035` after the
-separate construction, rebuild, catch-up, validation, and activation migrations.
+`0029 → 0028 → 0029` cleanly. The current runtime schema expectation is `0038` after
+the separate construction, rebuild, catch-up, validation, activation, rollback,
+retirement and cleanup migrations.
 
 Focused coverage is in `tests/test_generation_planning.py`. Live recovery and outage
 coverage is in `tests/generation_planning_probe.py`,

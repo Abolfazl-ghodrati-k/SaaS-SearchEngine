@@ -1,0 +1,27 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine/src/search_platform/indexing/store.py:/app/src/search_platform/indexing/store.py:rw",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine/tests/test_index_progress_scope.py:/app/tests/test_index_progress_scope.py:rw",
+    "tests",
+    "sh",
+    "-ec",
+    "uv run --no-sync ruff format src/search_platform/indexing/store.py tests/test_index_progress_scope.py\nuv run --no-sync ruff check src tests migrations\nuv run --no-sync mypy\nuv run --no-sync pytest -q -p no:cacheprovider tests/test_index_progress_scope.py tests/test_indexing.py tests/test_indexing_lifecycle.py tests/test_generation_rebuild.py"
+  ],
+  "exit_code": 4,
+  "command_runtime_seconds": 22.682031677046325
+}

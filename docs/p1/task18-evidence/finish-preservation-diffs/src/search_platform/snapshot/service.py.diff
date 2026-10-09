@@ -1,0 +1,11 @@
+--- inherited/src/search_platform/snapshot/service.py
++++ final/src/search_platform/snapshot/service.py
+@@ -177,7 +177,7 @@
+     engine: Engine, claims: Claims, snapshot_id: str, chunk_number: int, chunk: SnapshotChunk
+ ) -> tuple[SnapshotStatus, bool]:
+     normalized = sorted(
+-        [item_record(item.item_id, item.payload.model_dump()) for item in chunk.items],
++        [item_record(item.item_id, item.payload.model_dump(mode="json")) for item in chunk.items],
+         key=lambda item: item["item_id"],
+     )
+     chunk_hash = digest(normalized)

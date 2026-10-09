@@ -1,0 +1,315 @@
+ Container search-platform-test-opensearch-1 Running 
+ Container search-platform-test-postgres-1 Running 
+ Container search-platform-test-migrate-1 Recreate 
+ Container search-platform-test-migrate-1 Recreated 
+ Container search-platform-test-postgres-1 Waiting 
+ Container search-platform-test-postgres-1 Healthy 
+ Container search-platform-test-migrate-1 Starting 
+ Container search-platform-test-migrate-1 Started 
+ Container search-platform-test-opensearch-1 Waiting 
+ Container search-platform-test-migrate-1 Waiting 
+ Container search-platform-test-opensearch-1 Healthy 
+ Container search-platform-test-migrate-1 Exited 
+ Container search-platform-tests-run-a146faefc2fa Creating 
+ Container search-platform-tests-run-a146faefc2fa Created 
+...................F.....F.                                              [100%]
+=================================== FAILURES ===================================
+_________________ test_cursor_rejects_serving_authority_change _________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f63a7753920>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f63a7bc3200>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f63aa264c50>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f63aa264c20>
+parameters = [{'t': 'acceptance-94b3f34c-e8fd-4f6d-9ba0-eba070ee0c96'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=search_test) at 0x7f63a8756810>
+query = "UPDATE platform.search_generation SET version=version+1\n          WHERE tenant_id=%(t)s AND state='active'"
+params = {'t': 'acceptance-94b3f34c-e8fd-4f6d-9ba0-eba070ee0c96'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.RaiseException: Generation version requires a lifecycle transition
+E           CONTEXT:  PL/pgSQL function platform.guard_generation_transition() line 63 at RAISE
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: RaiseException
+
+The above exception was the direct cause of the following exception:
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-94b3f34c-e8fd-4f6d-9ba0-eba070ee0c96', 'acceptance-5a18ffc6-699b-440c-94dd-227abab746e1'], ...}
+
+    def test_cursor_rejects_serving_authority_change(indexing):
+        populated(indexing)
+        request = {"q": "shared", "size": 1}
+        cursor = search(indexing, request).json()["next_cursor"]
+        with indexing["admin"].begin() as connection:
+>           connection.execute(
+                text("""UPDATE platform.search_generation SET version=version+1
+              WHERE tenant_id=:t AND state='active'"""),
+                {"t": indexing["tenants"][0]},
+            )
+
+tests/test_profile_search.py:306: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=search_test) at 0x7f63a8756810>
+query = "UPDATE platform.search_generation SET version=version+1\n          WHERE tenant_id=%(t)s AND state='active'"
+params = {'t': 'acceptance-94b3f34c-e8fd-4f6d-9ba0-eba070ee0c96'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.RaiseException) Generation version requires a lifecycle transition
+E           CONTEXT:  PL/pgSQL function platform.guard_generation_transition() line 63 at RAISE
+E           [SQL: UPDATE platform.search_generation SET version=version+1
+E                     WHERE tenant_id=%(t)s AND state='active']
+E           [parameters: {'t': 'acceptance-94b3f34c-e8fd-4f6d-9ba0-eba070ee0c96'}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+________ test_candidate_overflow_is_explicit_and_reclaims_the_owned_pit ________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-e9750c72-60c9-4ee9-be1f-23f18d97322a', 'acceptance-c7a4c5e8-a7c0-427c-afbe-1b8a55e626c5'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f63a60a64e0>
+
+    def test_candidate_overflow_is_explicit_and_reclaims_the_owned_pit(indexing, monkeypatch):
+        import json
+    
+        target = populated(indexing)
+        tenant = indexing["tenants"][0]
+        document = indexing["adapter"].mget(UUID(target["generation_id"]), [identity(tenant, "a")])[0][
+            "_source"
+        ]
+        for offset in range(0, 1001, 100):
+            lines = []
+            for number in range(offset, min(1001, offset + 100)):
+                item_id = "overflow-" + str(number)
+                lines.append(
+                    json.dumps(
+                        {
+                            "index": {
+                                "_index": target["physical_index"],
+                                "_id": identity(tenant, item_id),
+                            }
+                        }
+                    )
+                )
+                lines.append(json.dumps({**document, "item_id": item_id}))
+            response = indexing["adapter"].request(
+                "POST",
+                "/_bulk",
+                content="\n".join(lines) + "\n",
+                headers={"Content-Type": "application/x-ndjson"},
+            )
+            assert response.status_code == 200 and not response.json()["errors"]
+        indexing["adapter"].refresh(target["physical_index"])
+        original = indexing["adapter"].request
+        closed = []
+    
+        def observe(method, path, **kwargs):
+            response = original(method, path, **kwargs)
+            if method == "DELETE" and path == "/_search/point_in_time":
+                closed.append(response.json())
+            return response
+    
+        monkeypatch.setattr(indexing["adapter"], "request", observe)
+        result = search(indexing)
+        assert result.status_code == 429 and result.json()["error"]["code"] == "SEARCH_ADMISSION_LIMIT"
+>       assert len(closed) == 1 and all(pit["successful"] for pit in closed[0]["pits"])
+E       assert (0 == 1)
+E        +  where 0 = len([])
+
+tests/test_profile_search.py:447: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:55 request_rejected code=SEARCH_ADMISSION_LIMIT request_id=9bef663e-1c72-4fa9-bc0b-f64388e41a58 tenant=acceptance-e9750c72-60c9-4ee9-be1f-23f18d97322a source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_profile_search.py::test_cursor_rejects_serving_authority_change
+FAILED tests/test_profile_search.py::test_candidate_overflow_is_explicit_and_reclaims_the_owned_pit
+2 failed, 25 passed, 2 warnings in 131.75s (0:02:11)
+

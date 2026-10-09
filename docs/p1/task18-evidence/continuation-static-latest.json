@@ -1,0 +1,30 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "--user",
+    "1000:1000",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine:/work",
+    "-w",
+    "/work",
+    "--entrypoint",
+    "sh",
+    "tests",
+    "-c",
+    "ruff format --check . && ruff check . && mypy"
+  ],
+  "exit_code": 0,
+  "runtime_seconds": 26.343,
+  "ruff_formatted_python_files": 304,
+  "ruff_check_passed": true,
+  "mypy_source_files": 98,
+  "mypy_passed": true
+}

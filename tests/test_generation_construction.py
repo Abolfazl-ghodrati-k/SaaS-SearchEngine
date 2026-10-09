@@ -19,6 +19,7 @@ from test_projection import projection as projection
 
 from search_platform.configuration import generation_construction
 from search_platform.indexing.document import index_name
+from search_platform.infrastructure.database import SCHEMA_REVISION
 from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
 
 CONSTRUCTION_SCHEMA = (
@@ -473,5 +474,5 @@ def test_construction_migration_history_guard_in_rollback_transaction(indexing):
     with indexing["admin"].connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0036"
+            == SCHEMA_REVISION
         )

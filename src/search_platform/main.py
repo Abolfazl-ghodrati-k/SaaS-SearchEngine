@@ -8,15 +8,21 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from search_platform.canonical_acceptance.api import router as canonical_router
+from search_platform.catalog.api import router as catalog_router
 from search_platform.configuration.api import router as configuration_router
 from search_platform.configuration.serving_baseline_api import router as serving_baseline_router
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse, FieldError
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.indexing.api import router as indexing_router
+from search_platform.infrastructure.api_roles import ApiRoleBoundary
 from search_platform.infrastructure.database import build_engine, check_database
 from search_platform.infrastructure.http_boundary import HttpBoundary
 from search_platform.infrastructure.opensearch import OpenSearch
+from search_platform.infrastructure.telemetry import HttpMetrics, RequestTelemetry
+from search_platform.infrastructure.telemetry import router as telemetry_router
+from search_platform.infrastructure.tracing import configure
+from search_platform.ingestion.api import router as ingestion_router
 from search_platform.publication.api import router as publication_router
 from search_platform.search.api import router as search_router
 from search_platform.snapshot.api import router as snapshot_router
@@ -25,21 +31,33 @@ from search_platform.snapshot.api import router as snapshot_router
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logging.basicConfig(level=logging.INFO)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = Settings()
     engine = build_engine(settings)
-    search_engine = OpenSearch(settings)
+    search_engine = None if settings.api_role == "ingestion" else OpenSearch(settings)
+    app.state.trace_runtime = configure(settings, settings.api_role)
+    app.state.http_metrics = HttpMetrics()
+    app.state.settings = settings
     app.state.engine = engine
     app.state.search_engine = search_engine
     try:
         yield
     finally:
-        search_engine.close()
+        if search_engine is not None:
+            search_engine.close()
         engine.dispose()
+        if app.state.trace_runtime is not None:
+            app.state.trace_runtime.close()
 
 
 app = FastAPI(title="Search Platform", lifespan=lifespan)
+app.add_middleware(ApiRoleBoundary)
 app.add_middleware(HttpBoundary)
+app.add_middleware(RequestTelemetry)
+app.include_router(telemetry_router)
 app.include_router(canonical_router)
+app.include_router(catalog_router)
+app.include_router(ingestion_router)
 app.include_router(publication_router)
 app.include_router(search_router)
 app.include_router(snapshot_router)

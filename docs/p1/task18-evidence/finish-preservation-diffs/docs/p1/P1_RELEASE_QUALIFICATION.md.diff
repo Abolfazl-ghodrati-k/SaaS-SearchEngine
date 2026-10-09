@@ -1,0 +1,189 @@
+--- inherited/docs/p1/P1_RELEASE_QUALIFICATION.md
++++ final/docs/p1/P1_RELEASE_QUALIFICATION.md
+@@ -1,8 +1,183 @@
+ # P1 final release qualification
+ 
+-Current Task 18 continuation: **BLOCKED**, schema **0041**, matrix **12 qualified P1 /
+-12 blocked / 2 explicit post-P1**. See the 2026-10-04 compiled-search amendment below
+-for current behavior and qualification. Earlier dated reports remain historical.
++## Task 18 final decision — 2026-10-08
++
++**Software capability parity is QUALIFIED at schema `0061`. P1 RELEASE BLOCKED:**
++the actual managed regional production campaign and literal chosen-customer pilot
++require external environments/access not supplied to this workspace. All
++repository-solvable implementation and functional qualification work is complete.
++The [current matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) is **23 qualified
++P1 / 1 external release campaign blocked / 2 explicit post-P1**, superseding the
++inherited 12/12/2 matrix. No Task 19, commit, staging or destructive worktree reset
++was performed.
++
++### Executed software gates
++
++| Gate | Result |
++|---|---|
++| Starting exact full baseline at `0041` | 752 passed, zero failures/skips/errors |
++| Successful focused executions | 26 executions, 768 passing test executions; overlapping tests are not unique cases |
++| Final combined regression, 48 suites | 675 passed / 0 failed / 0 skipped / 0 errors / 2 warnings; pytest 1621.27 s; total command 1645.665 s |
++| Exact final full Docker command | 862 passed / 0 failed / 0 skipped / 0 errors / 2 warnings; pytest 1755.58 s; total command 1792.948 s |
++| Formatting and lint | Ruff format/check passed; separate qualification-harness checks passed |
++| Strict typing | mypy passed, 124 production source files |
++| Resource ownership | Both final session audits passed; no added/removed tenant, generation, database or owned physical index; no leaked client sessions or worker children |
++
++The exact full command was:
++
++```sh
++docker compose --env-file .env.example --profile test run --rm tests
++```
++
++Full raw logs, exact argument vectors and runtimes are
++`task18-evidence/finish-combined-regression-2.{log,json}` and
++`finish-full-gate-4.{log,json}`. Upstream Starlette/AnyIO deprecation warnings
++are retained. Earlier failing executions, including the concurrent-controller
++session audit failure in focused run 64, remain evidence; neither final run overlapped
++qualification controllers. The final runtime image byte-matches all 285 workspace
++source/test/migration files (`finish-final-runtime-image.json`).
++
++### Retained activation-race diagnostic limitation
++
++The first exact full attempt observed one activation-versus-mutation race failure.
++It was interrupted for diagnosis; a teardown audit then obscured the original
++traceback. Exactly two interrupted fixture tenants were cleaned up with unrelated
++tenants preserved. The unchanged case passed alone, all 22 activation tests passed,
++the original 199-test ordering prefix passed, and 20 fresh-fixture race repetitions
++passed with identical dependency inventories after each. The duplicate-selection
++stress command actually executed only one case; its result is retained as one,
++not twenty. The original failure's cause remains unconfirmed; no runtime correction
++is claimed from those passing replays. Immediate failure traceback capture now
++preserves diagnostics before the final summary. The earlier failure and cleanup
++are retained in `finish-full-gate-1-interruption.json` and associated raw logs.
++The final full gate above is a separate complete execution of the current image.
++
++### Retained search-engine storage stall
++
++The third exact full run timed out while creating a retirement fixture index and
++reported cleanup timeouts. A later validation fixture also observed index construction
++returning ENGINE_UNAVAILABLE and durable retry-wait. OpenSearch recorded a 10,010 ms
++cluster-state disk write during the first interval; the engine remained running
++without OOM/restart and later requests recovered. That run completed with 860 passed,
++two failed, one cleanup error and two warnings
++in 1,931.84 s (total command 1,971.180 s); its session resource audit passed.
++The original five-second client deadline and all assertions remain unchanged.
++Raw failure, engine and storage-pressure diagnostics remain in
++`finish-full-gate-3.log`, `finish-full-gate-3-opensearch.log` and
++`finish-full-gate-3-storage-diagnostic.log`. The final result above is a separate
++complete run, not a retry hidden inside the failing test. Before focused re-verification,
++the local test-engine process was restarted; all 46 pre-existing index names/UUIDs
++and every data mount remained exactly identical (`finish-engine-recovery-1.json`).
++Both affected modules then passed all 40 tests, zero failures/errors, in 162.73 s
++(total command 172.167 s), with the original assertions and five-second deadline.
++
++### Connector startup and planning verification corrections
++
++The second full run captured concurrent SQLite WAL initialization returning BUSY
++before a webhook worker could reach delivery processing. Both connector families
++now honor the existing ten-second initialization window for that local BUSY lock
++upgrade, retain WAL/FULL durability and close state connections on initialization
++failure. Non-BUSY faults fail immediately. Deterministic real-SQLite checks exercise
++transient contention, persistent contention/deadline exhaustion, fatal I/O and
++routing failure cleanup. The old image failed all initial five checks; the corrected
++path passes the expanded six checks. These unit diagnostics access only local
++SQLite and HTTP mocks; final combined/full runs use real services and unchanged audits.
++
++The planning and serving-baseline inventory tests now freeze their baselines after
++their own search probes, which legitimately consume durable budget tokens. Every
++unrelated tenant table is still compared byte-for-byte around the control operations;
++no table or assertion was excluded. The original failed full runs and all subsequent verification remain
++retained. Product admission limits, service deadlines and gates remain unchanged.
++
++### Implemented and qualified behavior
++
++Typed item/brand/model/taxonomy/category/group/offer/independent-inventory lifecycles,
++incarnation-pinned canonical references, durable bounded reverse fan-out, configured
++grouping and deterministic source priority/native version floors use ordinary
++canonical receipts/journal/outbox and forced RLS. Generation-bound complete typed
++filters, authorized eligible facets, deterministic sorts and same-offer correlation
++are qualified with complete grouped PIT traversal, independent rebuild and retained
++rollback. Historical analyzer/compiler/catalog artifacts keep their original meaning.
++
++Atomic snapshot replacement covers the entire admitted old-plus-desired scope of at
++most 1,000 distinct IDs, including removals and empty replacements, under canonical
++scope/row/epoch fences. Object-backed bulk has checksummed owned manifests/chunks,
++bounded asynchronous record transactions/outcomes and crash-resumable checkpoints.
++Distinct NDJSON export, authenticated paginated REST and signed webhook authoritative
++refresh adapters use public canonical APIs with SQLite WAL/FULL checkpoints. Real
++SIGKILL, competing workers/writes, stale leases, source/tenant negatives and populated
++migration/security roundtrips pass in the final gates.
++
++Sequential migrations `0042`–`0061` preserve all 41 inherited migration files. The
++last two address bounded generation proof lookups and materialization foreign-key
++lookups without relaxing proofs, RLS, deadlines or ownership. The actual 20,000-root
++rebuild/activation/retained rollback completed normally and reached zero visibility
++backlog. Trace qualification includes an actual local OTLP HTTP/protobuf collector,
++receipt correlation, bounded sampling/queues, privacy and collector-failure isolation.
++
++### Actual local measurements and limits
++
++| Measurement | Actual result | Decision |
++|---|---|---|
++| Warm one-pod 50-QPS search operations | Zero errors; each operation meets P95 <400 ms / P99 <800 ms | PASS for measured warm local profiles |
++| Latest cold profile | P95 565 ms / P99 856 ms | FAIL |
++| Object bulk / engine indexing / complete pipeline | 31.357 / 27.318 / 8.444 roots per second | PASS declared local 10 / 10 / 5 thresholds |
++| 102-dependent fan-out | 11.846 s, zero outstanding | PASS declared 60 s threshold |
++| 1,000-root atomic initial / replacement commit | 19.166 / 14.002 s | PASS declared 100 s threshold |
++| Dominant-tenant fairness, 600 s at 50 QPS | 30,000 responses; zero errors/missed; P95 387.305 / P99 613.767 ms | PASS local diagnostic |
++| Balanced 600 s at 50 QPS | Zero errors/missed; P95 576.307 / P99 1,011.762 ms | FAIL latency |
++| Local 100/250/500-QPS and separate ten-replica 500-QPS campaigns | Frozen latency/error targets not met | FAIL, no scaling claim |
++| Actual 600 s traffic during 20,000-root rollback | 30,000 responses; 28,034 unexpected errors; P95 5,004.219 / P99 5,006.333 ms | FAIL capacity; durable rollback subsequently converged |
++
++The two-million-root/100-tenant physical corpus was actually constructed and used;
++administrative seeding is not ingestion throughput. Raw failures, scheduler/error
++accounting, resource samples, fixture correction and unchanged thresholds are in
++[performance evidence](PERFORMANCE_RESTORE_HA.md). No deadline, error gate, replay
++fence, test audit or offered load was weakened to produce a pass. The workstation
++does not qualify production capacity under simultaneous rebuild/rollback traffic.
++
++### Recovery and external release dependencies
++
++Actual local three-PostgreSQL/three-OpenSearch rehearsals exercised synchronous
++receipt preservation and fenced promotion, replica/endpoint loss, API loss,
++PostgreSQL interruption/reconnect, WAL/PITR and canonical-only restore plus managed
++search reconstruction. A final actual `0061` dump/restore reproduced canonical,
++configuration, ingestion/recovery and admission inventories in an isolated clone;
++application budget acquire/release and compiled replicated provenance passed.
++Host execution took 68.325 s. Backup SHA-256:
++`bbc601485dcc0237fa3f992bec1dfe351ef3b96fb9d974c6f801ac6a87bf83b3`.
++Only the isolated clone was dropped; all owned HA volumes remain retained.
++
++The frozen Task 15 P1.4/Task 14 gates require a selected managed regional cell,
++independent three-zone failure domains and separate API/worker/engine resources,
++repeated warmup/steady runs, measured horizontal capacity, 24-hour soak and failures
++under traffic. These cannot be established by container hostnames on this single
++workstation. The final read-only input inventory still contains only the local
++`docker-desktop` context, no supplied managed provider context, and no real-customer
++source/query-adapter access (`finish-final-external-input-availability.json`).
++Task 15 P1.5 requires that literal customer, not a synthetic substitute. Candidate
++role/network/secret/object/trace configuration, source adapters, acceptance and
++rollback runbooks are prepared in `qualification/task18/deployment` and
++[CUSTOMER_PILOT.md](CUSTOMER_PILOT.md). No provider deployment or customer acceptance
++is falsely claimed. These remain release gates within the frozen scope, dependent
++on external ownership/access; functional capabilities were not moved to a new task.
++
++### Preservation and evidence
++
++All 1,005 inherited files remain present and recoverable from the hash-verified
++original archive; all 521 inherited test functions remain present; migrations
++`0001`–`0041` and the inherited staged set are unchanged. Final per-file hashes and
++isolated diffs are `finish-preservation.json` and `finish-preservation-diffs/`;
++the original archive SHA-256 is
++`03df3413055346941fad5e99f25f3dc3a6a37036fef0cb063ccd51ba1628eeb0`.
++Exactly 101 manifest-owned load tenants were cleaned up with unrelated tenant and
++physical-index name/UUID inventories preserved. All passing and failed raw evidence,
++the corpus manifest, backups and owned HA volumes are retained.
++
++**Task 18 capability-parity blocker is CLOSED.** Regional production qualification
++and the selected-customer pilot remain externally blocked P1 release gates.
++
++## Historical qualification records — superseded by the final decision above
+ 
+ Qualification date: 2026-10-02. Schema head: `0038`. This is an audit of the
+ intentionally uncommitted repository, including Tasks 6–15. Historical task results

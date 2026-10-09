@@ -7,8 +7,10 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, Engine, text
 
+from search_platform.indexing.compiled_index import construction_body, contract_digest
 from search_platform.indexing.document import canonical_json, convert
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+from search_platform.infrastructure.tracing import workflow
 from search_platform.projection.store import LeaseLost, worker_transaction
 
 KEY = "placement_bucket=:placement_bucket AND tenant_id=:tenant_id AND generation_id=:generation_id AND item_id=:item_id AND projection_revision=:projection_revision"
@@ -66,6 +68,22 @@ def expected_document(engine: Engine, work: dict[str, Any]) -> dict[str, Any]:
         materialization = connection.execute(
             text("SELECT materialization FROM platform.index_work WHERE " + KEY), work
         ).scalar_one()
+        source_id = connection.execute(
+            text(
+                "SELECT source_id FROM platform.canonical_item WHERE tenant_id=:tenant AND item_id=:item"
+            ),
+            {"tenant": work["tenant_id"], "item": work["item_id"]},
+        ).scalar_one()
+        schema = (
+            connection.execute(
+                text(
+                    "SELECT compiled_artifact FROM platform.search_generation g LEFT JOIN platform.lexical_registry_compilation c ON c.tenant_id=g.tenant_id AND c.registry_id=g.registry_id AND c.compilation_id=g.compilation_id WHERE g.tenant_id=:tenant AND g.generation_id=:generation"
+                ),
+                {"tenant": work["tenant_id"], "generation": work["generation_id"]},
+            )
+            .mappings()
+            .one()
+        )
     document = convert(
         materialization,
         work["tenant_id"],
@@ -74,6 +92,17 @@ def expected_document(engine: Engine, work: dict[str, Any]) -> dict[str, Any]:
         work["canonical_revision"],
         work["projection_revision"],
         work["materialization_hash"],
+        source_id=source_id,
+        grouping=schema["compiled_artifact"].get("grouping")
+        if schema["compiled_artifact"] is not None
+        else None,
+        catalog_schema=schema["compiled_artifact"]["index_contract"]["schema_version"]
+        if schema["compiled_artifact"] is not None
+        else "title-index-v1",
+        include_catalog=schema["compiled_artifact"] is not None
+        and schema["compiled_artifact"]["index_contract"]["schema_version"].startswith(
+            "catalog-index-"
+        ),
     )
     digest = "sha256:" + hashlib.sha256(canonical_json(document).encode()).hexdigest()
     if digest != work["document_hash"]:
@@ -147,6 +176,7 @@ def retry(engine: Engine, work: dict[str, Any], code: str, terminal: bool = Fals
             transition(connection, work, state, code[:64])
 
 
+@workflow("visibility.process")
 def process(
     engine: Engine,
     adapter: OpenSearch,
@@ -156,7 +186,57 @@ def process(
     try:
         document = expected_document(engine, work)
         adapter.ready()
-        if not adapter.search_visible(UUID(str(work["generation_id"])), document):
+        with worker_transaction(engine, work["tenant_id"]) as connection:
+            generation = (
+                connection.execute(
+                    text("""SELECT * FROM platform.search_generation WHERE tenant_id=:tenant_id
+                  AND generation_id=:generation_id AND epoch=:generation_epoch
+                  AND state IN ('building','active')"""),
+                    work,
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if generation is None:
+                raise LeaseLost()
+            compiled_body = None
+            if generation["generation_plan_id"] is not None:
+                from search_platform.configuration import compiled_index_construction
+
+                compiled_index_construction._verify_plan_binding(connection, generation)
+                artifact = compiled_index_construction._load_artifact(connection, generation)
+                digest = contract_digest(artifact)
+                construction = (
+                    connection.execute(
+                        text("""SELECT * FROM platform.generation_index_construction
+                      WHERE tenant_id=:tenant_id AND generation_id=:generation_id"""),
+                        work,
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                if (
+                    construction is None
+                    or construction["status"] != "completed"
+                    or construction["verified_at"] is None
+                    or construction["physical_index"] != generation["physical_index"]
+                    or construction["generation_plan_id"] != generation["generation_plan_id"]
+                    or construction["index_contract_digest"] != digest
+                ):
+                    raise EngineFailure("VISIBILITY_CONSTRUCTION_PROVENANCE_FAILURE", True)
+                compiled_body = construction_body(
+                    artifact, compiled_index_construction._ownership(generation, digest)
+                )
+        visible = (
+            adapter.search_visible(
+                UUID(str(work["generation_id"])), document, generation["analyzer_version"]
+            )
+            if compiled_body is None
+            else adapter.search_visible_compiled(
+                generation["physical_index"], document, compiled_body
+            )
+        )
+        if not visible:
             retry(engine, work, "SEARCH_VISIBILITY_PENDING")
             return False
         if after_search:

@@ -1,0 +1,36 @@
+services:
+  qualification-api:
+    image: search-platform-dev:local
+    init: true
+    profiles: [qualification]
+    cpus: 4.0
+    mem_limit: 1024m
+    volumes: [./src:/app/src:ro]
+    environment:
+      DATABASE_POOL_SIZE: ${QUALIFICATION_POOL_SIZE:-1}
+      SEARCH_CURSOR_LIMIT: "128"
+      AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY}
+      DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@test-postgres:5432/search_test
+      OPENSEARCH_URL: https://test-opensearch:9200
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
+    command: [uvicorn, search_platform.main:app, --host, 0.0.0.0, --port, "8000", --log-level, warning, --no-access-log, --workers, "${QUALIFICATION_PROCESSES:-8}", --limit-concurrency, "64", --backlog, "128"]
+  qualification-gateway:
+    image: search-platform-dev:local
+    init: true
+    profiles: [qualification]
+    cpus: 4.0
+    mem_limit: 512m
+    volumes: [./qualification:/app/qualification:ro, ./src:/app/src:ro, ./docs/p1/task18-evidence:/evidence:ro]
+    environment:
+      TASK18_SKEW: ${TASK18_SKEW:-balanced}
+      QUALIFICATION_PROFILE: ${QUALIFICATION_PROFILE:-0}
+      QUALIFICATION_REPLICAS: ${QUALIFICATION_REPLICAS:-1}
+      AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY}
+      DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@test-postgres:5432/search_test
+      OPENSEARCH_URL: https://test-opensearch:9200
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
+      PYTHONPATH: /app/src:/app/qualification/task18
+    command: [uvicorn, gateway:app, --host, 0.0.0.0, --port, "8018", --log-level, warning, --no-access-log]
+    ports: ["127.0.0.1:18018:8018"]

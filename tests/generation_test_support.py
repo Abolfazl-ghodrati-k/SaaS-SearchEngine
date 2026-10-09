@@ -47,6 +47,13 @@ def activate_legacy_fixture(engine: Engine, tenant: str, generation: UUID) -> No
             ).scalars()
         )
         for previous in old:
+            connection.execute(
+                text("""UPDATE platform.search_generation SET state='retained',
+                  version=version+1,retained_at=clock_timestamp()
+                  WHERE tenant_id=:tenant AND generation_id=:previous AND state='active'"""),
+                {"tenant": tenant, "previous": previous},
+            )
+            audit(connection, tenant, previous, "test-fixture")
             retire_in_transaction(connection, tenant, previous)
         connection.execute(
             text("""UPDATE platform.search_generation
@@ -55,4 +62,23 @@ def activate_legacy_fixture(engine: Engine, tenant: str, generation: UUID) -> No
             params,
         )
         audit(connection, tenant, generation, "test-fixture")
+        refresh_progress(connection, tenant)
+
+
+def withdraw_and_retire_legacy_fixture(engine: Engine, tenant: str, generation: UUID) -> None:
+    """Test-only empty-serving ABA setup, never a supported production transition.
+
+    Keep bootstrap-history qualification even though active retirement is now
+    forbidden: explicitly withdraw the fixture to retained before retiring it.
+    """
+    with worker_transaction(engine, tenant) as connection:
+        lock_tenant(connection, tenant)
+        connection.execute(
+            text("""UPDATE platform.search_generation SET state='retained',
+              version=version+1,retained_at=clock_timestamp()
+              WHERE tenant_id=:tenant AND generation_id=:generation AND state='active'"""),
+            {"tenant": tenant, "generation": generation},
+        )
+        audit(connection, tenant, generation, "test-only-withdrawal")
+        retire_in_transaction(connection, tenant, generation)
         refresh_progress(connection, tenant)

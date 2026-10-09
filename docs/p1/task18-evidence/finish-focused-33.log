@@ -1,0 +1,29 @@
+time="2026-10-04T20:51:55+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-264777050b1f Creating 
+ Container search-platform-tests-run-264777050b1f Created 
+3 files reformatted, 280 files left unchanged
+I001 [*] Import block is un-sorted or un-formatted
+  --> src/search_platform/search/admission.py:3:1
+   |
+ 1 |   """Source-private read of operator restricted-traffic policy."""
+ 2 |
+ 3 | / from collections.abc import Iterator
+ 4 | | from contextlib import contextmanager
+ 5 | | from contextvars import ContextVar
+ 6 | | from time import monotonic
+ 7 | |
+ 8 | | from sqlalchemy import Engine, text
+ 9 | |
+10 | | from search_platform.contracts.errors import AcceptanceError
+11 | | from search_platform.tenancy.authentication import Claims, authenticated_transaction
+   | |____________________________________________________________________________________^
+help: Organize imports
+   |
+12 |
+   -
+13 | _deadline: ContextVar[float | None] = ContextVar("search_deadline", default=None)
+   |
+
+Found 1 error.
+[*] 1 fixable with the `--fix` option.
+

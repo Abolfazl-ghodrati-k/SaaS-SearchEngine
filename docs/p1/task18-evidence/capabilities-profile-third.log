@@ -1,0 +1,108 @@
+ Container search-platform-test-opensearch-1 Running 
+ Container search-platform-test-postgres-1 Running 
+ Container search-platform-test-migrate-1 Recreate 
+ Container search-platform-test-migrate-1 Recreated 
+ Container search-platform-test-postgres-1 Waiting 
+ Container search-platform-test-postgres-1 Healthy 
+ Container search-platform-test-migrate-1 Starting 
+ Container search-platform-test-migrate-1 Started 
+ Container search-platform-test-opensearch-1 Waiting 
+ Container search-platform-test-migrate-1 Waiting 
+ Container search-platform-test-opensearch-1 Healthy 
+ Container search-platform-test-migrate-1 Exited 
+ Container search-platform-tests-run-212c04380284 Creating 
+ Container search-platform-tests-run-212c04380284 Created 
+FF..............................F.                                       [100%]
+=================================== FAILURES ===================================
+_______ test_incremental_rebuild_configuration_boundary_and_rollback[10] _______
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a5959e4e-f3cf-4df3-9376-89d477c69914', 'acceptance-0c7587ff-c2e3-4d0b-bf61-d9c60f173bcf'], ...}
+new_weight = 10
+
+    @pytest.mark.parametrize("new_weight", [10, 0.1])
+    def test_incremental_rebuild_configuration_boundary_and_rollback(indexing, new_weight):
+        previous = populated(indexing)
+        created = post(
+            indexing,
+            body(
+                event_id="incremental-c",
+                entity={"type": "item", "id": "c"},
+                payload={"title": "shared item"},
+            ),
+        )
+        assert created.status_code == 202
+>       assert publication(indexing, 0, ["c"]).status_code == 202
+E       AssertionError: assert 409 == 202
+E        +  where 409 = <Response [409 Conflict]>.status_code
+E        +    where <Response [409 Conflict]> = publication({'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a5959e4e-f3cf-4df3-9376-89d477c69914', 'acceptance-0c7587ff-c2e3-4d0b-bf61-d9c60f173bcf'], ...}, 0, ['c'])
+
+tests/test_profile_search.py:209: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:55 request_rejected code=IDEMPOTENCY_CONFLICT request_id=b9c9d5ee-0e07-4620-87cc-1cbca0d11629 tenant=acceptance-a5959e4e-f3cf-4df3-9376-89d477c69914 source=source
+______ test_incremental_rebuild_configuration_boundary_and_rollback[0.1] _______
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-25f647bd-b154-4815-91f0-48de63e04fba', 'acceptance-ef5f114c-661a-49d8-91cf-61639f98bf72'], ...}
+new_weight = 0.1
+
+    @pytest.mark.parametrize("new_weight", [10, 0.1])
+    def test_incremental_rebuild_configuration_boundary_and_rollback(indexing, new_weight):
+        previous = populated(indexing)
+        created = post(
+            indexing,
+            body(
+                event_id="incremental-c",
+                entity={"type": "item", "id": "c"},
+                payload={"title": "shared item"},
+            ),
+        )
+        assert created.status_code == 202
+>       assert publication(indexing, 0, ["c"]).status_code == 202
+E       AssertionError: assert 409 == 202
+E        +  where 409 = <Response [409 Conflict]>.status_code
+E        +    where <Response [409 Conflict]> = publication({'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-25f647bd-b154-4815-91f0-48de63e04fba', 'acceptance-ef5f114c-661a-49d8-91cf-61639f98bf72'], ...}, 0, ['c'])
+
+tests/test_profile_search.py:209: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:55 request_rejected code=IDEMPOTENCY_CONFLICT request_id=330d5c5a-54d6-47c6-a071-b82c19c16bdf tenant=acceptance-25f647bd-b154-4815-91f0-48de63e04fba source=source
+____________ test_facet_value_window_labels_incomplete_enumeration _____________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-61653a55-f189-4c0b-b66e-8212aec32edd', 'acceptance-e565aea0-5111-42d1-a1ab-34679b6ccd15'], ...}
+
+    def test_facet_value_window_labels_incomplete_enumeration(indexing):
+        target = populated(indexing)
+        for identifier in ("c", "d"):
+            assert (
+                post(
+                    indexing,
+                    body(
+                        event_id="facet-" + identifier,
+                        entity={"type": "item", "id": identifier},
+                        payload={"title": "shared item"},
+                    ),
+                ).status_code
+                == 202
+            )
+>       assert publication(indexing, 0, ["c", "d"]).status_code == 202
+E       AssertionError: assert 409 == 202
+E        +  where 409 = <Response [409 Conflict]>.status_code
+E        +    where <Response [409 Conflict]> = publication({'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-61653a55-f189-4c0b-b66e-8212aec32edd', 'acceptance-e565aea0-5111-42d1-a1ab-34679b6ccd15'], ...}, 0, ['c', 'd'])
+
+tests/test_profile_search.py:651: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:55 request_rejected code=IDEMPOTENCY_CONFLICT request_id=a214d175-cc2f-461f-9f7c-916b01ba5011 tenant=acceptance-61653a55-f189-4c0b-b66e-8212aec32edd source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_profile_search.py::test_incremental_rebuild_configuration_boundary_and_rollback[10]
+FAILED tests/test_profile_search.py::test_incremental_rebuild_configuration_boundary_and_rollback[0.1]
+FAILED tests/test_profile_search.py::test_facet_value_window_labels_incomplete_enumeration
+3 failed, 31 passed, 2 warnings in 169.60s (0:02:49)
+

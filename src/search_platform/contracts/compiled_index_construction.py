@@ -20,7 +20,7 @@ class CompiledIndexConstructionStatus(Contract):
     generation_version: PositiveRevision
     generation_epoch: PositiveRevision
     compilation_id: str
-    compiler_version: Literal["1.0"]
+    compiler_version: Literal["1.0", "1.1"]
     artifact_schema_version: Literal["1.0"]
     compiled_semantic_digest: Digest
     index_contract_digest: Digest

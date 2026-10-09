@@ -1,0 +1,25 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "-e",
+    "DATABASE_URL=postgresql+psycopg://search_admin:local-admin-password@test-postgres:5432/search_test",
+    "tests",
+    "alembic",
+    "upgrade",
+    "head"
+  ],
+  "exit_code": 0,
+  "command_runtime_seconds": 18.197013769997284
+}

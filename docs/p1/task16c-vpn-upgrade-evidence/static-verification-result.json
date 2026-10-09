@@ -1,0 +1,23 @@
+{
+  "name": "static-verification",
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--entrypoint",
+    "sh",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine:/workspace:ro",
+    "-w",
+    "/workspace",
+    "-e",
+    "PYTHONPYCACHEPREFIX=/tmp/python-cache",
+    "search-platform-dev:local",
+    "-c",
+    "ruff format --check . && ruff check . && mypy --cache-dir=/tmp/mypy-cache"
+  ],
+  "start_epoch": 1791024154.989713,
+  "end_epoch": 1791024172.4591384,
+  "wall_runtime_seconds": 17.469425439834595,
+  "exit_code": 0
+}

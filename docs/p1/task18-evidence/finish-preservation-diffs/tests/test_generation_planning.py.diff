@@ -1,0 +1,35 @@
+--- inherited/tests/test_generation_planning.py
++++ final/tests/test_generation_planning.py
+@@ -27,6 +27,7 @@
+ 
+ from search_platform.configuration import generation_planning
+ from search_platform.contracts.generation_planning import GenerationPlanRequest
++from search_platform.infrastructure.database import SCHEMA_REVISION
+ from search_platform.tenancy.authentication import verify_bearer
+ 
+ PLANS = "/v1/lexical-registries/catalog-default/activation-intents/activation-1/generation-plans"
+@@ -397,11 +398,13 @@
+             .json()
+         )
+ 
++    search_before = indexing["client"].get(
++        "/v1/search", params={"q": "anything"}, headers=headers(indexing)
++    )
++    # The baseline probe legitimately consumes a durable search-budget token.
++    # Freeze the inventory after that probe to isolate the plan's side effects.
+     before = snapshot()
+     before_indices = indices()
+-    search_before = indexing["client"].get(
+-        "/v1/search", params={"q": "anything"}, headers=headers(indexing)
+-    )
+     assert create_plan(indexing).status_code == 201
+     assert snapshot() == before
+     assert indices() == before_indices
+@@ -462,5 +465,5 @@
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0041"
+-        )
++            == SCHEMA_REVISION
++        )

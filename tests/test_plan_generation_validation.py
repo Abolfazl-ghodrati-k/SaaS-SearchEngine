@@ -288,7 +288,12 @@ def test_database_immutability_rls_privileges_and_downgrade_retention(indexing):
     with indexing["admin"].connect() as connection:
         assert connection.execute(
             text("""SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
-              WHERE oid='platform.generation_validation'::regclass""")
+              WHERE oid='platform.generation_validation_attempt'::regclass""")
+        ).scalar_one()
+        assert connection.execute(
+            text(
+                "SELECT 'security_invoker=true'=ANY(reloptions) FROM pg_class WHERE oid='platform.generation_validation'::regclass"
+            )
         ).scalar_one()
         assert not connection.execute(
             text("""SELECT has_table_privilege(

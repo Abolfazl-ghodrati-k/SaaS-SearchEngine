@@ -1,0 +1,75 @@
+time="2026-10-09T09:32:01+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-2acdc1ec7a2f Creating 
+ Container search-platform-tests-run-2acdc1ec7a2f Created 
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_ test_default_capture_includes_controller_consumers_and_protected_dependencies _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f107cc60170>
+
+    def test_default_capture_includes_controller_consumers_and_protected_dependencies(monkeypatch):
+        calls = responses(monkeypatch, [API, DATABASE, ENGINE, CONTROLLER, UNRELATED])
+        result = capture_resources.sample()
+>       assert {row["Name"] for row in result["containers"]} == {
+            API,
+            DATABASE,
+            ENGINE,
+            CONTROLLER,
+        }
+E       AssertionError: assert {'search-plat...t-postgres-1'} == {'search-plat...c-controller'}
+E         
+E         Extra items in the right set:
+E         'task18-rebuild-traffic-controller'
+E         Use -v to get more diff
+
+qualification/task18/test_capture_resources.py:48: AssertionError
+_________ test_explicit_extra_job_retains_its_limits_and_cgroup_usage __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f107c8a7650>
+
+    def test_explicit_extra_job_retains_its_limits_and_cgroup_usage(monkeypatch):
+        extra = "chosen-campaign-worker"
+        responses(monkeypatch, [DATABASE, API, extra, UNRELATED])
+        result = capture_resources.sample([extra])
+>       assert result["resource_cgroups"][extra] == CGROUP
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'resource_cgroups'
+
+qualification/task18/test_capture_resources.py:65: KeyError
+________ test_empty_selection_never_falls_back_to_all_docker_containers ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f107c8a77d0>
+
+    def test_empty_selection_never_falls_back_to_all_docker_containers(monkeypatch):
+        calls = responses(monkeypatch, [UNRELATED])
+        result = capture_resources.sample()
+        assert result["containers"] == []
+>       assert calls == [["docker", "ps", "--format", "{{.Names}}"]]
+E       AssertionError: assert [['docker', '..._admin', ...]] == [['docker', '...'{{.Names}}']]
+E         
+E         Left contains 3 more items, first extra item: ['docker', 'stats', '--no-stream', '--format', '{{json .}}']
+E         Use -v to get more diff
+
+qualification/task18/test_capture_resources.py:75: AssertionError
+_______ test_one_failed_cgroup_read_retains_other_roles_and_the_failure ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f107c8a5fa0>
+
+    def test_one_failed_cgroup_read_retains_other_roles_and_the_failure(monkeypatch):
+        responses(monkeypatch, [DATABASE, API, CONTROLLER], cgroup_failure=CONTROLLER)
+        result = capture_resources.sample()
+>       assert result["resource_cgroups"][CONTROLLER] == {
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "error": "cgroup read failed",
+            "exit": 1,
+        }
+E       KeyError: 'resource_cgroups'
+
+qualification/task18/test_capture_resources.py:81: KeyError
+=========================== short test summary info ============================
+FAILED qualification/task18/test_capture_resources.py::test_default_capture_includes_controller_consumers_and_protected_dependencies
+FAILED qualification/task18/test_capture_resources.py::test_explicit_extra_job_retains_its_limits_and_cgroup_usage
+FAILED qualification/task18/test_capture_resources.py::test_empty_selection_never_falls_back_to_all_docker_containers
+FAILED qualification/task18/test_capture_resources.py::test_one_failed_cgroup_read_retains_other_roles_and_the_failure
+4 failed in 0.10s
+

@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/capture_resources.py", line 102, in <module>
+    main()
+  File "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/capture_resources.py", line 96, in main
+    output.write(json.dumps(sample()) + "\n")
+                            ^^^^^^^^
+  File "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/capture_resources.py", line 65, in sample
+    result = command(
+             ^^^^^^^^
+  File "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/capture_resources.py", line 12, in command
+    result = subprocess.run(args, capture_output=True, text=True, timeout=15)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['docker', 'exec', 'search-platform-qualification-api-3', 'python', '-c', "import json,pathlib; print(json.dumps({p:pathlib.Path('/sys/fs/cgroup/'+p).read_text() for p in ('cpu.stat','memory.current','memory.max','memory.events')}))"]' timed out after 15 seconds

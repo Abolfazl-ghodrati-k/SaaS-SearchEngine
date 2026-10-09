@@ -1,0 +1,26 @@
+{
+  "frozen_before_execution": true,
+  "revision": "roundtrip-and-idle-connection-repair",
+  "source_sha256": {
+    "src/search_platform/search/admission.py": "1745a8055a67c9291661a1d3acfd022f956018a94604ffdeec6003411e194607",
+    "src/search_platform/search/profile.py": "fabc4c70153406f1bd284227bd8b0e7e21569297e12c5e2ee75de55a6a8a0e27",
+    "qualification/task18/gateway.py": "79ff71deb4b84a47a6494c82df3bc6d407c5115c543806e90e1429a2022b97f8"
+  },
+  "same_corpus_sha256": "c039ee173fd18747ee4c9d01d709341b23e690db648e38052a86c35a6f3ad1d5",
+  "resource_budget": {
+    "api_cpu": 4,
+    "api_memory_MiB": 1024,
+    "total_api_pooled_connections": 8,
+    "processes": 4,
+    "pool_size": 2
+  },
+  "workload_gates": "All six warm operations 50 QPS, then same 600-second 50-QPS mixed soak and 80% dominant/99-neighbor fairness; original P95<400/P99<800/zero errors/95% completion targets unchanged",
+  "hypothesis": "Fewer processes share the same physical CPU and connection budget; remove two redundant round trips; short idle lifetime avoids potential server/client keepalive-close races",
+  "prior_failed_runs_preserved": [
+    "finish-local-soak",
+    "finish-fairness"
+  ],
+  "transport_errors": "bounded class counters; no extra hidden retries; all final errors exposed",
+  "telemetry": "New SDK imports installed; collector endpoint unset during performance to keep transport separately qualified",
+  "source_hashes_refrozen_after_formatting_before_traffic_execution": true
+}

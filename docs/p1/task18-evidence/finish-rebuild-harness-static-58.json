@@ -1,0 +1,23 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "tests",
+    "sh",
+    "-ec",
+    "uv run --no-sync ruff format --check src tests migrations qualification/task18\nuv run --no-sync ruff check src tests migrations qualification/task18\nuv run --no-sync mypy"
+  ],
+  "exit_code": 0,
+  "command_runtime_seconds": 22.695218570996076
+}

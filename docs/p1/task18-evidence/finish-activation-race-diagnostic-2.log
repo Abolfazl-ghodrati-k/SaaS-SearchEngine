@@ -1,0 +1,44 @@
+time="2026-10-08T18:37:52+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-69ba027ffda9 Creating 
+ Container search-platform-tests-run-69ba027ffda9 Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0 -- /app/.venv/bin/python
+rootdir: /app
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 22 items
+
+tests/test_generation_activation.py::test_first_activation_is_serving_and_persists_audit PASSED [  4%]
+tests/test_generation_activation.py::test_replacement_retains_previous_physical_generation PASSED [  9%]
+tests/test_generation_activation.py::test_not_ready_failed_and_stale_validation_preserve_serving PASSED [ 13%]
+tests/test_generation_activation.py::test_not_ready_classifies_rebuild_catchup_and_validation_gates[rebuild] PASSED [ 18%]
+tests/test_generation_activation.py::test_not_ready_classifies_rebuild_catchup_and_validation_gates[catchup] PASSED [ 22%]
+tests/test_generation_activation.py::test_not_ready_classifies_rebuild_catchup_and_validation_gates[validation] PASSED [ 27%]
+tests/test_generation_activation.py::test_authority_and_placement_fences_supersede_and_forbidden_source PASSED [ 31%]
+tests/test_generation_activation.py::test_exact_retry_and_concurrent_same_candidate_are_one_activation PASSED [ 36%]
+tests/test_generation_activation.py::test_concurrent_different_candidates_have_one_serving_winner PASSED [ 40%]
+tests/test_generation_activation.py::test_activation_does_not_call_opensearch PASSED [ 45%]
+tests/test_generation_activation.py::test_legacy_fixture_helper_rejects_managed_generation PASSED [ 50%]
+tests/test_generation_activation.py::test_conflicting_idempotency_key_reuse_is_controlled PASSED [ 54%]
+tests/test_generation_activation.py::test_database_rejects_two_active_generations PASSED [ 59%]
+tests/test_generation_activation.py::test_incompatible_activation_fences_are_superseded[authority] PASSED [ 63%]
+tests/test_generation_activation.py::test_incompatible_activation_fences_are_superseded[scope] PASSED [ 68%]
+tests/test_generation_activation.py::test_incompatible_activation_fences_are_superseded[placement] PASSED [ 72%]
+tests/test_generation_activation.py::test_incompatible_activation_fences_are_superseded[generation_epoch] PASSED [ 77%]
+tests/test_generation_activation.py::test_incompatible_activation_fences_are_superseded[schema] PASSED [ 81%]
+tests/test_generation_activation.py::test_mutation_first_race_rejects_stale_activation PASSED [ 86%]
+tests/test_generation_activation.py::test_activation_first_race_routes_later_mutation_to_winner PASSED [ 90%]
+tests/test_generation_activation.py::test_transaction_failure_rolls_back_state_and_audit PASSED [ 95%]
+tests/test_generation_activation.py::test_post_activation_mutation_targets_new_active_generation PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 22 passed, 2 warnings in 58.78s ========================

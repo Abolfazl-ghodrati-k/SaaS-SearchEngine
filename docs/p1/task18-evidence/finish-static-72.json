@@ -1,0 +1,27 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/edit.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "--user",
+    "1000:1000",
+    "-e",
+    "UV_CACHE_DIR=/tmp/uv",
+    "tests",
+    "sh",
+    "-c",
+    "ruff format tests/test_index_progress_scope.py migrations/versions/0061_materialization_reference_lookup.py && ruff format --check src tests migrations qualification && ruff check src tests migrations qualification && mypy"
+  ],
+  "exit_code": 1,
+  "command_runtime_seconds": 4.75328130699927
+}

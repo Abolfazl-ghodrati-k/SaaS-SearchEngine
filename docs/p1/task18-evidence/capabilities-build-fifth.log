@@ -1,0 +1,66 @@
+ Image search-platform-dev:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.02kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 761B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+#3 DONE 0.1s
+
+#4 [internal] load metadata for ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82
+#4 DONE 0.1s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 113B done
+#5 DONE 0.0s
+
+#6 [uv 1/1] FROM ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82
+#6 DONE 0.0s
+
+#7 [stage-1  1/10] FROM docker.io/library/python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 142.45kB 0.0s done
+#8 DONE 0.1s
+
+#9 [stage-1  3/10] WORKDIR /app
+#9 CACHED
+
+#10 [stage-1  4/10] COPY pyproject.toml uv.lock ./
+#10 CACHED
+
+#11 [stage-1  2/10] COPY --from=uv /uv /usr/local/bin/uv
+#11 CACHED
+
+#12 [stage-1  5/10] RUN uv sync --frozen --no-install-project
+#12 CACHED
+
+#13 [stage-1  6/10] COPY src ./src
+#13 DONE 0.2s
+
+#14 [stage-1  7/10] COPY migrations ./migrations
+#14 DONE 0.3s
+
+#15 [stage-1  8/10] COPY alembic.ini ./
+#15 DONE 0.2s
+
+#16 [stage-1  9/10] COPY tests ./tests
+#16 DONE 0.2s
+
+#17 [stage-1 10/10] RUN useradd --uid 10001 --create-home app
+#17 DONE 0.5s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 0.3s done
+#18 writing image sha256:b970cc2c85462b9767e87d087fe3d4e22a2fa9125eba143088924bc2dc30f8d7 done
+#18 naming to docker.io/library/search-platform-dev:local 0.0s done
+#18 DONE 0.3s
+
+#19 resolving provenance for metadata file
+#19 DONE 0.0s
+ Image search-platform-dev:local Built 

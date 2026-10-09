@@ -1,0 +1,35 @@
+Nested Loop  (cost=1.10..1459.80 rows=1 width=74) (actual time=1.797..13.357 rows=3 loops=1)
+  Buffers: shared hit=120 read=276
+  ->  Append  (cost=0.55..1332.60 rows=6 width=97) (actual time=0.076..10.966 rows=3 loops=1)
+        Buffers: shared hit=10 read=254
+        ->  Index Scan using canonical_item_b0_tenant_id_source_id_item_id_incarnation_h_idx on canonical_item_b0 c_1  (cost=0.55..1308.06 rows=3 width=72) (actual time=0.075..10.893 rows=3 loops=1)
+              Index Cond: ((tenant_id = 'task18-load-12f3e6f560dd-000'::text) AND (item_id = ANY ('{a,b,shared}'::text[])))
+              Buffers: shared hit=4 read=254
+        ->  Index Scan using canonical_item_b1_tenant_id_source_id_item_id_incarnation_h_idx on canonical_item_b1 c_2  (cost=0.15..8.17 rows=1 width=122) (actual time=0.022..0.022 rows=0 loops=1)
+              Index Cond: ((tenant_id = 'task18-load-12f3e6f560dd-000'::text) AND (item_id = ANY ('{a,b,shared}'::text[])))
+              Buffers: shared hit=2
+        ->  Index Scan using canonical_item_b2_tenant_id_source_id_item_id_incarnation_h_idx on canonical_item_b2 c_3  (cost=0.15..8.17 rows=1 width=122) (actual time=0.019..0.020 rows=0 loops=1)
+              Index Cond: ((tenant_id = 'task18-load-12f3e6f560dd-000'::text) AND (item_id = ANY ('{a,b,shared}'::text[])))
+              Buffers: shared hit=2
+        ->  Index Scan using canonical_item_b3_tenant_id_source_id_item_id_incarnation_h_idx on canonical_item_b3 c_4  (cost=0.15..8.17 rows=1 width=122) (actual time=0.015..0.016 rows=0 loops=1)
+              Index Cond: ((tenant_id = 'task18-load-12f3e6f560dd-000'::text) AND (item_id = ANY ('{a,b,shared}'::text[])))
+              Buffers: shared hit=2
+  ->  Append  (cost=0.55..21.12 rows=4 width=324) (actual time=0.066..0.067 rows=1 loops=3)
+        Buffers: shared hit=12 read=3
+        ->  Index Scan using item_materialization_b0_pkey on item_materialization_b0 m_1  (cost=0.55..8.58 rows=1 width=324) (actual time=0.058..0.058 rows=1 loops=3)
+              Index Cond: ((placement_bucket = c.placement_bucket) AND (tenant_id = 'task18-load-12f3e6f560dd-000'::text) AND (item_id = c.item_id))
+              Filter: ((c.incarnation = incarnation) AND (c.head_revision = source_head_revision))
+              Buffers: shared hit=12 read=3
+        ->  Index Scan using item_materialization_b1_pkey on item_materialization_b1 m_2  (cost=0.14..4.17 rows=1 width=122) (never executed)
+              Index Cond: ((placement_bucket = c.placement_bucket) AND (tenant_id = 'task18-load-12f3e6f560dd-000'::text) AND (item_id = c.item_id))
+              Filter: ((c.incarnation = incarnation) AND (c.head_revision = source_head_revision))
+        ->  Index Scan using item_materialization_b2_pkey on item_materialization_b2 m_3  (cost=0.14..4.17 rows=1 width=122) (never executed)
+              Index Cond: ((placement_bucket = c.placement_bucket) AND (tenant_id = 'task18-load-12f3e6f560dd-000'::text) AND (item_id = c.item_id))
+              Filter: ((c.incarnation = incarnation) AND (c.head_revision = source_head_revision))
+        ->  Index Scan using item_materialization_b3_pkey on item_materialization_b3 m_4  (cost=0.14..4.17 rows=1 width=122) (never executed)
+              Index Cond: ((placement_bucket = c.placement_bucket) AND (tenant_id = 'task18-load-12f3e6f560dd-000'::text) AND (item_id = c.item_id))
+              Filter: ((c.incarnation = incarnation) AND (c.head_revision = source_head_revision))
+Planning:
+  Buffers: shared hit=1638 read=43
+Planning Time: 4.528 ms
+Execution Time: 13.477 ms

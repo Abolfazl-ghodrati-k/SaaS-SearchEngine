@@ -1,0 +1,13 @@
+import json, subprocess, sys, time
+from pathlib import Path
+number = int(sys.argv[1])
+p = Path("docs/p1/expanded-resource-evidence")
+p.joinpath("phase.txt").write_text(f"full-suite-{number}\n")
+start = time.time()
+command = ["docker", "compose", "--env-file", ".env.example", "--profile", "test", "run", "--rm", "tests"]
+with p.joinpath(f"full-suite-{number}.log").open("w") as log:
+    run = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
+end = time.time()
+p.joinpath(f"full-suite-{number}-result.json").write_text(json.dumps({"command": command, "start_epoch": start, "end_epoch": end, "wall_runtime_seconds": end-start, "exit_code": run.returncode}, indent=2)+"\n")
+p.joinpath("phase.txt").write_text("between-runs\n" if number == 1 else "post-run-idle\n")
+print(f"Run {number}: exit {run.returncode}, {end-start:.2f}s", flush=True)

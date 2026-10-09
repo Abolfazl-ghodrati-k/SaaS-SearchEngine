@@ -1,0 +1,1136 @@
+ Container search-platform-tests-run-41d95e961b7a Creating 
+ Container search-platform-tests-run-41d95e961b7a Created 
+......F........F.................................................FF..... [ 92%]
+....FF                                                                   [100%]
+=================================== FAILURES ===================================
+______ test_database_immutability_rls_privileges_and_downgrade_retention _______
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-8bfa76db-36c7-479d-abb1-d0f53bed8c61', 'acceptance-808f5950-2218-4fcc-8417-0f25bec5328b'], ...}
+
+    def test_database_immutability_rls_privileges_and_downgrade_retention(indexing):
+        complete_plan_rebuild(indexing)
+        assert request_catchup(indexing).status_code == 202
+        tenant = indexing["tenants"][0]
+        with pytest.raises(DBAPIError), indexing["admin"].begin() as connection:
+            connection.execute(
+                text("""UPDATE platform.generation_catchup SET target_boundary='[]'::jsonb
+                  WHERE tenant_id=:tenant"""),
+                {"tenant": tenant},
+            )
+        with indexing["admin"].connect() as connection:
+>           assert connection.execute(
+                text("""SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
+                  WHERE oid='platform.generation_catchup'::regclass""")
+            ).scalar_one()
+E           assert False
+E            +  where False = scalar_one()
+E            +    where scalar_one = <sqlalchemy.engine.cursor.CursorResult object at 0x7f665251a740>.scalar_one
+E            +      where <sqlalchemy.engine.cursor.CursorResult object at 0x7f665251a740> = execute(<sqlalchemy.sql.elements.TextClause object at 0x7f66501f2180>)
+E            +        where execute = <sqlalchemy.engine.base.Connection object at 0x7f66501c5fa0>.execute
+E            +        and   <sqlalchemy.sql.elements.TextClause object at 0x7f66501f2180> = text("SELECT relrowsecurity AND relforcerowsecurity FROM pg_class\n              WHERE oid='platform.generation_catchup'::regclass")
+
+tests/test_plan_generation_catchup.py:337: AssertionError
+______ test_database_immutability_rls_privileges_and_downgrade_retention _______
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-9e097c6b-699d-44d8-ba02-163c063e70f4', 'acceptance-c7141f7d-73a5-40b5-ae1a-725943f5ee74'], ...}
+
+    def test_database_immutability_rls_privileges_and_downgrade_retention(indexing):
+        ready_generation(indexing)
+        assert request_validation(indexing).status_code == 202
+        tenant = indexing["tenants"][0]
+        with pytest.raises(DBAPIError), indexing["admin"].begin() as connection:
+            connection.execute(
+                text("""UPDATE platform.generation_validation SET validation_boundary='[]'::jsonb
+                  WHERE tenant_id=:tenant"""),
+                {"tenant": tenant},
+            )
+        with indexing["admin"].connect() as connection:
+>           assert connection.execute(
+                text("""SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
+                  WHERE oid='platform.generation_validation'::regclass""")
+            ).scalar_one()
+E           assert False
+E            +  where False = scalar_one()
+E            +    where scalar_one = <sqlalchemy.engine.cursor.CursorResult object at 0x7f66525d91d0>.scalar_one
+E            +      where <sqlalchemy.engine.cursor.CursorResult object at 0x7f66525d91d0> = execute(<sqlalchemy.sql.elements.TextClause object at 0x7f66529fa6f0>)
+E            +        where execute = <sqlalchemy.engine.base.Connection object at 0x7f6651575730>.execute
+E            +        and   <sqlalchemy.sql.elements.TextClause object at 0x7f66529fa6f0> = text("SELECT relrowsecurity AND relforcerowsecurity FROM pg_class\n              WHERE oid='platform.generation_validation'::regclass")
+
+tests/test_plan_generation_validation.py:289: AssertionError
+_ test_serving_change_is_reobserved_under_lock_without_reopening_target[False] _
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f66509f0980>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f66501d5e20>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f66509f3c80>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f66509f1ee0>
+parameters = [{'tenant': 'acceptance-616d0f9a-512a-4c84-bf6b-7f0a930dfef6'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=search_test) at 0x7f664bef6990>
+query = 'UPDATE platform.generation_validation\n              SET next_attempt_at=clock_timestamp() WHERE tenant_id=%(tenant)s'
+params = {'tenant': 'acceptance-616d0f9a-512a-4c84-bf6b-7f0a930dfef6'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.RaiseException: Terminal attempt evidence is immutable
+E           CONTEXT:  PL/pgSQL function guard_generation_attempt() line 23 at RAISE
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: RaiseException
+
+The above exception was the direct cause of the following exception:
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-616d0f9a-512a-4c84-bf6b-7f0a930dfef6', 'acceptance-901d33d1-eac8-41bc-bba3-599a4130a5e8'], ...}
+aba = False
+
+    @pytest.mark.parametrize("aba", [False, True])
+    def test_serving_change_is_reobserved_under_lock_without_reopening_target(indexing, aba):
+        from test_generation_activation import _validated
+    
+        from search_platform.indexing.store import claim as claim_index
+        from search_platform.indexing.store import process as process_index
+    
+        target, _, source = retired_target(indexing)
+        while work := claim_index(indexing["worker"], indexing["tenants"][0], "drain-source"):
+            assert process_index(indexing["worker"], indexing["adapter"], work)
+>       candidate, _ = _validated(indexing)
+                       ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_cleanup.py:752: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_generation_activation.py:90: in _validated
+    assert _finish_validation(fixture, generation)["status"] == "validated"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_generation_validation.py:92: in _finish_validation
+    _due(fixture)
+tests/test_generation_validation.py:52: in _due
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=search_test) at 0x7f664bef6990>
+query = 'UPDATE platform.generation_validation\n              SET next_attempt_at=clock_timestamp() WHERE tenant_id=%(tenant)s'
+params = {'tenant': 'acceptance-616d0f9a-512a-4c84-bf6b-7f0a930dfef6'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.RaiseException) Terminal attempt evidence is immutable
+E           CONTEXT:  PL/pgSQL function guard_generation_attempt() line 23 at RAISE
+E           [SQL: UPDATE platform.generation_validation
+E                         SET next_attempt_at=clock_timestamp() WHERE tenant_id=%(tenant)s]
+E           [parameters: {'tenant': 'acceptance-616d0f9a-512a-4c84-bf6b-7f0a930dfef6'}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+_ test_serving_change_is_reobserved_under_lock_without_reopening_target[True] __
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f6649d1c7d0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f6652d8b800>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f66501c7a70>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f66501c5e80>
+parameters = [{'tenant': 'acceptance-005fa71a-5d29-4bc4-8f6a-900a6f444fc4'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=search_test) at 0x7f665294ff50>
+query = 'UPDATE platform.generation_validation\n              SET next_attempt_at=clock_timestamp() WHERE tenant_id=%(tenant)s'
+params = {'tenant': 'acceptance-005fa71a-5d29-4bc4-8f6a-900a6f444fc4'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.RaiseException: Terminal attempt evidence is immutable
+E           CONTEXT:  PL/pgSQL function guard_generation_attempt() line 23 at RAISE
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: RaiseException
+
+The above exception was the direct cause of the following exception:
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-005fa71a-5d29-4bc4-8f6a-900a6f444fc4', 'acceptance-79182107-5227-4bfb-a144-d0a8586a3e45'], ...}
+aba = True
+
+    @pytest.mark.parametrize("aba", [False, True])
+    def test_serving_change_is_reobserved_under_lock_without_reopening_target(indexing, aba):
+        from test_generation_activation import _validated
+    
+        from search_platform.indexing.store import claim as claim_index
+        from search_platform.indexing.store import process as process_index
+    
+        target, _, source = retired_target(indexing)
+        while work := claim_index(indexing["worker"], indexing["tenants"][0], "drain-source"):
+            assert process_index(indexing["worker"], indexing["adapter"], work)
+>       candidate, _ = _validated(indexing)
+                       ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_cleanup.py:752: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_generation_activation.py:90: in _validated
+    assert _finish_validation(fixture, generation)["status"] == "validated"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_generation_validation.py:92: in _finish_validation
+    _due(fixture)
+tests/test_generation_validation.py:52: in _due
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=search_test) at 0x7f665294ff50>
+query = 'UPDATE platform.generation_validation\n              SET next_attempt_at=clock_timestamp() WHERE tenant_id=%(tenant)s'
+params = {'tenant': 'acceptance-005fa71a-5d29-4bc4-8f6a-900a6f444fc4'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.RaiseException) Terminal attempt evidence is immutable
+E           CONTEXT:  PL/pgSQL function guard_generation_attempt() line 23 at RAISE
+E           [SQL: UPDATE platform.generation_validation
+E                         SET next_attempt_at=clock_timestamp() WHERE tenant_id=%(tenant)s]
+E           [parameters: {'tenant': 'acceptance-005fa71a-5d29-4bc4-8f6a-900a6f444fc4'}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+________ test_cleanup_migration_fresh_upgrade_downgrade_reupgrade[0037] ________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f665095ac00>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f664be61250>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f6649d50bc0>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f6649d521b0>
+parameters = [{}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f664bef7ad0>
+query = 'ALTER TABLE platform.generation_catchup DROP CONSTRAINT generation_catchup_pkey'
+params = {}, prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DependentObjectsStillExist: cannot drop constraint generation_catchup_pkey on table platform.generation_catchup because other objects depend on it
+E           DETAIL:  constraint generation_catchup_placement_bucket_tenant_id_generation__fkey1 on table platform.generation_catchup depends on index platform.generation_catchup_pkey
+E           HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: DependentObjectsStillExist
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f6649c1c620>
+initial = '0037'
+
+    @pytest.mark.parametrize("initial", ["0037", "head"])
+    def test_cleanup_migration_fresh_upgrade_downgrade_reupgrade(monkeypatch, initial):
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        name = "cleanup_migration_" + uuid4().hex
+        scratch_url = admin.url.set(database=name)
+        config = Config("alembic.ini")
+        config.set_main_option("path_separator", "os")
+        scratch = create_engine(scratch_url)
+        try:
+            with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+                connection.execute(text(f'CREATE DATABASE "{name}"'))
+            monkeypatch.setenv("DATABASE_URL", scratch_url.render_as_string(hide_password=False))
+            command.upgrade(config, initial)
+            command.upgrade(config, "head")
+            with scratch.connect() as connection:
+                assert (
+                    connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                    == "0039"
+                )
+                assert (
+                    connection.execute(
+                        text("SELECT count(*) FROM platform.generation_cleanup")
+                    ).scalar_one()
+                    == 0
+                )
+                assert connection.execute(
+                    text(
+                        "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='platform.generation_cleanup'::regclass"
+                    )
+                ).scalar_one()
+>           command.downgrade(config, "0037")
+
+tests/test_generation_cleanup_migrations.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/alembic/command.py:534: in downgrade
+    script.run_env()
+.venv/lib/python3.12/site-packages/alembic/script/base.py:550: in run_env
+    util.load_python_file(self.dir, "env.py")
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:114: in load_python_file
+    module = load_module_py(module_id, path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:132: in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap_external>:999: in exec_module
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+migrations/env.py:15: in <module>
+    context.run_migrations()
+<string>:8: in run_migrations
+    ???
+.venv/lib/python3.12/site-packages/alembic/runtime/environment.py:970: in run_migrations
+    self.get_context().run_migrations(**kw)
+.venv/lib/python3.12/site-packages/alembic/runtime/migration.py:616: in run_migrations
+    step.migration_fn(**kw)
+migrations/versions/0039_generation_recovery_and_abandonment.py:762: in downgrade
+    op.execute(f"ALTER TABLE platform.{table} DROP CONSTRAINT {table}_pkey")
+<string>:8: in execute
+    ???
+<string>:3: in execute
+    ???
+.venv/lib/python3.12/site-packages/alembic/operations/ops.py:2645: in execute
+    return operations.invoke(op)
+           ^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/operations/base.py:448: in invoke
+    return fn(self, operation)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/operations/toimpl.py:256: in execute_sql
+    operations.migration_context.impl.execute(
+.venv/lib/python3.12/site-packages/alembic/ddl/impl.py:259: in execute
+    self._exec(sql, execution_options)
+.venv/lib/python3.12/site-packages/alembic/ddl/impl.py:252: in _exec
+    return conn.execute(construct, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f664bef7ad0>
+query = 'ALTER TABLE platform.generation_catchup DROP CONSTRAINT generation_catchup_pkey'
+params = {}, prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.InternalError: (psycopg.errors.DependentObjectsStillExist) cannot drop constraint generation_catchup_pkey on table platform.generation_catchup because other objects depend on it
+E           DETAIL:  constraint generation_catchup_placement_bucket_tenant_id_generation__fkey1 on table platform.generation_catchup depends on index platform.generation_catchup_pkey
+E           HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+E           [SQL: ALTER TABLE platform.generation_catchup DROP CONSTRAINT generation_catchup_pkey]
+E           (Background on this error at: https://sqlalche.me/e/20/2j85)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: InternalError
+________ test_cleanup_migration_fresh_upgrade_downgrade_reupgrade[head] ________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f6649d6ff80>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f6649d6cef0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f664be7a660>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f664be79100>
+parameters = [{}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f66540187d0>
+query = 'ALTER TABLE platform.generation_catchup DROP CONSTRAINT generation_catchup_pkey'
+params = {}, prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.DependentObjectsStillExist: cannot drop constraint generation_catchup_pkey on table platform.generation_catchup because other objects depend on it
+E           DETAIL:  constraint generation_catchup_placement_bucket_tenant_id_generation__fkey1 on table platform.generation_catchup depends on index platform.generation_catchup_pkey
+E           HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: DependentObjectsStillExist
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f6649c44410>
+initial = 'head'
+
+    @pytest.mark.parametrize("initial", ["0037", "head"])
+    def test_cleanup_migration_fresh_upgrade_downgrade_reupgrade(monkeypatch, initial):
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        name = "cleanup_migration_" + uuid4().hex
+        scratch_url = admin.url.set(database=name)
+        config = Config("alembic.ini")
+        config.set_main_option("path_separator", "os")
+        scratch = create_engine(scratch_url)
+        try:
+            with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+                connection.execute(text(f'CREATE DATABASE "{name}"'))
+            monkeypatch.setenv("DATABASE_URL", scratch_url.render_as_string(hide_password=False))
+            command.upgrade(config, initial)
+            command.upgrade(config, "head")
+            with scratch.connect() as connection:
+                assert (
+                    connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                    == "0039"
+                )
+                assert (
+                    connection.execute(
+                        text("SELECT count(*) FROM platform.generation_cleanup")
+                    ).scalar_one()
+                    == 0
+                )
+                assert connection.execute(
+                    text(
+                        "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='platform.generation_cleanup'::regclass"
+                    )
+                ).scalar_one()
+>           command.downgrade(config, "0037")
+
+tests/test_generation_cleanup_migrations.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/alembic/command.py:534: in downgrade
+    script.run_env()
+.venv/lib/python3.12/site-packages/alembic/script/base.py:550: in run_env
+    util.load_python_file(self.dir, "env.py")
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:114: in load_python_file
+    module = load_module_py(module_id, path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:132: in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap_external>:999: in exec_module
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+migrations/env.py:15: in <module>
+    context.run_migrations()
+<string>:8: in run_migrations
+    ???
+.venv/lib/python3.12/site-packages/alembic/runtime/environment.py:970: in run_migrations
+    self.get_context().run_migrations(**kw)
+.venv/lib/python3.12/site-packages/alembic/runtime/migration.py:616: in run_migrations
+    step.migration_fn(**kw)
+migrations/versions/0039_generation_recovery_and_abandonment.py:762: in downgrade
+    op.execute(f"ALTER TABLE platform.{table} DROP CONSTRAINT {table}_pkey")
+<string>:8: in execute
+    ???
+<string>:3: in execute
+    ???
+.venv/lib/python3.12/site-packages/alembic/operations/ops.py:2645: in execute
+    return operations.invoke(op)
+           ^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/operations/base.py:448: in invoke
+    return fn(self, operation)
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/operations/toimpl.py:256: in execute_sql
+    operations.migration_context.impl.execute(
+.venv/lib/python3.12/site-packages/alembic/ddl/impl.py:259: in execute
+    self._exec(sql, execution_options)
+.venv/lib/python3.12/site-packages/alembic/ddl/impl.py:252: in _exec
+    return conn.execute(construct, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f66540187d0>
+query = 'ALTER TABLE platform.generation_catchup DROP CONSTRAINT generation_catchup_pkey'
+params = {}, prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.InternalError: (psycopg.errors.DependentObjectsStillExist) cannot drop constraint generation_catchup_pkey on table platform.generation_catchup because other objects depend on it
+E           DETAIL:  constraint generation_catchup_placement_bucket_tenant_id_generation__fkey1 on table platform.generation_catchup depends on index platform.generation_catchup_pkey
+E           HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+E           [SQL: ALTER TABLE platform.generation_catchup DROP CONSTRAINT generation_catchup_pkey]
+E           (Background on this error at: https://sqlalche.me/e/20/2j85)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: InternalError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_plan_generation_catchup.py::test_database_immutability_rls_privileges_and_downgrade_retention
+FAILED tests/test_plan_generation_validation.py::test_database_immutability_rls_privileges_and_downgrade_retention
+FAILED tests/test_generation_cleanup.py::test_serving_change_is_reobserved_under_lock_without_reopening_target[False]
+FAILED tests/test_generation_cleanup.py::test_serving_change_is_reobserved_under_lock_without_reopening_target[True]
+FAILED tests/test_generation_cleanup_migrations.py::test_cleanup_migration_fresh_upgrade_downgrade_reupgrade[0037]
+FAILED tests/test_generation_cleanup_migrations.py::test_cleanup_migration_fresh_upgrade_downgrade_reupgrade[head]
+6 failed, 72 passed, 2 warnings in 259.64s (0:04:19)
+

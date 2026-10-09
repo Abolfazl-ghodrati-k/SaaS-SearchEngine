@@ -25,11 +25,13 @@ from search_platform.contracts.lexical_registry import (
     PaginationPolicy,
 )
 
-COMPILER_VERSION = "1.0"
+COMPILER_VERSION = "1.1"
 ARTIFACT_SCHEMA_VERSION = "1.0"
 
 SUPPORTED_REGISTRY_PROPERTIES = {
     "schema_version",
+    "grouping",
+    "replicas",
     "registry_id",
     "revision",
     "surface",
@@ -40,6 +42,9 @@ SUPPORTED_REGISTRY_PROPERTIES = {
 SUPPORTED_FIELD_PROPERTIES = {
     "name",
     "path",
+    "attribute_key",
+    "attribute_unit",
+    "attribute_scale",
     "type",
     "searchable",
     "lexical_mode",
@@ -80,6 +85,9 @@ def _registry_field(field: LexicalFieldPreview) -> CompiledRegistryField:
     return CompiledRegistryField(
         name=field.name,
         path=field.path,
+        attribute_key=field.attribute_key,
+        attribute_unit=field.attribute_unit,
+        attribute_scale=field.attribute_scale,
         indexed_type=field.type,
         lexical_mode=field.lexical_mode,
         analyzer="catalog_text_v1" if field.lexical_mode == "analyzed" else None,
@@ -126,7 +134,9 @@ def _index_properties(fields: list[LexicalFieldPreview]) -> list[CompiledIndexPr
     ]
 
 
-def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegistry:
+def compile_registry(
+    registry: NormalizedLexicalRegistry, compiler_version: str = "1.0"
+) -> CompiledLexicalRegistry:
     if set(NormalizedLexicalRegistry.model_fields) != SUPPORTED_REGISTRY_PROPERTIES:
         raise _unsupported("Compiler policy does not cover every registry property.")
     if set(LexicalFieldPreview.model_fields) != SUPPORTED_FIELD_PROPERTIES:
@@ -138,6 +148,8 @@ def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegi
     if registry.pagination.mode != "cursor" or registry.deterministic_tie_break != "item_id:asc":
         raise _unsupported("Pagination or tie-break contract is not supported by compiler 1.0.")
 
+    if registry.replicas is not None and compiler_version != "1.1":
+        raise _unsupported("Replica configuration requires compiler 1.1.")
     fields = sorted(registry.fields, key=lambda value: value.name)
     searchable: list[CompiledSearchField] = []
     for field in fields:
@@ -149,6 +161,9 @@ def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegi
             CompiledSearchField(
                 name=field.name,
                 path=field.path,
+                attribute_key=field.attribute_key,
+                attribute_unit=field.attribute_unit,
+                attribute_scale=field.attribute_scale,
                 query_mode="match" if field.lexical_mode == "analyzed" else "term",
                 analyzer="catalog_text_v1" if field.lexical_mode == "analyzed" else None,
                 boost=field.weight,
@@ -158,23 +173,40 @@ def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegi
         raise _unsupported("Compiler requires at least one searchable field.")
 
     filters = [
-        CompiledFilterField(name=field.name, path="item_id", operators=field.filter_operators)
+        CompiledFilterField(
+            name=field.name,
+            path=field.path,
+            operators=field.filter_operators,
+            attribute_key=field.attribute_key,
+            attribute_unit=field.attribute_unit,
+            attribute_scale=field.attribute_scale,
+        )
         for field in fields
-        if field.filterable and field.path == "item_id"
+        if field.filterable
     ]
     facets = [
         CompiledFacetField(
             name=field.name,
-            path="item_id",
+            path=field.path,
+            attribute_key=field.attribute_key,
+            attribute_unit=field.attribute_unit,
+            attribute_scale=field.attribute_scale,
             bucket_limit=field.facet_bucket_limit,
         )
         for field in fields
-        if field.facetable and field.path == "item_id" and field.facet_bucket_limit is not None
+        if field.facetable and field.facet_bucket_limit is not None
     ]
     sorts = [
-        CompiledSortField(name=field.name, path="item_id", directions=field.sort_directions)
+        CompiledSortField(
+            name=field.name,
+            path=field.path,
+            directions=field.sort_directions,
+            attribute_key=field.attribute_key,
+            attribute_unit=field.attribute_unit,
+            attribute_scale=field.attribute_scale,
+        )
         for field in fields
-        if field.sortable and field.path == "item_id"
+        if field.sortable
     ]
     analyzer_required = any(
         field.lexical_mode == "analyzed" for field in fields if field.searchable
@@ -196,8 +228,9 @@ def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegi
         if analyzer_required
         else []
     )
-    return CompiledLexicalRegistry(
+    artifact = CompiledLexicalRegistry(
         registry_schema_version=registry.schema_version,
+        grouping=registry.grouping,
         surface=registry.surface,
         platform_fields=_platform_fields(),
         registry_fields=[_registry_field(field) for field in fields],
@@ -218,10 +251,71 @@ def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegi
             maximum_size=registry.pagination.maximum_size,
         ),
         index_contract=CompiledIndexContract(
-            settings=CompiledIndexSettings(analyzers=analyzers),
+            settings=CompiledIndexSettings(
+                analyzers=analyzers, number_of_replicas=registry.replicas or 0
+            ),
             properties=_index_properties(fields),
         ),
     )
+
+    if registry.grouping is not None and compiler_version != "1.1":
+        raise _unsupported("Grouping recipes require compiler 1.1.")
+    if any(field.path not in ("title", "item_id") for field in fields):
+        if compiler_version != "1.1":
+            raise _unsupported("Rich catalog profiles require compiler 1.1.")
+        from search_platform.catalog.projection import OFFER_TYPES_V1, ROOT_TYPES, ROOT_TYPES_V1
+
+        extended = any(
+            field.path.startswith("attributes.")
+            or field.path in set(ROOT_TYPES) - set(ROOT_TYPES_V1)
+            or field.path.startswith("offers.")
+            and field.path[7:] not in OFFER_TYPES_V1
+            for field in fields
+        )
+        artifact.index_contract.schema_version = (
+            "catalog-index-v2" if extended else "catalog-index-v1"
+        )
+        roots = ROOT_TYPES if extended else ROOT_TYPES_V1
+        for path, kind in sorted(roots.items()):
+            artifact.index_contract.properties.append(
+                CompiledIndexProperty(
+                    path=path,
+                    indexed_type=kind,
+                    indexed=True,
+                    doc_values=kind != "text",
+                    analyzer="catalog_text_v1" if kind == "text" else None,
+                )
+            )
+        for path, kind in [("offers", "nested"), ("catalog_dependencies", "object")] + (
+            [("attributes", "nested")] if extended else []
+        ):
+            artifact.index_contract.properties.append(
+                CompiledIndexProperty(
+                    path=path,
+                    indexed_type=kind,
+                    indexed=kind == "nested",
+                    doc_values=False,
+                    analyzer=None,
+                )
+            )
+
+    if compiler_version == "1.1":
+        for registry_field in artifact.registry_fields:
+            if registry_field.analyzer is not None:
+                registry_field.analyzer = "catalog_text_v2"
+        for search_field in artifact.search_contract.fields:
+            if search_field.analyzer is not None:
+                search_field.analyzer = "catalog_text_v2"
+        for property_field in artifact.index_contract.properties:
+            if property_field.analyzer is not None:
+                property_field.analyzer = "catalog_text_v2"
+        for analyzer in artifact.index_contract.settings.analyzers:
+            analyzer.name = "catalog_text_v2"
+            analyzer.char_filters = ["zwnj_space_v2"]
+        return artifact
+    if compiler_version != "1.0":
+        raise _unsupported("Unsupported compiler version.")
+    return artifact
 
 
 def canonical_artifact(artifact: CompiledLexicalRegistry) -> str:

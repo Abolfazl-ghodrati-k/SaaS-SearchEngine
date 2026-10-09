@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from sqlalchemy import Connection, Engine, RowMapping, text
@@ -35,6 +36,19 @@ def manifest_digest(items: list[dict[str, Any]]) -> str:
     canonical = [item_record(str(item["item_id"]), item["payload"]) for item in items]
     canonical.sort(key=lambda item: item["item_id"])
     return digest(canonical)
+
+
+def ordered_manifest_digest(items: Iterable[Mapping[str, Any]]) -> tuple[int, str]:
+    """Hash the existing manifest bytes with only one ordered record in memory."""
+    hasher = hashlib.sha256(b"[")
+    count = 0
+    for item in items:
+        if count:
+            hasher.update(b",")
+        hasher.update(canonical_json(item_record(str(item["item_id"]), item["payload"])).encode())
+        count += 1
+    hasher.update(b"]")
+    return count, "sha256:" + hasher.hexdigest()
 
 
 def _scope(connection: Connection, tenant: str, source: str, scope_id: str) -> RowMapping:
@@ -163,7 +177,7 @@ def upload_chunk(
     engine: Engine, claims: Claims, snapshot_id: str, chunk_number: int, chunk: SnapshotChunk
 ) -> tuple[SnapshotStatus, bool]:
     normalized = sorted(
-        [item_record(item.item_id, item.payload.model_dump()) for item in chunk.items],
+        [item_record(item.item_id, item.payload.model_dump(mode="json")) for item in chunk.items],
         key=lambda item: item["item_id"],
     )
     chunk_hash = digest(normalized)
@@ -278,29 +292,36 @@ def complete(
             raise AcceptanceError(409, "AUTHORITY_FENCE_CONFLICT", "Snapshot authority is stale.")
         if row["scope_epoch"] != scope["scope_epoch"]:
             raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Snapshot scope is stale.")
-        chunks = list(
-            connection.execute(
-                text("""SELECT chunk_number FROM platform.snapshot_chunk WHERE tenant_id=:tenant
-            AND source_id=:source AND snapshot_id=:snapshot ORDER BY chunk_number"""),
-                {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id},
-            ).scalars()
-        )
-        if chunks != list(range(manifest.expected_chunk_count)):
+        params = {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id}
+        chunks, first, last = connection.execute(
+            text("""SELECT count(*),min(chunk_number),max(chunk_number)
+            FROM platform.snapshot_chunk WHERE tenant_id=:tenant
+            AND source_id=:source AND snapshot_id=:snapshot"""),
+            params,
+        ).one()
+        # The snapshot/chunk primary key supplies uniqueness. These aggregates
+        # therefore prove contiguity, including the canonical zero-chunk case.
+        if chunks != manifest.expected_chunk_count or (
+            chunks and (first != 0 or last != chunks - 1)
+        ):
             raise AcceptanceError(
                 409, "SNAPSHOT_INCOMPLETE", "Required chunk sequence is incomplete."
             )
-        items = (
-            connection.execute(
-                text("""SELECT item_id,payload FROM platform.snapshot_item WHERE tenant_id=:tenant
-            AND source_id=:source AND snapshot_id=:snapshot ORDER BY item_id"""),
-                {"tenant": context.tenant_id, "source": context.source_id, "snapshot": snapshot_id},
+        # A server-side cursor prevents the driver or Python from retaining the
+        # whole catalog. C collation matches the public digest's exact ID order.
+        with connection.execute(
+            text("""SELECT item_id,payload FROM platform.snapshot_item WHERE tenant_id=:tenant
+            AND source_id=:source AND snapshot_id=:snapshot ORDER BY item_id COLLATE "C"
+            """),
+            params,
+            execution_options={"yield_per": 100},
+        ) as records:
+            item_count, manifest_hash = ordered_manifest_digest(
+                dict(record) for record in records.mappings()
             )
-            .mappings()
-            .all()
-        )
-        if len(items) != manifest.expected_item_count:
+        if item_count != manifest.expected_item_count:
             raise AcceptanceError(409, "SNAPSHOT_ITEM_COUNT_MISMATCH", "Item count does not match.")
-        if manifest_digest([dict(item) for item in items]) != manifest.manifest_hash:
+        if manifest_hash != manifest.manifest_hash:
             raise AcceptanceError(
                 409, "SNAPSHOT_DIGEST_MISMATCH", "Manifest digest does not match."
             )

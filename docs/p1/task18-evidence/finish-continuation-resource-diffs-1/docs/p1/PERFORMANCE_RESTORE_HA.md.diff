@@ -1,0 +1,47 @@
+--- prior-qualified/docs/p1/PERFORMANCE_RESTORE_HA.md
++++ continuation/docs/p1/PERFORMANCE_RESTORE_HA.md
+@@ -448,3 +448,44 @@
+ regressions, including the `0060`/`0061` populated migration roundtrips, while every
+ failed local performance measurement above remains a failure. See the final
+ [release decision](P1_RELEASE_QUALIFICATION.md) for external regional/customer inputs.
++
++## Task 18 release-evidence continuation — 2026-10-09
++
++Reanalysis of the failed 600-second rollback traffic found 1,966 successful
++responses, 18,980 client `TimeoutError` records and 9,054 responses with
++`LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED`. All 31 historical resource samples omitted
++the Task 18 controller, which hosts its four persistent consumer processes. The
++captured API, gateway, PostgreSQL and OpenSearch CPU means sum to 682.734%, but that
++is an incomplete workload envelope. These observations show timeouts and gateway
++saturation; they do not establish the precise causal bottleneck. The capacity
++verdict remains **FAIL**, and missing historical controller measurements cannot be
++reconstructed. See the source hashes and per-operation counts in the
++[capacity diagnosis](task18-evidence/finish-continuation-capacity-diagnosis-1.json).
++
++The read-only resource sampler now includes `task18-` controllers automatically
++and records CPU throttling, current/maximum memory and memory events for every
++selected container under `resource_cgroups`. It retains the existing `api_cgroups`
++field for historical consumers. An empty selection returns explicit missing-data
++evidence instead of invoking Docker statistics for unrelated containers. Resource
++command timeouts are retained as evidence at the unchanged 15-second deadline.
++No service deadline, admission policy or performance threshold changed.
++
++Five qualification-only checks passed after the retained failing reproductions
++([green execution](task18-evidence/finish-continuation-resource-green-2.json)).
++Ruff format/check passed for all 35 qualification files
++([static execution](task18-evidence/finish-continuation-resource-static-2.json)).
++An actual network-isolated temporary controller with 0.5 CPU and 64 MiB limits
++confirmed automatic capture of its limits and cgroup data alongside the real
++dependencies. Only that temporary controller was removed; protected running
++container names and IDs were unchanged
++([live evidence](task18-evidence/finish-continuation-resource-live-1.json)).
++
++Production source, production tests and migrations remain byte-identical to the
++285-file frozen image manifest. The earlier 675-test combined regression and
++862-test full suite therefore still qualify those unchanged software bytes; they
++were not rerun for this read-only qualification-tool correction. The earlier final
++hash index remains historical, with separate continuation preservation evidence.
++No new regional capacity run or customer pilot is claimed. The local context is
++`docker-desktop`; actual managed regional access and the real customer's source
++and query adapter paths remain required
++([availability check](task18-evidence/finish-continuation-external-inputs-1.json)).

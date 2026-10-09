@@ -1,0 +1,73 @@
+time="2026-10-04T15:42:26+03:30" level=warning msg="Found orphan containers (search-platform-qualification-api-1, search-platform-qualification-gateway-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-dd679c803b07 Creating 
+ Container search-platform-tests-run-dd679c803b07 Created 
+7 files reformatted, 259 files left unchanged
+Found 1 error (1 fixed, 0 remaining).
+Success: no issues found in 119 source files
+.........................F............................                   [100%]
+=================================== FAILURES ===================================
+_ test_rich_scope_atomic_publication_tracks_references_and_rejects_batch_apply _
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-69147471-2713-4569-b820-9d8dc971bbfc', 'acceptance-ae1a205e-6d7b-48a1-9909-05b389f6f03d'], ...}
+
+    def test_rich_scope_atomic_publication_tracks_references_and_rejects_batch_apply(snapshot_setup):
+        from test_rich_catalog import drain_fanout, ref, send, visible
+    
+        f = snapshot_setup
+        parent = visible(f, "brand", "brand", send(f).json())
+        row = item("rich")
+        row["payload"]["catalog"] = {"brand": ref(parent)}
+>       ready(f, [row])
+
+tests/test_atomic_snapshot_publication.py:112: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-69147471-2713-4569-b820-9d8dc971bbfc', 'acceptance-ae1a205e-6d7b-48a1-9909-05b389f6f03d'], ...}
+items = [{'item_id': 'rich', 'payload': {'title': 'rich', 'catalog': {'brand': {'id': 'brand', 'incarnation': '5ca9e98e-ddc0-49c7-af5d-451085ce4ca9'}}}}]
+snapshot = 'snapshot-1'
+
+    def ready(fixture, items, snapshot="snapshot-1"):
+        checkpoint = (
+            fixture["client"].get("/v1/canonical/scopes/items/checkpoint", headers=auth(fixture)).json()
+        )
+        create(
+            fixture,
+            {
+                "schema_version": "1.0",
+                "snapshot_id": snapshot,
+                "scope_id": "items",
+                "authority_generation": checkpoint["authority_generation"],
+                "scope_epoch": checkpoint["scope_epoch"],
+                "expected_mutation_revision": checkpoint["mutation_revision"],
+            },
+        )
+        for number, value in enumerate(items):
+            assert put(fixture, number, [value], snapshot=snapshot).status_code == 202
+>       assert (
+            complete(fixture, len(items), len(items), expected(items), snapshot=snapshot).status_code
+            == 202
+        )
+E       AssertionError: assert 409 == 202
+E        +  where 409 = <Response [409 Conflict]>.status_code
+E        +    where <Response [409 Conflict]> = complete({'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-69147471-2713-4569-b820-9d8dc971bbfc', 'acceptance-ae1a205e-6d7b-48a1-9909-05b389f6f03d'], ...}, 1, 1, 'sha256:fb9432db1d907b4503983664af8e90d16c25f1cb33526b791d9d596898fc449a', snapshot='snapshot-1')
+E        +      where 1 = len([{'item_id': 'rich', 'payload': {'title': 'rich', 'catalog': {'brand': {'id': 'brand', 'incarnation': '5ca9e98e-ddc0-49c7-af5d-451085ce4ca9'}}}}])
+E        +      and   1 = len([{'item_id': 'rich', 'payload': {'title': 'rich', 'catalog': {'brand': {'id': 'brand', 'incarnation': '5ca9e98e-ddc0-49c7-af5d-451085ce4ca9'}}}}])
+E        +      and   'sha256:fb9432db1d907b4503983664af8e90d16c25f1cb33526b791d9d596898fc449a' = expected([{'item_id': 'rich', 'payload': {'title': 'rich', 'catalog': {'brand': {'id': 'brand', 'incarnation': '5ca9e98e-ddc0-49c7-af5d-451085ce4ca9'}}}}])
+
+tests/test_snapshot_apply.py:53: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:60 request_rejected code=SNAPSHOT_DIGEST_MISMATCH request_id=1c6644be-acb1-4f34-930b-ecb645f6621d tenant=acceptance-69147471-2713-4569-b820-9d8dc971bbfc source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_atomic_snapshot_publication.py::test_rich_scope_atomic_publication_tracks_references_and_rejects_batch_apply
+1 failed, 53 passed, 2 warnings in 127.79s (0:02:07)
+

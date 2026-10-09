@@ -1,0 +1,39 @@
+"""Separate serving, ingestion and control HTTP surfaces from the same Core image."""
+
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse
+
+
+class ApiRoleBoundary:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        role = scope["app"].state.settings.api_role
+        path = scope["path"]
+        operational = path in ("/health/live", "/health/ready", "/metrics")
+        ingestion = any(
+            path == prefix or path.startswith(prefix + "/")
+            for prefix in ("/v1/canonical", "/v1/catalog", "/v1/snapshots", "/v1/publications")
+        )
+        search = path == "/v1/search"
+        allowed = (
+            role == "all"
+            or operational
+            or (role == "search" and search)
+            or (role == "ingestion" and ingestion)
+            or (role == "control" and path.startswith("/v1/") and not ingestion and not search)
+        )
+        if not allowed:
+            error = ErrorResponse(
+                request_id=scope["state"]["request_id"],
+                error=ErrorDetail(code="RESOURCE_NOT_FOUND", message="Resource not found."),
+            )
+            await JSONResponse(error.model_dump(mode="json"), status_code=404)(scope, receive, send)
+            return
+        await self.app(scope, receive, send)

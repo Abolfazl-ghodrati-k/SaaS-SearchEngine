@@ -1,0 +1,287 @@
+scripts/generation-catchup-restart.ps1:5:docker compose up -d --build --wait postgres migrate api worker opensearch
+scripts/generation-catchup-restart.ps1:7:docker compose stop indexer
+scripts/generation-catchup-restart.ps1:10:    docker compose --profile test run --rm probe python tests/generation_catchup_restart_probe.py prepare $tenant
+scripts/generation-catchup-restart.ps1:12:    docker compose restart postgres
+scripts/generation-catchup-restart.ps1:14:    docker compose up -d --wait postgres migrate api
+scripts/generation-catchup-restart.ps1:16:    docker compose --profile test run --rm probe python tests/generation_catchup_restart_probe.py resume-drain $tenant
+scripts/generation-catchup-restart.ps1:18:    docker compose stop opensearch
+scripts/generation-catchup-restart.ps1:20:    docker compose --profile test run --rm --no-deps probe python tests/generation_catchup_restart_probe.py outage $tenant
+scripts/generation-catchup-restart.ps1:22:    docker compose up -d --wait opensearch indexer
+scripts/generation-catchup-restart.ps1:24:    docker compose restart indexer
+scripts/generation-catchup-restart.ps1:26:    docker compose --profile test run --rm probe python tests/generation_catchup_restart_probe.py recovered $tenant
+scripts/generation-catchup-restart.ps1:28:    docker compose stop indexer
+scripts/generation-catchup-restart.ps1:30:    $leaseOutput = docker compose --profile test run --rm probe python tests/generation_catchup_restart_probe.py lease-before $tenant
+scripts/generation-catchup-restart.ps1:34:    docker compose --profile test run --rm probe python tests/generation_catchup_restart_probe.py lease-after $tenant $staleToken
+scripts/generation-catchup-restart.ps1:36:    docker compose up -d --wait indexer
+scripts/generation-catchup-restart.ps1:38:    docker compose --profile test run --rm probe python tests/generation_catchup_restart_probe.py final $tenant
+scripts/generation-catchup-restart.ps1:42:    docker compose up -d indexer
+scripts/generation-activation-restart.ps1:5:    docker compose up -d --build --wait
+scripts/generation-activation-restart.ps1:6:    docker compose --profile test build probe
+scripts/generation-activation-restart.ps1:7:    docker compose --profile test run --rm probe python tests/generation_activation_restart_probe.py before $tenant
+scripts/generation-activation-restart.ps1:8:    docker compose restart postgres api
+scripts/generation-activation-restart.ps1:9:    docker compose up -d --wait postgres api
+scripts/generation-activation-restart.ps1:10:    docker compose --profile test run --rm probe python tests/generation_activation_restart_probe.py after $tenant
+scripts/generation-activation-restart.ps1:13:    docker compose up -d worker indexer reconciler snapshot-applier api
+scripts/generation-planning-restart.ps1:5:    docker compose up -d --build --wait
+scripts/generation-planning-restart.ps1:7:    docker compose --profile test build probe
+scripts/generation-planning-restart.ps1:9:    docker compose stop worker indexer reconciler snapshot-applier
+scripts/generation-planning-restart.ps1:11:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py prepare $probeTenant
+scripts/generation-planning-restart.ps1:13:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py before $probeTenant
+scripts/generation-planning-restart.ps1:15:    $planOutput = docker compose --profile test run --rm probe python tests/generation_planning_probe.py before $probeTenant
+scripts/generation-planning-restart.ps1:21:    docker compose restart postgres api
+scripts/generation-planning-restart.ps1:23:    docker compose up -d --wait postgres api
+scripts/generation-planning-restart.ps1:25:    docker compose --profile test run --rm probe python tests/generation_planning_probe.py after $probeTenant $planDigest
+scripts/generation-planning-restart.ps1:29:    docker compose up -d --wait postgres opensearch api worker indexer reconciler snapshot-applier
+scripts/generation-planning-opensearch-outage.ps1:5:    docker compose up -d --build --wait
+scripts/generation-planning-opensearch-outage.ps1:7:    docker compose --profile test build probe
+scripts/generation-planning-opensearch-outage.ps1:9:    docker compose stop worker indexer reconciler snapshot-applier
+scripts/generation-planning-opensearch-outage.ps1:11:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py prepare $probeTenant
+scripts/generation-planning-opensearch-outage.ps1:13:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py before $probeTenant
+scripts/generation-planning-opensearch-outage.ps1:15:    docker compose stop opensearch
+scripts/generation-planning-opensearch-outage.ps1:17:    docker compose --profile test run --rm probe python tests/generation_planning_probe.py offline $probeTenant
+scripts/generation-planning-opensearch-outage.ps1:21:    docker compose up -d --wait postgres opensearch api worker indexer reconciler snapshot-applier
+scripts/visibility-restart.ps1:4:docker compose stop indexer
+scripts/visibility-restart.ps1:7:    docker compose --profile test run --rm probe python tests/visibility_restart_probe.py before $tenant
+scripts/visibility-restart.ps1:9:    docker compose restart postgres opensearch
+scripts/visibility-restart.ps1:11:    docker compose up -d --wait postgres opensearch
+scripts/visibility-restart.ps1:13:    docker compose --profile test run --rm probe python tests/visibility_restart_probe.py after $tenant
+scripts/visibility-restart.ps1:17:    docker compose up -d indexer
+scripts/visibility-lifecycle-restart.ps1:5:    docker compose up -d --build --wait
+scripts/visibility-lifecycle-restart.ps1:6:    docker compose --profile test build probe
+scripts/visibility-lifecycle-restart.ps1:7:    docker compose --profile test run --rm probe python tests/visibility_lifecycle_restart_probe.py before $tenant
+scripts/visibility-lifecycle-restart.ps1:8:    docker compose restart postgres api
+scripts/visibility-lifecycle-restart.ps1:9:    docker compose up -d --wait postgres api
+scripts/visibility-lifecycle-restart.ps1:10:    docker compose --profile test run --rm probe python tests/visibility_lifecycle_restart_probe.py after $tenant
+scripts/visibility-lifecycle-restart.ps1:13:    docker compose up -d worker indexer reconciler snapshot-applier api
+scripts/compiled-index-construction-opensearch-outage.ps1:5:    docker compose up -d --build --wait
+scripts/compiled-index-construction-opensearch-outage.ps1:7:    docker compose --profile test build probe
+scripts/compiled-index-construction-opensearch-outage.ps1:9:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py prepare $probeTenant
+scripts/compiled-index-construction-opensearch-outage.ps1:11:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py before $probeTenant
+scripts/compiled-index-construction-opensearch-outage.ps1:13:    docker compose --profile test run --rm probe python tests/generation_planning_probe.py before $probeTenant
+scripts/compiled-index-construction-opensearch-outage.ps1:15:    docker compose --profile test run --rm probe python tests/generation_construction_probe.py before $probeTenant
+scripts/compiled-index-construction-opensearch-outage.ps1:17:    docker compose stop opensearch
+scripts/compiled-index-construction-opensearch-outage.ps1:19:    docker compose --profile test run --rm probe python tests/compiled_index_construction_probe.py offline $probeTenant
+scripts/compiled-index-construction-opensearch-outage.ps1:21:    docker compose up -d --wait opensearch
+scripts/compiled-index-construction-opensearch-outage.ps1:23:    docker compose exec -T postgres psql -U search_admin -d search -c "UPDATE platform.generation_index_construction SET next_attempt_at=clock_timestamp() WHERE tenant_id='$probeTenant' AND status='retry_wait'"
+scripts/compiled-index-construction-opensearch-outage.ps1:25:    docker compose --profile test run --rm probe python tests/compiled_index_construction_probe.py recovered $probeTenant
+scripts/compiled-index-construction-opensearch-outage.ps1:29:    docker compose up -d --wait postgres opensearch api worker indexer reconciler snapshot-applier
+scripts/publication-restart.ps1:4:docker compose stop worker indexer
+scripts/publication-restart.ps1:7:    docker compose --profile test run --rm probe python tests/publication_restart_probe.py before $tenant
+scripts/publication-restart.ps1:9:    docker compose restart postgres
+scripts/publication-restart.ps1:11:    docker compose up -d --wait postgres api
+scripts/publication-restart.ps1:13:    docker compose --profile test run --rm probe python tests/publication_restart_probe.py after $tenant
+scripts/publication-restart.ps1:17:    docker compose up -d worker indexer
+scripts/lexical-registry-compilation-opensearch-outage.ps1:9:    docker compose up -d --build --wait
+scripts/lexical-registry-compilation-opensearch-outage.ps1:11:    docker compose --profile test build probe
+scripts/lexical-registry-compilation-opensearch-outage.ps1:13:    docker compose stop opensearch
+scripts/lexical-registry-compilation-opensearch-outage.ps1:15:    docker compose --profile test run --rm probe python tests/lexical_registry_compilation_opensearch_probe.py $tenant
+scripts/lexical-registry-compilation-opensearch-outage.ps1:19:    docker compose up -d --wait opensearch api worker indexer reconciler snapshot-applier
+scripts/generation-construction-opensearch-outage.ps1:5:    docker compose up -d --build --wait
+scripts/generation-construction-opensearch-outage.ps1:7:    docker compose --profile test build probe
+scripts/generation-construction-opensearch-outage.ps1:9:    docker compose stop worker indexer reconciler snapshot-applier
+scripts/generation-construction-opensearch-outage.ps1:11:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py prepare $probeTenant
+scripts/generation-construction-opensearch-outage.ps1:13:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py before $probeTenant
+scripts/generation-construction-opensearch-outage.ps1:15:    docker compose --profile test run --rm probe python tests/generation_planning_probe.py before $probeTenant
+scripts/generation-construction-opensearch-outage.ps1:17:    docker compose stop opensearch
+scripts/generation-construction-opensearch-outage.ps1:19:    docker compose --profile test run --rm probe python tests/generation_construction_probe.py offline $probeTenant
+scripts/generation-construction-opensearch-outage.ps1:23:    docker compose up -d --wait postgres opensearch api worker indexer reconciler snapshot-applier
+scripts/generation-validation-restart.ps1:5:docker compose up -d --build --wait postgres migrate api worker opensearch
+scripts/generation-validation-restart.ps1:7:docker compose stop indexer
+scripts/generation-validation-restart.ps1:10:    docker compose --profile test run --rm probe python tests/generation_validation_restart_probe.py prepare $tenant
+scripts/generation-validation-restart.ps1:12:    docker compose restart postgres
+scripts/generation-validation-restart.ps1:14:    docker compose up -d --wait postgres migrate api
+scripts/generation-validation-restart.ps1:16:    docker compose --profile test run --rm probe python tests/generation_validation_restart_probe.py resume $tenant
+scripts/generation-validation-restart.ps1:18:    docker compose stop opensearch
+scripts/generation-validation-restart.ps1:20:    docker compose --profile test run --rm --no-deps probe python tests/generation_validation_restart_probe.py outage $tenant
+scripts/generation-validation-restart.ps1:22:    docker compose up -d --wait opensearch
+scripts/generation-validation-restart.ps1:24:    docker compose --profile test run --rm probe python tests/generation_validation_restart_probe.py recovered $tenant
+scripts/generation-validation-restart.ps1:26:    $leaseOutput = docker compose --profile test run --rm probe python tests/generation_validation_restart_probe.py lease-before $tenant
+scripts/generation-validation-restart.ps1:30:    docker compose --profile test run --rm probe python tests/generation_validation_restart_probe.py lease-after $tenant $staleToken
+scripts/generation-validation-restart.ps1:32:    docker compose --profile test run --rm probe python tests/generation_validation_restart_probe.py final $tenant
+scripts/generation-validation-restart.ps1:36:    docker compose up -d indexer
+scripts/generation-construction-restart.ps1:5:    docker compose up -d --build --wait
+scripts/generation-construction-restart.ps1:7:    docker compose --profile test build probe
+scripts/generation-construction-restart.ps1:9:    docker compose stop worker indexer reconciler snapshot-applier
+scripts/generation-construction-restart.ps1:11:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py prepare $probeTenant
+scripts/generation-construction-restart.ps1:13:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py before $probeTenant
+scripts/generation-construction-restart.ps1:15:    docker compose --profile test run --rm probe python tests/generation_planning_probe.py before $probeTenant
+scripts/generation-construction-restart.ps1:17:    $constructionOutput = docker compose --profile test run --rm probe python tests/generation_construction_probe.py before $probeTenant
+scripts/generation-construction-restart.ps1:23:    docker compose restart postgres api
+scripts/generation-construction-restart.ps1:25:    docker compose up -d --wait postgres api
+scripts/generation-construction-restart.ps1:27:    docker compose --profile test run --rm probe python tests/generation_construction_probe.py after $probeTenant $constructionDigest
+scripts/generation-construction-restart.ps1:31:    docker compose up -d --wait postgres opensearch api worker indexer reconciler snapshot-applier
+tests/lexical_registry_activation_restart_probe.py:51:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+tests/test_generation_cleanup.py:400:    process = subprocess.run(
+tests/test_release_qualification.py:92:    process = subprocess.run(
+scripts/snapshot-apply-restart.ps1:4:docker compose stop snapshot-applier
+scripts/snapshot-apply-restart.ps1:6:docker compose up -d --wait postgres api
+scripts/snapshot-apply-restart.ps1:8:docker compose --profile test run --rm probe python tests/snapshot_apply_restart_probe.py before $tenant
+scripts/snapshot-apply-restart.ps1:10:docker compose restart postgres
+scripts/snapshot-apply-restart.ps1:12:docker compose up -d --wait postgres api
+scripts/snapshot-apply-restart.ps1:14:docker compose --profile test run --rm probe python tests/snapshot_apply_restart_probe.py resume $tenant
+scripts/snapshot-apply-restart.ps1:16:docker compose restart postgres
+scripts/snapshot-apply-restart.ps1:18:docker compose up -d --wait postgres api snapshot-applier
+scripts/snapshot-apply-restart.ps1:20:docker compose --profile test run --rm probe python tests/snapshot_apply_restart_probe.py after $tenant
+tests/lexical_registry_compilation_opensearch_probe.py:25:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+scripts/index-outage.ps1:4:docker compose stop indexer
+scripts/index-outage.ps1:7:    docker compose --profile test run --rm probe python tests/index_outage_probe.py before $tenant
+scripts/index-outage.ps1:9:    docker compose stop opensearch
+scripts/index-outage.ps1:11:    docker compose --profile test run --rm probe python tests/index_outage_probe.py down $tenant
+scripts/index-outage.ps1:13:    docker compose up -d --wait opensearch
+scripts/index-outage.ps1:15:    docker compose --profile test run --rm probe python tests/index_outage_probe.py recover $tenant
+scripts/index-outage.ps1:17:    docker compose restart postgres opensearch
+scripts/index-outage.ps1:19:    docker compose up -d --wait postgres opensearch
+scripts/index-outage.ps1:21:    docker compose --profile test run --rm probe python tests/index_outage_probe.py persisted $tenant
+scripts/index-outage.ps1:25:    docker compose up -d opensearch indexer
+tests/generation_planning_probe.py:34:        with httpx.Client(base_url="http://api:8000", timeout=30, headers=headers) as client:
+scripts/lexical-registry-restart.ps1:5:    docker compose up -d --build --wait
+scripts/lexical-registry-restart.ps1:6:    docker compose --profile test build probe
+scripts/lexical-registry-restart.ps1:7:    docker compose --profile test run --rm probe python tests/lexical_registry_restart_probe.py before $tenant
+scripts/lexical-registry-restart.ps1:8:    docker compose restart postgres api
+scripts/lexical-registry-restart.ps1:9:    docker compose up -d --wait postgres api
+scripts/lexical-registry-restart.ps1:10:    docker compose --profile test run --rm probe python tests/lexical_registry_restart_probe.py after $tenant
+scripts/lexical-registry-restart.ps1:13:    docker compose up -d worker indexer reconciler snapshot-applier api
+tests/canonical_recovery_restart_probe.py:48:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+scripts/lexical-registry-activation-restart.ps1:5:    docker compose up -d --build --wait
+scripts/lexical-registry-activation-restart.ps1:6:    docker compose --profile test build probe
+scripts/lexical-registry-activation-restart.ps1:7:    docker compose --profile test run --rm probe python tests/lexical_registry_activation_restart_probe.py before $tenant
+scripts/lexical-registry-activation-restart.ps1:8:    docker compose restart postgres api
+scripts/lexical-registry-activation-restart.ps1:9:    docker compose up -d --wait postgres api
+scripts/lexical-registry-activation-restart.ps1:10:    docker compose --profile test run --rm probe python tests/lexical_registry_activation_restart_probe.py after $tenant
+scripts/lexical-registry-activation-restart.ps1:13:    docker compose up -d worker indexer reconciler snapshot-applier api
+tests/lexical_registry_compilation_restart_probe.py:48:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+tests/lexical_registry_restart_probe.py:51:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+tests/compiled_index_construction_probe.py:20:def wait_completed(client: httpx.Client) -> dict[str, object]:
+tests/compiled_index_construction_probe.py:47:        with httpx.Client(base_url="http://api:8000", timeout=30, headers=headers) as client:
+scripts/restart-persistence.ps1:4:$preparedOutput = & docker compose --profile test run --rm probe python tests/restart_probe.py prepare $probeTenant
+scripts/restart-persistence.ps1:7:& docker compose restart postgres api worker
+scripts/restart-persistence.ps1:9:& docker compose up -d --wait
+scripts/restart-persistence.ps1:11:$verifiedOutput = & docker compose --profile test run --rm probe python tests/restart_probe.py verify $probeTenant $prepared.receipt_id
+tests/lexical_registry_compatibility_opensearch_probe.py:21:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+tests/test_generation_retirement.py:344:    process = subprocess.run(
+tests/generation_construction_probe.py:33:        with httpx.Client(base_url="http://api:8000", timeout=30, headers=headers) as client:
+tests/restart_probe.py:59:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+tests/visibility_lifecycle_restart_probe.py:40:def read(client: httpx.Client, token: str) -> dict[str, Any]:
+tests/visibility_lifecycle_restart_probe.py:54:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+scripts/snapshot-restart.ps1:4:docker compose --profile test run --rm probe python tests/snapshot_restart_probe.py before $tenant
+scripts/snapshot-restart.ps1:6:docker compose restart postgres
+scripts/snapshot-restart.ps1:8:docker compose up -d --wait postgres api
+scripts/snapshot-restart.ps1:10:docker compose --profile test run --rm probe python tests/snapshot_restart_probe.py resume $tenant
+scripts/snapshot-restart.ps1:12:docker compose restart postgres
+scripts/snapshot-restart.ps1:14:docker compose up -d --wait postgres api
+scripts/snapshot-restart.ps1:16:docker compose --profile test run --rm probe python tests/snapshot_restart_probe.py after $tenant
+tests/lexical_registry_compatibility_restart_probe.py:57:        with httpx.Client(base_url="http://api:8000", timeout=15) as client:
+scripts/mutation-lifecycle-restart.ps1:4:docker compose stop worker indexer
+scripts/mutation-lifecycle-restart.ps1:7:    docker compose --profile test run --rm probe python tests/mutation_lifecycle_restart_probe.py before $tenant
+scripts/mutation-lifecycle-restart.ps1:9:    docker compose restart postgres
+scripts/mutation-lifecycle-restart.ps1:11:    docker compose up -d --wait postgres api
+scripts/mutation-lifecycle-restart.ps1:13:    docker compose --profile test run --rm probe python tests/mutation_lifecycle_restart_probe.py after $tenant
+scripts/mutation-lifecycle-restart.ps1:15:    docker compose up -d worker indexer
+scripts/mutation-lifecycle-restart.ps1:19:    docker compose up -d worker indexer
+scripts/compiled-index-construction-restart.ps1:5:    docker compose up -d --build --wait
+scripts/compiled-index-construction-restart.ps1:7:    docker compose --profile test build probe
+scripts/compiled-index-construction-restart.ps1:9:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py prepare $probeTenant
+scripts/compiled-index-construction-restart.ps1:11:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py before $probeTenant
+scripts/compiled-index-construction-restart.ps1:13:    docker compose --profile test run --rm probe python tests/generation_planning_probe.py before $probeTenant
+scripts/compiled-index-construction-restart.ps1:15:    docker compose --profile test run --rm probe python tests/generation_construction_probe.py before $probeTenant
+scripts/compiled-index-construction-restart.ps1:17:    $result = docker compose --profile test run --rm probe python tests/compiled_index_construction_probe.py before $probeTenant
+scripts/compiled-index-construction-restart.ps1:23:    docker compose restart postgres api indexer
+scripts/compiled-index-construction-restart.ps1:25:    docker compose up -d --wait postgres api indexer
+scripts/compiled-index-construction-restart.ps1:27:    docker compose --profile test run --rm probe python tests/compiled_index_construction_probe.py after $probeTenant $digest
+scripts/compiled-index-construction-restart.ps1:31:    docker compose up -d --wait postgres opensearch api worker indexer reconciler snapshot-applier
+scripts/canonical-recovery-restart.ps1:5:    docker compose up -d --build --wait
+scripts/canonical-recovery-restart.ps1:6:    docker compose --profile test build probe
+scripts/canonical-recovery-restart.ps1:7:    docker compose --profile test run --rm probe python tests/canonical_recovery_restart_probe.py before $tenant
+scripts/canonical-recovery-restart.ps1:8:    docker compose restart postgres api
+scripts/canonical-recovery-restart.ps1:9:    docker compose up -d --wait postgres api
+scripts/canonical-recovery-restart.ps1:10:    docker compose --profile test run --rm probe python tests/canonical_recovery_restart_probe.py after $tenant
+scripts/canonical-recovery-restart.ps1:13:    docker compose up -d worker indexer reconciler snapshot-applier api
+scripts/lexical-registry-compatibility-opensearch-outage.ps1:9:    docker compose up -d --build --wait
+scripts/lexical-registry-compatibility-opensearch-outage.ps1:11:    docker compose --profile test build probe
+scripts/lexical-registry-compatibility-opensearch-outage.ps1:13:    docker compose stop opensearch
+scripts/lexical-registry-compatibility-opensearch-outage.ps1:15:    docker compose --profile test run --rm probe python tests/lexical_registry_compatibility_opensearch_probe.py $tenant
+scripts/lexical-registry-compatibility-opensearch-outage.ps1:19:    docker compose up -d --wait opensearch api worker indexer reconciler snapshot-applier
+scripts/zero-snapshot-restart.ps1:4:docker compose stop snapshot-applier
+scripts/zero-snapshot-restart.ps1:6:docker compose up -d --wait postgres api
+scripts/zero-snapshot-restart.ps1:8:docker compose --profile test run --rm probe python tests/zero_snapshot_restart_probe.py before $tenant
+scripts/zero-snapshot-restart.ps1:10:docker compose restart postgres
+scripts/zero-snapshot-restart.ps1:12:docker compose up -d --wait postgres api
+scripts/zero-snapshot-restart.ps1:14:docker compose --profile test run --rm probe python tests/zero_snapshot_restart_probe.py resume $tenant
+scripts/zero-snapshot-restart.ps1:16:docker compose restart postgres
+scripts/zero-snapshot-restart.ps1:18:docker compose up -d --wait postgres api snapshot-applier
+scripts/zero-snapshot-restart.ps1:20:docker compose --profile test run --rm probe python tests/zero_snapshot_restart_probe.py after $tenant
+scripts/search-restart.ps1:4:docker compose stop indexer worker
+scripts/search-restart.ps1:7:    docker compose --profile test run --rm probe python tests/search_restart_probe.py before $tenant
+scripts/search-restart.ps1:9:    docker compose restart postgres opensearch
+scripts/search-restart.ps1:11:    docker compose up -d --wait postgres opensearch api
+scripts/search-restart.ps1:13:    docker compose --profile test run --rm probe python tests/search_restart_probe.py after $tenant
+scripts/search-restart.ps1:17:    docker compose up -d worker indexer
+tests/serving_baseline_probe.py:44:        with httpx.Client(base_url="http://api:8000", timeout=30, headers=headers) as client:
+scripts/reconciliation-restart.ps1:4:docker compose stop worker indexer reconciler
+scripts/reconciliation-restart.ps1:7:    docker compose --profile test run --rm probe python tests/reconciliation_restart_probe.py before $tenant
+scripts/reconciliation-restart.ps1:9:    docker compose restart postgres
+scripts/reconciliation-restart.ps1:11:    docker compose up -d --wait postgres api
+scripts/reconciliation-restart.ps1:13:    docker compose --profile test run --rm probe python tests/reconciliation_restart_probe.py after $tenant
+scripts/reconciliation-restart.ps1:17:    docker compose up -d worker indexer reconciler
+scripts/lexical-registry-compilation-restart.ps1:5:    docker compose up -d --build --wait
+scripts/lexical-registry-compilation-restart.ps1:6:    docker compose --profile test build probe
+scripts/lexical-registry-compilation-restart.ps1:7:    docker compose --profile test run --rm probe python tests/lexical_registry_compilation_restart_probe.py before $tenant
+scripts/lexical-registry-compilation-restart.ps1:8:    docker compose restart postgres api
+scripts/lexical-registry-compilation-restart.ps1:9:    docker compose up -d --wait postgres api
+scripts/lexical-registry-compilation-restart.ps1:10:    docker compose --profile test run --rm probe python tests/lexical_registry_compilation_restart_probe.py after $tenant
+scripts/lexical-registry-compilation-restart.ps1:13:    docker compose up -d worker indexer reconciler snapshot-applier api
+scripts/serving-baseline-restart.ps1:5:    docker compose up -d --build --wait
+scripts/serving-baseline-restart.ps1:7:    docker compose --profile test build probe
+scripts/serving-baseline-restart.ps1:9:    docker compose stop worker indexer reconciler snapshot-applier
+scripts/serving-baseline-restart.ps1:11:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py prepare $probeTenant
+scripts/serving-baseline-restart.ps1:13:    $evidenceOutput = docker compose --profile test run --rm probe python tests/serving_baseline_probe.py before $probeTenant
+scripts/serving-baseline-restart.ps1:19:    docker compose restart postgres api
+scripts/serving-baseline-restart.ps1:21:    docker compose up -d --wait postgres api
+scripts/serving-baseline-restart.ps1:23:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py after $probeTenant $evidenceDigest
+scripts/serving-baseline-restart.ps1:27:    docker compose up -d --wait postgres opensearch api worker indexer reconciler snapshot-applier
+scripts/unversioned-connector-live.ps1:4:docker compose --profile connector up -d --wait postgres api snapshot-applier fixture-source
+scripts/unversioned-connector-live.ps1:6:docker compose --profile test --profile connector run --rm probe python tests/unversioned_connector_live_probe.py $tenant
+scripts/generation-rebuild-restart.ps1:5:docker compose up -d --build --wait postgres migrate api worker opensearch
+scripts/generation-rebuild-restart.ps1:7:docker compose stop indexer
+scripts/generation-rebuild-restart.ps1:10:    docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py scan-before $tenant
+scripts/generation-rebuild-restart.ps1:12:    docker compose restart postgres
+scripts/generation-rebuild-restart.ps1:14:    docker compose up -d --wait postgres migrate api
+scripts/generation-rebuild-restart.ps1:16:    docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py scan-after $tenant
+scripts/generation-rebuild-restart.ps1:18:    docker compose up -d --wait indexer
+scripts/generation-rebuild-restart.ps1:20:    docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py drain-before $tenant
+scripts/generation-rebuild-restart.ps1:22:    docker compose stop opensearch
+scripts/generation-rebuild-restart.ps1:24:    docker compose --profile test run --rm --no-deps probe python tests/generation_rebuild_restart_probe.py outage $tenant
+scripts/generation-rebuild-restart.ps1:26:    docker compose up -d --wait opensearch
+scripts/generation-rebuild-restart.ps1:28:    docker compose restart indexer
+scripts/generation-rebuild-restart.ps1:30:    docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py outage-after $tenant
+scripts/generation-rebuild-restart.ps1:32:    docker compose stop indexer
+scripts/generation-rebuild-restart.ps1:34:    $leaseOutput = docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py lease-before $tenant
+scripts/generation-rebuild-restart.ps1:38:    docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py lease-after $tenant $staleToken
+scripts/generation-rebuild-restart.ps1:40:    docker compose up -d --wait indexer
+scripts/generation-rebuild-restart.ps1:42:    docker compose --profile test run --rm probe python tests/generation_rebuild_restart_probe.py drain-after $tenant
+scripts/generation-rebuild-restart.ps1:46:    docker compose up -d indexer
+scripts/serving-baseline-opensearch-outage.ps1:5:    docker compose up -d --build --wait
+scripts/serving-baseline-opensearch-outage.ps1:7:    docker compose --profile test build probe
+scripts/serving-baseline-opensearch-outage.ps1:9:    docker compose stop worker indexer reconciler snapshot-applier
+scripts/serving-baseline-opensearch-outage.ps1:11:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py prepare $probeTenant
+scripts/serving-baseline-opensearch-outage.ps1:13:    docker compose stop opensearch
+scripts/serving-baseline-opensearch-outage.ps1:15:    docker compose --profile test run --rm probe python tests/serving_baseline_probe.py offline $probeTenant
+scripts/serving-baseline-opensearch-outage.ps1:19:    docker compose up -d --wait postgres opensearch api worker indexer reconciler snapshot-applier
+scripts/lexical-registry-compatibility-restart.ps1:5:    docker compose up -d --build --wait
+scripts/lexical-registry-compatibility-restart.ps1:6:    docker compose --profile test build probe
+scripts/lexical-registry-compatibility-restart.ps1:7:    docker compose --profile test run --rm probe python tests/lexical_registry_compatibility_restart_probe.py before $tenant
+scripts/lexical-registry-compatibility-restart.ps1:8:    docker compose restart postgres api
+scripts/lexical-registry-compatibility-restart.ps1:9:    docker compose up -d --wait postgres api
+scripts/lexical-registry-compatibility-restart.ps1:10:    docker compose --profile test run --rm probe python tests/lexical_registry_compatibility_restart_probe.py after $tenant
+scripts/lexical-registry-compatibility-restart.ps1:13:    docker compose up -d worker indexer reconciler snapshot-applier api
+src/search_platform/connectors/unversioned_rest/clients.py:47:        self.client = httpx.Client(base_url=base_url, headers=headers, timeout=timeout)
+src/search_platform/infrastructure/opensearch.py:28:        self.client = httpx.Client(
+src/search_platform/infrastructure/opensearch.py:36:    def close(self) -> None:
+src/search_platform/infrastructure/opensearch.py:37:        self.client.close()
+scripts/reconciliation-outage.ps1:4:docker compose stop worker indexer reconciler
+scripts/reconciliation-outage.ps1:7:    docker compose --profile test run --rm probe python tests/reconciliation_outage_probe.py before $tenant
+scripts/reconciliation-outage.ps1:9:    docker compose stop opensearch
+scripts/reconciliation-outage.ps1:11:    docker compose --profile test run --rm --no-deps probe python tests/reconciliation_outage_probe.py outage $tenant
+scripts/reconciliation-outage.ps1:13:    docker compose up -d --wait opensearch
+scripts/reconciliation-outage.ps1:15:    docker compose --profile test run --rm probe python tests/reconciliation_outage_probe.py after $tenant
+scripts/reconciliation-outage.ps1:19:    docker compose up -d opensearch worker indexer reconciler

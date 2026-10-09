@@ -1,0 +1,26 @@
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.55..8.58 rows=1 width=14) (actual time=3.830..3.834 rows=0 loops=1)
+   Buffers: shared hit=5 read=210
+   ->  Index Scan using index_progress_b0_pkey on index_progress_b0 index_progress  (cost=0.55..8.57 rows=1 width=14) (actual time=3.827..3.828 rows=0 loops=1)
+         Index Cond: ((placement_bucket = 0) AND (tenant_id = 'task18-load-12f3e6f560dd-003'::text) AND (item_id = 'load-00010'::text))
+         Buffers: shared hit=5 read=210
+ Planning:
+   Buffers: shared hit=173 read=20
+ Planning Time: 2.106 ms
+ Execution Time: 3.911 ms
+(9 rows)
+
+                                                                     QUERY PLAN                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ LockRows  (cost=0.40..38.27 rows=1 width=14) (actual time=0.101..0.104 rows=0 loops=1)
+   Buffers: shared hit=2 read=1
+   ->  Index Scan using index_work_b0_pkey on index_work_b0 index_work  (cost=0.40..38.26 rows=1 width=14) (actual time=0.098..0.099 rows=0 loops=1)
+         Index Cond: ((placement_bucket = 0) AND (tenant_id = 'task18-load-12f3e6f560dd-003'::text) AND (item_id = 'load-00010'::text))
+         Buffers: shared hit=2 read=1
+ Planning:
+   Buffers: shared hit=179 read=10
+ Planning Time: 2.041 ms
+ Execution Time: 0.144 ms
+(9 rows)
+

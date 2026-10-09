@@ -1,0 +1,25 @@
+........................................................................ [ 40%]
+........................................................................ [ 80%]
+....................................                                     [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+10.57s call     tests/test_release_qualification.py::test_previous_canonical_state_upgrade_and_empty_roundtrip_have_no_schema_drift
+5.90s call     tests/test_publication.py::test_process_exit_after_commit_recovers_through_workers
+5.37s call     tests/test_projection.py::test_multiple_worker_processes
+5.04s call     tests/test_visibility.py::test_worker_crash_after_search_recovers
+4.96s call     tests/test_release_qualification.py::test_killed_rollback_keeps_serving_and_result_atomic[after_commit]
+4.93s call     tests/test_generation_rollback.py::test_physical_index_identity_and_structure_fail_closed[alias-GENERATION_ALIAS_EXPOSURE]
+4.85s call     tests/test_generation_rollback.py::test_competing_rollbacks_are_fenced_to_one_serving_transition
+4.81s call     tests/test_release_qualification.py::test_killed_rollback_keeps_serving_and_result_atomic[before_commit]
+4.72s call     tests/test_indexing.py::test_worker_process_restart_after_engine_ack
+4.16s call     tests/test_release_qualification.py::test_killed_activation_has_one_atomic_serving_result[before_commit]
+180 passed, 2 warnings in 287.37s (0:04:47)

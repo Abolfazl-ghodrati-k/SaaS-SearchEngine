@@ -16,6 +16,9 @@ def normalize(candidate: LexicalRegistryCandidate) -> NormalizedLexicalRegistry:
         LexicalFieldPreview(
             name=field.name,
             path=field.path,
+            attribute_key=field.attribute_key,
+            attribute_unit=field.attribute_unit,
+            attribute_scale=field.attribute_scale,
             type=field.type,
             searchable=field.searchable,
             lexical_mode=(
@@ -27,7 +30,15 @@ def normalize(candidate: LexicalRegistryCandidate) -> NormalizedLexicalRegistry:
             ),
             weight=field.weight,
             filterable=field.filterable,
-            filter_operators=["equals", "in", "exists"] if field.filterable else [],
+            filter_operators=(
+                ["equals", "in", "exists", "range"]
+                if field.type == "long"
+                else ["equals", "exists"]
+                if field.type == "boolean"
+                else ["equals", "in", "exists"]
+            )
+            if field.filterable
+            else [],
             facetable=field.facetable,
             facet_bucket_limit=field.facet_bucket_limit,
             sortable=field.sortable,
@@ -42,6 +53,8 @@ def normalize(candidate: LexicalRegistryCandidate) -> NormalizedLexicalRegistry:
         surface=candidate.surface,
         fields=fields,
         pagination=candidate.pagination,
+        grouping=candidate.grouping,
+        replicas=candidate.replicas,
     )
 
 

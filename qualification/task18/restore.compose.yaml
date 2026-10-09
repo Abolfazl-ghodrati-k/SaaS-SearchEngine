@@ -1,0 +1,23 @@
+services:
+  tests:
+    networks: [default, ha]
+    volumes:
+      - ./src:/app/src:ro
+      - ./tests:/app/tests:ro
+      - ./migrations:/app/migrations:ro
+      - ./qualification:/app/qualification:ro
+      - ./docs/p1/task18-evidence/restore-runtime:/task18
+    environment:
+      DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD}@primary:5432/search_restore
+      TEST_ADMIN_URL: postgresql+psycopg://search_admin:${POSTGRES_PASSWORD}@primary:5432/search_restore
+      TEST_WORKER_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@primary:5432/search_restore
+      OPENSEARCH_URL: https://engine-a:9200
+      OPENSEARCH_VERIFY_CERTS: "false"
+      OBJECT_STORAGE_DIRECTORY: /task18/objects
+      PYTHONPATH: /app/src:/app/tests:/app/qualification/task18
+      QUALIFY_REPLICAS: "true"
+      KEEP_RESTORED_FIXTURE: "true"
+networks:
+  ha:
+    external: true
+    name: task18-ha-private

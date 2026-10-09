@@ -1,0 +1,1412 @@
+--- before/src/search_platform/configuration/compiled_index_construction.py
++++ after/src/search_platform/configuration/compiled_index_construction.py
+@@ -59,7 +59,10 @@
+         ("artifact_schema_version", "artifact_schema_version"),
+         ("compiled_semantic_digest", "compiled_semantic_digest"),
+     )
+-    if any(generation[left] != compilation[right] for left, right in pairs):
++    if (
++        "analyzer_version" in generation
++        and generation["analyzer_version"] != compilation["compiler_version"]
++    ) or any(generation[left] != compilation[right] for left, right in pairs):
+         raise AcceptanceError(
+             500,
+             "INDEX_CONSTRUCTION_PROVENANCE_FAILURE",
+--- before/src/search_platform/configuration/lexical_registry_compilation.py
++++ after/src/search_platform/configuration/lexical_registry_compilation.py
+@@ -25,7 +25,7 @@
+     PaginationPolicy,
+ )
+ 
+-COMPILER_VERSION = "1.0"
++COMPILER_VERSION = "1.1"
+ ARTIFACT_SCHEMA_VERSION = "1.0"
+ 
+ SUPPORTED_REGISTRY_PROPERTIES = {
+@@ -126,7 +126,9 @@
+     ]
+ 
+ 
+-def compile_registry(registry: NormalizedLexicalRegistry) -> CompiledLexicalRegistry:
++def compile_registry(
++    registry: NormalizedLexicalRegistry, compiler_version: str = "1.0"
++) -> CompiledLexicalRegistry:
+     if set(NormalizedLexicalRegistry.model_fields) != SUPPORTED_REGISTRY_PROPERTIES:
+         raise _unsupported("Compiler policy does not cover every registry property.")
+     if set(LexicalFieldPreview.model_fields) != SUPPORTED_FIELD_PROPERTIES:
+@@ -196,7 +198,7 @@
+         if analyzer_required
+         else []
+     )
+-    return CompiledLexicalRegistry(
++    artifact = CompiledLexicalRegistry(
+         registry_schema_version=registry.schema_version,
+         surface=registry.surface,
+         platform_fields=_platform_fields(),
+@@ -223,6 +225,24 @@
+         ),
+     )
+ 
++    if compiler_version == "1.1":
++        for registry_field in artifact.registry_fields:
++            if registry_field.analyzer is not None:
++                registry_field.analyzer = "catalog_text_v2"
++        for search_field in artifact.search_contract.fields:
++            if search_field.analyzer is not None:
++                search_field.analyzer = "catalog_text_v2"
++        for property_field in artifact.index_contract.properties:
++            if property_field.analyzer is not None:
++                property_field.analyzer = "catalog_text_v2"
++        for analyzer in artifact.index_contract.settings.analyzers:
++            analyzer.name = "catalog_text_v2"
++            analyzer.char_filters = ["zwnj_space_v2"]
++        return artifact
++    if compiler_version != "1.0":
++        raise _unsupported("Unsupported compiler version.")
++    return artifact
++
+ 
+ def canonical_artifact(artifact: CompiledLexicalRegistry) -> str:
+     return json.dumps(
+--- before/src/search_platform/configuration/lexical_registry_compilation_store.py
++++ after/src/search_platform/configuration/lexical_registry_compilation_store.py
+@@ -7,7 +7,6 @@
+ 
+ from search_platform.configuration.lexical_registry_compilation import (
+     ARTIFACT_SCHEMA_VERSION,
+-    COMPILER_VERSION,
+     canonical_artifact,
+     compile_registry,
+     compiled_digest,
+@@ -45,13 +44,23 @@
+             "COMPILATION_INPUT_INTEGRITY_FAILURE",
+             "Stored compilation input binding verification failed.",
+         )
+-    reconstruct_normalized(registry)
++    normalized = reconstruct_normalized(registry)
++    if (
++        compilation["compiler_version"] in ("1.0", "1.1")
++        and compiled_digest(compile_registry(normalized, compilation["compiler_version"]))
++        != compilation["compiled_semantic_digest"]
++    ):
++        raise AcceptanceError(
++            500,
++            "COMPILED_ARTIFACT_INTEGRITY_FAILURE",
++            "Compiled semantics do not match the versioned canonical compiler.",
++        )
+ 
+ 
+ def _response(
+     row: RowMapping, *, duplicate: bool | None = None
+ ) -> LexicalRegistryCompilationResponse | LexicalRegistryCompilationCreationResponse:
+-    if row["compiler_version"] != COMPILER_VERSION:
++    if row["compiler_version"] not in ("1.0", "1.1"):
+         raise AcceptanceError(
+             500,
+             "COMPILER_VERSION_UNSUPPORTED",
+@@ -66,6 +75,16 @@
+             500,
+             "COMPILED_ARTIFACT_SCHEMA_UNSUPPORTED",
+             "Stored compilation uses an unsupported artifact schema.",
++        )
++    expected_analyzer = "catalog_text_v1" if row["compiler_version"] == "1.0" else "catalog_text_v2"
++    if any(
++        analyzer.name != expected_analyzer
++        for analyzer in artifact.index_contract.settings.analyzers
++    ):
++        raise AcceptanceError(
++            500,
++            "COMPILATION_SEMANTICS_MISMATCH",
++            "Compiler analyzer identity does not match artifact.",
+         )
+     if compiled_digest(artifact) != row["compiled_semantic_digest"]:
+         raise AcceptanceError(
+@@ -135,7 +154,7 @@
+             "compilation": request.compilation_id,
+             "registry": registry_id,
+             "revision": revision,
+-            "compiler": COMPILER_VERSION,
++            "compiler": request.compiler_version,
+         }
+         existing = (
+             connection.execute(
+@@ -150,7 +169,10 @@
+             if (
+                 existing["registry_id"] != registry_id
+                 or existing["registry_revision"] != revision
+-                or existing["compiler_version"] != COMPILER_VERSION
++                or (
++                    "compiler_version" in request.model_fields_set
++                    and existing["compiler_version"] != request.compiler_version
++                )
+             ):
+                 raise AcceptanceError(
+                     409,
+@@ -178,7 +200,7 @@
+                 "Lexical registry revision was not found.",
+             )
+         registry = reconstruct_normalized(registry_row)
+-        artifact = compile_registry(registry)
++        artifact = compile_registry(registry, request.compiler_version)
+         artifact_digest = compiled_digest(artifact)
+         created_at = connection.execute(text("SELECT clock_timestamp()")).scalar_one()
+         assert isinstance(created_at, datetime)
+--- before/src/search_platform/configuration/serving_baseline.py
++++ after/src/search_platform/configuration/serving_baseline.py
+@@ -32,6 +32,21 @@
+     return FixedCatalogRuntime()
+ 
+ 
++def versioned_runtime(version: str) -> FixedCatalogRuntime:
++    runtime = fixed_runtime()
++    if version == "1.0":
++        return runtime
++    if version != "1.1":
++        raise AcceptanceError(409, "RUNTIME_NOT_SUPPORTED", "Unsupported analyzer runtime.")
++    return FixedCatalogRuntime.model_validate(
++        {
++            **runtime.model_dump(),
++            "runtime_contract_version": "fixed_catalog_runtime/1.1",
++            "analyzer": "catalog_text_v2",
++        }
++    )
++
++
+ def current_generation(connection: Connection, tenant: str) -> RowMapping | None:
+     return (
+         connection.execute(
+@@ -106,7 +121,7 @@
+         )
+     contract = FixedCatalogRuntime.model_validate(row["runtime_contract"])
+     if (
+-        contract != fixed_runtime()
++        contract != versioned_runtime(contract.runtime_contract_version.rsplit("/", 1)[1])
+         or semantic_digest(contract.model_dump(mode="json")) != row["baseline_semantic_digest"]
+     ):
+         raise AcceptanceError(
+@@ -165,7 +180,7 @@
+             raise AcceptanceError(
+                 409, "RUNTIME_NOT_SUPPORTED", "Generation runtime is not supported."
+             )
+-        contract = fixed_runtime().model_dump(mode="json")
++        contract = versioned_runtime(generation["analyzer_version"]).model_dump(mode="json")
+         row = (
+             connection.execute(
+                 text("""INSERT INTO platform.serving_baseline
+--- before/src/search_platform/contracts/compiled_index_construction.py
++++ after/src/search_platform/contracts/compiled_index_construction.py
+@@ -20,7 +20,7 @@
+     generation_version: PositiveRevision
+     generation_epoch: PositiveRevision
+     compilation_id: str
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+     index_contract_digest: Digest
+--- before/src/search_platform/contracts/generation_planning.py
++++ after/src/search_platform/contracts/generation_planning.py
+@@ -25,7 +25,7 @@
+     target_revision: PositiveRevision
+     target_semantic_digest: Digest
+     compilation_id: str
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+     compatibility_algorithm_version: Literal["serving-1.0"]
+@@ -61,7 +61,7 @@
+     target_registry_revision: PositiveRevision
+     target_registry_semantic_digest: Digest
+     compilation_id: str
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+     planning_policy_version: Literal["generation-planning/1.0"]
+--- before/src/search_platform/contracts/lexical_registry.py
++++ after/src/search_platform/contracts/lexical_registry.py
+@@ -231,6 +231,7 @@
+ 
+ class LexicalRegistryCompilationRequest(Contract):
+     compilation_id: OpaqueId
++    compiler_version: Literal["1.0", "1.1"] = "1.1"
+ 
+ 
+ class CompiledPlatformField(Contract):
+@@ -264,7 +265,7 @@
+     path: Literal["title", "item_id"]
+     indexed_type: Literal["text", "keyword"]
+     lexical_mode: Literal["analyzed", "exact", "disabled"]
+-    analyzer: Literal["catalog_text_v1"] | None
++    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+     searchable: bool
+     boost: float | None
+     filterable: bool
+@@ -279,7 +280,7 @@
+     name: str
+     path: Literal["title", "item_id"]
+     query_mode: Literal["match", "term"]
+-    analyzer: Literal["catalog_text_v1"] | None
++    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+     boost: float
+ 
+ 
+@@ -326,8 +327,8 @@
+ 
+ 
+ class CompiledAnalyzer(Contract):
+-    name: Literal["catalog_text_v1"]
+-    char_filters: list[Literal["zwnj_space"]]
++    name: Literal["catalog_text_v1", "catalog_text_v2"]
++    char_filters: list[Literal["zwnj_space", "zwnj_space_v2"]]
+     tokenizer: Literal["standard"]
+     token_filters: list[
+         Literal["lowercase", "decimal_digit", "arabic_normalization", "persian_normalization"]
+@@ -345,7 +346,7 @@
+     indexed_type: Literal["keyword", "long", "boolean", "text"]
+     indexed: bool
+     doc_values: bool
+-    analyzer: Literal["catalog_text_v1"] | None
++    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] | None
+ 
+ 
+ class CompiledIndexContract(Contract):
+@@ -375,7 +376,7 @@
+     registry_id: str
+     registry_revision: int
+     registry_semantic_digest: str
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: str
+     compiled_artifact: CompiledLexicalRegistry
+--- before/src/search_platform/contracts/serving_baseline.py
++++ after/src/search_platform/contracts/serving_baseline.py
+@@ -14,13 +14,15 @@
+ 
+ class FixedCatalogRuntime(Contract):
+     runtime_contract_schema_version: Literal["1.0"] = "1.0"
+-    runtime_contract_version: Literal["fixed_catalog_runtime/1.0"] = "fixed_catalog_runtime/1.0"
++    runtime_contract_version: Literal["fixed_catalog_runtime/1.0", "fixed_catalog_runtime/1.1"] = (
++        "fixed_catalog_runtime/1.0"
++    )
+     surface: Literal["catalog"] = "catalog"
+     searchable_fields: tuple[Literal["title"]] = ("title",)
+     search_mode: Literal["match_default_or"] = "match_default_or"
+     query_normalization: Literal["NFC_then_strip_reject_blank"] = "NFC_then_strip_reject_blank"
+     query_max_length: Literal[256] = 256
+-    analyzer: Literal["catalog_text_v1"] = "catalog_text_v1"
++    analyzer: Literal["catalog_text_v1", "catalog_text_v2"] = "catalog_text_v1"
+     char_mapping: tuple[Literal["U+200C=>U+0020"]] = ("U+200C=>U+0020",)
+     tokenizer: Literal["standard"] = "standard"
+     token_filters: tuple[
+@@ -77,7 +79,7 @@
+     registry_revision: PositiveRevision
+     registry_semantic_digest: Digest
+     compilation_id: OpaqueId
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+ 
+@@ -121,7 +123,7 @@
+     registry_id: str
+     target_revision: int
+     target_semantic_digest: Digest
+-    compiler_version: Literal["1.0"]
++    compiler_version: Literal["1.0", "1.1"]
+     artifact_schema_version: Literal["1.0"]
+     compiled_semantic_digest: Digest
+     baseline_semantic_digest: Digest | None
+--- before/src/search_platform/indexing/cleanup.py
++++ after/src/search_platform/indexing/cleanup.py
+@@ -251,7 +251,8 @@
+       WHERE tenant_id=:tenant_id AND generation_id=:generation_id"""),
+         dict(job),
+     ).scalar_one()
+-    if snapshot != job["generation_snapshot"]:
++    historical_snapshot = {"analyzer_version": "1.0", **job["generation_snapshot"]}
++    if snapshot != historical_snapshot:
+         raise AcceptanceError(
+             409, "CLEANUP_GENERATION_FENCE_STALE", "Cleanup generation snapshot changed."
+         )
+--- before/src/search_platform/indexing/compiled_index.py
++++ after/src/search_platform/indexing/compiled_index.py
+@@ -39,7 +39,12 @@
+         char_filter_names = {name for analyzer in analyzers for name in analyzer.char_filters}
+         settings["analysis"] = {
+             "char_filter": {
+-                name: {"type": "mapping", "mappings": ["\u200c=>\u0020"]}
++                name: {
++                    "type": "mapping",
++                    "mappings": [
++                        r"\u200c=>\u0020" if name == "zwnj_space_v2" else "\u200c=>\u0020"
++                    ],
++                }
+                 for name in sorted(char_filter_names)
+             },
+             "analyzer": {
+--- before/src/search_platform/indexing/document.py
++++ after/src/search_platform/indexing/document.py
+@@ -84,7 +84,11 @@
+     return indexed
+ 
+ 
+-def mapping(generation: UUID) -> dict[str, Any]:
++def mapping(generation: UUID, analyzer_version: str = "1.0") -> dict[str, Any]:
++    if analyzer_version not in ("1.0", "1.1"):
++        raise ValueError("Unsupported analyzer version")
++    analyzer = "catalog_text_v1" if analyzer_version == "1.0" else "catalog_text_v2"
++    rule = "\u200c=>\u0020" if analyzer_version == "1.0" else r"\u200c=>\u0020"
+     properties: dict[str, Any] = {
+         key: {"type": "keyword"}
+         for key in (
+@@ -100,16 +104,16 @@
+         canonical_revision={"type": "long", "coerce": False},
+         projection_revision={"type": "long", "coerce": False},
+         searchable={"type": "boolean"},
+-        title={"type": "text", "analyzer": "catalog_text_v1"},
++        title={"type": "text", "analyzer": analyzer},
+     )
+     body: dict[str, Any] = {
+         "settings": {
+             "number_of_shards": 1,
+             "number_of_replicas": 0,
+             "analysis": {
+-                "char_filter": {"zwnj_space": {"type": "mapping", "mappings": ["\u200c=>\u0020"]}},
++                "char_filter": {"zwnj_space": {"type": "mapping", "mappings": [rule]}},
+                 "analyzer": {
+-                    "catalog_text_v1": {
++                    analyzer: {
+                         "type": "custom",
+                         "char_filter": ["zwnj_space"],
+                         "tokenizer": "standard",
+--- before/src/search_platform/indexing/generations.py
++++ after/src/search_platform/indexing/generations.py
+@@ -24,7 +24,9 @@
+     )
+ 
+ 
+-def create(engine: Engine, tenant: str, generation: UUID | None = None) -> UUID:
++def create(
++    engine: Engine, tenant: str, generation: UUID | None = None, *, analyzer_version: str = "1.1"
++) -> UUID:
+     generation = generation or uuid4()
+     with worker_transaction(engine, tenant) as connection:
+         lock_tenant(connection, tenant)
+@@ -34,12 +36,13 @@
+         ).scalar_one()
+         connection.execute(
+             text("""INSERT INTO platform.search_generation
+-            (placement_bucket,tenant_id,generation_id,physical_index) VALUES (:bucket,:tenant,:generation,:name)"""),
++            (placement_bucket,tenant_id,generation_id,physical_index,analyzer_version) VALUES (:bucket,:tenant,:generation,:name,:analyzer)"""),
+             {
+                 "bucket": bucket,
+                 "tenant": tenant,
+                 "generation": generation,
+                 "name": index_name(generation),
++                "analyzer": analyzer_version,
+             },
+         )
+         audit(connection, tenant, generation, "operator")
+@@ -48,15 +51,19 @@
+ 
+ def prepare(engine: Engine, adapter: OpenSearch, tenant: str, generation: UUID) -> None:
+     with worker_transaction(engine, tenant) as connection:
+-        state = connection.execute(
+-            text(
+-                "SELECT state FROM platform.search_generation WHERE tenant_id=:tenant AND generation_id=:generation"
+-            ),
+-            {"tenant": tenant, "generation": generation},
+-        ).scalar_one()
+-    if state != "creating":
++        row = (
++            connection.execute(
++                text(
++                    "SELECT state,analyzer_version FROM platform.search_generation WHERE tenant_id=:tenant AND generation_id=:generation"
++                ),
++                {"tenant": tenant, "generation": generation},
++            )
++            .mappings()
++            .one()
++        )
++    if row["state"] != "creating":
+         return
+-    adapter.create(generation)
++    adapter.create(generation, row["analyzer_version"])
+     with worker_transaction(engine, tenant) as connection:
+         lock_tenant(connection, tenant)
+         changed = connection.execute(
+--- before/src/search_platform/indexing/store.py
++++ after/src/search_platform/indexing/store.py
+@@ -323,7 +323,9 @@
+         )
+         adapter.ready()
+         if compiled_target is None:
+-            adapter.write(UUID(str(work["generation_id"])), document)
++            adapter.write(
++                UUID(str(work["generation_id"])), document, generation["analyzer_version"]
++            )
+         else:
+             adapter.write_compiled(compiled_target[0], document, compiled_target[1])
+         if after_write:
+--- before/src/search_platform/indexing/validation.py
++++ after/src/search_platform/indexing/validation.py
+@@ -919,7 +919,14 @@
+     engine: Engine, adapter: OpenSearch, work: dict[str, Any], job: RowMapping, counts: RowMapping
+ ) -> str:
+     if job["generation_plan_id"] is None:
+-        adapter.verify_validation_structure(UUID(str(job["generation_id"])))
++        with worker_transaction(engine, work["tenant_id"]) as connection:
++            analyzer_version = connection.execute(
++                text(
++                    "SELECT analyzer_version FROM platform.search_generation WHERE tenant_id=:tenant_id AND generation_id=:generation_id"
++                ),
++                work,
++            ).scalar_one()
++        adapter.verify_validation_structure(UUID(str(job["generation_id"])), analyzer_version)
+     if int(counts["stale"]):
+         with worker_transaction(engine, work["tenant_id"]) as connection:
+             return _close(connection, work, "failed", "MATERIALIZATION_NOT_CURRENT")
+--- before/src/search_platform/indexing/visibility.py
++++ after/src/search_platform/indexing/visibility.py
+@@ -199,7 +199,9 @@
+                     artifact, compiled_index_construction._ownership(generation, digest)
+                 )
+         visible = (
+-            adapter.search_visible(UUID(str(work["generation_id"])), document)
++            adapter.search_visible(
++                UUID(str(work["generation_id"])), document, generation["analyzer_version"]
++            )
+             if compiled_body is None
+             else adapter.search_visible_compiled(
+                 generation["physical_index"], document, compiled_body
+--- before/src/search_platform/infrastructure/database.py
++++ after/src/search_platform/infrastructure/database.py
+@@ -6,7 +6,7 @@
+ from search_platform.configuration.settings import Settings
+ from search_platform.tenancy.context import TenantContext
+ 
+-SCHEMA_REVISION = "0039"
++SCHEMA_REVISION = "0040"
+ 
+ 
+ def build_engine(settings: Settings) -> Engine:
+--- before/src/search_platform/infrastructure/opensearch.py
++++ after/src/search_platform/infrastructure/opensearch.py
+@@ -125,21 +125,24 @@
+         ):
+             raise EngineFailure("ENGINE_UNAVAILABLE")
+ 
+-    def verify(self, generation: UUID) -> None:
++    def verify(self, generation: UUID, analyzer_version: str | None = None) -> str:
+         response = self.request("GET", f"/{index_name(generation)}/_mapping")
+         if response.status_code == 404:
+             raise EngineFailure("GENERATION_INDEX_MISSING", True)
+         if response.status_code != 200:
+             raise EngineFailure("ENGINE_UNAVAILABLE")
+-        expected = mapping(generation)["mappings"]
+         actual = response.json().get(index_name(generation), {}).get("mappings", {})
+-        if any(actual.get(key) != expected[key] for key in ("dynamic", "properties", "_meta")):
+-            raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
+-
+-    def verify_validation_structure(self, generation: UUID) -> None:
++        versions = (analyzer_version,) if analyzer_version is not None else ("1.0", "1.1")
++        for version in versions:
++            expected = mapping(generation, version)["mappings"]
++            if all(actual.get(key) == expected[key] for key in ("dynamic", "properties", "_meta")):
++                return version
++        raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
++
++    def verify_validation_structure(self, generation: UUID, analyzer_version: str = "1.0") -> None:
+         """Verify mapping, analyzers/settings and absence of serving aliases."""
+         self.ready()
+-        self.verify(generation)
++        self.verify(generation, analyzer_version)
+         name = index_name(generation)
+         response = self.request("GET", f"/{name}/_settings")
+         if response.status_code == 404:
+@@ -147,7 +150,7 @@
+         if response.status_code != 200:
+             raise EngineFailure("ENGINE_UNAVAILABLE")
+         actual = response.json().get(name, {}).get("settings", {}).get("index", {})
+-        expected = mapping(generation)["settings"]
++        expected = mapping(generation, analyzer_version)["settings"]
+         if (
+             str(actual.get("number_of_shards")) != str(expected["number_of_shards"])
+             or str(actual.get("number_of_replicas")) != str(expected["number_of_replicas"])
+@@ -242,9 +245,11 @@
+             ),
+         }
+ 
+-    def create(self, generation: UUID) -> None:
++    def create(self, generation: UUID, analyzer_version: str = "1.0") -> None:
+         self.ready()
+-        response = self.request("PUT", f"/{index_name(generation)}", json=mapping(generation))
++        response = self.request(
++            "PUT", f"/{index_name(generation)}", json=mapping(generation, analyzer_version)
++        )
+         if response.status_code not in (200, 201):
+             if (
+                 response.status_code != 400
+@@ -252,7 +257,7 @@
+                 != "resource_already_exists_exception"
+             ):
+                 raise EngineFailure("GENERATION_CREATE_FAILED")
+-        self.verify(generation)
++        self.verify(generation, analyzer_version)
+ 
+     @staticmethod
+     def _property_semantics(value: dict[str, Any]) -> dict[str, Any]:
+@@ -357,8 +362,10 @@
+             raise EngineFailure("DOCUMENT_IDENTITY_CONFLICT", True)
+         return result
+ 
+-    def write(self, generation: UUID, document: dict[str, Any]) -> int:
+-        self.verify(generation)
++    def write(
++        self, generation: UUID, document: dict[str, Any], analyzer_version: str | None = None
++    ) -> int:
++        self.verify(generation, analyzer_version)
+         return self.write_named(index_name(generation), document)
+ 
+     def write_compiled(self, name: str, document: dict[str, Any], expected: dict[str, Any]) -> int:
+@@ -397,9 +404,11 @@
+             return winning
+         raise EngineFailure("ENGINE_WRITE_FAILED", response.status_code in (400, 401, 403, 404))
+ 
+-    def search_visible(self, generation: UUID, document: dict[str, Any]) -> bool:
++    def search_visible(
++        self, generation: UUID, document: dict[str, Any], analyzer_version: str | None = None
++    ) -> bool:
+         """Prove visibility through search, never through the realtime GET path."""
+-        self.verify(generation)
++        self.verify(generation, analyzer_version)
+         return self._search_visible_named(index_name(generation), document)
+ 
+     def search_visible_compiled(
+--- before/src/search_platform/search/service.py
++++ after/src/search_platform/search/service.py
+@@ -6,7 +6,7 @@
+ from typing import Any
+ from uuid import UUID
+ 
+-from sqlalchemy import Connection, Engine, bindparam, text
++from sqlalchemy import Connection, Engine, text
+ 
+ from search_platform.contracts.errors import AcceptanceError
+ from search_platform.contracts.search import SearchItem, SearchResponse
+@@ -66,14 +66,8 @@
+     if not hits:
+         return []
+     item_ids = [str(hit["item_id"]) for hit in hits]
+-    statement = text("""SELECT v.item_id,v.projection_revision,v.canonical_revision,v.incarnation,
+-        v.materialization_hash,c.metadata->>'title' AS title FROM platform.visibility_progress v
+-        JOIN platform.canonical_item c USING (placement_bucket,tenant_id,item_id)
+-        WHERE v.tenant_id=:tenant AND v.generation_id=:generation AND v.item_id IN :items
+-          AND c.lifecycle='active' AND c.incarnation=v.incarnation
+-          AND c.head_revision=v.canonical_revision""").bindparams(
+-        bindparam("items", expanding=True)
+-    )
++    statement = text("""SELECT * FROM platform.search_candidate_proofs(
++        :tenant,:generation,CAST(:items AS text[]))""")
+     evidence = {
+         row["item_id"]: row
+         for row in connection.execute(
+--- before/src/search_platform/tenancy/authentication.py
++++ after/src/search_platform/tenancy/authentication.py
+@@ -70,9 +70,16 @@
+         connection.execute(
+             text(
+                 "SELECT set_config('app.tenant_id', :tenant, true), "
+-                "set_config('app.source_id', :source, true)"
++                "set_config('app.source_id', :source, true), "
++                "set_config('app.principal_id', :principal, true), "
++                "set_config('app.credential_version', :credential, true)"
+             ),
+-            {"tenant": context.tenant_id, "source": context.source_id},
++            {
++                "tenant": context.tenant_id,
++                "source": context.source_id,
++                "principal": claims.sub,
++                "credential": str(claims.credential_version),
++            },
+         )
+         source = (
+             connection.execute(
+--- before/tests/test_capability_parity_remediation.py
++++ after/tests/test_capability_parity_remediation.py
+@@ -0,0 +1,493 @@
++"""Task 18 remediation: analyzer provenance and bounded tenant serving authority."""
++
++import importlib.util
++import os
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++from uuid import UUID, uuid4
++
++import pytest
++from alembic import command
++from alembic.config import Config
++from alembic.migration import MigrationContext
++from alembic.operations import Operations
++from sqlalchemy import create_engine, text
++from sqlalchemy.exc import DBAPIError
++from test_acceptance import body
++from test_acceptance import setup as setup
++from test_capability_parity import (
++    accept,
++    activate_managed,
++    assert_results,
++    bootstrap,
++    canonical,
++    converge_item,
++)
++from test_compiled_index_construction import request_index
++from test_compiled_index_construction import take as take_construction
++from test_generation_construction import construct
++from test_generation_planning import create_plan
++from test_generation_rollback import finish_rollback, request_rollback, retained_target
++from test_indexing import indexing as indexing
++from test_lexical_registry_activation import activate
++from test_lexical_registry_compilation import compilation, compile_revision, read_compilation
++from test_lexical_registry_persistence import publish
++from test_mutation_lifecycle import mutation
++from test_plan_generation_rebuild import make_rebuild_due, request_rebuild, take_rebuild
++from test_projection import projection as projection
++from test_publication import publication
++from test_search import get
++from test_serving_baseline import baseline_request, capture, serving_analysis
++
++from search_platform.configuration import compiled_index_construction
++from search_platform.indexing import rebuild
++from search_platform.indexing.document import index_name, mapping
++from search_platform.indexing.generations import create, prepare
++from search_platform.infrastructure.opensearch import EngineFailure
++from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
++
++
++@pytest.mark.parametrize(
++    "title,queries",
++    [
++        ("می\u200cرود", ["می رود", "می\u200cرود", "می  \u200c\tرود", " می\nرود "]),
++        ("می رود", ["می\u200cرود", "می رود", "می\u200c\u200cرود"]),
++        ("می \u200c\tرود", ["می رود", "می\u200cرود"]),
++        ("Café ۱۲۳", ["cafe\u0301 123", "Café\t123"]),
++    ],
++)
++def test_normalization_compatible_at_index_and_query_time(indexing, title, queries):
++    accept(indexing, body(payload={"title": title}))
++    assert publication(indexing, 0, ["same-item"]).status_code == 202
++    bootstrap(indexing)
++    for query in queries:
++        assert_results(indexing, query, title)
++
++
++def build_v2(fixture):
++    assert publish(fixture).status_code == 201
++    assert activate(fixture).status_code == 201
++    result = compile_revision(fixture, compilation(compiler_version="1.1"))
++    assert result.status_code == 201, result.text
++    assert serving_analysis(fixture).status_code == 201
++    assert create_plan(fixture).status_code == 201
++    generation = construct(fixture).json()
++    assert generation["compiler_version"] == "1.1"
++    assert request_index(fixture).status_code == 202
++    assert compiled_index_construction.process(
++        fixture["worker"], fixture["adapter"], take_construction(fixture)
++    )
++    assert request_rebuild(fixture).status_code == 202
++    for _ in range(8):
++        state = rebuild.process(
++            fixture["worker"], take_rebuild(fixture), adapter=fixture["adapter"]
++        )
++        converge_item(fixture, UUID(generation["generation_id"]))
++        if state == "rebuilt":
++            return generation
++        make_rebuild_due(fixture)
++    raise AssertionError("Versioned rebuild did not converge")
++
++
++def test_versioned_managed_rebuild_and_incremental_normalization_parity(indexing):
++    title = "می\u200cرود Café ۱۲۳"
++    accept(indexing, body(payload={"title": title}))
++    assert publication(indexing, 0, ["same-item"]).status_code == 202
++    previous = bootstrap(indexing)
++    queries = ["می رود", "می \u200c رود", "cafe\u0301", "123", "absent"]
++    before = [get(indexing, 0, q).json() for q in queries]
++    assert capture(indexing, baseline_request(indexing, previous)).status_code == 201
++    target = build_v2(indexing)
++    with indexing["admin"].connect() as connection:
++        assert (
++            connection.execute(
++                text(
++                    "SELECT analyzer_version FROM platform.search_generation WHERE generation_id=:g"
++                ),
++                {"g": target["generation_id"]},
++            ).scalar_one()
++            == "1.1"
++        )
++    artifact = read_compilation(indexing).json()["compiled_artifact"]
++    analyzer = artifact["index_contract"]["settings"]["analyzers"][0]
++    assert analyzer["name"] == "catalog_text_v2"
++    assert analyzer["char_filters"] == ["zwnj_space_v2"]
++    activate_managed(indexing)
++    assert [get(indexing, 0, q).json() for q in queries] == before
++    accept(
++        indexing, mutation("patch", canonical(indexing), event="new-unicode", title="می\u200cماند")
++    )
++    converge_item(indexing, UUID(target["generation_id"]))
++    assert_results(indexing, "می ماند", "می\u200cماند")
++    assert_results(indexing, "رود", None)
++
++
++def test_old_and_new_generation_settings_remain_distinct_and_immutable(indexing):
++    tenant = indexing["tenants"][0]
++    old = create(indexing["admin"], tenant, analyzer_version="1.0")
++    new = create(indexing["admin"], tenant)
++    for generation in (old, new):
++        prepare(indexing["worker"], indexing["adapter"], tenant, generation)
++    for generation, version, expected in ((old, "1.0", ["ميرود"]), (new, "1.1", ["مي", "رود"])):
++        indexing["adapter"].verify_validation_structure(generation, version)
++        response = indexing["adapter"].request(
++            "POST",
++            f"/{index_name(generation)}/_analyze",
++            json={
++                "analyzer": "catalog_text_v1" if version == "1.0" else "catalog_text_v2",
++                "text": "می\u200cرود",
++            },
++        )
++        assert response.status_code == 200
++        assert [value["token"] for value in response.json()["tokens"]] == expected
++    with pytest.raises(EngineFailure, match="GENERATION_MAPPING_MISMATCH"):
++        indexing["adapter"].verify(old, "1.1")
++    with pytest.raises(DBAPIError, match="immutable"):
++        with indexing["admin"].begin() as connection:
++            connection.execute(
++                text(
++                    "UPDATE platform.search_generation SET analyzer_version='1.1' WHERE generation_id=:g"
++                ),
++                {"g": old},
++            )
++    assert mapping(old, "1.0")["settings"]["analysis"]["char_filter"]["zwnj_space"]["mappings"] == [
++        "\u200c=>\u0020"
++    ]
++    assert mapping(new, "1.1")["settings"]["analysis"]["char_filter"]["zwnj_space"]["mappings"] == [
++        r"\u200c=>\u0020"
++    ]
++
++
++def test_rollback_does_not_reinterpret_old_compiled_analyzer(indexing):
++    target, created, current = retained_target(indexing)
++    assert target["compiler_version"] == "1.0"
++    accept(indexing, mutation("replace", created, event="rollback-unicode", title="می\u200cرود"))
++    assert publication(indexing, 0, ["same-item"]).status_code == 202
++    converge_item(indexing, current)
++    assert_results(indexing, "می رود", "می\u200cرود")
++    request, identifier = request_rollback(indexing, target["generation_id"])
++    assert request.status_code == 202, request.text
++    assert finish_rollback(indexing, identifier)["status"] == "rolled_back"
++    converge_item(indexing, UUID(target["generation_id"]))
++    assert_results(indexing, "می رود", None)
++    assert_results(indexing, "می\u200cرود", "می\u200cرود")
++
++
++def test_compiler_version_is_an_idempotent_semantic_input_and_concurrent_choice(setup):
++    assert publish(setup).status_code == 201
++    with ThreadPoolExecutor(max_workers=2) as pool:
++        results = list(
++            pool.map(
++                lambda v: compile_revision(setup, compilation(compiler_version=v)), ("1.0", "1.1")
++            )
++        )
++    assert sorted(r.status_code for r in results) == [201, 409]
++    winner = next(r.json() for r in results if r.status_code == 201)
++    retry = compile_revision(setup, compilation(compiler_version=winner["compiler_version"]))
++    assert retry.status_code == 200 and retry.json()["duplicate"]
++    assert retry.json()["compiled_semantic_digest"] == winner["compiled_semantic_digest"]
++    assert compile_revision(setup, compilation("other", compiler_version="7.0")).status_code == 400
++
++
++def test_tenant_serving_proofs_are_bounded_private_and_do_not_broaden_canonical_rls(indexing):
++    accept(indexing, body())
++    assert publication(indexing, 0, ["same-item"]).status_code == 202
++    generation = bootstrap(indexing)
++    claims = verify_bearer("Bearer " + indexing["other"], indexing["settings"])
++    statement = text(
++        "SELECT * FROM platform.search_candidate_proofs(:tenant,:generation,CAST(:items AS text[]))"
++    )
++    with authenticated_transaction(indexing["runtime"], claims) as (connection, _):
++        params = {"tenant": claims.tenant_id, "generation": generation, "items": ["same-item"]}
++        assert len(connection.execute(statement, params).all()) == 1
++        assert (
++            connection.execute(text("SELECT count(*) FROM platform.canonical_item")).scalar_one()
++            == 0
++        )
++        for items in ([], ["same-item"] * 101, [None], ["x" * 129]):
++            assert connection.execute(statement, {**params, "items": items}).all() == []
++        assert (
++            connection.execute(statement, {**params, "tenant": indexing["tenants"][1]}).all() == []
++        )
++        connection.execute(text("SELECT set_config('app.credential_version','0',true)"))
++        assert connection.execute(statement, params).all() == []
++    with indexing["runtime"].begin() as connection:
++        assert connection.execute(statement, params).all() == []
++    with indexing["admin"].connect() as connection:
++        row = connection.execute(
++            text("""SELECT p.prosecdef,p.proconfig,
++          has_function_privilege('search_app',p.oid,'EXECUTE'),
++          has_function_privilege('search_worker',p.oid,'EXECUTE'),
++          EXISTS (SELECT FROM aclexplode(p.proacl) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE')
++          FROM pg_proc p WHERE p.oid='platform.search_candidate_proofs(text,uuid,text[])'::regprocedure""")
++        ).one()
++        assert row[0] and row[1] == ["search_path=pg_catalog, platform"]
++        assert row[2] and not row[3] and not row[4]
++        assert connection.execute(
++            text(
++                "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='platform.canonical_item'::regclass"
++            )
++        ).scalar_one()
++
++
++def migration_module():
++    path = (
++        Path(__file__).resolve().parents[1]
++        / "migrations/versions/0040_search_authority_and_analyzer_versions.py"
++    )
++    spec = importlib.util.spec_from_file_location("search_semantics_migration", path)
++    assert spec is not None and spec.loader is not None
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++def test_downgrade_refuses_new_generation_provenance(indexing):
++    create(indexing["admin"], indexing["tenants"][0])
++    with indexing["admin"].connect() as connection:
++        transaction = connection.begin()
++        try:
++            with Operations.context(MigrationContext.configure(connection)):
++                with pytest.raises(DBAPIError, match="Retain analyzer 1.1 provenance"):
++                    migration_module().downgrade()
++        finally:
++            transaction.rollback()
++
++
++def test_populated_0039_upgrade_preserves_generation_and_safe_downgrade(monkeypatch):
++    admin = create_engine(os.environ["TEST_ADMIN_URL"])
++    name = "search_semantics_" + uuid4().hex
++    scratch = create_engine(admin.url.set(database=name))
++    config = Config("alembic.ini")
++    config.set_main_option("path_separator", "os")
++    try:
++        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
++            connection.execute(text(f'CREATE DATABASE "{name}"'))
++        monkeypatch.setenv("DATABASE_URL", scratch.url.render_as_string(hide_password=False))
++        command.upgrade(config, "0039")
++        tenant = "upgrade-probe"
++        generation = uuid4()
++        with scratch.begin() as connection:
++            connection.execute(
++                text("INSERT INTO platform.tenant(tenant_id,placement_bucket) VALUES (:t,0)"),
++                {"t": tenant},
++            )
++            connection.execute(
++                text(
++                    "INSERT INTO platform.search_generation(tenant_id,placement_bucket,generation_id,physical_index) VALUES (:t,0,:g,:name)"
++                ),
++                {"t": tenant, "g": generation, "name": index_name(generation)},
++            )
++            before = dict(
++                connection.execute(
++                    text("SELECT * FROM platform.search_generation WHERE generation_id=:g"),
++                    {"g": generation},
++                )
++                .mappings()
++                .one()
++            )
++        command.upgrade(config, "head")
++        with scratch.connect() as connection:
++            after = dict(
++                connection.execute(
++                    text("SELECT * FROM platform.search_generation WHERE generation_id=:g"),
++                    {"g": generation},
++                )
++                .mappings()
++                .one()
++            )
++            assert {key: after[key] for key in before} == before
++            assert after["analyzer_version"] == "1.0"
++        command.downgrade(config, "0039")
++        with scratch.connect() as connection:
++            assert (
++                dict(
++                    connection.execute(
++                        text("SELECT * FROM platform.search_generation WHERE generation_id=:g"),
++                        {"g": generation},
++                    )
++                    .mappings()
++                    .one()
++                )
++                == before
++            )
++            for constraint, expected in migration_module().OLD_BASELINE_CHECKS.items():
++                assert (
++                    connection.execute(
++                        text(
++                            "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='platform.serving_baseline'::regclass AND conname=:name"
++                        ),
++                        {"name": constraint},
++                    ).scalar_one()
++                    == expected
++                )
++        command.upgrade(config, "head")
++    finally:
++        scratch.dispose()
++        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
++            connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
++        admin.dispose()
++
++
++def test_new_compilation_rejects_an_old_analyzer_under_new_ownership(indexing):
++    from search_platform.contracts.lexical_registry import CompiledLexicalRegistry
++    from search_platform.indexing.compiled_index import construction_body, contract_digest
++
++    assert publish(indexing).status_code == 201
++    assert activate(indexing).status_code == 201
++    new = compile_revision(indexing, compilation(compiler_version="1.1"))
++    old = compile_revision(indexing, compilation("historical", compiler_version="1.0"))
++    assert new.status_code == old.status_code == 201
++    assert serving_analysis(indexing, baseline_id=None).status_code == 201
++    assert create_plan(indexing).status_code == 201
++    target = construct(indexing).json()
++    artifact = CompiledLexicalRegistry.model_validate(new.json()["compiled_artifact"])
++    with indexing["admin"].connect() as connection:
++        generation = (
++            connection.execute(
++                text("SELECT * FROM platform.search_generation WHERE generation_id=:g"),
++                {"g": target["generation_id"]},
++            )
++            .mappings()
++            .one()
++        )
++    wrong_body = construction_body(
++        CompiledLexicalRegistry.model_validate(old.json()["compiled_artifact"]),
++        compiled_index_construction._ownership(generation, contract_digest(artifact)),
++    )
++    indexing["adapter"].create_compiled(target["physical_index"], wrong_body)
++    assert request_index(indexing).status_code == 202
++    assert not compiled_index_construction.process(
++        indexing["worker"], indexing["adapter"], take_construction(indexing)
++    )
++    with indexing["admin"].connect() as connection:
++        row = connection.execute(
++            text(
++                "SELECT status,last_error_code FROM platform.generation_index_construction WHERE generation_id=:g"
++            ),
++            {"g": target["generation_id"]},
++        ).one()
++        assert row.status == "failed"
++        assert row.last_error_code in (
++            "GENERATION_MAPPING_MISMATCH",
++            "GENERATION_SETTINGS_MISMATCH",
++        )
++        assert (
++            connection.execute(
++                text("SELECT state FROM platform.search_generation WHERE generation_id=:g"),
++                {"g": target["generation_id"]},
++            ).scalar_one()
++            == "creating"
++        )
++
++
++def test_upgrade_preserves_pending_historical_abandonment_and_cleanup(monkeypatch):
++    from contextlib import ExitStack, contextmanager
++
++    from test_generation_abandonment import abandon
++    from test_generation_cleanup import request_cleanup, take
++    from test_plan_generation_catchup import complete_plan_rebuild
++
++    from search_platform.indexing import cleanup
++
++    admin = create_engine(os.environ["TEST_ADMIN_URL"])
++    name = "search_cleanup_upgrade_" + uuid4().hex
++    scratch_url = admin.url.set(database=name)
++    scratch = create_engine(scratch_url)
++    config = Config("alembic.ini")
++    config.set_main_option("path_separator", "os")
++    urls = {
++        key: create_engine(os.environ[key])
++        .url.set(database=name)
++        .render_as_string(hide_password=False)
++        for key in ("DATABASE_URL", "TEST_ADMIN_URL", "TEST_WORKER_URL")
++    }
++    try:
++        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
++            connection.execute(text(f'CREATE DATABASE "{name}"'))
++        for key, value in urls.items():
++            monkeypatch.setenv(key, value)
++        monkeypatch.setenv("DATABASE_URL", scratch_url.render_as_string(hide_password=False))
++        command.upgrade(config, "0039")
++        monkeypatch.setenv("DATABASE_URL", urls["DATABASE_URL"])
++        with ExitStack() as resources:
++            local = resources.enter_context(contextmanager(setup.__wrapped__)())
++            local = resources.enter_context(contextmanager(projection.__wrapped__)(local))
++            local = resources.enter_context(contextmanager(indexing.__wrapped__)(local))
++            target = complete_plan_rebuild(local)
++            assert abandon(local, target["generation_id"]).status_code == 201
++            assert request_cleanup(local, target["generation_id"])[0].status_code == 202
++            with scratch.connect() as connection:
++                before = dict(
++                    connection.execute(
++                        text("SELECT * FROM platform.generation_cleanup WHERE generation_id=:g"),
++                        {"g": target["generation_id"]},
++                    )
++                    .mappings()
++                    .one()
++                )
++                assert "analyzer_version" not in before["generation_snapshot"]
++            monkeypatch.setenv("DATABASE_URL", scratch_url.render_as_string(hide_password=False))
++            command.upgrade(config, "head")
++            with scratch.connect() as connection:
++                after = dict(
++                    connection.execute(
++                        text("SELECT * FROM platform.generation_cleanup WHERE generation_id=:g"),
++                        {"g": target["generation_id"]},
++                    )
++                    .mappings()
++                    .one()
++                )
++                assert after == before
++            assert cleanup.process(local["worker"], local["adapter"], take(local))
++            with scratch.connect() as connection:
++                assert (
++                    connection.execute(
++                        text(
++                            "SELECT status FROM platform.generation_cleanup WHERE generation_id=:g"
++                        ),
++                        {"g": target["generation_id"]},
++                    ).scalar_one()
++                    == "cleaned"
++                )
++    finally:
++        scratch.dispose()
++        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
++            connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
++        admin.dispose()
++
++
++def test_default_compilation_uses_new_semantics_and_retry_preserves_historical_identity(setup):
++    assert publish(setup).status_code == 201
++    old = compile_revision(setup, compilation("old-default", compiler_version="1.0"))
++    assert old.status_code == 201
++    retry = compile_revision(setup, {"compilation_id": "old-default"})
++    assert retry.status_code == 200 and retry.json()["compiler_version"] == "1.0"
++    assert retry.json()["compiled_semantic_digest"] == old.json()["compiled_semantic_digest"]
++    new = compile_revision(setup, {"compilation_id": "new-default"})
++    assert new.status_code == 201 and new.json()["compiler_version"] == "1.1"
++    assert new.json()["compiled_semantic_digest"] != old.json()["compiled_semantic_digest"]
++    assert (
++        compile_revision(setup, compilation("old-default", compiler_version="1.1")).status_code
++        == 409
++    )
++
++
++def test_analyzer_evolution_does_not_rewrite_logical_field_names(setup):
++    from test_lexical_registry import field
++    from test_lexical_registry_persistence import publication as registry_publication
++
++    value = registry_publication(
++        fields=[
++            field(name="catalog_text_v1"),
++            field(name="zwnj_space", path="item_id", type="keyword", filterable=True),
++        ]
++    )
++    assert publish(setup, value).status_code == 201
++    result = compile_revision(setup, compilation(compiler_version="1.1"))
++    assert result.status_code == 201, result.text
++    artifact = result.json()["compiled_artifact"]
++    assert [f["name"] for f in artifact["registry_fields"]] == ["catalog_text_v1", "zwnj_space"]
++    assert artifact["search_contract"]["fields"][0]["name"] == "catalog_text_v1"
++    assert artifact["filter_contract"][0]["name"] == "zwnj_space"
++    assert read_compilation(setup).status_code == 200
+--- before/tests/test_generation_cleanup_migrations.py
++++ after/tests/test_generation_cleanup_migrations.py
+@@ -26,7 +26,7 @@
+         with scratch.connect() as connection:
+             assert (
+                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                == "0039"
++                == "0040"
+             )
+             assert (
+                 connection.execute(
+--- before/tests/test_generation_construction.py
++++ after/tests/test_generation_construction.py
+@@ -473,5 +473,5 @@
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0039"
+-        )
++            == "0040"
++        )
+--- before/tests/test_generation_planning.py
++++ after/tests/test_generation_planning.py
+@@ -462,5 +462,5 @@
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0039"
+-        )
++            == "0040"
++        )
+--- before/tests/test_generation_recovery_migrations.py
++++ after/tests/test_generation_recovery_migrations.py
+@@ -114,7 +114,7 @@
+             with scratch.connect() as connection:
+                 assert (
+                     connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                    == "0039"
++                    == "0040"
+                 )
+     finally:
+         scratch.dispose()
+--- before/tests/test_generation_validation.py
++++ after/tests/test_generation_validation.py
+@@ -392,7 +392,7 @@
+     assert _request(indexing, generation).status_code == 202
+     original = indexing["adapter"].verify_validation_structure
+ 
+-    def unavailable(_generation):
++    def unavailable(_generation, _analyzer_version="1.0"):
+         raise EngineFailure("ENGINE_UNAVAILABLE")
+ 
+     monkeypatch.setattr(indexing["adapter"], "verify_validation_structure", unavailable)
+--- before/tests/test_lexical_registry_compilation.py
++++ after/tests/test_lexical_registry_compilation.py
+@@ -29,7 +29,7 @@
+ 
+ 
+ def compilation(compilation_id="compilation-1", **extra):
+-    value = {"compilation_id": compilation_id}
++    value = {"compilation_id": compilation_id, "compiler_version": "1.0"}
+     value.update(extra)
+     return value
+ 
+@@ -417,10 +417,11 @@
+     assert not {
+         "tenant_id",
+         "registry_semantic_digest",
+-        "compiler_version",
+         "compiled_semantic_digest",
+         "compiled_artifact",
+     }.intersection(request["properties"])
++    assert request["properties"]["compiler_version"]["enum"] == ["1.0", "1.1"]
++    assert request["properties"]["compiler_version"]["default"] == "1.1"
+     response = components["LexicalRegistryCompilationResponse"]
+     assert response["additionalProperties"] is False
+     assert {
+--- before/tests/test_release_qualification.py
++++ after/tests/test_release_qualification.py
+@@ -367,7 +367,7 @@
+                 )
+             assert (
+                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                == "0039"
++                == "0040"
+             )
+         assert result.status == "accepted"
+     finally:
+--- before/tests/test_serving_baseline.py
++++ after/tests/test_serving_baseline.py
+@@ -87,7 +87,7 @@
+     provenance = result["provenance"]
+     assert provenance["kind"] == "legacy_fixed_runtime"
+     assert "registry_id" not in provenance and "compilation_id" not in provenance
+-    assert provenance["runtime_contract"]["runtime_contract_version"] == "fixed_catalog_runtime/1.0"
++    assert provenance["runtime_contract"]["runtime_contract_version"] == "fixed_catalog_runtime/1.1"
+     assert provenance["runtime_contract"]["pagination"] == "first_page_only_no_cursor"
+     assert result["baseline_semantic_digest"] == serving_baseline.semantic_digest(
+         provenance["runtime_contract"]
+@@ -685,5 +685,5 @@
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0039"
+-        )
++            == "0040"
++        )
+--- before/migrations/versions/0040_search_authority_and_analyzer_versions.py
++++ after/migrations/versions/0040_search_authority_and_analyzer_versions.py
+@@ -0,0 +1,169 @@
++"""Bounded tenant serving proofs and immutable analyzer semantics 1.1."""
++
++from alembic import op
++from sqlalchemy import text
++
++revision = "0040"
++down_revision = "0039"
++branch_labels = None
++depends_on = None
++
++NEW_RUNTIME = '{"analyzer":"catalog_text_v2","boolean_fields":["searchable"],"caller_filters":[],"caller_sorts":[],"char_mapping":["U+200C=>U+0020"],"dynamic":"strict","facets":[],"index_schema":"title-index-v1","internal_max_result_limit":100,"keyword_fields":["schema_version","tenant_id","item_id","incarnation","projection_hash","lifecycle"],"long_fields":["canonical_revision","projection_revision"],"mandatory_filters":["tenant_id=authenticated_tenant","lifecycle=active","searchable=true"],"number_of_replicas":0,"number_of_shards":1,"numeric_coercion":false,"pagination":"first_page_only_no_cursor","public_result_limit":20,"query_max_length":256,"query_normalization":"NFC_then_strip_reject_blank","runtime_contract_schema_version":"1.0","runtime_contract_version":"fixed_catalog_runtime/1.1","search_mode":"match_default_or","searchable_fields":["title"],"sort":["_score:desc","item_id:asc"],"surface":"catalog","token_filters":["lowercase","decimal_digit","arabic_normalization","persian_normalization"],"tokenizer":"standard","visibility":"canonical_active_incarnation_revision_and_visibility_proof"}'
++NEW_DIGEST = "sha256:405c38d10ebfded5625f284f920951c3c683511eb0df8f08855c9bcbd13186f4"
++
++OLD_BASELINE_CHECKS = {
++    "fixed_runtime_semantics": 'CHECK (((kind <> \'legacy_fixed_runtime\'::text) OR ((runtime_contract = \'{"sort": ["_score:desc", "item_id:asc"], "facets": [], "dynamic": "strict", "surface": "catalog", "analyzer": "catalog_text_v1", "tokenizer": "standard", "pagination": "first_page_only_no_cursor", "visibility": "canonical_active_incarnation_revision_and_visibility_proof", "long_fields": ["canonical_revision", "projection_revision"], "search_mode": "match_default_or", "caller_sorts": [], "char_mapping": ["U+200C=>U+0020"], "index_schema": "title-index-v1", "token_filters": ["lowercase", "decimal_digit", "arabic_normalization", "persian_normalization"], "boolean_fields": ["searchable"], "caller_filters": [], "keyword_fields": ["schema_version", "tenant_id", "item_id", "incarnation", "projection_hash", "lifecycle"], "number_of_shards": 1, "numeric_coercion": false, "query_max_length": 256, "mandatory_filters": ["tenant_id=authenticated_tenant", "lifecycle=active", "searchable=true"], "searchable_fields": ["title"], "number_of_replicas": 0, "public_result_limit": 20, "query_normalization": "NFC_then_strip_reject_blank", "runtime_contract_version": "fixed_catalog_runtime/1.0", "internal_max_result_limit": 100, "runtime_contract_schema_version": "1.0"}\'::jsonb) AND (baseline_semantic_digest = \'sha256:2b34d46d03e90579b996cb8664be638d1ab828dc6a89b4f381b4d22eb43deab9\'::text))))',
++    "serving_baseline_check": "CHECK ((((kind = 'legacy_fixed_runtime'::text) AND (runtime_contract IS NOT NULL) AND (jsonb_typeof(runtime_contract) = 'object'::text) AND (NOT ((runtime_contract ->> 'runtime_contract_schema_version'::text) IS DISTINCT FROM '1.0'::text)) AND (NOT ((runtime_contract ->> 'runtime_contract_version'::text) IS DISTINCT FROM 'fixed_catalog_runtime/1.0'::text)) AND (registry_id IS NULL) AND (registry_revision IS NULL) AND (registry_semantic_digest IS NULL) AND (compilation_id IS NULL) AND (compiler_version IS NULL) AND (artifact_schema_version IS NULL) AND (compiled_semantic_digest IS NULL)) OR ((kind = 'compiled_registry_runtime'::text) AND (runtime_contract IS NULL) AND (registry_id IS NOT NULL) AND (registry_revision IS NOT NULL) AND (registry_semantic_digest IS NOT NULL) AND (compilation_id IS NOT NULL) AND (compiler_version IS NOT NULL) AND (artifact_schema_version IS NOT NULL) AND (compiled_semantic_digest IS NOT NULL) AND (baseline_semantic_digest = compiled_semantic_digest))))",
++}
++
++
++def compiler_constraints(new: bool) -> None:
++    connection = op.get_bind()
++    rows = (
++        connection.execute(
++            text("""SELECT c.conname,t.relname,pg_get_constraintdef(c.oid) AS definition
++      FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid
++      JOIN pg_namespace n ON n.oid=t.relnamespace
++      WHERE n.nspname='platform' AND c.contype='c'
++        AND pg_get_constraintdef(c.oid) LIKE '%compiler_version =%'
++      """)
++        )
++        .mappings()
++        .all()
++    )
++    original = "compiler_version = '1.0'::text"
++    expanded = "compiler_version = ANY (ARRAY['1.0'::text, '1.1'::text])"
++    for row in rows:
++        definition = (
++            row["definition"].replace(original, expanded)
++            if new
++            else row["definition"].replace(expanded, original)
++        )
++        op.execute(f'ALTER TABLE platform.{row["relname"]} DROP CONSTRAINT "{row["conname"]}"')
++        op.execute(
++            f'ALTER TABLE platform.{row["relname"]} ADD CONSTRAINT "{row["conname"]}" {definition}'
++        )
++
++
++def cleanup_snapshot_compatibility(new: bool) -> None:
++    definition = (
++        op.get_bind()
++        .execute(
++            text(
++                "SELECT pg_get_functiondef('platform.generation_cleanup_eligible(text,uuid)'::regprocedure)"
++            )
++        )
++        .scalar_one()
++    )
++    for prefix in ("r", "a"):
++        original = f"{prefix}.generation_snapshot"
++        normalized = f"({original} || jsonb_build_object('analyzer_version',COALESCE({original}->>'analyzer_version','1.0')))"
++        definition = (
++            definition.replace(original, normalized)
++            if new
++            else definition.replace(normalized, original)
++        )
++    op.execute(definition)
++
++
++def upgrade() -> None:
++    compiler_constraints(True)
++    cleanup_snapshot_compatibility(True)
++    op.execute("""ALTER TABLE platform.search_generation ADD COLUMN analyzer_version text
++      NOT NULL DEFAULT '1.0' CHECK (analyzer_version IN ('1.0','1.1'))""")
++    op.execute("""CREATE FUNCTION platform.guard_analyzer_version() RETURNS trigger
++      LANGUAGE plpgsql AS $$ BEGIN
++      IF TG_OP='UPDATE' AND NEW.analyzer_version IS DISTINCT FROM OLD.analyzer_version THEN
++        RAISE EXCEPTION 'Generation analyzer provenance is immutable'; END IF;
++      IF TG_OP='INSERT' AND NEW.generation_plan_id IS NOT NULL THEN
++        NEW.analyzer_version := NEW.compiler_version;
++      END IF;
++      IF NEW.generation_plan_id IS NOT NULL AND NEW.analyzer_version IS DISTINCT FROM NEW.compiler_version THEN
++        RAISE EXCEPTION 'Analyzer provenance does not match compilation'; END IF;
++      RETURN NEW; END $$""")
++    op.execute("""CREATE TRIGGER guard_analyzer_version BEFORE INSERT OR UPDATE
++      ON platform.search_generation FOR EACH ROW EXECUTE FUNCTION platform.guard_analyzer_version()""")
++    # Preserve both exact frozen contracts, not arbitrary JSON or newer live defaults.
++    rows = (
++        op.get_bind()
++        .execute(
++            text("""SELECT conname,pg_get_constraintdef(oid) AS definition
++      FROM pg_constraint WHERE conrelid='platform.serving_baseline'::regclass
++        AND contype='c' AND pg_get_constraintdef(oid) LIKE '%fixed_catalog_runtime/1.0%'""")
++        )
++        .mappings()
++        .all()
++    )
++    for row in rows:
++        definition = row["definition"]
++        if row["conname"] == "fixed_runtime_semantics":
++            definition = (
++                definition[:-1]
++                + f" OR (kind='legacy_fixed_runtime' AND runtime_contract='{NEW_RUNTIME}'::jsonb AND baseline_semantic_digest='{NEW_DIGEST}'))"
++            )
++        else:
++            definition = (
++                "CHECK ("
++                + definition[7:-1]
++                + " OR "
++                + definition[7:-1].replace("fixed_catalog_runtime/1.0", "fixed_catalog_runtime/1.1")
++                + ")"
++            )
++        op.execute(f'ALTER TABLE platform.serving_baseline DROP CONSTRAINT "{row["conname"]}"')
++        op.get_bind().exec_driver_sql(
++            f'ALTER TABLE platform.serving_baseline ADD CONSTRAINT "{row["conname"]}" {definition}'
++        )
++    op.execute("""CREATE FUNCTION platform.guard_baseline_analyzer() RETURNS trigger
++      LANGUAGE plpgsql AS $$ BEGIN
++      IF NOT EXISTS (SELECT FROM platform.search_generation g WHERE g.tenant_id=NEW.tenant_id
++        AND g.generation_id=NEW.generation_id AND
++        NEW.runtime_contract->>'runtime_contract_version' = 'fixed_catalog_runtime/' || g.analyzer_version)
++      THEN RAISE EXCEPTION 'Serving baseline analyzer provenance mismatch'; END IF;
++      RETURN NEW; END $$""")
++    op.execute("""CREATE TRIGGER guard_baseline_analyzer BEFORE INSERT ON platform.serving_baseline
++      FOR EACH ROW EXECUTE FUNCTION platform.guard_baseline_analyzer()""")
++    op.execute("""CREATE FUNCTION platform.search_candidate_proofs(p_tenant text,p_generation uuid,p_items text[])
++      RETURNS TABLE(item_id text,projection_revision bigint,canonical_revision bigint,
++        incarnation uuid,materialization_hash text,title text)
++      LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,platform AS $$
++      BEGIN
++      IF p_tenant IS DISTINCT FROM current_setting('app.tenant_id',true)
++        OR p_items IS NULL OR cardinality(p_items) NOT BETWEEN 1 AND 100
++        OR array_ndims(p_items)<>1
++        OR EXISTS (SELECT FROM unnest(p_items) i WHERE i IS NULL OR length(i) NOT BETWEEN 1 AND 128)
++        OR NOT EXISTS (SELECT FROM platform.source_registration s WHERE s.tenant_id=p_tenant
++          AND s.source_id=current_setting('app.source_id',true) AND s.active
++          AND s.principal_id=current_setting('app.principal_id',true)
++          AND s.credential_version::text=current_setting('app.credential_version',true))
++      THEN RETURN; END IF;
++      RETURN QUERY SELECT v.item_id,v.projection_revision,v.canonical_revision,v.incarnation,
++        v.materialization_hash,c.metadata->>'title'
++        FROM platform.visibility_progress v JOIN platform.canonical_item c
++          USING (placement_bucket,tenant_id,item_id)
++        JOIN platform.search_generation g USING (placement_bucket,tenant_id,generation_id)
++        WHERE v.tenant_id=p_tenant AND v.generation_id=p_generation AND v.item_id=ANY(p_items)
++          AND c.lifecycle='active' AND c.incarnation=v.incarnation
++          AND c.head_revision=v.canonical_revision;
++      END $$""")
++    op.execute("REVOKE ALL ON FUNCTION platform.search_candidate_proofs FROM PUBLIC")
++    op.execute("GRANT EXECUTE ON FUNCTION platform.search_candidate_proofs TO search_app")
++
++
++def downgrade() -> None:
++    op.execute("""DO $$ BEGIN IF EXISTS (SELECT FROM platform.search_generation WHERE analyzer_version<>'1.0')
++      OR EXISTS (SELECT FROM platform.lexical_registry_compilation WHERE compiler_version<>'1.0')
++      OR EXISTS (SELECT FROM platform.serving_baseline WHERE runtime_contract->>'runtime_contract_version'='fixed_catalog_runtime/1.1')
++      THEN RAISE EXCEPTION 'Retain analyzer 1.1 provenance; downgrade refused'; END IF; END $$""")
++    op.execute("DROP FUNCTION platform.search_candidate_proofs")
++    op.execute("DROP TRIGGER guard_baseline_analyzer ON platform.serving_baseline")
++    op.execute("DROP FUNCTION platform.guard_baseline_analyzer")
++    op.execute("DROP TRIGGER guard_analyzer_version ON platform.search_generation")
++    op.execute("DROP FUNCTION platform.guard_analyzer_version")
++    op.execute("ALTER TABLE platform.search_generation DROP COLUMN analyzer_version")
++    compiler_constraints(False)
++    cleanup_snapshot_compatibility(False)
++    for name, definition in OLD_BASELINE_CHECKS.items():
++        op.execute(f'ALTER TABLE platform.serving_baseline DROP CONSTRAINT "{name}"')
++        op.get_bind().exec_driver_sql(
++            f'ALTER TABLE platform.serving_baseline ADD CONSTRAINT "{name}" {definition}'
++        )

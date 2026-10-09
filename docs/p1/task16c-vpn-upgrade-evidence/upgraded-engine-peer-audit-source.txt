@@ -1,0 +1,27 @@
+import collections,json,os,sys,time
+from pathlib import Path
+sys.path.insert(0,'docs/p1/tools')
+from docker_socket_audit import unix_socket_inventory,memory_fields
+
+def snapshot():
+ owners={};processes={}
+ for proc in Path('/proc').glob('[0-9]*'):
+  try:
+   pid=int(proc.name);name=(proc/'comm').read_text().strip();fds=list(os.scandir(proc/'fd'))
+   stat=(proc/'stat').read_text().split(') ',1)[1].split()
+   processes[proc.name]={'name':name,'fds':len(fds),'start_ticks':stat[19],'memory':memory_fields(proc/'status',('VmRSS:','VmSwap:'))}
+   for fd in fds:
+    try:target=os.readlink(fd.path)
+    except FileNotFoundError:continue
+    if target.startswith('socket:['):owners.setdefault(int(target[8:-1]),[]).append({'pid':pid,'name':name,'fd':int(fd.name)})
+  except (FileNotFoundError,ProcessLookupError):continue
+ sockets=unix_socket_inventory();endpoints=[]
+ for inode,row in sockets.items():
+  if row.get('name') not in {'/var/run/docker.sock','/run/docker.sock','/var/run/docker.raw.sock','/run/docker.raw.sock','/run/guest-services/docker.sock'} or row['type']!=1 or row['state']!=1:continue
+  server=owners.get(inode,[])
+  if not any(x['name']=='dockerd' for x in server):continue
+  peer=row.get('peer');endpoints.append({'path':row.get('name'),'inode':inode,'peer_inode':peer,'server':server,'peer':owners.get(peer,[]),'queues':row.get('queue')})
+ return {'engine_paths_checked':['/var/run/docker.sock','/run/docker.sock','/var/run/docker.raw.sock','/run/docker.raw.sock','/run/guest-services/docker.sock'],'time':time.time(),'boot_id':Path('/proc/sys/kernel/random/boot_id').read_text().strip(),'processes':processes,'connected_engine_pairs':len(endpoints),'engine_endpoints':endpoints,'vm_memory':memory_fields(Path('/proc/meminfo'),('MemAvailable:','SwapTotal:','SwapFree:'))}
+for iteration in range(2):
+ print(json.dumps(snapshot()),flush=True)
+ if iteration<1:time.sleep(60)

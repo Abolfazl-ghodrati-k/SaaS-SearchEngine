@@ -1,0 +1,117 @@
+time="2026-10-05T10:24:06+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container task18-rebuild-traffic-controller Creating 
+ Container task18-rebuild-traffic-controller Created 
+/app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+INFO:search_platform.requests:http_request request_id=09f56806-8854-452f-a063-70ef9868b13a route=/v1/search method=POST status=200 duration_ms=336.635
+INFO:search_platform.requests:http_request request_id=46b3b2fa-52b3-477b-a286-95e473cc92e6 route=/v1/search method=POST status=200 duration_ms=88.654
+INFO:search_platform.requests:http_request request_id=84ab1278-113f-42a9-b8d9-8e1e8da8bbb5 route=/v1/search method=POST status=200 duration_ms=80.116
+INFO:search_platform.requests:http_request request_id=afe559e3-66ab-4161-af27-073ecb113300 route=/v1/search method=POST status=200 duration_ms=156.696
+INFO:search_platform.requests:http_request request_id=bd091084-4c2d-47a0-bd02-5637f7292f0f route=/v1/search method=POST status=200 duration_ms=100.377
+INFO:search_platform.requests:http_request request_id=fc81f147-fc31-4503-9d60-2e1fbcc98bf5 route=/v1/search method=POST status=200 duration_ms=59.440
+REBUILD_TRAFFIC_READY
+INFO:search_platform.requests:http_request request_id=79c12d71-dc4e-42fa-8398-c63588e71058 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation method=GET status=200 duration_ms=1069.376
+INFO:search_platform.requests:http_request request_id=926ec8b1-d13b-4697-a875-82624e8dd1a8 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=GET status=200 duration_ms=37.707
+INFO:search_platform.audit:generation_rebuild_requested tenant=task18-load-12f3e6f560dd-001 plan=plan-2 generation=b8b55ab9-a89a-4ea8-9964-ec178766b2bc baseline=sha256:ab731169a5b85d2631e5f21c0483fa004d9ff56597c184b5bf4bacc9263c0200 duplicate=True request_id=8171ee79-eb01-456e-b18b-8dc499a9ef4b
+INFO:search_platform.requests:http_request request_id=8171ee79-eb01-456e-b18b-8dc499a9ef4b route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=POST status=200 duration_ms=65.877
+INFO:search_platform.requests:http_request request_id=5eebfec4-7cf8-43b4-87df-256102c9aafa route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=GET status=200 duration_ms=38.795
+INFO:search_platform.audit:generation_catchup_requested tenant=task18-load-12f3e6f560dd-001 plan=plan-2 generation=b8b55ab9-a89a-4ea8-9964-ec178766b2bc target=sha256:e19f046bc4fc0d8023cef33b86779d12584e9d3c78419ad01f0545a058ac0005 duplicate=True request_id=226bb823-3adc-418c-abfb-743580ba25da
+INFO:search_platform.requests:http_request request_id=226bb823-3adc-418c-abfb-743580ba25da route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up method=POST status=200 duration_ms=45.269
+Traceback (most recent call last):
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+  File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.QueryCanceled: canceling statement due to statement timeout
+CONTEXT:  SQL expression "NEW.phase<>'done' OR NEW.completed_at IS NULL OR NEW.index_verified_at IS NULL
+            OR NEW.converged_requirement_count<>(SELECT count(*)
+              FROM platform.generation_rebuild_item b
+              WHERE (b.placement_bucket,b.tenant_id,b.generation_id)=
+                (NEW.placement_bucket,NEW.tenant_id,NEW.generation_id))
+            OR EXISTS (SELECT FROM platform.generation_rebuild_item b
+              LEFT JOIN platform.index_progress p
+                USING (placement_bucket,tenant_id,generation_id,item_id)
+              WHERE (b.placement_bucket,b.tenant_id,b.generation_id)=
+                (NEW.placement_bucket,NEW.tenant_id,NEW.generation_id)
+                AND (p.item_id IS NULL
+                  OR p.projection_revision<b.required_projection_revision
+                  OR (p.projection_revision=b.required_projection_revision AND
+                    (p.canonical_revision<b.required_canonical_revision
+                      OR p.incarnation<>b.required_incarnation
+                      OR p.materialization_hash<>b.required_materialization_hash))))"
+PL/pgSQL function platform.guard_plan_generation_catchup() line 24 at IF
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/qualification/task18/rebuild_traffic.py", line 192, in <module>
+    main()
+  File "/app/qualification/task18/rebuild_traffic.py", line 136, in main
+    target, activate = profiles.replacement_profile(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_profile_search.py", line 225, in replacement_profile
+    assert finish_catchup(fixture, limit=catchup_batches) == "caught_up"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_plan_generation_catchup.py", line 85, in finish_catchup
+    result = catchup.process(
+             ^^^^^^^^^^^^^^^^
+  File "/app/src/search_platform/indexing/catchup.py", line 1067, in process
+    result = _close(connection, work, "caught_up")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/src/search_platform/indexing/catchup.py", line 760, in _close
+    result = _release(
+             ^^^^^^^^^
+  File "/app/src/search_platform/indexing/catchup.py", line 722, in _release
+    changed = connection.execute(
+              ^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+  File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+sqlalchemy.exc.OperationalError: (psycopg.errors.QueryCanceled) canceling statement due to statement timeout
+CONTEXT:  SQL expression "NEW.phase<>'done' OR NEW.completed_at IS NULL OR NEW.index_verified_at IS NULL
+            OR NEW.converged_requirement_count<>(SELECT count(*)
+              FROM platform.generation_rebuild_item b
+              WHERE (b.placement_bucket,b.tenant_id,b.generation_id)=
+                (NEW.placement_bucket,NEW.tenant_id,NEW.generation_id))
+            OR EXISTS (SELECT FROM platform.generation_rebuild_item b
+              LEFT JOIN platform.index_progress p
+                USING (placement_bucket,tenant_id,generation_id,item_id)
+              WHERE (b.placement_bucket,b.tenant_id,b.generation_id)=
+                (NEW.placement_bucket,NEW.tenant_id,NEW.generation_id)
+                AND (p.item_id IS NULL
+                  OR p.projection_revision<b.required_projection_revision
+                  OR (p.projection_revision=b.required_projection_revision AND
+                    (p.canonical_revision<b.required_canonical_revision
+                      OR p.incarnation<>b.required_incarnation
+                      OR p.materialization_hash<>b.required_materialization_hash))))"
+PL/pgSQL function platform.guard_plan_generation_catchup() line 24 at IF
+[SQL: UPDATE platform.generation_catchup c SET
+      status=%(status)s,phase=%(phase)s,last_error_code=%(code)s,
+      next_attempt_at=clock_timestamp()+%(delay)s*interval '1 second',updated_at=clock_timestamp(),
+      worker_id=NULL,lease_token=NULL,lease_until=NULL ,completed_at=clock_timestamp(),converged_requirement_count=%(converged)s WHERE c.placement_bucket=%(placement_bucket)s AND c.tenant_id=%(tenant_id)s
+  AND c.generation_id=%(generation_id)s AND c.catchup_id=%(catchup_id)s AND c.status='catching_up'
+  AND c.lease_token=%(lease_token)s AND c.lease_until>clock_timestamp() RETURNING status]
+[parameters: {'status': 'caught_up', 'phase': 'done', 'code': None, 'delay': 0, 'converged': 20000, 'placement_bucket': 0, 'tenant_id': 'task18-load-12f3e6f560dd-001', 'generation_id': UUID('b8b55ab9-a89a-4ea8-9964-ec178766b2bc'), 'catchup_id': UUID('10f88e2d-4b4e-4a96-a48c-f53a243d3d22'), 'lease_token': UUID('12ab2d2f-eb3c-426a-a1d5-d308474c3def')}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+

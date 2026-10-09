@@ -1,6 +1,7 @@
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from uuid import uuid4
 
 import jwt
@@ -65,25 +66,32 @@ def body(**changes):
 @pytest.fixture
 def setup():
     settings = Settings()
-    admin = create_engine(os.environ["TEST_ADMIN_URL"])
-    runtime = build_engine(settings)
     tenants = [f"acceptance-{uuid4()}" for _ in range(2)]
-    tokens = []
-    for tenant in tenants:
-        principal, version = provision(admin, tenant, "source")
-        tokens.append(issue_token(settings, tenant, "source", principal, version))
-    principal, version = provision(admin, tenants[0], "other", own_items=False)
-    other = issue_token(settings, tenants[0], "other", principal, version)
-    with TestClient(app) as client:
-        yield {
-            "admin": admin,
-            "runtime": runtime,
-            "settings": settings,
-            "tenants": tenants,
-            "tokens": tokens,
-            "other": other,
-            "client": client,
-        }
+    with ExitStack() as resources:
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        resources.callback(admin.dispose)
+        runtime = build_engine(settings)
+        resources.callback(runtime.dispose)
+        resources.callback(cleanup_tenants, admin, tenants)
+        tokens = []
+        for tenant in tenants:
+            principal, version = provision(admin, tenant, "source")
+            tokens.append(issue_token(settings, tenant, "source", principal, version))
+        principal, version = provision(admin, tenants[0], "other", own_items=False)
+        other = issue_token(settings, tenants[0], "other", principal, version)
+        with TestClient(app) as client:
+            yield {
+                "admin": admin,
+                "runtime": runtime,
+                "settings": settings,
+                "tenants": tenants,
+                "tokens": tokens,
+                "other": other,
+                "client": client,
+            }
+
+
+def cleanup_tenants(admin, tenants):
     with admin.begin() as connection:
         connection.execute(
             text("""DELETE FROM platform.generation_rebuild_item
@@ -118,8 +126,6 @@ def setup():
                 text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
                 {"a": tenants[0], "b": tenants[1]},
             )
-    runtime.dispose()
-    admin.dispose()
 
 
 def post(setup, value=None, token=None, **kwargs):

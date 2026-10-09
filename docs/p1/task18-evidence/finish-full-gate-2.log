@@ -1,0 +1,439 @@
+time="2026-10-08T18:52:47+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-test-opensearch-1 Running 
+ Container search-platform-test-postgres-1 Running 
+ Container search-platform-test-migrate-1 Recreate 
+ Container search-platform-test-migrate-1 Recreated 
+ Container search-platform-test-postgres-1 Waiting 
+ Container search-platform-test-postgres-1 Healthy 
+ Container search-platform-test-migrate-1 Starting 
+ Container search-platform-test-migrate-1 Started 
+ Container search-platform-test-opensearch-1 Waiting 
+ Container search-platform-test-migrate-1 Waiting 
+ Container search-platform-test-opensearch-1 Healthy 
+ Container search-platform-test-migrate-1 Exited 
+ Container search-platform-tests-run-1777d4ef6494 Creating 
+ Container search-platform-tests-run-1777d4ef6494 Created 
+284 files already formatted
+All checks passed!
+Success: no issues found in 124 source files
+........................................................................ [  8%]
+........................................................................ [ 16%]
+..F
+Failure captured immediately: tests/test_full_shape_connectors.py::test_duplicate_webhook_delivery_and_refresh_workers_commit_one_event
+setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-40f98a1e-253f-40ef-9be7-8804ceecf067', 'acceptance-eaf504f3-9912-47c3-9723-5f604b7d7dee'], ...}
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_duplicate_webhook_deliver0')
+
+    def test_duplicate_webhook_delivery_and_refresh_workers_commit_one_event(setup, tmp_path):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+    
+        from sqlalchemy import text
+    
+        f = setup
+        platform = PlatformClient(f["client"], "source", f["tokens"][0])
+        state = tmp_path / "duplicate.sqlite"
+        record = {
+            "entity_type": "brand",
+            "entity_id": "brand",
+            "payload": {"name": "one durable event"},
+        }
+        payload = json.dumps({"entity_type": "brand", "entity_id": "brand"}).encode()
+        signature = hmac.new(b"k" * 32, payload, hashlib.sha256).hexdigest()
+        barrier = Barrier(2)
+    
+        def worker(deliver):
+            with httpx.Client(
+                base_url="https://fixture.invalid",
+                transport=httpx.MockTransport(lambda _: httpx.Response(200, json=record)),
+            ) as remote:
+                connector = RestWebhookConnector(platform, remote, state, b"k" * 32)
+                try:
+                    barrier.wait(timeout=10)
+                    return (
+                        connector.webhook("delivery", payload, signature)
+                        if deliver
+                        else connector.refresh_one()
+                    )
+                finally:
+                    connector.close()
+    
+        with ThreadPoolExecutor(2) as pool:
+>           assert sorted(pool.map(worker, (True, True))) == [False, True]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_full_shape_connectors.py:173: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.12/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/usr/local/lib/python3.12/concurrent/futures/thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_full_shape_connectors.py:161: in worker
+    connector = RestWebhookConnector(platform, remote, state, b"k" * 32)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <search_platform.connectors.catalog_connectors.RestWebhookConnector object at 0x7f27feba1ca0>
+platform = <search_platform.connectors.catalog_connectors.PlatformClient object at 0x7f27feafd940>
+remote = <httpx.Client object at 0x7f27feb5aba0>
+state = PosixPath('/tmp/pytest-of-app/pytest-0/test_duplicate_webhook_deliver0/duplicate.sqlite')
+signing_key = b'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk'
+
+    def __init__(
+        self, platform: PlatformClient, remote: httpx.Client, state: Path, signing_key: bytes
+    ) -> None:
+        if len(signing_key) < 32:
+            raise ValueError("Webhook signing key needs at least 32 bytes")
+        self.platform, self.remote, self.signing_key = platform, remote, signing_key
+        self.db = sqlite3.connect(state, timeout=10)
+>       self.db.execute("PRAGMA journal_mode=WAL")
+E       sqlite3.OperationalError: database is locked
+
+src/search_platform/connectors/catalog_connectors.py:267: OperationalError
+..................................................................... [ 25%]
+........................................................................ [ 33%]
+............F
+Failure captured immediately: tests/test_generation_planning.py::test_plan_creation_has_no_execution_or_search_side_effects
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-94d70152-d83a-4a0c-9a78-19d718f5df08', 'acceptance-0aca9a49-ff44-4b2e-a304-de6fb4db6e4e'], ...}
+
+    def test_plan_creation_has_no_execution_or_search_side_effects(indexing):
+        legacy_inputs(indexing)
+        tenant = indexing["tenants"][0]
+    
+        def snapshot():
+            with indexing["admin"].connect() as connection:
+                tables = (
+                    connection.execute(
+                        text("""SELECT table_name FROM information_schema.columns
+                  WHERE table_schema='platform' AND column_name='tenant_id'
+                    AND table_name<>'generation_plan' ORDER BY table_name""")
+                    )
+                    .scalars()
+                    .all()
+                )
+                return {
+                    table: sorted(
+                        json.dumps(row[0], sort_keys=True, default=str)
+                        for row in connection.execute(
+                            text(
+                                f'SELECT row_to_json(t) FROM platform."{table}" t '
+                                "WHERE tenant_id=:tenant"
+                            ),
+                            {"tenant": tenant},
+                        )
+                    )
+                    for table in tables
+                }
+    
+        def indices():
+            return sorted(
+                (entry["index"], entry["uuid"])
+                for entry in indexing["adapter"]
+                .request("GET", "/_cat/indices", params={"format": "json"})
+                .json()
+            )
+    
+        before = snapshot()
+        before_indices = indices()
+        search_before = indexing["client"].get(
+            "/v1/search", params={"q": "anything"}, headers=headers(indexing)
+        )
+        assert create_plan(indexing).status_code == 201
+>       assert snapshot() == before
+E       assert {'bulk_chunk'...tem': [], ...} == {'bulk_chunk'...tem': [], ...}
+E         
+E         Omitting 138 identical items, use -vv to show
+E         Differing items:
+E         {'search_tenant_budget': ['{"tenant_id": "acceptance-94d70152-d83a-4a0c-9a78-19d718f5df08", "tokens": 99, "updated_at": "2026-10-08T15:33:47.058399+00:00"}']} != {'search_tenant_budget': []}
+E         Use -v to get more diff
+
+tests/test_generation_planning.py:407: AssertionError
+........................................................... [ 42%]
+........................................................................ [ 50%]
+........................................................................ [ 58%]
+........................................................................ [ 67%]
+........................................................................ [ 75%]
+........................................................................ [ 84%]
+..........................F
+Failure captured immediately: tests/test_serving_baseline.py::test_no_runtime_side_effects
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-b98e9110-4d28-47f3-80b6-7b8e1f471e0a', 'acceptance-6442e83a-a5d6-4a1f-9919-544054566e69'], ...}
+
+    def test_no_runtime_side_effects(indexing):
+        identifier = active(indexing)
+        inputs(indexing)
+        tenant = indexing["tenants"][0]
+    
+        def snapshot():
+            with indexing["admin"].connect() as connection:
+                tables = (
+                    connection.execute(
+                        text("""SELECT table_name FROM information_schema.columns
+                  WHERE table_schema='platform' AND column_name='tenant_id'
+                  AND table_name NOT IN ('serving_baseline','serving_compatibility_analysis') ORDER BY table_name""")
+                    )
+                    .scalars()
+                    .all()
+                )
+                return {
+                    table: sorted(
+                        json.dumps(row[0], sort_keys=True, default=str)
+                        for row in connection.execute(
+                            text(
+                                f'SELECT row_to_json(t) FROM platform."{table}" t WHERE tenant_id=:tenant'
+                            ),
+                            {"tenant": tenant},
+                        )
+                    )
+                    for table in tables
+                }
+    
+        before = snapshot()
+    
+        def indices():
+            return sorted(
+                (i["index"], i["uuid"])
+                for i in indexing["adapter"]
+                .request("GET", "/_cat/indices", params={"format": "json"})
+                .json()
+            )
+    
+        before_indices = indices()
+        search_before = indexing["client"].get(
+            "/v1/search", params={"q": "anything"}, headers=headers(indexing)
+        )
+        assert search_before.status_code == 200
+        assert capture(indexing, baseline_request(indexing, identifier)).status_code == 201
+        assert serving_analysis(indexing).status_code == 201
+>       assert snapshot() == before
+E       assert {'bulk_chunk'...tem': [], ...} == {'bulk_chunk'...tem': [], ...}
+E         
+E         Omitting 137 identical items, use -vv to show
+E         Differing items:
+E         {'search_tenant_budget': ['{"tenant_id": "acceptance-b98e9110-4d28-47f3-80b6-7b8e1f471e0a", "tokens": 99, "updated_at": "2026-10-08T15:52:10.612709+00:00"}']} != {'search_tenant_budget': []}
+E         Use -v to get more diff
+
+tests/test_serving_baseline.py:497: AssertionError
+............................................. [ 92%]
+................................................................         [100%]
+=================================== FAILURES ===================================
+_____ test_duplicate_webhook_delivery_and_refresh_workers_commit_one_event _____
+
+setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-40f98a1e-253f-40ef-9be7-8804ceecf067', 'acceptance-eaf504f3-9912-47c3-9723-5f604b7d7dee'], ...}
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_duplicate_webhook_deliver0')
+
+    def test_duplicate_webhook_delivery_and_refresh_workers_commit_one_event(setup, tmp_path):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+    
+        from sqlalchemy import text
+    
+        f = setup
+        platform = PlatformClient(f["client"], "source", f["tokens"][0])
+        state = tmp_path / "duplicate.sqlite"
+        record = {
+            "entity_type": "brand",
+            "entity_id": "brand",
+            "payload": {"name": "one durable event"},
+        }
+        payload = json.dumps({"entity_type": "brand", "entity_id": "brand"}).encode()
+        signature = hmac.new(b"k" * 32, payload, hashlib.sha256).hexdigest()
+        barrier = Barrier(2)
+    
+        def worker(deliver):
+            with httpx.Client(
+                base_url="https://fixture.invalid",
+                transport=httpx.MockTransport(lambda _: httpx.Response(200, json=record)),
+            ) as remote:
+                connector = RestWebhookConnector(platform, remote, state, b"k" * 32)
+                try:
+                    barrier.wait(timeout=10)
+                    return (
+                        connector.webhook("delivery", payload, signature)
+                        if deliver
+                        else connector.refresh_one()
+                    )
+                finally:
+                    connector.close()
+    
+        with ThreadPoolExecutor(2) as pool:
+>           assert sorted(pool.map(worker, (True, True))) == [False, True]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_full_shape_connectors.py:173: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.12/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/usr/local/lib/python3.12/concurrent/futures/thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_full_shape_connectors.py:161: in worker
+    connector = RestWebhookConnector(platform, remote, state, b"k" * 32)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <search_platform.connectors.catalog_connectors.RestWebhookConnector object at 0x7f27feba1ca0>
+platform = <search_platform.connectors.catalog_connectors.PlatformClient object at 0x7f27feafd940>
+remote = <httpx.Client object at 0x7f27feb5aba0>
+state = PosixPath('/tmp/pytest-of-app/pytest-0/test_duplicate_webhook_deliver0/duplicate.sqlite')
+signing_key = b'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk'
+
+    def __init__(
+        self, platform: PlatformClient, remote: httpx.Client, state: Path, signing_key: bytes
+    ) -> None:
+        if len(signing_key) < 32:
+            raise ValueError("Webhook signing key needs at least 32 bytes")
+        self.platform, self.remote, self.signing_key = platform, remote, signing_key
+        self.db = sqlite3.connect(state, timeout=10)
+>       self.db.execute("PRAGMA journal_mode=WAL")
+E       sqlite3.OperationalError: database is locked
+
+src/search_platform/connectors/catalog_connectors.py:267: OperationalError
+__________ test_plan_creation_has_no_execution_or_search_side_effects __________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-94d70152-d83a-4a0c-9a78-19d718f5df08', 'acceptance-0aca9a49-ff44-4b2e-a304-de6fb4db6e4e'], ...}
+
+    def test_plan_creation_has_no_execution_or_search_side_effects(indexing):
+        legacy_inputs(indexing)
+        tenant = indexing["tenants"][0]
+    
+        def snapshot():
+            with indexing["admin"].connect() as connection:
+                tables = (
+                    connection.execute(
+                        text("""SELECT table_name FROM information_schema.columns
+                  WHERE table_schema='platform' AND column_name='tenant_id'
+                    AND table_name<>'generation_plan' ORDER BY table_name""")
+                    )
+                    .scalars()
+                    .all()
+                )
+                return {
+                    table: sorted(
+                        json.dumps(row[0], sort_keys=True, default=str)
+                        for row in connection.execute(
+                            text(
+                                f'SELECT row_to_json(t) FROM platform."{table}" t '
+                                "WHERE tenant_id=:tenant"
+                            ),
+                            {"tenant": tenant},
+                        )
+                    )
+                    for table in tables
+                }
+    
+        def indices():
+            return sorted(
+                (entry["index"], entry["uuid"])
+                for entry in indexing["adapter"]
+                .request("GET", "/_cat/indices", params={"format": "json"})
+                .json()
+            )
+    
+        before = snapshot()
+        before_indices = indices()
+        search_before = indexing["client"].get(
+            "/v1/search", params={"q": "anything"}, headers=headers(indexing)
+        )
+        assert create_plan(indexing).status_code == 201
+>       assert snapshot() == before
+E       assert {'bulk_chunk'...tem': [], ...} == {'bulk_chunk'...tem': [], ...}
+E         
+E         Omitting 138 identical items, use -vv to show
+E         Differing items:
+E         {'search_tenant_budget': ['{"tenant_id": "acceptance-94d70152-d83a-4a0c-9a78-19d718f5df08", "tokens": 99, "updated_at": "2026-10-08T15:33:47.058399+00:00"}']} != {'search_tenant_budget': []}
+E         Use -v to get more diff
+
+tests/test_generation_planning.py:407: AssertionError
+_________________________ test_no_runtime_side_effects _________________________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-b98e9110-4d28-47f3-80b6-7b8e1f471e0a', 'acceptance-6442e83a-a5d6-4a1f-9919-544054566e69'], ...}
+
+    def test_no_runtime_side_effects(indexing):
+        identifier = active(indexing)
+        inputs(indexing)
+        tenant = indexing["tenants"][0]
+    
+        def snapshot():
+            with indexing["admin"].connect() as connection:
+                tables = (
+                    connection.execute(
+                        text("""SELECT table_name FROM information_schema.columns
+                  WHERE table_schema='platform' AND column_name='tenant_id'
+                  AND table_name NOT IN ('serving_baseline','serving_compatibility_analysis') ORDER BY table_name""")
+                    )
+                    .scalars()
+                    .all()
+                )
+                return {
+                    table: sorted(
+                        json.dumps(row[0], sort_keys=True, default=str)
+                        for row in connection.execute(
+                            text(
+                                f'SELECT row_to_json(t) FROM platform."{table}" t WHERE tenant_id=:tenant'
+                            ),
+                            {"tenant": tenant},
+                        )
+                    )
+                    for table in tables
+                }
+    
+        before = snapshot()
+    
+        def indices():
+            return sorted(
+                (i["index"], i["uuid"])
+                for i in indexing["adapter"]
+                .request("GET", "/_cat/indices", params={"format": "json"})
+                .json()
+            )
+    
+        before_indices = indices()
+        search_before = indexing["client"].get(
+            "/v1/search", params={"q": "anything"}, headers=headers(indexing)
+        )
+        assert search_before.status_code == 200
+        assert capture(indexing, baseline_request(indexing, identifier)).status_code == 201
+        assert serving_analysis(indexing).status_code == 201
+>       assert snapshot() == before
+E       assert {'bulk_chunk'...tem': [], ...} == {'bulk_chunk'...tem': [], ...}
+E         
+E         Omitting 137 identical items, use -vv to show
+E         Differing items:
+E         {'search_tenant_budget': ['{"tenant_id": "acceptance-b98e9110-4d28-47f3-80b6-7b8e1f471e0a", "tokens": 99, "updated_at": "2026-10-08T15:52:10.612709+00:00"}']} != {'search_tenant_budget': []}
+E         Use -v to get more diff
+
+tests/test_serving_baseline.py:497: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_full_shape_connectors.py::test_duplicate_webhook_delivery_and_refresh_workers_commit_one_event
+FAILED tests/test_generation_planning.py::test_plan_creation_has_no_execution_or_search_side_effects
+FAILED tests/test_serving_baseline.py::test_no_runtime_side_effects - assert ...
+3 failed, 853 passed, 2 warnings in 1810.35s (0:30:10)
+

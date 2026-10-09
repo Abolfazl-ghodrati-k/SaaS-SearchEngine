@@ -1,0 +1,420 @@
+goroutine profile: total 97308
+97165 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99c9eb7a 0x557e99c9eb68 0x557e99d21845 0x557e99d354e5 0x557e9a047c6b 0x557e99d50a63 0x557e99d50bf3 0x557e9a04db89 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84		/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26		/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99c9eb79	internal/poll.(*pollDesc).waitRead+0x279	/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99c9eb67	internal/poll.(*FD).Read+0x267			/usr/local/go/src/internal/poll/fd_unix.go:164
+#	0x557e99d21844	net.(*netFD).Read+0x24				/usr/local/go/src/net/fd_posix.go:55
+#	0x557e99d354e4	net.(*conn).Read+0x44				/usr/local/go/src/net/net.go:185
+#	0x557e9a047c6a	net/http.(*connReader).Read+0x14a		/usr/local/go/src/net/http/server.go:789
+#	0x557e99d50a62	bufio.(*Reader).fill+0x102			/usr/local/go/src/bufio/bufio.go:110
+#	0x557e99d50bf2	bufio.(*Reader).Peek+0x52			/usr/local/go/src/bufio/bufio.go:148
+#	0x557e9a04db88	net/http.(*conn).serve+0x748			/usr/local/go/src/net/http/server.go:2079
+
+21 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99c9eb7a 0x557e99c9eb68 0x557e99d21845 0x557e99d354e5 0x557e9a047717 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84		/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26		/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99c9eb79	internal/poll.(*pollDesc).waitRead+0x279	/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99c9eb67	internal/poll.(*FD).Read+0x267			/usr/local/go/src/internal/poll/fd_unix.go:164
+#	0x557e99d21844	net.(*netFD).Read+0x24				/usr/local/go/src/net/fd_posix.go:55
+#	0x557e99d354e4	net.(*conn).Read+0x44				/usr/local/go/src/net/net.go:185
+#	0x557e9a047716	net/http.(*connReader).backgroundRead+0x36	/usr/local/go/src/net/http/server.go:681
+
+16 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b300f74 0x557e9a816b23 0x557e9a816e33 0x557e9b2d430a 0x557e9a849a8e 0x557e9a04f049 0x557e9a7ff843 0x557e9a7fdb55 0x557e9a04f049 0x557e9a04f049 0x557e9a087802 0x557e9a0527ce 0x557e9a04da28 0x557e99c1dcc1
+#	0x557e9b300f73	github.com/docker/docker/api/server/router/system.(*systemRouter).getEvents+0xb93							/root/build-deb/engine/api/server/router/system/system_routes.go:301
+#	0x557e9a816b22	github.com/docker/docker/api/server/middleware.(*ExperimentalMiddleware).WrapHandler.ExperimentalMiddleware.WrapHandler.func1+0xa2	/root/build-deb/engine/api/server/middleware/experimental.go:26
+#	0x557e9a816e32	github.com/docker/docker/api/server/middleware.(*VersionMiddleware).WrapHandler.VersionMiddleware.WrapHandler.func1+0x2b2		/root/build-deb/engine/api/server/middleware/version.go:84
+#	0x557e9b2d4309	github.com/docker/docker/pkg/authorization.(*Middleware).WrapHandler.func1+0x349							/root/build-deb/engine/pkg/authorization/middleware.go:59
+#	0x557e9a849a8d	github.com/docker/docker/api/server.(*Server).makeHTTPHandler.func1+0x1ad								/root/build-deb/engine/api/server/server.go:56
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a7ff842	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.(*middleware).serveHTTP+0x1242						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:229
+#	0x557e9a7fdb54	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.NewMiddleware.func1.1+0x34						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:81
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a087801	github.com/gorilla/mux.(*Router).ServeHTTP+0x1e1											/root/build-deb/engine/vendor/github.com/gorilla/mux/mux.go:212
+#	0x557e9a0527cd	net/http.serverHandler.ServeHTTP+0x8d													/usr/local/go/src/net/http/server.go:3142
+#	0x557e9a04da27	net/http.(*conn).serve+0x5e7														/usr/local/go/src/net/http/server.go:2044
+
+16 @ 0x557e99be4c2e 0x557e99c19bba 0x557e99c19b9a 0x557e99c3fac5 0x557e9a1e8718 0x557e9a857d85 0x557e99c1dcc1
+#	0x557e99c19b99	sync.runtime_notifyListWait+0x139				/usr/local/go/src/runtime/sema.go:569
+#	0x557e99c3fac4	sync.(*Cond).Wait+0x84						/usr/local/go/src/sync/cond.go:70
+#	0x557e9a1e8717	github.com/docker/docker/pkg/ioutils.(*BytesPipe).Read+0xd7	/root/build-deb/engine/pkg/ioutils/bytespipe.go:137
+#	0x557e9a857d84	github.com/docker/docker/daemon/logger.(*Copier).copySrc+0x204	/root/build-deb/engine/daemon/logger/copier.go:87
+
+10 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99c9eb7a 0x557e99c9eb68 0x557e99caab32 0x557e99caab2a 0x557e9a84afec 0x557e99c720b1 0x557e99c71e96 0x557e9a84fa32 0x557e9a853073 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84						/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26						/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99c9eb79	internal/poll.(*pollDesc).waitRead+0x279					/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99c9eb67	internal/poll.(*FD).Read+0x267							/usr/local/go/src/internal/poll/fd_unix.go:164
+#	0x557e99caab31	os.(*File).read+0x51								/usr/local/go/src/os/file_posix.go:29
+#	0x557e99caab29	os.(*File).Read+0x49								/usr/local/go/src/os/file.go:118
+#	0x557e9a84afeb	github.com/containerd/fifo.(*fifo).Read+0xcb					/root/build-deb/engine/vendor/github.com/containerd/fifo/fifo.go:187
+#	0x557e99c720b0	io.copyBuffer+0x190								/usr/local/go/src/io/io.go:429
+#	0x557e99c71e95	io.CopyBuffer+0x35								/usr/local/go/src/io/io.go:402
+#	0x557e9a84fa31	github.com/docker/docker/pkg/pools.Copy+0x71					/root/build-deb/engine/pkg/pools/pools.go:81
+#	0x557e9a853072	github.com/docker/docker/container/stream.(*Config).CopyToPipe.func1.1+0x72	/root/build-deb/engine/container/stream/streams.go:126
+
+6 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99c9eb7a 0x557e99c9eb68 0x557e99caab32 0x557e99caab2a 0x557e9a84b012 0x557e99c720b1 0x557e99c71e96 0x557e9a84fa32 0x557e9a853073 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84						/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26						/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99c9eb79	internal/poll.(*pollDesc).waitRead+0x279					/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99c9eb67	internal/poll.(*FD).Read+0x267							/usr/local/go/src/internal/poll/fd_unix.go:164
+#	0x557e99caab31	os.(*File).read+0x51								/usr/local/go/src/os/file_posix.go:29
+#	0x557e99caab29	os.(*File).Read+0x49								/usr/local/go/src/os/file.go:118
+#	0x557e9a84b011	github.com/containerd/fifo.(*fifo).Read+0xf1					/root/build-deb/engine/vendor/github.com/containerd/fifo/fifo.go:182
+#	0x557e99c720b0	io.copyBuffer+0x190								/usr/local/go/src/io/io.go:429
+#	0x557e99c71e95	io.CopyBuffer+0x35								/usr/local/go/src/io/io.go:402
+#	0x557e9a84fa31	github.com/docker/docker/pkg/pools.Copy+0x71					/root/build-deb/engine/pkg/pools/pools.go:81
+#	0x557e9a853072	github.com/docker/docker/container/stream.(*Config).CopyToPipe.func1.1+0x72	/root/build-deb/engine/container/stream/streams.go:126
+
+6 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a39e335 0x557e99c1dcc1
+#	0x557e9a39e334	google.golang.org/grpc/internal/grpcsync.(*CallbackSerializer).run+0x114	/root/build-deb/engine/vendor/google.golang.org/grpc/internal/grpcsync/callback_serializer.go:76
+
+3 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99ca0279 0x557e99ca0263 0x557e99d21db1 0x557e99d42690 0x557e99d4099e 0x557e99d408a5 0x557e9ae487e7 0x557e9ae362a5 0x557e9ae33173 0x557e9ae34fa2 0x557e9ae34276 0x557e9af988a5 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84					/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26					/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99ca0278	internal/poll.(*pollDesc).waitRead+0x338				/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99ca0262	internal/poll.(*FD).ReadMsgInet4+0x322					/usr/local/go/src/internal/poll/fd_unix.go:328
+#	0x557e99d21db0	net.(*netFD).readMsgInet4+0x30						/usr/local/go/src/net/fd_posix.go:84
+#	0x557e99d4268f	net.(*UDPConn).readMsg+0x16f						/usr/local/go/src/net/udpsock_posix.go:101
+#	0x557e99d4099d	net.(*UDPConn).ReadMsgUDPAddrPort+0x3d					/usr/local/go/src/net/udpsock.go:203
+#	0x557e99d408a4	net.(*UDPConn).ReadMsgUDP+0x24						/usr/local/go/src/net/udpsock.go:191
+#	0x557e9ae487e6	github.com/miekg/dns.ReadFromSessionUDP+0x86				/root/build-deb/engine/vendor/github.com/miekg/dns/udp.go:43
+#	0x557e9ae362a4	github.com/miekg/dns.(*Server).readUDP+0x104				/root/build-deb/engine/vendor/github.com/miekg/dns/server.go:699
+#	0x557e9ae33172	github.com/miekg/dns.defaultReader.ReadUDP+0x12				/root/build-deb/engine/vendor/github.com/miekg/dns/server.go:174
+#	0x557e9ae34fa1	github.com/miekg/dns.(*Server).serveUDP+0x261				/root/build-deb/engine/vendor/github.com/miekg/dns/server.go:517
+#	0x557e9ae34275	github.com/miekg/dns.(*Server).ActivateAndServe+0x2f5			/root/build-deb/engine/vendor/github.com/miekg/dns/server.go:374
+#	0x557e9af988a4	github.com/docker/docker/libnetwork.(*Resolver).Start.func2+0x24	/root/build-deb/engine/libnetwork/resolver.go:190
+
+3 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99ca2c2c 0x557e99ca2c1a 0x557e99d23869 0x557e99d3f7de 0x557e99d3e4f0 0x557e9ae3492c 0x557e9ae3431d 0x557e9af987e5 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84					/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26					/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99ca2c2b	internal/poll.(*pollDesc).waitRead+0x2ab				/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99ca2c19	internal/poll.(*FD).Accept+0x299					/usr/local/go/src/internal/poll/fd_unix.go:611
+#	0x557e99d23868	net.(*netFD).accept+0x28						/usr/local/go/src/net/fd_unix.go:172
+#	0x557e99d3f7dd	net.(*TCPListener).accept+0x1d						/usr/local/go/src/net/tcpsock_posix.go:159
+#	0x557e99d3e4ef	net.(*TCPListener).Accept+0x2f						/usr/local/go/src/net/tcpsock.go:327
+#	0x557e9ae3492b	github.com/miekg/dns.(*Server).serveTCP+0x12b				/root/build-deb/engine/vendor/github.com/miekg/dns/server.go:461
+#	0x557e9ae3431c	github.com/miekg/dns.(*Server).ActivateAndServe+0x39c			/root/build-deb/engine/vendor/github.com/miekg/dns/server.go:379
+#	0x557e9af987e4	github.com/docker/docker/libnetwork.(*Resolver).Start.func3+0x24	/root/build-deb/engine/libnetwork/resolver.go:198
+
+3 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e99c73aa5 0x557e99c741fa 0x557e99d53b3e 0x557e99e1033d 0x557e99c1dcc1
+#	0x557e99c73aa4	io.(*pipe).read+0xa4					/usr/local/go/src/io/pipe.go:57
+#	0x557e99c741f9	io.(*PipeReader).Read+0x19				/usr/local/go/src/io/pipe.go:134
+#	0x557e99d53b3d	bufio.(*Scanner).Scan+0x81d				/usr/local/go/src/bufio/scan.go:219
+#	0x557e99e1033c	github.com/sirupsen/logrus.(*Entry).writerScanner+0x11c	/root/build-deb/engine/vendor/github.com/sirupsen/logrus/writer.go:86
+
+3 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b7b6730 0x557e9b2bb85c 0x557e9a816b23 0x557e9a816e33 0x557e9b2d430a 0x557e9a849a8e 0x557e9a04f049 0x557e9a7ff843 0x557e9a7fdb55 0x557e9a04f049 0x557e9a04f049 0x557e9a087802 0x557e9a0527ce 0x557e9a04da28 0x557e99c1dcc1
+#	0x557e9b7b672f	github.com/docker/docker/daemon.(*Daemon).ContainerStats+0x3cf										/root/build-deb/engine/daemon/stats.go:67
+#	0x557e9b2bb85b	github.com/docker/docker/api/server/router/container.(*containerRouter).getContainersStats+0x2bb					/root/build-deb/engine/api/server/router/container/container_routes.go:133
+#	0x557e9a816b22	github.com/docker/docker/api/server/middleware.(*ExperimentalMiddleware).WrapHandler.ExperimentalMiddleware.WrapHandler.func1+0xa2	/root/build-deb/engine/api/server/middleware/experimental.go:26
+#	0x557e9a816e32	github.com/docker/docker/api/server/middleware.(*VersionMiddleware).WrapHandler.VersionMiddleware.WrapHandler.func1+0x2b2		/root/build-deb/engine/api/server/middleware/version.go:84
+#	0x557e9b2d4309	github.com/docker/docker/pkg/authorization.(*Middleware).WrapHandler.func1+0x349							/root/build-deb/engine/pkg/authorization/middleware.go:59
+#	0x557e9a849a8d	github.com/docker/docker/api/server.(*Server).makeHTTPHandler.func1+0x1ad								/root/build-deb/engine/api/server/server.go:56
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a7ff842	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.(*middleware).serveHTTP+0x1242						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:229
+#	0x557e9a7fdb54	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.NewMiddleware.func1.1+0x34						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:81
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a087801	github.com/gorilla/mux.(*Router).ServeHTTP+0x1e1											/root/build-deb/engine/vendor/github.com/gorilla/mux/mux.go:212
+#	0x557e9a0527cd	net/http.serverHandler.ServeHTTP+0x8d													/usr/local/go/src/net/http/server.go:3142
+#	0x557e9a04da27	net/http.(*conn).serve+0x5e7														/usr/local/go/src/net/http/server.go:2044
+
+2 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa632 0x557e9b7332ac 0x557e99c1dcc1
+#	0x557e9b7332ab	github.com/docker/docker/daemon.(*Daemon).ContainerAttach.func1+0x2b	/root/build-deb/engine/daemon/attach.go:59
+
+2 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa632 0x557e9b733d2e 0x557e9b732fa6 0x557e9b2c07e2 0x557e9a816b23 0x557e9a816e33 0x557e9b2d430a 0x557e9a849a8e 0x557e9a04f049 0x557e9a7ff843 0x557e9a7fdb55 0x557e9a04f049 0x557e9a04f049 0x557e9a087802 0x557e9a0527ce 0x557e9a04da28 0x557e99c1dcc1
+#	0x557e9b733d2d	github.com/docker/docker/daemon.(*Daemon).containerAttach+0x72d										/root/build-deb/engine/daemon/attach.go:196
+#	0x557e9b732fa5	github.com/docker/docker/daemon.(*Daemon).ContainerAttach+0x505										/root/build-deb/engine/daemon/attach.go:93
+#	0x557e9b2c07e1	github.com/docker/docker/api/server/router/container.(*containerRouter).postContainersAttach+0x341					/root/build-deb/engine/api/server/router/container/container_routes.go:970
+#	0x557e9a816b22	github.com/docker/docker/api/server/middleware.(*ExperimentalMiddleware).WrapHandler.ExperimentalMiddleware.WrapHandler.func1+0xa2	/root/build-deb/engine/api/server/middleware/experimental.go:26
+#	0x557e9a816e32	github.com/docker/docker/api/server/middleware.(*VersionMiddleware).WrapHandler.VersionMiddleware.WrapHandler.func1+0x2b2		/root/build-deb/engine/api/server/middleware/version.go:84
+#	0x557e9b2d4309	github.com/docker/docker/pkg/authorization.(*Middleware).WrapHandler.func1+0x349							/root/build-deb/engine/pkg/authorization/middleware.go:59
+#	0x557e9a849a8d	github.com/docker/docker/api/server.(*Server).makeHTTPHandler.func1+0x1ad								/root/build-deb/engine/api/server/server.go:56
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a7ff842	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.(*middleware).serveHTTP+0x1242						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:229
+#	0x557e9a7fdb54	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.NewMiddleware.func1.1+0x34						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:81
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a087801	github.com/gorilla/mux.(*Router).ServeHTTP+0x1e1											/root/build-deb/engine/vendor/github.com/gorilla/mux/mux.go:212
+#	0x557e9a0527cd	net/http.serverHandler.ServeHTTP+0x8d													/usr/local/go/src/net/http/server.go:3142
+#	0x557e9a04da27	net/http.(*conn).serve+0x5e7														/usr/local/go/src/net/http/server.go:2044
+
+2 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99c9eb7a 0x557e99c9eb68 0x557e99d21845 0x557e99d354e5 0x557e99c71bb0 0x557e9a3d9065 0x557e9a3d9033 0x557e9a3d9c85 0x557e9a3e4c58 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84			/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26			/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99c9eb79	internal/poll.(*pollDesc).waitRead+0x279		/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99c9eb67	internal/poll.(*FD).Read+0x267				/usr/local/go/src/internal/poll/fd_unix.go:164
+#	0x557e99d21844	net.(*netFD).Read+0x24					/usr/local/go/src/net/fd_posix.go:55
+#	0x557e99d354e4	net.(*conn).Read+0x44					/usr/local/go/src/net/net.go:185
+#	0x557e99c71baf	io.ReadAtLeast+0x8f					/usr/local/go/src/io/io.go:335
+#	0x557e9a3d9064	io.ReadFull+0x64					/usr/local/go/src/io/io.go:354
+#	0x557e9a3d9032	golang.org/x/net/http2.readFrameHeader+0x32		/root/build-deb/engine/vendor/golang.org/x/net/http2/frame.go:237
+#	0x557e9a3d9c84	golang.org/x/net/http2.(*Framer).ReadFrame+0x84		/root/build-deb/engine/vendor/golang.org/x/net/http2/frame.go:501
+#	0x557e9a3e4c57	golang.org/x/net/http2.(*serverConn).readFrames+0x97	/root/build-deb/engine/vendor/golang.org/x/net/http2/server.go:858
+
+2 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99c9eb7a 0x557e99c9eb68 0x557e99d21845 0x557e99d354e5 0x557e99d50ff7 0x557e99c71bb0 0x557e9a3d9065 0x557e9a3d9033 0x557e9a3d9c85 0x557e9a416dad 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84					/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26					/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99c9eb79	internal/poll.(*pollDesc).waitRead+0x279				/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99c9eb67	internal/poll.(*FD).Read+0x267						/usr/local/go/src/internal/poll/fd_unix.go:164
+#	0x557e99d21844	net.(*netFD).Read+0x24							/usr/local/go/src/net/fd_posix.go:55
+#	0x557e99d354e4	net.(*conn).Read+0x44							/usr/local/go/src/net/net.go:185
+#	0x557e99d50ff6	bufio.(*Reader).Read+0x196						/usr/local/go/src/bufio/bufio.go:241
+#	0x557e99c71baf	io.ReadAtLeast+0x8f							/usr/local/go/src/io/io.go:335
+#	0x557e9a3d9064	io.ReadFull+0x64							/usr/local/go/src/io/io.go:354
+#	0x557e9a3d9032	golang.org/x/net/http2.readFrameHeader+0x32				/root/build-deb/engine/vendor/golang.org/x/net/http2/frame.go:237
+#	0x557e9a3d9c84	golang.org/x/net/http2.(*Framer).ReadFrame+0x84				/root/build-deb/engine/vendor/golang.org/x/net/http2/frame.go:501
+#	0x557e9a416dac	google.golang.org/grpc/internal/transport.(*http2Client).reader+0x22c	/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/http2_client.go:1593
+
+2 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99ca2c2c 0x557e99ca2c1a 0x557e99d23869 0x557e99d461b6 0x557e99d449f0 0x557e9a052c9e 0x557e9b9c94f0 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84		/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26		/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99ca2c2b	internal/poll.(*pollDesc).waitRead+0x2ab	/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99ca2c19	internal/poll.(*FD).Accept+0x299		/usr/local/go/src/internal/poll/fd_unix.go:611
+#	0x557e99d23868	net.(*netFD).accept+0x28			/usr/local/go/src/net/fd_unix.go:172
+#	0x557e99d461b5	net.(*UnixListener).accept+0x15			/usr/local/go/src/net/unixsock_posix.go:172
+#	0x557e99d449ef	net.(*UnixListener).Accept+0x2f			/usr/local/go/src/net/unixsock.go:260
+#	0x557e9a052c9d	net/http.(*Server).Serve+0x33d			/usr/local/go/src/net/http/server.go:3260
+#	0x557e9b9c94ef	main.(*DaemonCli).start.func4+0x12f		/root/build-deb/engine/cmd/dockerd/daemon.go:334
+
+2 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a3e5b74 0x557e9a3e3bed 0x557e9b2c8325 0x557e9b2c82c9 0x557e9a816b23 0x557e9a816e33 0x557e9b2d430a 0x557e9a849a8e 0x557e9a04f049 0x557e9a7ff843 0x557e9a7fdb55 0x557e9a04f049 0x557e9a04f049 0x557e9a087802 0x557e9a0527ce 0x557e9a04da28 0x557e99c1dcc1
+#	0x557e9a3e5b73	golang.org/x/net/http2.(*serverConn).serve+0x8d3											/root/build-deb/engine/vendor/golang.org/x/net/http2/server.go:979
+#	0x557e9a3e3bec	golang.org/x/net/http2.(*Server).serveConn+0xbcc											/root/build-deb/engine/vendor/golang.org/x/net/http2/server.go:572
+#	0x557e9b2c8324	golang.org/x/net/http2.(*Server).ServeConn+0x444											/root/build-deb/engine/vendor/golang.org/x/net/http2/server.go:436
+#	0x557e9b2c82c8	github.com/docker/docker/api/server/router/grpc.(*grpcRouter).serveGRPC+0x3e8								/root/build-deb/engine/api/server/router/grpc/grpc_routes.go:43
+#	0x557e9a816b22	github.com/docker/docker/api/server/middleware.(*ExperimentalMiddleware).WrapHandler.ExperimentalMiddleware.WrapHandler.func1+0xa2	/root/build-deb/engine/api/server/middleware/experimental.go:26
+#	0x557e9a816e32	github.com/docker/docker/api/server/middleware.(*VersionMiddleware).WrapHandler.VersionMiddleware.WrapHandler.func1+0x2b2		/root/build-deb/engine/api/server/middleware/version.go:84
+#	0x557e9b2d4309	github.com/docker/docker/pkg/authorization.(*Middleware).WrapHandler.func1+0x349							/root/build-deb/engine/pkg/authorization/middleware.go:59
+#	0x557e9a849a8d	github.com/docker/docker/api/server.(*Server).makeHTTPHandler.func1+0x1ad								/root/build-deb/engine/api/server/server.go:56
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a7ff842	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.(*middleware).serveHTTP+0x1242						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:229
+#	0x557e9a7fdb54	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.NewMiddleware.func1.1+0x34						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:81
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a087801	github.com/gorilla/mux.(*Router).ServeHTTP+0x1e1											/root/build-deb/engine/vendor/github.com/gorilla/mux/mux.go:212
+#	0x557e9a0527cd	net/http.serverHandler.ServeHTTP+0x8d													/usr/local/go/src/net/http/server.go:3142
+#	0x557e9a04da27	net/http.(*conn).serve+0x5e7														/usr/local/go/src/net/http/server.go:2044
+
+2 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a402a53 0x557e9a4031a6 0x557e9a40cec5 0x557e99c1dcc1
+#	0x557e9a402a52	google.golang.org/grpc/internal/transport.(*controlBuffer).get+0x112	/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/controlbuf.go:418
+#	0x557e9a4031a5	google.golang.org/grpc/internal/transport.(*loopyWriter).run+0x85	/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/controlbuf.go:551
+#	0x557e9a40cec4	google.golang.org/grpc/internal/transport.newHTTP2Client.func6+0x84	/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/http2_client.go:454
+
+2 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a47c90c 0x557e99c1dcc1
+#	0x557e9a47c90b	google.golang.org/grpc.newClientStreamWithParams.func4+0x8b	/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:392
+
+2 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a8513da 0x557e99c1dcc1
+#	0x557e9a8513d9	github.com/docker/docker/container/stream.(*Config).CopyStreams.func5+0x199	/root/build-deb/engine/container/stream/attach.go:140
+
+2 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b3b7f8f 0x557e99c1dcc1
+#	0x557e9b3b7f8e	github.com/docker/docker/libcontainerd/remote.(*client).processEventStream+0x20e	/root/build-deb/engine/libcontainerd/remote/client.go:624
+
+2 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b778ac5 0x557e99c1dcc1
+#	0x557e9b778ac4	github.com/docker/docker/daemon.monitor+0x2e4	/root/build-deb/engine/daemon/health.go:283
+
+2 @ 0x557e99be4c2e 0x557e99bf818c 0x557e99bf8160 0x557e99c19845 0x557e99c432c8 0x557e9a850285 0x557e9a851585 0x557e99c1dcc1
+#	0x557e99c19844	sync.runtime_Semacquire+0x24							/usr/local/go/src/runtime/sema.go:62
+#	0x557e99c432c7	sync.(*WaitGroup).Wait+0x47							/usr/local/go/src/sync/waitgroup.go:116
+#	0x557e9a850284	golang.org/x/sync/errgroup.(*Group).Wait+0x24					/root/build-deb/engine/vendor/golang.org/x/sync/errgroup/errgroup.go:56
+#	0x557e9a851584	github.com/docker/docker/container/stream.(*Config).CopyStreams.func5.1+0x24	/root/build-deb/engine/container/stream/attach.go:138
+
+2 @ 0x557e99be4c2e 0x557e99c19bba 0x557e99c19b9a 0x557e99c3fac5 0x557e9a1e8718 0x557e99c720b1 0x557e99c71e96 0x557e9a84fa32 0x557e9a85190c 0x557e9a85167b 0x557e9a8503f6 0x557e99c1dcc1
+#	0x557e99c19b99	sync.runtime_notifyListWait+0x139						/usr/local/go/src/runtime/sema.go:569
+#	0x557e99c3fac4	sync.(*Cond).Wait+0x84								/usr/local/go/src/sync/cond.go:70
+#	0x557e9a1e8717	github.com/docker/docker/pkg/ioutils.(*BytesPipe).Read+0xd7			/root/build-deb/engine/pkg/ioutils/bytespipe.go:137
+#	0x557e99c720b0	io.copyBuffer+0x190								/usr/local/go/src/io/io.go:429
+#	0x557e99c71e95	io.CopyBuffer+0x35								/usr/local/go/src/io/io.go:402
+#	0x557e9a84fa31	github.com/docker/docker/pkg/pools.Copy+0x71					/root/build-deb/engine/pkg/pools/pools.go:81
+#	0x557e9a85190b	github.com/docker/docker/container/stream.(*Config).CopyStreams.func2+0x20b	/root/build-deb/engine/container/stream/attach.go:111
+#	0x557e9a85167a	github.com/docker/docker/container/stream.(*Config).CopyStreams.func4+0x3a	/root/build-deb/engine/container/stream/attach.go:129
+#	0x557e9a8503f5	golang.org/x/sync/errgroup.(*Group).Go.func1+0x55				/root/build-deb/engine/vendor/golang.org/x/sync/errgroup/errgroup.go:78
+
+2 @ 0x557e99be4c2e 0x557e99c19bba 0x557e99c19b9a 0x557e99c3fac5 0x557e9a1e8718 0x557e99c720b1 0x557e99c71e96 0x557e9a84fa32 0x557e9a85190c 0x557e9a8516d8 0x557e9a8503f6 0x557e99c1dcc1
+#	0x557e99c19b99	sync.runtime_notifyListWait+0x139						/usr/local/go/src/runtime/sema.go:569
+#	0x557e99c3fac4	sync.(*Cond).Wait+0x84								/usr/local/go/src/sync/cond.go:70
+#	0x557e9a1e8717	github.com/docker/docker/pkg/ioutils.(*BytesPipe).Read+0xd7			/root/build-deb/engine/pkg/ioutils/bytespipe.go:137
+#	0x557e99c720b0	io.copyBuffer+0x190								/usr/local/go/src/io/io.go:429
+#	0x557e99c71e95	io.CopyBuffer+0x35								/usr/local/go/src/io/io.go:402
+#	0x557e9a84fa31	github.com/docker/docker/pkg/pools.Copy+0x71					/root/build-deb/engine/pkg/pools/pools.go:81
+#	0x557e9a85190b	github.com/docker/docker/container/stream.(*Config).CopyStreams.func2+0x20b	/root/build-deb/engine/container/stream/attach.go:111
+#	0x557e9a8516d7	github.com/docker/docker/container/stream.(*Config).CopyStreams.func3+0x37	/root/build-deb/engine/container/stream/attach.go:124
+#	0x557e9a8503f5	golang.org/x/sync/errgroup.(*Group).Go.func1+0x55				/root/build-deb/engine/vendor/golang.org/x/sync/errgroup/errgroup.go:78
+
+2 @ 0x557e99c80d99 0x557e99ce302f 0x557e9aa0e94b 0x557e9b2c4098 0x557e99c9e447 0x557e99d39d76 0x557e9b2c3d57 0x557e99c1dcc1
+#	0x557e99c80d98	syscall.Syscall6+0x38								/usr/local/go/src/syscall/syscall_linux.go:91
+#	0x557e99ce302e	golang.org/x/sys/unix.EpollWait+0x4e						/root/build-deb/engine/vendor/golang.org/x/sys/unix/zsyscall_linux_amd64.go:55
+#	0x557e9aa0e94a	github.com/docker/docker/internal/unix_noeintr.EpollWait+0x4a			/root/build-deb/engine/internal/unix_noeintr/epoll_linux.go:31
+#	0x557e9b2c4097	github.com/docker/docker/api/server/router/container.notifyClosed.func1+0xb7	/root/build-deb/engine/api/server/router/container/notify_linux.go:44
+#	0x557e99c9e446	internal/poll.(*FD).RawControl+0xe6						/usr/local/go/src/internal/poll/fd_posix.go:61
+#	0x557e99d39d75	net.(*rawConn).Control+0x35							/usr/local/go/src/net/rawconn.go:32
+#	0x557e9b2c3d56	github.com/docker/docker/api/server/router/container.notifyClosed+0x156		/root/build-deb/engine/api/server/router/container/notify_linux.go:33
+
+1 @ 0x557e99bb0d09 0x557e99c19fa9 0x557e9a9dfab3 0x557e99c1dcc1
+#	0x557e99c19fa8	os/signal.signal_recv+0x28	/usr/local/go/src/runtime/sigqueue.go:152
+#	0x557e9a9dfab2	os/signal.loop+0x12		/usr/local/go/src/os/signal/signal_unix.go:23
+
+1 @ 0x557e99bd8a91 0x557e99c1785d 0x557e9a837451 0x557e9a837285 0x557e9a8340ab 0x557e9a845bcf 0x557e9a847cf3 0x557e9a816b23 0x557e9a816e33 0x557e9b2d430a 0x557e9a849a8e 0x557e9a04f049 0x557e9a7ff843 0x557e9a7fdb55 0x557e9a04f049 0x557e9a04f049 0x557e9a087802 0x557e9a0527ce 0x557e9a04da28 0x557e99c1dcc1
+#	0x557e99c1785c	runtime/pprof.runtime_goroutineProfileWithLabels+0x1c											/usr/local/go/src/runtime/mprof.go:1079
+#	0x557e9a837450	runtime/pprof.writeRuntimeProfile+0xb0													/usr/local/go/src/runtime/pprof/pprof.go:774
+#	0x557e9a837284	runtime/pprof.writeGoroutine+0x44													/usr/local/go/src/runtime/pprof/pprof.go:734
+#	0x557e9a8340aa	runtime/pprof.(*Profile).WriteTo+0x14a													/usr/local/go/src/runtime/pprof/pprof.go:369
+#	0x557e9a845bce	net/http/pprof.handler.ServeHTTP+0x52e													/usr/local/go/src/net/http/pprof/pprof.go:267
+#	0x557e9a847cf2	github.com/docker/docker/api/server/router/debug.handlePprof+0x52									/root/build-deb/engine/api/server/router/debug/debug_routes.go:10
+#	0x557e9a816b22	github.com/docker/docker/api/server/middleware.(*ExperimentalMiddleware).WrapHandler.ExperimentalMiddleware.WrapHandler.func1+0xa2	/root/build-deb/engine/api/server/middleware/experimental.go:26
+#	0x557e9a816e32	github.com/docker/docker/api/server/middleware.(*VersionMiddleware).WrapHandler.VersionMiddleware.WrapHandler.func1+0x2b2		/root/build-deb/engine/api/server/middleware/version.go:84
+#	0x557e9b2d4309	github.com/docker/docker/pkg/authorization.(*Middleware).WrapHandler.func1+0x349							/root/build-deb/engine/pkg/authorization/middleware.go:59
+#	0x557e9a849a8d	github.com/docker/docker/api/server.(*Server).makeHTTPHandler.func1+0x1ad								/root/build-deb/engine/api/server/server.go:56
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a7ff842	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.(*middleware).serveHTTP+0x1242						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:229
+#	0x557e9a7fdb54	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.NewMiddleware.func1.1+0x34						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:81
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a087801	github.com/gorilla/mux.(*Router).ServeHTTP+0x1e1											/root/build-deb/engine/vendor/github.com/gorilla/mux/mux.go:212
+#	0x557e9a0527cd	net/http.serverHandler.ServeHTTP+0x8d													/usr/local/go/src/net/http/server.go:3142
+#	0x557e9a04da27	net/http.(*conn).serve+0x5e7														/usr/local/go/src/net/http/server.go:2044
+
+1 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa632 0x557e9ac70885 0x557e99c1dcc1
+#	0x557e9ac70884	github.com/moby/buildkit/solver.(*scheduler).loop.func3+0x24	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/scheduler.go:90
+
+1 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa632 0x557e9b2bd2dc 0x557e9a816b23 0x557e9a816e33 0x557e9b2d430a 0x557e9a849a8e 0x557e9a04f049 0x557e9a7ff843 0x557e9a7fdb55 0x557e9a04f049 0x557e9a04f049 0x557e9a087802 0x557e9a0527ce 0x557e9a04da28 0x557e99c1dcc1
+#	0x557e9b2bd2db	github.com/docker/docker/api/server/router/container.(*containerRouter).postContainersWait+0x3db					/root/build-deb/engine/api/server/router/container/container_routes.go:369
+#	0x557e9a816b22	github.com/docker/docker/api/server/middleware.(*ExperimentalMiddleware).WrapHandler.ExperimentalMiddleware.WrapHandler.func1+0xa2	/root/build-deb/engine/api/server/middleware/experimental.go:26
+#	0x557e9a816e32	github.com/docker/docker/api/server/middleware.(*VersionMiddleware).WrapHandler.VersionMiddleware.WrapHandler.func1+0x2b2		/root/build-deb/engine/api/server/middleware/version.go:84
+#	0x557e9b2d4309	github.com/docker/docker/pkg/authorization.(*Middleware).WrapHandler.func1+0x349							/root/build-deb/engine/pkg/authorization/middleware.go:59
+#	0x557e9a849a8d	github.com/docker/docker/api/server.(*Server).makeHTTPHandler.func1+0x1ad								/root/build-deb/engine/api/server/server.go:56
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a7ff842	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.(*middleware).serveHTTP+0x1242						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:229
+#	0x557e9a7fdb54	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp.NewMiddleware.func1.1+0x34						/root/build-deb/engine/vendor/go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/handler.go:81
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a04f048	net/http.HandlerFunc.ServeHTTP+0x28													/usr/local/go/src/net/http/server.go:2171
+#	0x557e9a087801	github.com/gorilla/mux.(*Router).ServeHTTP+0x1e1											/root/build-deb/engine/vendor/github.com/gorilla/mux/mux.go:212
+#	0x557e9a0527cd	net/http.serverHandler.ServeHTTP+0x8d													/usr/local/go/src/net/http/server.go:3142
+#	0x557e9a04da27	net/http.(*conn).serve+0x5e7														/usr/local/go/src/net/http/server.go:2044
+
+1 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa632 0x557e9b9c9b3c 0x557e99c1dcc1
+#	0x557e9b9c9b3b	main.(*DaemonCli).start.func2+0x5b	/root/build-deb/engine/cmd/dockerd/daemon.go:208
+
+1 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa652 0x557e9b304865 0x557e99c1dcc1
+#	0x557e9b304864	github.com/docker/docker/cmd/dockerd/trap.Trap.func1+0x44	/root/build-deb/engine/cmd/dockerd/trap/trap.go:32
+
+1 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa652 0x557e9b76b0f5 0x557e99c1dcc1
+#	0x557e9b76b0f4	github.com/docker/docker/daemon.(*Daemon).setupDumpStackTrap.func1+0x54	/root/build-deb/engine/daemon/debugtrap_unix.go:19
+
+1 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa652 0x557e9b773819 0x557e99c1dcc1
+#	0x557e9b773818	github.com/docker/docker/daemon.(*Daemon).execCommandGC+0x58	/root/build-deb/engine/daemon/exec.go:323
+
+1 @ 0x557e99be4c2e 0x557e99baaa1f 0x557e99baa652 0x557e9b9d0027 0x557e99c1dcc1
+#	0x557e9b9d0026	main.(*DaemonCli).setupConfigReloadTrap.func1+0x46	/root/build-deb/engine/cmd/dockerd/daemon_unix.go:63
+
+1 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99ca2c2c 0x557e99ca2c1a 0x557e99d23869 0x557e99d461b6 0x557e99d449f0 0x557e9a052c9e 0x557e9b78e710 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84					/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26					/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99ca2c2b	internal/poll.(*pollDesc).waitRead+0x2ab				/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99ca2c19	internal/poll.(*FD).Accept+0x299					/usr/local/go/src/internal/poll/fd_unix.go:611
+#	0x557e99d23868	net.(*netFD).accept+0x28						/usr/local/go/src/net/fd_unix.go:172
+#	0x557e99d461b5	net.(*UnixListener).accept+0x15						/usr/local/go/src/net/unixsock_posix.go:172
+#	0x557e99d449ef	net.(*UnixListener).Accept+0x2f						/usr/local/go/src/net/unixsock.go:260
+#	0x557e9a052c9d	net/http.(*Server).Serve+0x33d						/usr/local/go/src/net/http/server.go:3260
+#	0x557e9b78e70f	github.com/docker/docker/daemon.(*Daemon).listenMetricsSock.func1+0x10f	/root/build-deb/engine/daemon/metrics_unix.go:40
+
+1 @ 0x557e99be4c2e 0x557e99bdcd57 0x557e99c17c85 0x557e99c9d747 0x557e99ca2c2c 0x557e99ca2c1a 0x557e99d23869 0x557e99d461b6 0x557e99d449f0 0x557e9afa7b92 0x557e99c1dcc1
+#	0x557e99c17c84	internal/poll.runtime_pollWait+0x84						/usr/local/go/src/runtime/netpoll.go:345
+#	0x557e99c9d746	internal/poll.(*pollDesc).wait+0x26						/usr/local/go/src/internal/poll/fd_poll_runtime.go:84
+#	0x557e99ca2c2b	internal/poll.(*pollDesc).waitRead+0x2ab					/usr/local/go/src/internal/poll/fd_poll_runtime.go:89
+#	0x557e99ca2c19	internal/poll.(*FD).Accept+0x299						/usr/local/go/src/internal/poll/fd_unix.go:611
+#	0x557e99d23868	net.(*netFD).accept+0x28							/usr/local/go/src/net/fd_unix.go:172
+#	0x557e99d461b5	net.(*UnixListener).accept+0x15							/usr/local/go/src/net/unixsock_posix.go:172
+#	0x557e99d449ef	net.(*UnixListener).Accept+0x2f							/usr/local/go/src/net/unixsock.go:260
+#	0x557e9afa7b91	github.com/docker/docker/libnetwork.(*Controller).acceptClientConnections+0x51	/root/build-deb/engine/libnetwork/sandbox_externalkey_unix.go:147
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a409936 0x557e9a4098b8 0x557e9a471116 0x557e9a4716e5 0x557e9a3ed9d3 0x557e99c1dcc1
+#	0x557e9a409935	google.golang.org/grpc/internal/transport.(*serverHandlerTransport).runStream+0x4f5	/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/handler_server.go:451
+#	0x557e9a4098b7	google.golang.org/grpc/internal/transport.(*serverHandlerTransport).HandleStreams+0x477	/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/handler_server.go:441
+#	0x557e9a471115	google.golang.org/grpc.(*Server).serveStreams+0x3b5					/root/build-deb/engine/vendor/google.golang.org/grpc/server.go:1021
+#	0x557e9a4716e4	google.golang.org/grpc.(*Server).ServeHTTP+0x124					/root/build-deb/engine/vendor/google.golang.org/grpc/server.go:1083
+#	0x557e9a3ed9d2	golang.org/x/net/http2.(*serverConn).runHandler+0x112					/root/build-deb/engine/vendor/golang.org/x/net/http2/server.go:2414
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a409cfd 0x557e99c1dcc1
+#	0x557e9a409cfc	google.golang.org/grpc/internal/transport.(*serverHandlerTransport).HandleStreams.func1+0xbc	/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/handler_server.go:384
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a4263f5 0x557e9a42616d 0x557e9a4277ac 0x557e99c71bb0 0x557e9a427716 0x557e9a4276ed 0x557e9a46bf66 0x557e9a46c79a 0x557e9a46cec7 0x557e9a480849 0x557e9a47f95f 0x557e9a47e90e 0x557e9a47f7d0 0x557e9a9539a6 0x557e9a9f3e15 0x557e99c1dcc1
+#	0x557e9a4263f4	google.golang.org/grpc/internal/transport.(*recvBufferReader).readClient+0x94			/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/transport.go:192
+#	0x557e9a42616c	google.golang.org/grpc/internal/transport.(*recvBufferReader).Read+0x12c			/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/transport.go:172
+#	0x557e9a4277ab	google.golang.org/grpc/internal/transport.(*transportReader).Read+0x2b				/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/transport.go:520
+#	0x557e99c71baf	io.ReadAtLeast+0x8f										/usr/local/go/src/io/io.go:335
+#	0x557e9a427715	io.ReadFull+0x95										/usr/local/go/src/io/io.go:354
+#	0x557e9a4276ec	google.golang.org/grpc/internal/transport.(*Stream).Read+0x6c					/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/transport.go:504
+#	0x557e9a46bf65	google.golang.org/grpc.(*parser).recvMsg+0x45							/root/build-deb/engine/vendor/google.golang.org/grpc/rpc_util.go:614
+#	0x557e9a46c799	google.golang.org/grpc.recvAndDecompress+0x59							/root/build-deb/engine/vendor/google.golang.org/grpc/rpc_util.go:748
+#	0x557e9a46cec6	google.golang.org/grpc.recv+0xa6								/root/build-deb/engine/vendor/google.golang.org/grpc/rpc_util.go:814
+#	0x557e9a480848	google.golang.org/grpc.(*csAttempt).recvMsg+0x288						/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:1085
+#	0x557e9a47f95e	google.golang.org/grpc.(*clientStream).RecvMsg.func1+0x1e					/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:928
+#	0x557e9a47e90d	google.golang.org/grpc.(*clientStream).withRetry+0x3ad						/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:761
+#	0x557e9a47f7cf	google.golang.org/grpc.(*clientStream).RecvMsg+0x10f						/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:927
+#	0x557e9a9539a5	github.com/containerd/containerd/api/services/events/v1.(*eventsSubscribeClient).Recv+0x45	/root/build-deb/engine/vendor/github.com/containerd/containerd/api/services/events/v1/events_grpc.pb.go:99
+#	0x557e9a9f3e14	github.com/containerd/containerd.(*eventRemote).Subscribe.func1+0xb4				/root/build-deb/engine/vendor/github.com/containerd/containerd/events.go:101
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9a42681c 0x557e9a480689 0x557e9a480676 0x557e9a47f95f 0x557e9a47e69a 0x557e9a47f7d0 0x557e9a9539a6 0x557e9a9f3e15 0x557e99c1dcc1
+#	0x557e9a42681b	google.golang.org/grpc/internal/transport.(*Stream).waitOnHeader+0x7b				/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/transport.go:329
+#	0x557e9a480688	google.golang.org/grpc/internal/transport.(*Stream).RecvCompress+0xc8				/root/build-deb/engine/vendor/google.golang.org/grpc/internal/transport/transport.go:344
+#	0x557e9a480675	google.golang.org/grpc.(*csAttempt).recvMsg+0xb5						/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:1071
+#	0x557e9a47f95e	google.golang.org/grpc.(*clientStream).RecvMsg.func1+0x1e					/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:928
+#	0x557e9a47e699	google.golang.org/grpc.(*clientStream).withRetry+0x139						/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:777
+#	0x557e9a47f7cf	google.golang.org/grpc.(*clientStream).RecvMsg+0x10f						/root/build-deb/engine/vendor/google.golang.org/grpc/stream.go:927
+#	0x557e9a9539a5	github.com/containerd/containerd/api/services/events/v1.(*eventsSubscribeClient).Recv+0x45	/root/build-deb/engine/vendor/github.com/containerd/containerd/api/services/events/v1/events_grpc.pb.go:99
+#	0x557e9a9f3e14	github.com/containerd/containerd.(*eventRemote).Subscribe.func1+0xb4				/root/build-deb/engine/vendor/github.com/containerd/containerd/events.go:101
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9aa2583f 0x557e99c1dcc1
+#	0x557e9aa2583e	github.com/docker/docker/container.(*State).Wait.func1+0x9e	/root/build-deb/engine/container/state.go:216
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9af08f5a 0x557e99c1dcc1
+#	0x557e9af08f59	github.com/docker/docker/libnetwork/osl.removeUnusedPaths+0xf9	/root/build-deb/engine/libnetwork/osl/namespace_linux.go:81
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b033eb3 0x557e99c1dcc1
+#	0x557e9b033eb2	github.com/moby/buildkit/executor/resources.(*Sampler[...]).run+0x92	/root/build-deb/engine/vendor/github.com/moby/buildkit/executor/resources/sampler.go:92
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b0b113b 0x557e99c1dcc1
+#	0x557e9b0b113a	github.com/moby/buildkit/util/tracing/detect.(*TraceRecorder).gcLoop+0x15a	/root/build-deb/engine/vendor/github.com/moby/buildkit/util/tracing/detect/recorder.go:108
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b0c129c 0x557e9b0e5045 0x557e9abbbfc7 0x557e9aa52303 0x557e9a4765e7 0x557e9a4781f6 0x557e9a47138b 0x557e99c1dcc1
+#	0x557e9b0c129b	github.com/moby/buildkit/solver/llbsolver.(*HistoryQueue).Listen+0x8fb			/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/history.go:946
+#	0x557e9b0e5044	github.com/moby/buildkit/control.(*Controller).ListenBuildHistory+0xc4			/root/build-deb/engine/vendor/github.com/moby/buildkit/control/control.go:277
+#	0x557e9abbbfc6	github.com/moby/buildkit/api/services/control._Control_ListenBuildHistory_Handler+0x106	/root/build-deb/engine/vendor/github.com/moby/buildkit/api/services/control/control.pb.go:2584
+#	0x557e9aa52302	github.com/moby/buildkit/util/grpcerrors.StreamServerInterceptor+0x62			/root/build-deb/engine/vendor/github.com/moby/buildkit/util/grpcerrors/intercept.go:33
+#	0x557e9a4765e6	google.golang.org/grpc.(*Server).processStreamingRPC+0x11e6				/root/build-deb/engine/vendor/google.golang.org/grpc/server.go:1684
+#	0x557e9a4781f5	google.golang.org/grpc.(*Server).handleStream+0xe35					/root/build-deb/engine/vendor/google.golang.org/grpc/server.go:1798
+#	0x557e9a47138a	google.golang.org/grpc.(*Server).serveStreams.func2.1+0x8a				/root/build-deb/engine/vendor/google.golang.org/grpc/server.go:1027
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b6ce0df 0x557e99c1dcc1
+#	0x557e9b6ce0de	go.opencensus.io/stats/view.(*worker).start+0x9e	/root/build-deb/engine/vendor/go.opencensus.io/stats/view/worker.go:292
+
+1 @ 0x557e99be4c2e 0x557e99bf6fc5 0x557e9b76f14e 0x557e99c1dcc1
+#	0x557e9b76f14d	github.com/docker/docker/daemon.(*Daemon).ProcessClusterNotifications+0xad	/root/build-deb/engine/daemon/events.go:105
+
+1 @ 0x557e99be4c2e 0x557e99bf818c 0x557e99bf8160 0x557e99c19845 0x557e99c432c8 0x557e9b9c8e93 0x557e9b9d0c14 0x557e9b9d0c15 0x557e99dd1a6a 0x557e99dd239f 0x557e9b9d0e5b 0x557e9b9d0e61 0x557e99be47dd 0x557e99c1dcc1
+#	0x557e99c19844	sync.runtime_Semacquire+0x24				/usr/local/go/src/runtime/sema.go:62
+#	0x557e99c432c7	sync.(*WaitGroup).Wait+0x47				/usr/local/go/src/sync/waitgroup.go:116
+#	0x557e9b9c8e92	main.(*DaemonCli).start+0x1bb2				/root/build-deb/engine/cmd/dockerd/daemon.go:347
+#	0x557e9b9d0c13	main.runDaemon+0x93					/root/build-deb/engine/cmd/dockerd/docker_unix.go:13
+#	0x557e9b9d0c14	main.newDaemonCommand.func1+0x94			/root/build-deb/engine/cmd/dockerd/docker.go:37
+#	0x557e99dd1a69	github.com/spf13/cobra.(*Command).execute+0xac9		/root/build-deb/engine/vendor/github.com/spf13/cobra/command.go:985
+#	0x557e99dd239e	github.com/spf13/cobra.(*Command).ExecuteC+0x3fe	/root/build-deb/engine/vendor/github.com/spf13/cobra/command.go:1117
+#	0x557e9b9d0e5a	github.com/spf13/cobra.(*Command).Execute+0x17a		/root/build-deb/engine/vendor/github.com/spf13/cobra/command.go:1041
+#	0x557e9b9d0e60	main.main+0x180						/root/build-deb/engine/cmd/dockerd/docker.go:106
+#	0x557e99be47dc	runtime.main+0x29c					/usr/local/go/src/runtime/proc.go:271
+
+1 @ 0x557e99be4c2e 0x557e99c19bba 0x557e99c19b9a 0x557e99c3fac5 0x557e9ac4594b 0x557e9ac707ed 0x557e99c1dcc1
+#	0x557e99c19b99	sync.runtime_notifyListWait+0x139				/usr/local/go/src/runtime/sema.go:569
+#	0x557e99c3fac4	sync.(*Cond).Wait+0x84						/usr/local/go/src/sync/cond.go:70
+#	0x557e9ac4594a	github.com/moby/buildkit/util/cond.(*StatefulCond).Wait+0x6a	/root/build-deb/engine/vendor/github.com/moby/buildkit/util/cond/cond.go:28
+#	0x557e9ac707ec	github.com/moby/buildkit/solver.(*scheduler).loop+0x20c		/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/scheduler.go:115
+
+1 @ 0x557e99be4c2e 0x557e99c1a877 0x557e9b0b6fab 0x557e99c1dcc1
+#	0x557e99c1a876	time.Sleep+0x116							/usr/local/go/src/runtime/time.go:195
+#	0x557e9b0b6faa	github.com/moby/buildkit/solver/llbsolver.NewHistoryQueue.func2+0x2a	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/history.go:132
+
+1 @ 0x557e99be4c2e 0x557e99c1a877 0x557e9b3b13fc 0x557e99c1dcc1
+#	0x557e99c1a876	time.Sleep+0x116						/usr/local/go/src/runtime/time.go:195
+#	0x557e9b3b13fb	github.com/docker/docker/daemon/stats.(*Collector).Run+0x3b	/root/build-deb/engine/daemon/stats/collector.go:116
+

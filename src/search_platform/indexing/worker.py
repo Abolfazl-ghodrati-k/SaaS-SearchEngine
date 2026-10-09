@@ -18,6 +18,8 @@ from search_platform.configuration.settings import Settings
 from search_platform.indexing.catchup import claim as claim_catchup
 from search_platform.indexing.catchup import process as process_catchup
 from search_platform.indexing.catchup import retry as retry_catchup
+from search_platform.indexing.cleanup import claim as claim_cleanup
+from search_platform.indexing.cleanup import process as process_cleanup
 from search_platform.indexing.generations import prepare, seed
 from search_platform.indexing.plan_activation import claim as claim_plan_activation
 from search_platform.indexing.plan_activation import process as process_plan_activation
@@ -37,6 +39,7 @@ from search_platform.indexing.visibility import claim as claim_visibility
 from search_platform.indexing.visibility import process as process_visibility
 from search_platform.infrastructure.database import build_engine, check_database
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+from search_platform.infrastructure.tracing import active, configure
 from search_platform.projection.store import tenants_after, worker_transaction
 
 HEARTBEAT = Path("/tmp/search-indexer-heartbeat")
@@ -49,6 +52,8 @@ def main() -> None:
         return
     logging.basicConfig(level=logging.INFO)
     settings = Settings()
+    trace_runtime = configure(settings, "indexing")
+    active.set(trace_runtime)
     engine = build_engine(settings)
     adapter = OpenSearch(settings)
     stop = Event()
@@ -190,6 +195,13 @@ def main() -> None:
                                 tenant,
                                 rollback["rollback_id"],
                             )
+                    cleanup = claim_cleanup(engine, tenant, worker, settings.worker_lease_seconds)
+                    if cleanup is not None and not process_cleanup(engine, adapter, cleanup):
+                        logging.warning(
+                            "Generation cleanup deferred tenant=%s cleanup=%s",
+                            tenant,
+                            cleanup["cleanup_id"],
+                        )
                     work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
                     if work is not None:
                         process_index(engine, adapter, work)
@@ -207,6 +219,8 @@ def main() -> None:
         HEARTBEAT.unlink(missing_ok=True)
         adapter.close()
         engine.dispose()
+        if trace_runtime is not None:
+            trace_runtime.close()
 
 
 if __name__ == "__main__":

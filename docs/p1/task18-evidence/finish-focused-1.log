@@ -1,0 +1,388 @@
+ Container search-platform-tests-run-8837fcd24ffb Creating 
+ Container search-platform-tests-run-8837fcd24ffb Created 
+2 files reformatted, 233 files left unchanged
+Found 3 errors (3 fixed, 0 remaining).
+Success: no issues found in 107 source files
+FFFF...F..........................                                       [100%]
+=================================== FAILURES ===================================
+_______ test_whole_scope_replacement_updates_adds_removes_and_publishes ________
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-85a3cfb4-1342-4414-9be0-271dfb0a8a54', 'acceptance-13f32c0a-e6e8-4d83-9388-35aad21d446e'], ...}
+
+    def test_whole_scope_replacement_updates_adds_removes_and_publishes(snapshot_setup):
+        f = snapshot_setup
+        assert post(f, body(entity={"type": "item", "id": "old"})).status_code == 202
+        assert post(f, body(event_id="keep", entity={"type": "item", "id": "keep"})).status_code == 202
+        ready(f, [item("keep", "new title"), item("new")])
+        assert [r["metadata"]["title"] for r in rows(f)] == ["A canonical item", "A canonical item"]
+        result = commit(f)
+>       assert result.status_code == 200, result.text
+E       AssertionError: {"request_id":"35683f02-73fc-4531-9747-d914c6286b71","error":{"code":"DURABILITY_UNAVAILABLE","message":"Canonical durability is unavailable; retry the identical event and body.","retryable":true,"retry_after_ms":1000,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests/test_atomic_snapshot_publication.py:30: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:57 request_rejected code=DURABILITY_UNAVAILABLE request_id=35683f02-73fc-4531-9747-d914c6286b71 tenant=acceptance-85a3cfb4-1342-4414-9be0-271dfb0a8a54 source=source
+_________ test_empty_scope_and_competing_replacements_have_one_winner __________
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-b13d6c9e-42a4-4880-a8ca-4d2ed7c18c52', 'acceptance-33e5b943-7988-4e33-9c1d-67a3165cf03a'], ...}
+
+    def test_empty_scope_and_competing_replacements_have_one_winner(snapshot_setup):
+        f = snapshot_setup
+        assert post(f).status_code == 202
+        ready(f, [], "first")
+        ready(f, [item("new")], "second")
+        with ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(lambda s: commit(f, s), ["first", "second"]))
+>       assert sorted(r.status_code for r in results) == [200, 409]
+E       assert [503, 503] == [200, 409]
+E         
+E         At index 0 diff: 503 != 200
+E         Use -v to get more diff
+
+tests/test_atomic_snapshot_publication.py:48: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:57 request_rejected code=DURABILITY_UNAVAILABLE request_id=8fb08454-3f55-4422-ad1f-6de0d3058a73 tenant=acceptance-b13d6c9e-42a4-4880-a8ca-4d2ed7c18c52 source=source
+WARNING  search_platform.audit:main.py:57 request_rejected code=DURABILITY_UNAVAILABLE request_id=52555552-aff1-4054-b8fb-8324846b1f3d tenant=acceptance-b13d6c9e-42a4-4880-a8ca-4d2ed7c18c52 source=source
+______ test_live_mutation_wins_before_snapshot_and_old_epoch_loses_after _______
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-2cbca413-9d1d-45e3-a234-8e1c86ff04cd', 'acceptance-c5c6210b-2a34-422f-b880-271cc8178ea5'], ...}
+
+    def test_live_mutation_wins_before_snapshot_and_old_epoch_loses_after(snapshot_setup):
+        f = snapshot_setup
+        ready(f, [item("snapshot")])
+        assert post(f).status_code == 202
+        assert commit(f).status_code == 409
+        ready(f, [item("fresh")], "fresh")
+>       assert commit(f, "fresh").status_code == 200
+E       AssertionError: assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+E        +    where <Response [503 Service Unavailable]> = commit({'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-2cbca413-9d1d-45e3-a234-8e1c86ff04cd', 'acceptance-c5c6210b-2a34-422f-b880-271cc8178ea5'], ...}, 'fresh')
+
+tests/test_atomic_snapshot_publication.py:58: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:57 request_rejected code=SNAPSHOT_FENCE_CONFLICT request_id=938e376a-73ee-4933-bb3c-d58b22bd9fff tenant=acceptance-2cbca413-9d1d-45e3-a234-8e1c86ff04cd source=source
+WARNING  search_platform.audit:main.py:57 request_rejected code=DURABILITY_UNAVAILABLE request_id=ab3638dd-7d59-4427-a6d3-08d67b50e650 tenant=acceptance-2cbca413-9d1d-45e3-a234-8e1c86ff04cd source=source
+__________ test_fault_before_authority_commit_keeps_entire_old_scope ___________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7fd24eb5f7d0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7fd24eb5bce0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7fd24eb5e2a0>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7fd24eb5f3b0>
+parameters = [{'scope': 'items', 'tenant': 'acceptance-488e2884-5dea-4420-b106-5a79dc006432', 'source': 'source', 'snapshot': 'snapshot-1'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_app database=search_test) at 0x7fd24f33e390>
+query = 'SELECT s.item_id,s.payload,c.incarnation,c.incarnation_generation,\n          c.head_revision,c.domain_revision,c.lif...enant_id=%(tenant)s AND s.source_id=%(source)s AND s.snapshot_id=%(snapshot)s\n          ORDER BY s.item_id COLLATE "C'
+params = {'scope': 'items', 'tenant': 'acceptance-488e2884-5dea-4420-b106-5a79dc006432', 'source': 'source', 'snapshot': 'snapshot-1'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.SyntaxError: unterminated quoted identifier at or near ""C"
+E           LINE 7:           ORDER BY s.item_id COLLATE "C
+E                                                        ^
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: SyntaxError
+
+The above exception was the direct cause of the following exception:
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-488e2884-5dea-4420-b106-5a79dc006432', 'acceptance-a1e3509d-a673-4cfe-85a8-bee421df97da'], ...}
+
+    def test_fault_before_authority_commit_keeps_entire_old_scope(snapshot_setup):
+        f = snapshot_setup
+        assert post(f).status_code == 202
+        ready(f, [item("new")])
+        claims = verify_bearer("Bearer " + f["tokens"][0], f["settings"])
+        before = [dict(r) for r in rows(f)]
+    
+        def crash(point):
+            if point == "before_authority_commit":
+                raise RuntimeError("interrupted")
+    
+        with pytest.raises(RuntimeError):
+>           publish(f["runtime"], claims, "snapshot-1", checkpoint=crash)
+
+tests/test_atomic_snapshot_publication.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/snapshot/atomic.py:104: in publish
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_app database=search_test) at 0x7fd24f33e390>
+query = 'SELECT s.item_id,s.payload,c.incarnation,c.incarnation_generation,\n          c.head_revision,c.domain_revision,c.lif...enant_id=%(tenant)s AND s.source_id=%(source)s AND s.snapshot_id=%(snapshot)s\n          ORDER BY s.item_id COLLATE "C'
+params = {'scope': 'items', 'tenant': 'acceptance-488e2884-5dea-4420-b106-5a79dc006432', 'source': 'source', 'snapshot': 'snapshot-1'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.SyntaxError) unterminated quoted identifier at or near ""C"
+E           LINE 7:           ORDER BY s.item_id COLLATE "C
+E                                                        ^
+E           [SQL: SELECT s.item_id,s.payload,c.incarnation,c.incarnation_generation,
+E                     c.head_revision,c.domain_revision,c.lifecycle,c.metadata,c.deletion_head_revision
+E                     FROM platform.snapshot_item s LEFT JOIN platform.canonical_item c
+E                     ON c.placement_bucket=s.placement_bucket AND c.tenant_id=s.tenant_id
+E                     AND c.source_id=s.source_id AND c.scope_id=%(scope)s AND c.item_id=s.item_id
+E                     WHERE s.tenant_id=%(tenant)s AND s.source_id=%(source)s AND s.snapshot_id=%(snapshot)s
+E                     ORDER BY s.item_id COLLATE "C]
+E           [parameters: {'scope': 'items', 'tenant': 'acceptance-488e2884-5dea-4420-b106-5a79dc006432', 'source': 'source', 'snapshot': 'snapshot-1'}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+__________ test_incarnation_references_and_inventory_owner_conflicts ___________
+
+setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-b1af5017-c3fa-45d5-b35c-0f7007b88cba', 'acceptance-644d9daa-c164-4d8b-9908-6388d8a84663'], ...}
+
+    def test_incarnation_references_and_inventory_owner_conflicts(setup):
+        f = setup
+        brand = send(f).json()
+        good = send(
+            f, "model", "model", payload={"type": "model", "name": "model", "brand": ref(brand)}
+        )
+        assert good.status_code == 202, good.text
+        bad = send(
+            f,
+            "model",
+            "bad",
+            payload={
+                "type": "model",
+                "name": "model",
+                "brand": {"id": "brand", "incarnation": str(uuid4())},
+            },
+        )
+        assert bad.status_code == 409
+        accepted = post(f).json()
+        until = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+        inv = send(
+            f,
+            "inventory",
+            "stock",
+            payload={
+                "type": "inventory",
+                "seller_id": "red",
+                "stock_state": "in_stock",
+                "quantity": "5",
+                "unit": "each",
+                "verified_until": until,
+            },
+        )
+        assert inv.status_code == 202, inv.text
+        offer = send(
+            f,
+            "offer",
+            "blue",
+            payload={
+                "type": "offer",
+                "item": {"id": "same-item", "incarnation": accepted["entity"]["incarnation"]},
+                "inventory": ref(inv.json()),
+                "seller_id": "blue",
+                "market": "US",
+                "price_amount": 1200,
+                "currency": "USD",
+                "amount_scale": 2,
+                "valid_until": until,
+            },
+        )
+>       assert offer.status_code == 409, offer.text
+E       AssertionError: {"request_id":"49920f75-447b-4455-9f02-df3dbe8efa19","error":{"code":"DURABILITY_UNAVAILABLE","message":"Canonical durability is unavailable; retry the identical event and body.","retryable":true,"retry_after_ms":1000,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 503 == 409
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests/test_rich_catalog.py:141: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:57 request_rejected code=REFERENCE_INVALID request_id=fdec96d9-f3fa-48e2-b0fd-81ee2ace75c0 tenant=acceptance-b1af5017-c3fa-45d5-b35c-0f7007b88cba source=source
+WARNING  search_platform.audit:main.py:57 request_rejected code=DURABILITY_UNAVAILABLE request_id=49920f75-447b-4455-9f02-df3dbe8efa19 tenant=acceptance-b1af5017-c3fa-45d5-b35c-0f7007b88cba source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_atomic_snapshot_publication.py::test_whole_scope_replacement_updates_adds_removes_and_publishes
+FAILED tests/test_atomic_snapshot_publication.py::test_empty_scope_and_competing_replacements_have_one_winner
+FAILED tests/test_atomic_snapshot_publication.py::test_live_mutation_wins_before_snapshot_and_old_epoch_loses_after
+FAILED tests/test_atomic_snapshot_publication.py::test_fault_before_authority_commit_keeps_entire_old_scope
+FAILED tests/test_rich_catalog.py::test_incarnation_references_and_inventory_owner_conflicts
+5 failed, 29 passed, 2 warnings in 15.30s
+

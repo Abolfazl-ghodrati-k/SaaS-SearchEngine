@@ -1,6 +1,18 @@
 # Search Platform
 
-P0 architecture is frozen. P1 now supports [durable resumable snapshot staging](docs/p1/SNAPSHOT_INGESTION.md), [fenced snapshot apply](docs/p1/SNAPSHOT_APPLY.md), [complete canonical item lifecycle mutations](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), the generic bidirectional [publication visibility lifecycle](docs/p1/VISIBILITY_LIFECYCLE.md), [source-authorized canonical CAS recovery](docs/p1/CANONICAL_RECOVERY.md), [canonical projection reconciliation](docs/p1/RECONCILIATION.md), [atomic bounded-scope publication](docs/p1/ATOMIC_PUBLICATION.md), durable materialization, generation-bound OpenSearch indexing, [compiled index construction](docs/p1/COMPILED_INDEX_CONSTRUCTION.md), [plan-bound durable initial population](docs/p1/PLAN_BOUND_GENERATION_REBUILD.md), [bounded plan-bound catch-up](docs/p1/PLAN_BOUND_GENERATION_CATCHUP.md), [plan-bound serving-readiness validation](docs/p1/PLAN_BOUND_GENERATION_VALIDATION.md), [plan-bound activation](docs/p1/PLAN_BOUND_GENERATION_ACTIVATION.md), [durable retained-generation rollback](docs/p1/DURABLE_GENERATION_ROLLBACK.md), legacy [safe fenced generation activation](docs/p1/GENERATION_ACTIVATION.md), search visibility acknowledgement, and [public tenant-aware lexical search](docs/p1/PUBLIC_SEARCH.md).
+**Task 18 software capability parity qualified — 2026-10-08.** Schema head is `0061`.
+Combined regression: **675 passed**. Exact full Docker gate: **862 passed, 0 failed, 0 errors**. P1 release remains blocked on regional deployment and real-customer qualification inputs.
+The runtime implements typed rich catalog and references, durable reverse fan-out,
+grouping and source ordering, generation-bound filters/facets/same-offer sorts and
+cursors, atomic admitted-scope snapshots, resumable object-backed bulk and full-shape
+file/export, REST and webhook connectors. See the
+[capability matrix](docs/p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md),
+[qualification report](docs/p1/P1_RELEASE_QUALIFICATION.md) and
+[operating instructions](docs/p1/OPERATIONS.md). Local measurements and failure/restore
+rehearsals retain their exact results. The frozen regional deployment campaign and
+literal customer pilot require the selected provider cell and real customer access.
+
+P0 architecture is frozen. P1 now supports [durable resumable snapshot staging](docs/p1/SNAPSHOT_INGESTION.md), [fenced snapshot apply](docs/p1/SNAPSHOT_APPLY.md), [complete canonical item lifecycle mutations](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), the generic bidirectional [publication visibility lifecycle](docs/p1/VISIBILITY_LIFECYCLE.md), [source-authorized canonical CAS recovery](docs/p1/CANONICAL_RECOVERY.md), [canonical projection reconciliation](docs/p1/RECONCILIATION.md), [atomic bounded-scope publication](docs/p1/ATOMIC_PUBLICATION.md), durable materialization, generation-bound OpenSearch indexing, [compiled index construction](docs/p1/COMPILED_INDEX_CONSTRUCTION.md), [plan-bound durable initial population](docs/p1/PLAN_BOUND_GENERATION_REBUILD.md), [bounded plan-bound catch-up](docs/p1/PLAN_BOUND_GENERATION_CATCHUP.md), [plan-bound serving-readiness validation](docs/p1/PLAN_BOUND_GENERATION_VALIDATION.md), [plan-bound activation](docs/p1/PLAN_BOUND_GENERATION_ACTIVATION.md), [durable retained-generation rollback](docs/p1/DURABLE_GENERATION_ROLLBACK.md), [durable logical generation retirement](docs/p1/DURABLE_GENERATION_RETIREMENT.md), [durable physical index cleanup](docs/p1/DURABLE_PHYSICAL_INDEX_GARBAGE_COLLECTION.md), legacy [safe fenced generation activation](docs/p1/GENERATION_ACTIVATION.md), search visibility acknowledgement, and [public tenant-aware lexical search](docs/p1/PUBLIC_SEARCH.md).
 
 ```powershell
 Copy-Item .env.example .env
@@ -8,7 +20,7 @@ docker compose up --build -d --wait
 docker compose --profile test run --rm tests
 ```
 
-Only Docker with Compose is required to build, migrate, run and test the application. Canonical item create/replace/patch/set-visibility/delete/recreate, atomic publication, receipt reads, durable projection, generation-bound indexing, visibility acknowledgement, and title-only public search are implemented. See the [lifecycle guide](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), [visibility lifecycle guide](docs/p1/VISIBILITY_LIFECYCLE.md), [verification report](docs/p1/CANONICAL_MUTATION_VERIFICATION.md), [publication guide](docs/p1/ATOMIC_PUBLICATION.md), [public search guide](docs/p1/PUBLIC_SEARCH.md), [indexing guide](docs/p1/GENERATION_INDEXING.md), and [projection worker guide](docs/p1/DURABLE_PROJECTION.md).
+Only Docker with Compose is required to build, migrate, run and test the application. Canonical item create/replace/patch/set-visibility/delete/recreate, bounded atomic item publication, receipt reads, durable projection, generation-bound indexing, visibility acknowledgement, fixed GET title search and managed compiled POST search are implemented. Compiled profiles admit complete queries up to 1,000 candidates or return an explicit admission failure; configured grouping and offer correlation preserve canonical eligibility. See the [lifecycle guide](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), [visibility lifecycle guide](docs/p1/VISIBILITY_LIFECYCLE.md), [verification report](docs/p1/CANONICAL_MUTATION_VERIFICATION.md), [publication guide](docs/p1/ATOMIC_PUBLICATION.md), [public search guide](docs/p1/PUBLIC_SEARCH.md), [indexing guide](docs/p1/GENERATION_INDEXING.md), and [projection worker guide](docs/p1/DURABLE_PROJECTION.md).
 
 ---
 

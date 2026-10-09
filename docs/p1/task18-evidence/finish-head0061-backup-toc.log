@@ -1,0 +1,1795 @@
+;
+; Archive created at 2026-10-05 09:47:54 UTC
+;     dbname: search_restore
+;     TOC Entries: 1784
+;     Compression: gzip
+;     Dump Version: 1.16-0
+;     Format: CUSTOM
+;     Integer: 4 bytes
+;     Offset: 8 bytes
+;     Dumped from database version: 17.9 (Debian 17.9-1.pgdg12+1)
+;     Dumped by pg_dump version: 17.9 (Debian 17.9-1.pgdg12+1)
+;
+;
+; Selected TOC Entries:
+;
+6; 2615 26943 SCHEMA - platform search_admin
+6186; 0 0 ACL - SCHEMA platform search_admin
+410; 1255 32816 FUNCTION platform acquire_search_budget() search_admin
+6187; 0 0 ACL platform FUNCTION acquire_search_budget() search_admin
+395; 1255 26944 FUNCTION platform activate_staged_item(smallint, text, text, text, uuid, bigint, bigint) search_admin
+6188; 0 0 ACL platform FUNCTION activate_staged_item(p_bucket smallint, p_tenant text, p_source text, p_item text, p_incarnation uuid, p_prior_head bigint, p_resulting_head bigint) search_admin
+396; 1255 26945 FUNCTION platform advance_snapshot_item_epoch(text, text, text, text, bigint) search_admin
+6189; 0 0 ACL platform FUNCTION advance_snapshot_item_epoch(p_tenant text, p_source text, p_snapshot text, p_item text, p_epoch bigint) search_admin
+397; 1255 26946 FUNCTION platform apply_canonical_item_mutation(text, smallint, text, text, text, uuid, uuid, bigint, bigint, bigint, bigint, bigint, bigint, text, text, jsonb, bigint, timestamp with time zone) search_admin
+6190; 0 0 ACL platform FUNCTION apply_canonical_item_mutation(p_operation text, p_bucket smallint, p_tenant text, p_source text, p_item text, p_old_incarnation uuid, p_new_incarnation uuid, p_old_generation bigint, p_new_generation bigint, p_expected_head bigint, p_new_head bigint, p_expected_domain bigint, p_new_domain bigint, p_old_lifecycle text, p_new_lifecycle text, p_metadata jsonb, p_deletion_floor bigint, p_deleted_at timestamp with time zone) search_admin
+411; 1255 36334 FUNCTION platform authenticate_source_context(text, text, text, bigint) search_admin
+6191; 0 0 ACL platform FUNCTION authenticate_source_context(p_tenant text, p_source text, p_principal text, p_version bigint) search_admin
+398; 1255 26947 FUNCTION platform capture_generation_rebuild_boundary(text, text) search_admin
+6192; 0 0 ACL platform FUNCTION capture_generation_rebuild_boundary(p_tenant text, p_source text) search_admin
+399; 1255 26948 FUNCTION platform catalog_candidate_payloads(text, text[]) search_admin
+6193; 0 0 ACL platform FUNCTION catalog_candidate_payloads(p_tenant text, p_items text[]) search_admin
+374; 1255 26949 FUNCTION platform catalog_dependency_proofs(text, jsonb) search_admin
+6194; 0 0 ACL platform FUNCTION catalog_dependency_proofs(p_tenant text, p_dependencies jsonb) search_admin
+400; 1255 26950 FUNCTION platform catalog_offer_set_changed() search_admin
+6195; 0 0 ACL platform FUNCTION catalog_offer_set_changed() search_admin
+401; 1255 26951 FUNCTION platform catalog_offer_set_proof(text, text, bigint) search_admin
+6196; 0 0 ACL platform FUNCTION catalog_offer_set_proof(p_tenant text, p_item text, p_revision bigint) search_admin
+402; 1255 26952 FUNCTION platform catalog_serving_payload(text, text) search_admin
+6197; 0 0 ACL platform FUNCTION catalog_serving_payload(p_tenant text, p_item text) search_admin
+360; 1255 26953 FUNCTION platform commit_generation_abandonment(text, text, text, text, uuid, uuid, text) search_admin
+6198; 0 0 ACL platform FUNCTION commit_generation_abandonment(p_tenant text, p_source text, p_principal text, p_request text, p_generation uuid, p_abandonment uuid, p_reason text) search_admin
+361; 1255 26955 FUNCTION platform commit_generation_retirement(text, text, text, text, uuid, uuid, bigint, bigint, jsonb, jsonb, text) search_admin
+6199; 0 0 ACL platform FUNCTION commit_generation_retirement(p_tenant text, p_source text, p_principal text, p_request text, p_retirement uuid, p_generation uuid, p_version bigint, p_epoch bigint, p_source_snapshot jsonb, p_boundary jsonb, p_fence text) search_admin
+403; 1255 26957 FUNCTION platform commit_snapshot_scope(text, text, text, bigint) search_admin
+6200; 0 0 ACL platform FUNCTION commit_snapshot_scope(p_tenant text, p_source text, p_snapshot text, p_changed bigint) search_admin
+404; 1255 26958 FUNCTION platform generation_cleanup_eligible(text, uuid) search_admin
+6201; 0 0 ACL platform FUNCTION generation_cleanup_eligible(p_tenant text, p_generation uuid) search_admin
+405; 1255 26959 FUNCTION platform generation_cleanup_serving_fence(text) search_admin
+6202; 0 0 ACL platform FUNCTION generation_cleanup_serving_fence(p_tenant text) search_admin
+376; 1255 26960 FUNCTION platform guard_abandoned_generation() search_admin
+377; 1255 26961 FUNCTION platform guard_activation_attempt() search_admin
+378; 1255 26962 FUNCTION platform guard_analyzer_version() search_admin
+362; 1255 26963 FUNCTION platform guard_baseline_analyzer() search_admin
+375; 1255 26964 FUNCTION platform guard_catalog_ordering() search_admin
+6203; 0 0 ACL platform FUNCTION guard_catalog_ordering() search_admin
+406; 1255 26965 FUNCTION platform guard_generation_attempt() search_admin
+6204; 0 0 ACL platform FUNCTION guard_generation_attempt() search_admin
+379; 1255 26966 FUNCTION platform guard_generation_cleanup() search_admin
+380; 1255 26967 FUNCTION platform guard_generation_construction() search_admin
+381; 1255 26968 FUNCTION platform guard_generation_eligibility() search_admin
+382; 1255 26969 FUNCTION platform guard_generation_index_construction() search_admin
+383; 1255 26970 FUNCTION platform guard_generation_plan() search_admin
+385; 1255 26971 FUNCTION platform guard_generation_rebuild() search_admin
+386; 1255 26972 FUNCTION platform guard_generation_rollback() search_admin
+387; 1255 26973 FUNCTION platform guard_generation_transition() search_admin
+388; 1255 26974 FUNCTION platform guard_plan_generation_activation() search_admin
+413; 1255 26976 FUNCTION platform guard_plan_generation_catchup() search_admin
+389; 1255 26977 FUNCTION platform guard_plan_generation_validation() search_admin
+390; 1255 26978 FUNCTION platform guard_retirement_evidence() search_admin
+384; 1255 26979 FUNCTION platform guard_serving_baseline() search_admin
+391; 1255 26980 FUNCTION platform guard_serving_compatibility() search_admin
+407; 1255 26981 FUNCTION platform lock_canonical_item(text, text, text, text) search_admin
+6205; 0 0 ACL platform FUNCTION lock_canonical_item(p_tenant text, p_source text, p_scope text, p_item text) search_admin
+408; 1255 26982 FUNCTION platform lock_generation_catchup_boundary(text) search_admin
+6206; 0 0 ACL platform FUNCTION lock_generation_catchup_boundary(p_tenant text) search_admin
+393; 1255 26983 FUNCTION platform lock_generation_rebuild_boundary(text) search_admin
+6207; 0 0 ACL platform FUNCTION lock_generation_rebuild_boundary(p_tenant text) search_admin
+392; 1255 26984 FUNCTION platform lock_staged_item(text, text, text, text) search_admin
+6208; 0 0 ACL platform FUNCTION lock_staged_item(p_tenant text, p_source text, p_scope text, p_item text) search_admin
+412; 1255 32817 FUNCTION platform release_search_budget(uuid) search_admin
+6209; 0 0 ACL platform FUNCTION release_search_budget(p_token uuid) search_admin
+394; 1255 26985 FUNCTION platform resolve_generation_activation_placement(text, text) search_admin
+6210; 0 0 ACL platform FUNCTION resolve_generation_activation_placement(p_tenant text, p_source text) search_admin
+409; 1255 26986 FUNCTION platform search_candidate_proofs(text, uuid, text[]) search_admin
+6211; 0 0 ACL platform FUNCTION search_candidate_proofs(p_tenant text, p_generation uuid, p_items text[]) search_admin
+218; 1259 26987 TABLE platform bulk_chunk search_admin
+6212; 0 0 ACL platform TABLE bulk_chunk search_admin
+219; 1259 26994 TABLE platform bulk_operation search_admin
+6213; 0 0 ACL platform TABLE bulk_operation search_admin
+220; 1259 27009 TABLE platform bulk_outcome search_admin
+6214; 0 0 ACL platform TABLE bulk_outcome search_admin
+221; 1259 27014 TABLE platform canonical_item search_admin
+6215; 0 0 ACL platform TABLE canonical_item search_admin
+6216; 0 0 ACL platform COLUMN canonical_item.placement_bucket search_admin
+6217; 0 0 ACL platform COLUMN canonical_item.tenant_id search_admin
+6218; 0 0 ACL platform COLUMN canonical_item.source_id search_admin
+6219; 0 0 ACL platform COLUMN canonical_item.item_id search_admin
+6220; 0 0 ACL platform COLUMN canonical_item.incarnation search_admin
+6221; 0 0 ACL platform COLUMN canonical_item.head_revision search_admin
+6222; 0 0 ACL platform COLUMN canonical_item.domain_revision search_admin
+6223; 0 0 ACL platform COLUMN canonical_item.lifecycle search_admin
+6224; 0 0 ACL platform COLUMN canonical_item.metadata search_admin
+6225; 0 0 ACL platform COLUMN canonical_item.scope_id search_admin
+6226; 0 0 ACL platform COLUMN canonical_item.authority_generation search_admin
+6227; 0 0 ACL platform COLUMN canonical_item.scope_epoch search_admin
+6228; 0 0 ACL platform COLUMN canonical_item.created_at search_admin
+6229; 0 0 ACL platform COLUMN canonical_item.projection_revision search_admin
+222; 1259 27032 TABLE platform canonical_item_b0 search_admin
+223; 1259 27052 TABLE platform canonical_item_b1 search_admin
+224; 1259 27072 TABLE platform canonical_item_b2 search_admin
+225; 1259 27092 TABLE platform canonical_item_b3 search_admin
+226; 1259 27112 TABLE platform catalog_brand search_admin
+6230; 0 0 ACL platform TABLE catalog_brand search_admin
+227; 1259 27119 TABLE platform catalog_category search_admin
+6231; 0 0 ACL platform TABLE catalog_category search_admin
+228; 1259 27126 TABLE platform catalog_edge search_admin
+6232; 0 0 ACL platform TABLE catalog_edge search_admin
+229; 1259 27131 TABLE platform catalog_fanout search_admin
+6233; 0 0 ACL platform TABLE catalog_fanout search_admin
+230; 1259 27142 TABLE platform catalog_group search_admin
+6234; 0 0 ACL platform TABLE catalog_group search_admin
+231; 1259 27149 TABLE platform catalog_identity search_admin
+6235; 0 0 ACL platform TABLE catalog_identity search_admin
+232; 1259 27160 TABLE platform catalog_inventory search_admin
+6236; 0 0 ACL platform TABLE catalog_inventory search_admin
+233; 1259 27168 TABLE platform catalog_model search_admin
+6237; 0 0 ACL platform TABLE catalog_model search_admin
+234; 1259 27175 TABLE platform catalog_object search_admin
+6238; 0 0 ACL platform TABLE catalog_object search_admin
+235; 1259 27183 TABLE platform catalog_offer search_admin
+6239; 0 0 ACL platform TABLE catalog_offer search_admin
+236; 1259 27201 TABLE platform catalog_offer_set search_admin
+6240; 0 0 ACL platform TABLE catalog_offer_set search_admin
+237; 1259 27207 TABLE platform catalog_ordering search_admin
+6241; 0 0 ACL platform TABLE catalog_ordering search_admin
+238; 1259 27214 TABLE platform catalog_receipt search_admin
+6242; 0 0 ACL platform TABLE catalog_receipt search_admin
+239; 1259 27220 TABLE platform catalog_taxonomy search_admin
+6243; 0 0 ACL platform TABLE catalog_taxonomy search_admin
+240; 1259 27227 TABLE platform generation_abandonment search_admin
+6244; 0 0 ACL platform TABLE generation_abandonment search_admin
+241; 1259 27239 TABLE platform generation_activation search_admin
+6245; 0 0 ACL platform TABLE generation_activation search_admin
+242; 1259 27246 TABLE platform generation_catchup_attempt search_admin
+6246; 0 0 ACL platform TABLE generation_catchup_attempt search_admin
+6247; 0 0 ACL platform COLUMN generation_catchup_attempt.status search_admin
+6248; 0 0 ACL platform COLUMN generation_catchup_attempt.phase search_admin
+6249; 0 0 ACL platform COLUMN generation_catchup_attempt.target_boundary search_admin
+6250; 0 0 ACL platform COLUMN generation_catchup_attempt.changed_scopes search_admin
+6251; 0 0 ACL platform COLUMN generation_catchup_attempt.scope_index search_admin
+6252; 0 0 ACL platform COLUMN generation_catchup_attempt.cursor_item_id search_admin
+6253; 0 0 ACL platform COLUMN generation_catchup_attempt.pass_count search_admin
+6254; 0 0 ACL platform COLUMN generation_catchup_attempt.processed_count search_admin
+6255; 0 0 ACL platform COLUMN generation_catchup_attempt.enqueued_count search_admin
+6256; 0 0 ACL platform COLUMN generation_catchup_attempt.requirement_update_count search_admin
+6257; 0 0 ACL platform COLUMN generation_catchup_attempt.attempts search_admin
+6258; 0 0 ACL platform COLUMN generation_catchup_attempt.worker_id search_admin
+6259; 0 0 ACL platform COLUMN generation_catchup_attempt.lease_token search_admin
+6260; 0 0 ACL platform COLUMN generation_catchup_attempt.lease_until search_admin
+6261; 0 0 ACL platform COLUMN generation_catchup_attempt.next_attempt_at search_admin
+6262; 0 0 ACL platform COLUMN generation_catchup_attempt.last_error_code search_admin
+6263; 0 0 ACL platform COLUMN generation_catchup_attempt.started_at search_admin
+6264; 0 0 ACL platform COLUMN generation_catchup_attempt.updated_at search_admin
+6265; 0 0 ACL platform COLUMN generation_catchup_attempt.completed_at search_admin
+6266; 0 0 ACL platform COLUMN generation_catchup_attempt.index_verified_at search_admin
+6267; 0 0 ACL platform COLUMN generation_catchup_attempt.converged_requirement_count search_admin
+6268; 0 0 ACL platform COLUMN generation_catchup_attempt.is_current search_admin
+243; 1259 27286 VIEW platform generation_catchup search_admin
+6269; 0 0 ACL platform TABLE generation_catchup search_admin
+6270; 0 0 ACL platform COLUMN generation_catchup.placement_bucket search_admin
+6271; 0 0 ACL platform COLUMN generation_catchup.tenant_id search_admin
+6272; 0 0 ACL platform COLUMN generation_catchup.generation_id search_admin
+6273; 0 0 ACL platform COLUMN generation_catchup.generation_epoch search_admin
+6274; 0 0 ACL platform COLUMN generation_catchup.schema_version search_admin
+6275; 0 0 ACL platform COLUMN generation_catchup.placement_epoch search_admin
+6276; 0 0 ACL platform COLUMN generation_catchup.requested_by_source_id search_admin
+6277; 0 0 ACL platform COLUMN generation_catchup.status search_admin
+6278; 0 0 ACL platform COLUMN generation_catchup.phase search_admin
+6279; 0 0 ACL platform COLUMN generation_catchup.starting_boundary search_admin
+6280; 0 0 ACL platform COLUMN generation_catchup.target_boundary search_admin
+6281; 0 0 ACL platform COLUMN generation_catchup.changed_scopes search_admin
+6282; 0 0 ACL platform COLUMN generation_catchup.scope_index search_admin
+6283; 0 0 ACL platform COLUMN generation_catchup.cursor_item_id search_admin
+6284; 0 0 ACL platform COLUMN generation_catchup.batch_size search_admin
+6285; 0 0 ACL platform COLUMN generation_catchup.pass_count search_admin
+6286; 0 0 ACL platform COLUMN generation_catchup.processed_count search_admin
+6287; 0 0 ACL platform COLUMN generation_catchup.enqueued_count search_admin
+6288; 0 0 ACL platform COLUMN generation_catchup.requirement_update_count search_admin
+6289; 0 0 ACL platform COLUMN generation_catchup.attempts search_admin
+6290; 0 0 ACL platform COLUMN generation_catchup.worker_id search_admin
+6291; 0 0 ACL platform COLUMN generation_catchup.lease_token search_admin
+6292; 0 0 ACL platform COLUMN generation_catchup.lease_until search_admin
+6293; 0 0 ACL platform COLUMN generation_catchup.next_attempt_at search_admin
+6294; 0 0 ACL platform COLUMN generation_catchup.last_error_code search_admin
+6295; 0 0 ACL platform COLUMN generation_catchup.requested_at search_admin
+6296; 0 0 ACL platform COLUMN generation_catchup.started_at search_admin
+6297; 0 0 ACL platform COLUMN generation_catchup.updated_at search_admin
+6298; 0 0 ACL platform COLUMN generation_catchup.completed_at search_admin
+6299; 0 0 ACL platform COLUMN generation_catchup.generation_plan_id search_admin
+6300; 0 0 ACL platform COLUMN generation_catchup.physical_index search_admin
+6301; 0 0 ACL platform COLUMN generation_catchup.generation_version search_admin
+6302; 0 0 ACL platform COLUMN generation_catchup.index_contract_digest search_admin
+6303; 0 0 ACL platform COLUMN generation_catchup.rebuild_baseline_digest search_admin
+6304; 0 0 ACL platform COLUMN generation_catchup.target_digest search_admin
+6305; 0 0 ACL platform COLUMN generation_catchup.requested_principal_id search_admin
+6306; 0 0 ACL platform COLUMN generation_catchup.requested_request_id search_admin
+6307; 0 0 ACL platform COLUMN generation_catchup.index_verified_at search_admin
+6308; 0 0 ACL platform COLUMN generation_catchup.converged_requirement_count search_admin
+6309; 0 0 ACL platform COLUMN generation_catchup.catchup_id search_admin
+6310; 0 0 ACL platform COLUMN generation_catchup.attempt_number search_admin
+6311; 0 0 ACL platform COLUMN generation_catchup.supersedes_id search_admin
+6312; 0 0 ACL platform COLUMN generation_catchup.is_current search_admin
+244; 1259 27291 TABLE platform generation_cleanup search_admin
+6313; 0 0 ACL platform TABLE generation_cleanup search_admin
+6314; 0 0 ACL platform COLUMN generation_cleanup.status search_admin
+6315; 0 0 ACL platform COLUMN generation_cleanup.attempts search_admin
+6316; 0 0 ACL platform COLUMN generation_cleanup.worker_id search_admin
+6317; 0 0 ACL platform COLUMN generation_cleanup.lease_token search_admin
+6318; 0 0 ACL platform COLUMN generation_cleanup.lease_until search_admin
+6319; 0 0 ACL platform COLUMN generation_cleanup.index_uuid search_admin
+6320; 0 0 ACL platform COLUMN generation_cleanup.identity_verified_at search_admin
+6321; 0 0 ACL platform COLUMN generation_cleanup.execution_serving_fence search_admin
+6322; 0 0 ACL platform COLUMN generation_cleanup.last_error_code search_admin
+6323; 0 0 ACL platform COLUMN generation_cleanup.last_error_message search_admin
+6324; 0 0 ACL platform COLUMN generation_cleanup.deletion_observation search_admin
+6325; 0 0 ACL platform COLUMN generation_cleanup.updated_at search_admin
+6326; 0 0 ACL platform COLUMN generation_cleanup.next_attempt_at search_admin
+6327; 0 0 ACL platform COLUMN generation_cleanup.started_at search_admin
+6328; 0 0 ACL platform COLUMN generation_cleanup.completed_at search_admin
+245; 1259 27317 TABLE platform generation_index_construction search_admin
+6329; 0 0 ACL platform TABLE generation_index_construction search_admin
+6330; 0 0 ACL platform COLUMN generation_index_construction.status search_admin
+6331; 0 0 ACL platform COLUMN generation_index_construction.attempts search_admin
+6332; 0 0 ACL platform COLUMN generation_index_construction.worker_id search_admin
+6333; 0 0 ACL platform COLUMN generation_index_construction.lease_token search_admin
+6334; 0 0 ACL platform COLUMN generation_index_construction.lease_until search_admin
+6335; 0 0 ACL platform COLUMN generation_index_construction.next_attempt_at search_admin
+6336; 0 0 ACL platform COLUMN generation_index_construction.last_error_code search_admin
+6337; 0 0 ACL platform COLUMN generation_index_construction.started_at search_admin
+6338; 0 0 ACL platform COLUMN generation_index_construction.verified_at search_admin
+6339; 0 0 ACL platform COLUMN generation_index_construction.completed_at search_admin
+246; 1259 27338 TABLE platform generation_plan search_admin
+6340; 0 0 ACL platform TABLE generation_plan search_admin
+247; 1259 27364 TABLE platform generation_rebuild search_admin
+6341; 0 0 ACL platform TABLE generation_rebuild search_admin
+6342; 0 0 ACL platform COLUMN generation_rebuild.status search_admin
+6343; 0 0 ACL platform COLUMN generation_rebuild.phase search_admin
+6344; 0 0 ACL platform COLUMN generation_rebuild.cursor_item_id search_admin
+6345; 0 0 ACL platform COLUMN generation_rebuild.processed_count search_admin
+6346; 0 0 ACL platform COLUMN generation_rebuild.enqueued_count search_admin
+6347; 0 0 ACL platform COLUMN generation_rebuild.attempts search_admin
+6348; 0 0 ACL platform COLUMN generation_rebuild.worker_id search_admin
+6349; 0 0 ACL platform COLUMN generation_rebuild.lease_token search_admin
+6350; 0 0 ACL platform COLUMN generation_rebuild.lease_until search_admin
+6351; 0 0 ACL platform COLUMN generation_rebuild.next_attempt_at search_admin
+6352; 0 0 ACL platform COLUMN generation_rebuild.last_error_code search_admin
+6353; 0 0 ACL platform COLUMN generation_rebuild.started_at search_admin
+6354; 0 0 ACL platform COLUMN generation_rebuild.updated_at search_admin
+6355; 0 0 ACL platform COLUMN generation_rebuild.completed_at search_admin
+6356; 0 0 ACL platform COLUMN generation_rebuild.index_verified_at search_admin
+6357; 0 0 ACL platform COLUMN generation_rebuild.populated_count search_admin
+248; 1259 27393 TABLE platform generation_rebuild_item search_admin
+6358; 0 0 ACL platform TABLE generation_rebuild_item search_admin
+249; 1259 27401 TABLE platform generation_retirement search_admin
+6359; 0 0 ACL platform TABLE generation_retirement search_admin
+250; 1259 27422 TABLE platform generation_rollback search_admin
+6360; 0 0 ACL platform TABLE generation_rollback search_admin
+6361; 0 0 ACL platform COLUMN generation_rollback.status search_admin
+6362; 0 0 ACL platform COLUMN generation_rollback.phase search_admin
+6363; 0 0 ACL platform COLUMN generation_rollback.scope_index search_admin
+6364; 0 0 ACL platform COLUMN generation_rollback.cursor_item_id search_admin
+6365; 0 0 ACL platform COLUMN generation_rollback.processed_count search_admin
+6366; 0 0 ACL platform COLUMN generation_rollback.enqueued_count search_admin
+6367; 0 0 ACL platform COLUMN generation_rollback.requirement_update_count search_admin
+6368; 0 0 ACL platform COLUMN generation_rollback.worker_id search_admin
+6369; 0 0 ACL platform COLUMN generation_rollback.lease_token search_admin
+6370; 0 0 ACL platform COLUMN generation_rollback.lease_until search_admin
+6371; 0 0 ACL platform COLUMN generation_rollback.attempts search_admin
+6372; 0 0 ACL platform COLUMN generation_rollback.next_attempt_at search_admin
+6373; 0 0 ACL platform COLUMN generation_rollback.last_error_code search_admin
+6374; 0 0 ACL platform COLUMN generation_rollback.index_verified_at search_admin
+6375; 0 0 ACL platform COLUMN generation_rollback.result_source_generation_version search_admin
+6376; 0 0 ACL platform COLUMN generation_rollback.result_target_generation_version search_admin
+6377; 0 0 ACL platform COLUMN generation_rollback.result_serving_fence search_admin
+6378; 0 0 ACL platform COLUMN generation_rollback.started_at search_admin
+6379; 0 0 ACL platform COLUMN generation_rollback.updated_at search_admin
+6380; 0 0 ACL platform COLUMN generation_rollback.completed_at search_admin
+251; 1259 27469 TABLE platform generation_transition search_admin
+6381; 0 0 ACL platform TABLE generation_transition search_admin
+252; 1259 27475 TABLE platform generation_validation_attempt search_admin
+6382; 0 0 ACL platform TABLE generation_validation_attempt search_admin
+6383; 0 0 ACL platform COLUMN generation_validation_attempt.generation_epoch search_admin
+6384; 0 0 ACL platform COLUMN generation_validation_attempt.schema_version search_admin
+6385; 0 0 ACL platform COLUMN generation_validation_attempt.physical_index search_admin
+6386; 0 0 ACL platform COLUMN generation_validation_attempt.placement_epoch search_admin
+6387; 0 0 ACL platform COLUMN generation_validation_attempt.validation_boundary search_admin
+6388; 0 0 ACL platform COLUMN generation_validation_attempt.status search_admin
+6389; 0 0 ACL platform COLUMN generation_validation_attempt.phase search_admin
+6390; 0 0 ACL platform COLUMN generation_validation_attempt.cursor_item_id search_admin
+6391; 0 0 ACL platform COLUMN generation_validation_attempt.expected_documents search_admin
+6392; 0 0 ACL platform COLUMN generation_validation_attempt.verified_documents search_admin
+6393; 0 0 ACL platform COLUMN generation_validation_attempt.expected_active search_admin
+6394; 0 0 ACL platform COLUMN generation_validation_attempt.expected_unpublished search_admin
+6395; 0 0 ACL platform COLUMN generation_validation_attempt.expected_tombstoned search_admin
+6396; 0 0 ACL platform COLUMN generation_validation_attempt.missing_documents search_admin
+6397; 0 0 ACL platform COLUMN generation_validation_attempt.stale_revision_count search_admin
+6398; 0 0 ACL platform COLUMN generation_validation_attempt.hash_mismatch_count search_admin
+6399; 0 0 ACL platform COLUMN generation_validation_attempt.lifecycle_mismatch_count search_admin
+6400; 0 0 ACL platform COLUMN generation_validation_attempt.tenant_mismatch_count search_admin
+6401; 0 0 ACL platform COLUMN generation_validation_attempt.unexpected_documents search_admin
+6402; 0 0 ACL platform COLUMN generation_validation_attempt.query_checks_passed search_admin
+6403; 0 0 ACL platform COLUMN generation_validation_attempt.query_checks_failed search_admin
+6404; 0 0 ACL platform COLUMN generation_validation_attempt.visibility_retry_count search_admin
+6405; 0 0 ACL platform COLUMN generation_validation_attempt.max_batch_latency_ms search_admin
+6406; 0 0 ACL platform COLUMN generation_validation_attempt.max_query_latency_ms search_admin
+6407; 0 0 ACL platform COLUMN generation_validation_attempt.failure_samples search_admin
+6408; 0 0 ACL platform COLUMN generation_validation_attempt.worker_id search_admin
+6409; 0 0 ACL platform COLUMN generation_validation_attempt.lease_token search_admin
+6410; 0 0 ACL platform COLUMN generation_validation_attempt.lease_until search_admin
+6411; 0 0 ACL platform COLUMN generation_validation_attempt.attempts search_admin
+6412; 0 0 ACL platform COLUMN generation_validation_attempt.next_attempt_at search_admin
+6413; 0 0 ACL platform COLUMN generation_validation_attempt.last_error_code search_admin
+6414; 0 0 ACL platform COLUMN generation_validation_attempt.started_at search_admin
+6415; 0 0 ACL platform COLUMN generation_validation_attempt.updated_at search_admin
+6416; 0 0 ACL platform COLUMN generation_validation_attempt.completed_at search_admin
+6417; 0 0 ACL platform COLUMN generation_validation_attempt.readiness_result search_admin
+6418; 0 0 ACL platform COLUMN generation_validation_attempt.index_verified_at search_admin
+6419; 0 0 ACL platform COLUMN generation_validation_attempt.convergence_verified_at search_admin
+6420; 0 0 ACL platform COLUMN generation_validation_attempt.is_current search_admin
+253; 1259 27530 VIEW platform generation_validation search_admin
+6421; 0 0 ACL platform TABLE generation_validation search_admin
+6422; 0 0 ACL platform COLUMN generation_validation.placement_bucket search_admin
+6423; 0 0 ACL platform COLUMN generation_validation.tenant_id search_admin
+6424; 0 0 ACL platform COLUMN generation_validation.generation_id search_admin
+6425; 0 0 ACL platform COLUMN generation_validation.generation_epoch search_admin
+6426; 0 0 ACL platform COLUMN generation_validation.schema_version search_admin
+6427; 0 0 ACL platform COLUMN generation_validation.physical_index search_admin
+6428; 0 0 ACL platform COLUMN generation_validation.placement_epoch search_admin
+6429; 0 0 ACL platform COLUMN generation_validation.requested_by_source_id search_admin
+6430; 0 0 ACL platform COLUMN generation_validation.validation_boundary search_admin
+6431; 0 0 ACL platform COLUMN generation_validation.status search_admin
+6432; 0 0 ACL platform COLUMN generation_validation.phase search_admin
+6433; 0 0 ACL platform COLUMN generation_validation.cursor_item_id search_admin
+6434; 0 0 ACL platform COLUMN generation_validation.batch_size search_admin
+6435; 0 0 ACL platform COLUMN generation_validation.expected_documents search_admin
+6436; 0 0 ACL platform COLUMN generation_validation.verified_documents search_admin
+6437; 0 0 ACL platform COLUMN generation_validation.expected_active search_admin
+6438; 0 0 ACL platform COLUMN generation_validation.expected_unpublished search_admin
+6439; 0 0 ACL platform COLUMN generation_validation.expected_tombstoned search_admin
+6440; 0 0 ACL platform COLUMN generation_validation.missing_documents search_admin
+6441; 0 0 ACL platform COLUMN generation_validation.stale_revision_count search_admin
+6442; 0 0 ACL platform COLUMN generation_validation.hash_mismatch_count search_admin
+6443; 0 0 ACL platform COLUMN generation_validation.lifecycle_mismatch_count search_admin
+6444; 0 0 ACL platform COLUMN generation_validation.tenant_mismatch_count search_admin
+6445; 0 0 ACL platform COLUMN generation_validation.unexpected_documents search_admin
+6446; 0 0 ACL platform COLUMN generation_validation.query_checks_passed search_admin
+6447; 0 0 ACL platform COLUMN generation_validation.query_checks_failed search_admin
+6448; 0 0 ACL platform COLUMN generation_validation.visibility_retry_count search_admin
+6449; 0 0 ACL platform COLUMN generation_validation.max_batch_latency_ms search_admin
+6450; 0 0 ACL platform COLUMN generation_validation.max_query_latency_ms search_admin
+6451; 0 0 ACL platform COLUMN generation_validation.failure_samples search_admin
+6452; 0 0 ACL platform COLUMN generation_validation.worker_id search_admin
+6453; 0 0 ACL platform COLUMN generation_validation.lease_token search_admin
+6454; 0 0 ACL platform COLUMN generation_validation.lease_until search_admin
+6455; 0 0 ACL platform COLUMN generation_validation.attempts search_admin
+6456; 0 0 ACL platform COLUMN generation_validation.next_attempt_at search_admin
+6457; 0 0 ACL platform COLUMN generation_validation.last_error_code search_admin
+6458; 0 0 ACL platform COLUMN generation_validation.requested_at search_admin
+6459; 0 0 ACL platform COLUMN generation_validation.started_at search_admin
+6460; 0 0 ACL platform COLUMN generation_validation.updated_at search_admin
+6461; 0 0 ACL platform COLUMN generation_validation.completed_at search_admin
+6462; 0 0 ACL platform COLUMN generation_validation.validation_id search_admin
+6463; 0 0 ACL platform COLUMN generation_validation.generation_plan_id search_admin
+6464; 0 0 ACL platform COLUMN generation_validation.activation_id search_admin
+6465; 0 0 ACL platform COLUMN generation_validation.registry_id search_admin
+6466; 0 0 ACL platform COLUMN generation_validation.registry_revision search_admin
+6467; 0 0 ACL platform COLUMN generation_validation.compilation_id search_admin
+6468; 0 0 ACL platform COLUMN generation_validation.compiled_semantic_digest search_admin
+6469; 0 0 ACL platform COLUMN generation_validation.generation_version search_admin
+6470; 0 0 ACL platform COLUMN generation_validation.index_contract_digest search_admin
+6471; 0 0 ACL platform COLUMN generation_validation.rebuild_baseline_digest search_admin
+6472; 0 0 ACL platform COLUMN generation_validation.catchup_target_digest search_admin
+6473; 0 0 ACL platform COLUMN generation_validation.observation_digest search_admin
+6474; 0 0 ACL platform COLUMN generation_validation.observation_classification search_admin
+6475; 0 0 ACL platform COLUMN generation_validation.readiness_result search_admin
+6476; 0 0 ACL platform COLUMN generation_validation.requested_principal_id search_admin
+6477; 0 0 ACL platform COLUMN generation_validation.requested_request_id search_admin
+6478; 0 0 ACL platform COLUMN generation_validation.index_verified_at search_admin
+6479; 0 0 ACL platform COLUMN generation_validation.convergence_verified_at search_admin
+6480; 0 0 ACL platform COLUMN generation_validation.catchup_id search_admin
+6481; 0 0 ACL platform COLUMN generation_validation.attempt_number search_admin
+6482; 0 0 ACL platform COLUMN generation_validation.supersedes_id search_admin
+6483; 0 0 ACL platform COLUMN generation_validation.is_current search_admin
+6484; 0 0 ACL platform COLUMN generation_validation.serving_fence search_admin
+254; 1259 27535 TABLE platform index_progress search_admin
+6485; 0 0 ACL platform TABLE index_progress search_admin
+6486; 0 0 ACL platform COLUMN index_progress.projection_revision search_admin
+6487; 0 0 ACL platform COLUMN index_progress.canonical_revision search_admin
+6488; 0 0 ACL platform COLUMN index_progress.incarnation search_admin
+6489; 0 0 ACL platform COLUMN index_progress.materialization_hash search_admin
+6490; 0 0 ACL platform COLUMN index_progress.indexed_at search_admin
+255; 1259 27538 TABLE platform index_progress_b0 search_admin
+256; 1259 27543 TABLE platform index_progress_b1 search_admin
+257; 1259 27548 TABLE platform index_progress_b2 search_admin
+258; 1259 27553 TABLE platform index_progress_b3 search_admin
+259; 1259 27558 TABLE platform index_transition search_admin
+6491; 0 0 ACL platform TABLE index_transition search_admin
+260; 1259 27562 TABLE platform index_transition_b0 search_admin
+261; 1259 27568 TABLE platform index_transition_b1 search_admin
+262; 1259 27574 TABLE platform index_transition_b2 search_admin
+263; 1259 27580 TABLE platform index_transition_b3 search_admin
+264; 1259 27586 TABLE platform index_work search_admin
+6492; 0 0 ACL platform TABLE index_work search_admin
+6493; 0 0 ACL platform COLUMN index_work.state search_admin
+6494; 0 0 ACL platform COLUMN index_work.worker_id search_admin
+6495; 0 0 ACL platform COLUMN index_work.lease_token search_admin
+6496; 0 0 ACL platform COLUMN index_work.lease_until search_admin
+6497; 0 0 ACL platform COLUMN index_work.attempts search_admin
+6498; 0 0 ACL platform COLUMN index_work.next_attempt_at search_admin
+6499; 0 0 ACL platform COLUMN index_work.last_error_code search_admin
+6500; 0 0 ACL platform COLUMN index_work.completed_at search_admin
+265; 1259 27596 TABLE platform index_work_b0 search_admin
+266; 1259 27608 TABLE platform index_work_b1 search_admin
+267; 1259 27620 TABLE platform index_work_b2 search_admin
+268; 1259 27632 TABLE platform index_work_b3 search_admin
+269; 1259 27644 TABLE platform item_materialization search_admin
+6501; 0 0 ACL platform TABLE item_materialization search_admin
+270; 1259 27657 TABLE platform item_materialization_b0 search_admin
+271; 1259 27672 TABLE platform item_materialization_b1 search_admin
+272; 1259 27687 TABLE platform item_materialization_b2 search_admin
+273; 1259 27702 TABLE platform item_materialization_b3 search_admin
+274; 1259 27717 TABLE platform lexical_registry_activation_intent search_admin
+6502; 0 0 ACL platform TABLE lexical_registry_activation_intent search_admin
+275; 1259 27727 TABLE platform lexical_registry_compatibility_analysis search_admin
+6503; 0 0 ACL platform TABLE lexical_registry_compatibility_analysis search_admin
+276; 1259 27743 TABLE platform lexical_registry_compilation search_admin
+6504; 0 0 ACL platform TABLE lexical_registry_compilation search_admin
+277; 1259 27759 TABLE platform lexical_registry_head search_admin
+6505; 0 0 ACL platform TABLE lexical_registry_head search_admin
+278; 1259 27768 TABLE platform lexical_registry_revision search_admin
+6506; 0 0 ACL platform TABLE lexical_registry_revision search_admin
+279; 1259 27785 TABLE platform mutation_journal search_admin
+6507; 0 0 ACL platform TABLE mutation_journal search_admin
+280; 1259 27788 TABLE platform mutation_journal_b0 search_admin
+281; 1259 27791 TABLE platform mutation_journal_b0_local search_admin
+282; 1259 27796 TABLE platform mutation_journal_b1 search_admin
+283; 1259 27799 TABLE platform mutation_journal_b1_local search_admin
+284; 1259 27804 TABLE platform mutation_journal_b2 search_admin
+285; 1259 27807 TABLE platform mutation_journal_b2_local search_admin
+286; 1259 27812 TABLE platform mutation_journal_b3 search_admin
+287; 1259 27815 TABLE platform mutation_journal_b3_local search_admin
+288; 1259 27820 TABLE platform mutation_receipt search_admin
+6508; 0 0 ACL platform TABLE mutation_receipt search_admin
+289; 1259 27829 TABLE platform mutation_receipt_b0 search_admin
+290; 1259 27840 TABLE platform mutation_receipt_b1 search_admin
+291; 1259 27851 TABLE platform mutation_receipt_b2 search_admin
+292; 1259 27862 TABLE platform mutation_receipt_b3 search_admin
+293; 1259 27873 TABLE platform native_catalog_version search_admin
+6509; 0 0 ACL platform TABLE native_catalog_version search_admin
+294; 1259 27880 TABLE platform native_item_version search_admin
+6510; 0 0 ACL platform TABLE native_item_version search_admin
+295; 1259 27887 TABLE platform outbox search_admin
+6511; 0 0 ACL platform TABLE outbox search_admin
+6512; 0 0 ACL platform COLUMN outbox.placement_bucket search_admin
+6513; 0 0 ACL platform COLUMN outbox.tenant_id search_admin
+6514; 0 0 ACL platform COLUMN outbox.source_id search_admin
+6515; 0 0 ACL platform COLUMN outbox.work_id search_admin
+6516; 0 0 ACL platform COLUMN outbox.receipt_id search_admin
+6517; 0 0 ACL platform COLUMN outbox.kind search_admin
+6518; 0 0 ACL platform COLUMN outbox.item_id search_admin
+6519; 0 0 ACL platform COLUMN outbox.incarnation search_admin
+6520; 0 0 ACL platform COLUMN outbox.target_head_revision search_admin
+6521; 0 0 ACL platform COLUMN outbox.placement_epoch search_admin
+6522; 0 0 ACL platform COLUMN outbox.state search_admin
+6523; 0 0 ACL platform COLUMN outbox.created_at search_admin
+6524; 0 0 ACL platform COLUMN outbox.worker_id search_admin
+6525; 0 0 ACL platform COLUMN outbox.lease_token search_admin
+6526; 0 0 ACL platform COLUMN outbox.lease_until search_admin
+6527; 0 0 ACL platform COLUMN outbox.attempts search_admin
+6528; 0 0 ACL platform COLUMN outbox.next_attempt_at search_admin
+6529; 0 0 ACL platform COLUMN outbox.last_error_code search_admin
+6530; 0 0 ACL platform COLUMN outbox.last_error_at search_admin
+6531; 0 0 ACL platform COLUMN outbox.completed_at search_admin
+6532; 0 0 ACL platform COLUMN outbox.projected_revision search_admin
+6533; 0 0 ACL platform COLUMN outbox.projected_head_revision search_admin
+6534; 0 0 ACL platform COLUMN outbox.publication_id search_admin
+6535; 0 0 ACL platform COLUMN outbox.reconciliation_id search_admin
+6536; 0 0 ACL platform COLUMN outbox.catalog_fanout_id search_admin
+296; 1259 27901 TABLE platform outbox_b0 search_admin
+297; 1259 27917 TABLE platform outbox_b1 search_admin
+298; 1259 27933 TABLE platform outbox_b2 search_admin
+299; 1259 27949 TABLE platform outbox_b3 search_admin
+300; 1259 27965 TABLE platform ownership_scope search_admin
+6537; 0 0 ACL platform TABLE ownership_scope search_admin
+6538; 0 0 ACL platform COLUMN ownership_scope.scope_epoch search_admin
+6539; 0 0 ACL platform COLUMN ownership_scope.mutation_revision search_admin
+301; 1259 27982 TABLE platform plan_generation_activation_attempt search_admin
+6540; 0 0 ACL platform TABLE plan_generation_activation_attempt search_admin
+6541; 0 0 ACL platform COLUMN plan_generation_activation_attempt.status search_admin
+6542; 0 0 ACL platform COLUMN plan_generation_activation_attempt.worker_id search_admin
+6543; 0 0 ACL platform COLUMN plan_generation_activation_attempt.lease_token search_admin
+6544; 0 0 ACL platform COLUMN plan_generation_activation_attempt.lease_until search_admin
+6545; 0 0 ACL platform COLUMN plan_generation_activation_attempt.attempts search_admin
+6546; 0 0 ACL platform COLUMN plan_generation_activation_attempt.next_attempt_at search_admin
+6547; 0 0 ACL platform COLUMN plan_generation_activation_attempt.last_error_code search_admin
+6548; 0 0 ACL platform COLUMN plan_generation_activation_attempt.serving_generation_version search_admin
+6549; 0 0 ACL platform COLUMN plan_generation_activation_attempt.updated_at search_admin
+6550; 0 0 ACL platform COLUMN plan_generation_activation_attempt.activated_at search_admin
+6551; 0 0 ACL platform COLUMN plan_generation_activation_attempt.is_current search_admin
+302; 1259 28014 VIEW platform plan_generation_activation search_admin
+6552; 0 0 ACL platform TABLE plan_generation_activation search_admin
+6553; 0 0 ACL platform COLUMN plan_generation_activation.placement_bucket search_admin
+6554; 0 0 ACL platform COLUMN plan_generation_activation.tenant_id search_admin
+6555; 0 0 ACL platform COLUMN plan_generation_activation.generation_activation_id search_admin
+6556; 0 0 ACL platform COLUMN plan_generation_activation.generation_id search_admin
+6557; 0 0 ACL platform COLUMN plan_generation_activation.generation_plan_id search_admin
+6558; 0 0 ACL platform COLUMN plan_generation_activation.activation_intent_id search_admin
+6559; 0 0 ACL platform COLUMN plan_generation_activation.registry_id search_admin
+6560; 0 0 ACL platform COLUMN plan_generation_activation.registry_revision search_admin
+6561; 0 0 ACL platform COLUMN plan_generation_activation.compilation_id search_admin
+6562; 0 0 ACL platform COLUMN plan_generation_activation.compiled_semantic_digest search_admin
+6563; 0 0 ACL platform COLUMN plan_generation_activation.physical_index search_admin
+6564; 0 0 ACL platform COLUMN plan_generation_activation.generation_version search_admin
+6565; 0 0 ACL platform COLUMN plan_generation_activation.generation_epoch search_admin
+6566; 0 0 ACL platform COLUMN plan_generation_activation.schema_version search_admin
+6567; 0 0 ACL platform COLUMN plan_generation_activation.index_contract_digest search_admin
+6568; 0 0 ACL platform COLUMN plan_generation_activation.rebuild_baseline_digest search_admin
+6569; 0 0 ACL platform COLUMN plan_generation_activation.catchup_target_digest search_admin
+6570; 0 0 ACL platform COLUMN plan_generation_activation.validation_id search_admin
+6571; 0 0 ACL platform COLUMN plan_generation_activation.observation_digest search_admin
+6572; 0 0 ACL platform COLUMN plan_generation_activation.validation_completed_at search_admin
+6573; 0 0 ACL platform COLUMN plan_generation_activation.expected_serving_fence search_admin
+6574; 0 0 ACL platform COLUMN plan_generation_activation.previous_generation_id search_admin
+6575; 0 0 ACL platform COLUMN plan_generation_activation.previous_generation_version search_admin
+6576; 0 0 ACL platform COLUMN plan_generation_activation.previous_generation_epoch search_admin
+6577; 0 0 ACL platform COLUMN plan_generation_activation.previous_generation_activated_at search_admin
+6578; 0 0 ACL platform COLUMN plan_generation_activation.requested_principal_id search_admin
+6579; 0 0 ACL platform COLUMN plan_generation_activation.requested_source_id search_admin
+6580; 0 0 ACL platform COLUMN plan_generation_activation.requested_request_id search_admin
+6581; 0 0 ACL platform COLUMN plan_generation_activation.status search_admin
+6582; 0 0 ACL platform COLUMN plan_generation_activation.worker_id search_admin
+6583; 0 0 ACL platform COLUMN plan_generation_activation.lease_token search_admin
+6584; 0 0 ACL platform COLUMN plan_generation_activation.lease_until search_admin
+6585; 0 0 ACL platform COLUMN plan_generation_activation.attempts search_admin
+6586; 0 0 ACL platform COLUMN plan_generation_activation.next_attempt_at search_admin
+6587; 0 0 ACL platform COLUMN plan_generation_activation.last_error_code search_admin
+6588; 0 0 ACL platform COLUMN plan_generation_activation.serving_generation_version search_admin
+6589; 0 0 ACL platform COLUMN plan_generation_activation.created_at search_admin
+6590; 0 0 ACL platform COLUMN plan_generation_activation.updated_at search_admin
+6591; 0 0 ACL platform COLUMN plan_generation_activation.activated_at search_admin
+6592; 0 0 ACL platform COLUMN plan_generation_activation.attempt_number search_admin
+6593; 0 0 ACL platform COLUMN plan_generation_activation.supersedes_id search_admin
+6594; 0 0 ACL platform COLUMN plan_generation_activation.is_current search_admin
+303; 1259 28019 TABLE platform projection_transition search_admin
+6595; 0 0 ACL platform TABLE projection_transition search_admin
+304; 1259 28024 TABLE platform projection_transition_b0 search_admin
+305; 1259 28031 TABLE platform projection_transition_b1 search_admin
+306; 1259 28038 TABLE platform projection_transition_b2 search_admin
+307; 1259 28045 TABLE platform projection_transition_b3 search_admin
+308; 1259 28052 TABLE platform publication search_admin
+6596; 0 0 ACL platform TABLE publication search_admin
+309; 1259 28065 TABLE platform publication_b0 search_admin
+310; 1259 28080 TABLE platform publication_b1 search_admin
+311; 1259 28095 TABLE platform publication_b2 search_admin
+312; 1259 28110 TABLE platform publication_b3 search_admin
+313; 1259 28125 TABLE platform publication_item search_admin
+6597; 0 0 ACL platform TABLE publication_item search_admin
+314; 1259 28131 TABLE platform publication_item_b0 search_admin
+315; 1259 28139 TABLE platform publication_item_b1 search_admin
+316; 1259 28147 TABLE platform publication_item_b2 search_admin
+317; 1259 28155 TABLE platform publication_item_b3 search_admin
+318; 1259 28163 TABLE platform publication_journal search_admin
+6598; 0 0 ACL platform TABLE publication_journal search_admin
+319; 1259 28166 TABLE platform publication_journal_b0 search_admin
+320; 1259 28171 TABLE platform publication_journal_b1 search_admin
+321; 1259 28176 TABLE platform publication_journal_b2 search_admin
+322; 1259 28181 TABLE platform publication_journal_b3 search_admin
+323; 1259 28186 TABLE platform reconciliation_cursor search_admin
+6599; 0 0 ACL platform TABLE reconciliation_cursor search_admin
+324; 1259 28194 TABLE platform reconciliation_work search_admin
+6600; 0 0 ACL platform TABLE reconciliation_work search_admin
+325; 1259 28209 TABLE platform reconciliation_work_b0 search_admin
+326; 1259 28226 TABLE platform reconciliation_work_b1 search_admin
+327; 1259 28243 TABLE platform reconciliation_work_b2 search_admin
+328; 1259 28260 TABLE platform reconciliation_work_b3 search_admin
+357; 1259 32771 TABLE platform search_budget_policy search_admin
+329; 1259 28277 TABLE platform search_cursor search_admin
+6601; 0 0 ACL platform TABLE search_cursor search_admin
+330; 1259 28292 TABLE platform search_generation search_admin
+6602; 0 0 ACL platform TABLE search_generation search_admin
+6603; 0 0 ACL platform COLUMN search_generation.placement_bucket search_admin
+6604; 0 0 ACL platform COLUMN search_generation.tenant_id search_admin
+6605; 0 0 ACL platform COLUMN search_generation.generation_id search_admin
+6606; 0 0 ACL platform COLUMN search_generation.physical_index search_admin
+6607; 0 0 ACL platform COLUMN search_generation.state search_admin
+6608; 0 0 ACL platform COLUMN search_generation.version search_admin
+6609; 0 0 ACL platform COLUMN search_generation.seed_cursor search_admin
+6610; 0 0 ACL platform COLUMN search_generation.seeding_complete search_admin
+6611; 0 0 ACL platform COLUMN search_generation.activated_at search_admin
+6612; 0 0 ACL platform COLUMN search_generation.retained_at search_admin
+6613; 0 0 ACL platform COLUMN search_generation.generation_plan_id search_admin
+6614; 0 0 ACL platform COLUMN search_generation.registry_id search_admin
+6615; 0 0 ACL platform COLUMN search_generation.activation_id search_admin
+6616; 0 0 ACL platform COLUMN search_generation.target_registry_revision search_admin
+6617; 0 0 ACL platform COLUMN search_generation.target_registry_semantic_digest search_admin
+6618; 0 0 ACL platform COLUMN search_generation.compilation_id search_admin
+6619; 0 0 ACL platform COLUMN search_generation.compiler_version search_admin
+6620; 0 0 ACL platform COLUMN search_generation.artifact_schema_version search_admin
+6621; 0 0 ACL platform COLUMN search_generation.compiled_semantic_digest search_admin
+6622; 0 0 ACL platform COLUMN search_generation.planning_policy_version search_admin
+6623; 0 0 ACL platform COLUMN search_generation.planned_transition search_admin
+6624; 0 0 ACL platform COLUMN search_generation.construction_principal_id search_admin
+6625; 0 0 ACL platform COLUMN search_generation.construction_source_id search_admin
+6626; 0 0 ACL platform COLUMN search_generation.construction_request_id search_admin
+359; 1259 32802 TABLE platform search_request_lease search_admin
+358; 1259 32789 TABLE platform search_tenant_budget search_admin
+331; 1259 28318 TABLE platform serving_baseline search_admin
+6627; 0 0 ACL platform TABLE serving_baseline search_admin
+332; 1259 28334 TABLE platform serving_compatibility_analysis search_admin
+6628; 0 0 ACL platform TABLE serving_compatibility_analysis search_admin
+333; 1259 28345 TABLE platform snapshot search_admin
+6629; 0 0 ACL platform TABLE snapshot search_admin
+6630; 0 0 ACL platform COLUMN snapshot.status search_admin
+6631; 0 0 ACL platform COLUMN snapshot.expected_chunk_count search_admin
+6632; 0 0 ACL platform COLUMN snapshot.expected_item_count search_admin
+6633; 0 0 ACL platform COLUMN snapshot.manifest_hash search_admin
+6634; 0 0 ACL platform COLUMN snapshot.failure_reason search_admin
+6635; 0 0 ACL platform COLUMN snapshot.completed_at search_admin
+334; 1259 28363 TABLE platform snapshot_apply search_admin
+6636; 0 0 ACL platform TABLE snapshot_apply search_admin
+6637; 0 0 ACL platform COLUMN snapshot_apply.status search_admin
+6638; 0 0 ACL platform COLUMN snapshot_apply.phase search_admin
+6639; 0 0 ACL platform COLUMN snapshot_apply.cursor_item_id search_admin
+6640; 0 0 ACL platform COLUMN snapshot_apply.created_count search_admin
+6641; 0 0 ACL platform COLUMN snapshot_apply.updated_count search_admin
+6642; 0 0 ACL platform COLUMN snapshot_apply.unchanged_count search_admin
+6643; 0 0 ACL platform COLUMN snapshot_apply.deleted_count search_admin
+6644; 0 0 ACL platform COLUMN snapshot_apply.recreated_count search_admin
+6645; 0 0 ACL platform COLUMN snapshot_apply.batches_completed search_admin
+6646; 0 0 ACL platform COLUMN snapshot_apply.worker_id search_admin
+6647; 0 0 ACL platform COLUMN snapshot_apply.lease_token search_admin
+6648; 0 0 ACL platform COLUMN snapshot_apply.lease_until search_admin
+6649; 0 0 ACL platform COLUMN snapshot_apply.attempts search_admin
+6650; 0 0 ACL platform COLUMN snapshot_apply.next_attempt_at search_admin
+6651; 0 0 ACL platform COLUMN snapshot_apply.last_error_code search_admin
+6652; 0 0 ACL platform COLUMN snapshot_apply.failure_reason search_admin
+6653; 0 0 ACL platform COLUMN snapshot_apply.started_at search_admin
+6654; 0 0 ACL platform COLUMN snapshot_apply.updated_at search_admin
+6655; 0 0 ACL platform COLUMN snapshot_apply.completed_at search_admin
+6656; 0 0 ACL platform COLUMN snapshot_apply.current_mutation_revision search_admin
+335; 1259 28390 TABLE platform snapshot_chunk search_admin
+6657; 0 0 ACL platform TABLE snapshot_chunk search_admin
+336; 1259 28399 TABLE platform snapshot_item search_admin
+6658; 0 0 ACL platform TABLE snapshot_item search_admin
+337; 1259 28407 TABLE platform snapshot_publication search_admin
+6659; 0 0 ACL platform TABLE snapshot_publication search_admin
+338; 1259 28414 TABLE platform source_registration search_admin
+6660; 0 0 ACL platform TABLE source_registration search_admin
+339; 1259 28425 TABLE platform source_search_policy search_admin
+6661; 0 0 ACL platform TABLE source_search_policy search_admin
+340; 1259 28432 TABLE platform tenant search_admin
+6662; 0 0 ACL platform TABLE tenant search_admin
+341; 1259 28442 TABLE platform visibility_progress search_admin
+6663; 0 0 ACL platform TABLE visibility_progress search_admin
+6664; 0 0 ACL platform COLUMN visibility_progress.projection_revision search_admin
+6665; 0 0 ACL platform COLUMN visibility_progress.canonical_revision search_admin
+6666; 0 0 ACL platform COLUMN visibility_progress.incarnation search_admin
+6667; 0 0 ACL platform COLUMN visibility_progress.materialization_hash search_admin
+6668; 0 0 ACL platform COLUMN visibility_progress.document_hash search_admin
+6669; 0 0 ACL platform COLUMN visibility_progress.visible_at search_admin
+342; 1259 28445 TABLE platform visibility_progress_b0 search_admin
+343; 1259 28450 TABLE platform visibility_progress_b1 search_admin
+344; 1259 28455 TABLE platform visibility_progress_b2 search_admin
+345; 1259 28460 TABLE platform visibility_progress_b3 search_admin
+346; 1259 28465 TABLE platform visibility_transition search_admin
+6670; 0 0 ACL platform TABLE visibility_transition search_admin
+347; 1259 28469 TABLE platform visibility_transition_b0 search_admin
+348; 1259 28475 TABLE platform visibility_transition_b1 search_admin
+349; 1259 28481 TABLE platform visibility_transition_b2 search_admin
+350; 1259 28487 TABLE platform visibility_transition_b3 search_admin
+351; 1259 28493 TABLE platform visibility_work search_admin
+6671; 0 0 ACL platform TABLE visibility_work search_admin
+6672; 0 0 ACL platform COLUMN visibility_work.state search_admin
+6673; 0 0 ACL platform COLUMN visibility_work.worker_id search_admin
+6674; 0 0 ACL platform COLUMN visibility_work.lease_token search_admin
+6675; 0 0 ACL platform COLUMN visibility_work.lease_until search_admin
+6676; 0 0 ACL platform COLUMN visibility_work.attempts search_admin
+6677; 0 0 ACL platform COLUMN visibility_work.next_attempt_at search_admin
+6678; 0 0 ACL platform COLUMN visibility_work.last_error_code search_admin
+6679; 0 0 ACL platform COLUMN visibility_work.completed_at search_admin
+352; 1259 28503 TABLE platform visibility_work_b0 search_admin
+353; 1259 28515 TABLE platform visibility_work_b1 search_admin
+354; 1259 28527 TABLE platform visibility_work_b2 search_admin
+355; 1259 28539 TABLE platform visibility_work_b3 search_admin
+356; 1259 28551 TABLE public alembic_version search_admin
+6680; 0 0 ACL public TABLE alembic_version search_admin
+3817; 0 0 TABLE ATTACH platform canonical_item_b0 search_admin
+3818; 0 0 TABLE ATTACH platform canonical_item_b1 search_admin
+3819; 0 0 TABLE ATTACH platform canonical_item_b2 search_admin
+3820; 0 0 TABLE ATTACH platform canonical_item_b3 search_admin
+3821; 0 0 TABLE ATTACH platform index_progress_b0 search_admin
+3822; 0 0 TABLE ATTACH platform index_progress_b1 search_admin
+3823; 0 0 TABLE ATTACH platform index_progress_b2 search_admin
+3824; 0 0 TABLE ATTACH platform index_progress_b3 search_admin
+3825; 0 0 TABLE ATTACH platform index_transition_b0 search_admin
+3826; 0 0 TABLE ATTACH platform index_transition_b1 search_admin
+3827; 0 0 TABLE ATTACH platform index_transition_b2 search_admin
+3828; 0 0 TABLE ATTACH platform index_transition_b3 search_admin
+3829; 0 0 TABLE ATTACH platform index_work_b0 search_admin
+3830; 0 0 TABLE ATTACH platform index_work_b1 search_admin
+3831; 0 0 TABLE ATTACH platform index_work_b2 search_admin
+3832; 0 0 TABLE ATTACH platform index_work_b3 search_admin
+3833; 0 0 TABLE ATTACH platform item_materialization_b0 search_admin
+3834; 0 0 TABLE ATTACH platform item_materialization_b1 search_admin
+3835; 0 0 TABLE ATTACH platform item_materialization_b2 search_admin
+3836; 0 0 TABLE ATTACH platform item_materialization_b3 search_admin
+3837; 0 0 TABLE ATTACH platform mutation_journal_b0 search_admin
+3838; 0 0 TABLE ATTACH platform mutation_journal_b0_local search_admin
+3839; 0 0 TABLE ATTACH platform mutation_journal_b1 search_admin
+3840; 0 0 TABLE ATTACH platform mutation_journal_b1_local search_admin
+3841; 0 0 TABLE ATTACH platform mutation_journal_b2 search_admin
+3842; 0 0 TABLE ATTACH platform mutation_journal_b2_local search_admin
+3843; 0 0 TABLE ATTACH platform mutation_journal_b3 search_admin
+3844; 0 0 TABLE ATTACH platform mutation_journal_b3_local search_admin
+3845; 0 0 TABLE ATTACH platform mutation_receipt_b0 search_admin
+3846; 0 0 TABLE ATTACH platform mutation_receipt_b1 search_admin
+3847; 0 0 TABLE ATTACH platform mutation_receipt_b2 search_admin
+3848; 0 0 TABLE ATTACH platform mutation_receipt_b3 search_admin
+3849; 0 0 TABLE ATTACH platform outbox_b0 search_admin
+3850; 0 0 TABLE ATTACH platform outbox_b1 search_admin
+3851; 0 0 TABLE ATTACH platform outbox_b2 search_admin
+3852; 0 0 TABLE ATTACH platform outbox_b3 search_admin
+3853; 0 0 TABLE ATTACH platform projection_transition_b0 search_admin
+3854; 0 0 TABLE ATTACH platform projection_transition_b1 search_admin
+3855; 0 0 TABLE ATTACH platform projection_transition_b2 search_admin
+3856; 0 0 TABLE ATTACH platform projection_transition_b3 search_admin
+3857; 0 0 TABLE ATTACH platform publication_b0 search_admin
+3858; 0 0 TABLE ATTACH platform publication_b1 search_admin
+3859; 0 0 TABLE ATTACH platform publication_b2 search_admin
+3860; 0 0 TABLE ATTACH platform publication_b3 search_admin
+3861; 0 0 TABLE ATTACH platform publication_item_b0 search_admin
+3862; 0 0 TABLE ATTACH platform publication_item_b1 search_admin
+3863; 0 0 TABLE ATTACH platform publication_item_b2 search_admin
+3864; 0 0 TABLE ATTACH platform publication_item_b3 search_admin
+3865; 0 0 TABLE ATTACH platform publication_journal_b0 search_admin
+3866; 0 0 TABLE ATTACH platform publication_journal_b1 search_admin
+3867; 0 0 TABLE ATTACH platform publication_journal_b2 search_admin
+3868; 0 0 TABLE ATTACH platform publication_journal_b3 search_admin
+3869; 0 0 TABLE ATTACH platform reconciliation_work_b0 search_admin
+3870; 0 0 TABLE ATTACH platform reconciliation_work_b1 search_admin
+3871; 0 0 TABLE ATTACH platform reconciliation_work_b2 search_admin
+3872; 0 0 TABLE ATTACH platform reconciliation_work_b3 search_admin
+3873; 0 0 TABLE ATTACH platform visibility_progress_b0 search_admin
+3874; 0 0 TABLE ATTACH platform visibility_progress_b1 search_admin
+3875; 0 0 TABLE ATTACH platform visibility_progress_b2 search_admin
+3876; 0 0 TABLE ATTACH platform visibility_progress_b3 search_admin
+3877; 0 0 TABLE ATTACH platform visibility_transition_b0 search_admin
+3878; 0 0 TABLE ATTACH platform visibility_transition_b1 search_admin
+3879; 0 0 TABLE ATTACH platform visibility_transition_b2 search_admin
+3880; 0 0 TABLE ATTACH platform visibility_transition_b3 search_admin
+3881; 0 0 TABLE ATTACH platform visibility_work_b0 search_admin
+3882; 0 0 TABLE ATTACH platform visibility_work_b1 search_admin
+3883; 0 0 TABLE ATTACH platform visibility_work_b2 search_admin
+3884; 0 0 TABLE ATTACH platform visibility_work_b3 search_admin
+6061; 0 26987 TABLE DATA platform bulk_chunk search_admin
+6062; 0 26994 TABLE DATA platform bulk_operation search_admin
+6063; 0 27009 TABLE DATA platform bulk_outcome search_admin
+6064; 0 27032 TABLE DATA platform canonical_item_b0 search_admin
+6065; 0 27052 TABLE DATA platform canonical_item_b1 search_admin
+6066; 0 27072 TABLE DATA platform canonical_item_b2 search_admin
+6067; 0 27092 TABLE DATA platform canonical_item_b3 search_admin
+6068; 0 27112 TABLE DATA platform catalog_brand search_admin
+6069; 0 27119 TABLE DATA platform catalog_category search_admin
+6070; 0 27126 TABLE DATA platform catalog_edge search_admin
+6071; 0 27131 TABLE DATA platform catalog_fanout search_admin
+6072; 0 27142 TABLE DATA platform catalog_group search_admin
+6073; 0 27149 TABLE DATA platform catalog_identity search_admin
+6074; 0 27160 TABLE DATA platform catalog_inventory search_admin
+6075; 0 27168 TABLE DATA platform catalog_model search_admin
+6076; 0 27175 TABLE DATA platform catalog_object search_admin
+6077; 0 27183 TABLE DATA platform catalog_offer search_admin
+6078; 0 27201 TABLE DATA platform catalog_offer_set search_admin
+6079; 0 27207 TABLE DATA platform catalog_ordering search_admin
+6080; 0 27214 TABLE DATA platform catalog_receipt search_admin
+6081; 0 27220 TABLE DATA platform catalog_taxonomy search_admin
+6082; 0 27227 TABLE DATA platform generation_abandonment search_admin
+6083; 0 27239 TABLE DATA platform generation_activation search_admin
+6084; 0 27246 TABLE DATA platform generation_catchup_attempt search_admin
+6085; 0 27291 TABLE DATA platform generation_cleanup search_admin
+6086; 0 27317 TABLE DATA platform generation_index_construction search_admin
+6087; 0 27338 TABLE DATA platform generation_plan search_admin
+6088; 0 27364 TABLE DATA platform generation_rebuild search_admin
+6089; 0 27393 TABLE DATA platform generation_rebuild_item search_admin
+6090; 0 27401 TABLE DATA platform generation_retirement search_admin
+6091; 0 27422 TABLE DATA platform generation_rollback search_admin
+6092; 0 27469 TABLE DATA platform generation_transition search_admin
+6093; 0 27475 TABLE DATA platform generation_validation_attempt search_admin
+6094; 0 27538 TABLE DATA platform index_progress_b0 search_admin
+6095; 0 27543 TABLE DATA platform index_progress_b1 search_admin
+6096; 0 27548 TABLE DATA platform index_progress_b2 search_admin
+6097; 0 27553 TABLE DATA platform index_progress_b3 search_admin
+6098; 0 27562 TABLE DATA platform index_transition_b0 search_admin
+6099; 0 27568 TABLE DATA platform index_transition_b1 search_admin
+6100; 0 27574 TABLE DATA platform index_transition_b2 search_admin
+6101; 0 27580 TABLE DATA platform index_transition_b3 search_admin
+6102; 0 27596 TABLE DATA platform index_work_b0 search_admin
+6103; 0 27608 TABLE DATA platform index_work_b1 search_admin
+6104; 0 27620 TABLE DATA platform index_work_b2 search_admin
+6105; 0 27632 TABLE DATA platform index_work_b3 search_admin
+6106; 0 27657 TABLE DATA platform item_materialization_b0 search_admin
+6107; 0 27672 TABLE DATA platform item_materialization_b1 search_admin
+6108; 0 27687 TABLE DATA platform item_materialization_b2 search_admin
+6109; 0 27702 TABLE DATA platform item_materialization_b3 search_admin
+6110; 0 27717 TABLE DATA platform lexical_registry_activation_intent search_admin
+6111; 0 27727 TABLE DATA platform lexical_registry_compatibility_analysis search_admin
+6112; 0 27743 TABLE DATA platform lexical_registry_compilation search_admin
+6113; 0 27759 TABLE DATA platform lexical_registry_head search_admin
+6114; 0 27768 TABLE DATA platform lexical_registry_revision search_admin
+6115; 0 27791 TABLE DATA platform mutation_journal_b0_local search_admin
+6116; 0 27799 TABLE DATA platform mutation_journal_b1_local search_admin
+6117; 0 27807 TABLE DATA platform mutation_journal_b2_local search_admin
+6118; 0 27815 TABLE DATA platform mutation_journal_b3_local search_admin
+6119; 0 27829 TABLE DATA platform mutation_receipt_b0 search_admin
+6120; 0 27840 TABLE DATA platform mutation_receipt_b1 search_admin
+6121; 0 27851 TABLE DATA platform mutation_receipt_b2 search_admin
+6122; 0 27862 TABLE DATA platform mutation_receipt_b3 search_admin
+6123; 0 27873 TABLE DATA platform native_catalog_version search_admin
+6124; 0 27880 TABLE DATA platform native_item_version search_admin
+6125; 0 27901 TABLE DATA platform outbox_b0 search_admin
+6126; 0 27917 TABLE DATA platform outbox_b1 search_admin
+6127; 0 27933 TABLE DATA platform outbox_b2 search_admin
+6128; 0 27949 TABLE DATA platform outbox_b3 search_admin
+6129; 0 27965 TABLE DATA platform ownership_scope search_admin
+6130; 0 27982 TABLE DATA platform plan_generation_activation_attempt search_admin
+6131; 0 28024 TABLE DATA platform projection_transition_b0 search_admin
+6132; 0 28031 TABLE DATA platform projection_transition_b1 search_admin
+6133; 0 28038 TABLE DATA platform projection_transition_b2 search_admin
+6134; 0 28045 TABLE DATA platform projection_transition_b3 search_admin
+6135; 0 28065 TABLE DATA platform publication_b0 search_admin
+6136; 0 28080 TABLE DATA platform publication_b1 search_admin
+6137; 0 28095 TABLE DATA platform publication_b2 search_admin
+6138; 0 28110 TABLE DATA platform publication_b3 search_admin
+6139; 0 28131 TABLE DATA platform publication_item_b0 search_admin
+6140; 0 28139 TABLE DATA platform publication_item_b1 search_admin
+6141; 0 28147 TABLE DATA platform publication_item_b2 search_admin
+6142; 0 28155 TABLE DATA platform publication_item_b3 search_admin
+6143; 0 28166 TABLE DATA platform publication_journal_b0 search_admin
+6144; 0 28171 TABLE DATA platform publication_journal_b1 search_admin
+6145; 0 28176 TABLE DATA platform publication_journal_b2 search_admin
+6146; 0 28181 TABLE DATA platform publication_journal_b3 search_admin
+6147; 0 28186 TABLE DATA platform reconciliation_cursor search_admin
+6148; 0 28209 TABLE DATA platform reconciliation_work_b0 search_admin
+6149; 0 28226 TABLE DATA platform reconciliation_work_b1 search_admin
+6150; 0 28243 TABLE DATA platform reconciliation_work_b2 search_admin
+6151; 0 28260 TABLE DATA platform reconciliation_work_b3 search_admin
+6177; 0 32771 TABLE DATA platform search_budget_policy search_admin
+6152; 0 28277 TABLE DATA platform search_cursor search_admin
+6153; 0 28292 TABLE DATA platform search_generation search_admin
+6179; 0 32802 TABLE DATA platform search_request_lease search_admin
+6178; 0 32789 TABLE DATA platform search_tenant_budget search_admin
+6154; 0 28318 TABLE DATA platform serving_baseline search_admin
+6155; 0 28334 TABLE DATA platform serving_compatibility_analysis search_admin
+6156; 0 28345 TABLE DATA platform snapshot search_admin
+6157; 0 28363 TABLE DATA platform snapshot_apply search_admin
+6158; 0 28390 TABLE DATA platform snapshot_chunk search_admin
+6159; 0 28399 TABLE DATA platform snapshot_item search_admin
+6160; 0 28407 TABLE DATA platform snapshot_publication search_admin
+6161; 0 28414 TABLE DATA platform source_registration search_admin
+6162; 0 28425 TABLE DATA platform source_search_policy search_admin
+6163; 0 28432 TABLE DATA platform tenant search_admin
+6164; 0 28445 TABLE DATA platform visibility_progress_b0 search_admin
+6165; 0 28450 TABLE DATA platform visibility_progress_b1 search_admin
+6166; 0 28455 TABLE DATA platform visibility_progress_b2 search_admin
+6167; 0 28460 TABLE DATA platform visibility_progress_b3 search_admin
+6168; 0 28469 TABLE DATA platform visibility_transition_b0 search_admin
+6169; 0 28475 TABLE DATA platform visibility_transition_b1 search_admin
+6170; 0 28481 TABLE DATA platform visibility_transition_b2 search_admin
+6171; 0 28487 TABLE DATA platform visibility_transition_b3 search_admin
+6172; 0 28503 TABLE DATA platform visibility_work_b0 search_admin
+6173; 0 28515 TABLE DATA platform visibility_work_b1 search_admin
+6174; 0 28527 TABLE DATA platform visibility_work_b2 search_admin
+6175; 0 28539 TABLE DATA platform visibility_work_b3 search_admin
+6176; 0 28551 TABLE DATA public alembic_version search_admin
+4813; 2606 28556 CONSTRAINT platform bulk_chunk bulk_chunk_pkey search_admin
+4815; 2606 28558 CONSTRAINT platform bulk_operation bulk_operation_pkey search_admin
+4817; 2606 28560 CONSTRAINT platform bulk_outcome bulk_outcome_pkey search_admin
+4819; 2606 28562 CONSTRAINT platform canonical_item canonical_item_pkey search_admin
+4826; 2606 28564 CONSTRAINT platform canonical_item_b0 canonical_item_b0_pkey search_admin
+4821; 2606 28566 CONSTRAINT platform canonical_item canonical_item_placement_bucket_tenant_id_source_id_item_id_key search_admin
+4828; 2606 28568 CONSTRAINT platform canonical_item_b0 canonical_item_b0_placement_bucket_tenant_id_source_id_item_key search_admin
+4833; 2606 28570 CONSTRAINT platform canonical_item_b1 canonical_item_b1_pkey search_admin
+4835; 2606 28572 CONSTRAINT platform canonical_item_b1 canonical_item_b1_placement_bucket_tenant_id_source_id_item_key search_admin
+4840; 2606 28574 CONSTRAINT platform canonical_item_b2 canonical_item_b2_pkey search_admin
+4842; 2606 28576 CONSTRAINT platform canonical_item_b2 canonical_item_b2_placement_bucket_tenant_id_source_id_item_key search_admin
+4847; 2606 28578 CONSTRAINT platform canonical_item_b3 canonical_item_b3_pkey search_admin
+4849; 2606 28580 CONSTRAINT platform canonical_item_b3 canonical_item_b3_placement_bucket_tenant_id_source_id_item_key search_admin
+4854; 2606 28582 CONSTRAINT platform catalog_brand catalog_brand_pkey search_admin
+4856; 2606 28584 CONSTRAINT platform catalog_category catalog_category_pkey search_admin
+4858; 2606 28586 CONSTRAINT platform catalog_edge catalog_edge_pkey search_admin
+4861; 2606 28588 CONSTRAINT platform catalog_fanout catalog_fanout_pkey search_admin
+4863; 2606 28590 CONSTRAINT platform catalog_fanout catalog_fanout_tenant_id_root_work_entity_type_entity_id_key search_admin
+4865; 2606 28592 CONSTRAINT platform catalog_group catalog_group_pkey search_admin
+4867; 2606 28594 CONSTRAINT platform catalog_identity catalog_identity_pkey search_admin
+4869; 2606 28596 CONSTRAINT platform catalog_identity catalog_identity_tenant_id_source_id_entity_type_entity_id_key search_admin
+4871; 2606 28598 CONSTRAINT platform catalog_inventory catalog_inventory_pkey search_admin
+4873; 2606 28600 CONSTRAINT platform catalog_model catalog_model_pkey search_admin
+4875; 2606 28602 CONSTRAINT platform catalog_object catalog_object_pkey search_admin
+4877; 2606 28604 CONSTRAINT platform catalog_offer catalog_offer_pkey search_admin
+4879; 2606 28606 CONSTRAINT platform catalog_offer_set catalog_offer_set_pkey search_admin
+4881; 2606 28608 CONSTRAINT platform catalog_ordering catalog_ordering_pkey search_admin
+4883; 2606 28610 CONSTRAINT platform catalog_receipt catalog_receipt_pkey search_admin
+4885; 2606 28612 CONSTRAINT platform catalog_taxonomy catalog_taxonomy_pkey search_admin
+5030; 2606 28614 CONSTRAINT platform lexical_registry_compilation compilation_provenance_key search_admin
+4887; 2606 28616 CONSTRAINT platform generation_abandonment generation_abandonment_pkey search_admin
+4889; 2606 28618 CONSTRAINT platform generation_abandonment generation_abandonment_placement_bucket_tenant_id_generatio_key search_admin
+4891; 2606 28620 CONSTRAINT platform generation_abandonment generation_abandonment_tenant_id_abandonment_id_key search_admin
+4894; 2606 28622 CONSTRAINT platform generation_activation generation_activation_pkey search_admin
+4896; 2606 28624 CONSTRAINT platform generation_activation generation_activation_placement_bucket_tenant_id_generation_key search_admin
+4901; 2606 28626 CONSTRAINT platform generation_catchup_attempt generation_catchup_pkey search_admin
+4904; 2606 28628 CONSTRAINT platform generation_catchup_attempt generation_catchup_tenant_id_catchup_id_key search_admin
+4906; 2606 28630 CONSTRAINT platform generation_catchup_attempt generation_catchup_tenant_id_generation_id_attempt_number_key search_admin
+4908; 2606 28632 CONSTRAINT platform generation_cleanup generation_cleanup_cleanup_id_key search_admin
+4912; 2606 28634 CONSTRAINT platform generation_cleanup generation_cleanup_physical_index_key search_admin
+4914; 2606 28636 CONSTRAINT platform generation_cleanup generation_cleanup_pkey search_admin
+4918; 2606 28638 CONSTRAINT platform generation_index_construction generation_index_construction_physical_index_key search_admin
+4920; 2606 28640 CONSTRAINT platform generation_index_construction generation_index_construction_pkey search_admin
+4922; 2606 28642 CONSTRAINT platform generation_index_construction generation_index_construction_tenant_id_generation_plan_id_key search_admin
+4925; 2606 28644 CONSTRAINT platform generation_plan generation_plan_construction_key search_admin
+4927; 2606 28646 CONSTRAINT platform generation_plan generation_plan_pkey search_admin
+4934; 2606 28648 CONSTRAINT platform generation_rebuild_item generation_rebuild_item_pkey search_admin
+4931; 2606 28650 CONSTRAINT platform generation_rebuild generation_rebuild_pkey search_admin
+4937; 2606 28652 CONSTRAINT platform generation_retirement generation_retirement_pkey search_admin
+4939; 2606 28654 CONSTRAINT platform generation_retirement generation_retirement_retirement_id_key search_admin
+4943; 2606 28656 CONSTRAINT platform generation_rollback generation_rollback_pkey search_admin
+4945; 2606 28658 CONSTRAINT platform generation_rollback generation_rollback_rollback_id_key search_admin
+4947; 2606 28660 CONSTRAINT platform generation_transition generation_transition_pkey search_admin
+4949; 2606 28662 CONSTRAINT platform generation_transition generation_transition_state_key search_admin
+4954; 2606 28664 CONSTRAINT platform generation_validation_attempt generation_validation_id_unique search_admin
+4956; 2606 28666 CONSTRAINT platform generation_validation_attempt generation_validation_pkey search_admin
+4958; 2606 28668 CONSTRAINT platform generation_validation_attempt generation_validation_tenant_id_generation_id_attempt_numbe_key search_admin
+4960; 2606 28670 CONSTRAINT platform generation_validation_attempt generation_validation_tenant_id_validation_id_key search_admin
+4963; 2606 28672 CONSTRAINT platform index_progress index_progress_pkey search_admin
+4965; 2606 28674 CONSTRAINT platform index_progress_b0 index_progress_b0_pkey search_admin
+4968; 2606 28676 CONSTRAINT platform index_progress_b1 index_progress_b1_pkey search_admin
+4971; 2606 28678 CONSTRAINT platform index_progress_b2 index_progress_b2_pkey search_admin
+4974; 2606 28680 CONSTRAINT platform index_progress_b3 index_progress_b3_pkey search_admin
+4977; 2606 28682 CONSTRAINT platform index_transition index_transition_pkey search_admin
+4979; 2606 28684 CONSTRAINT platform index_transition_b0 index_transition_b0_pkey search_admin
+4981; 2606 28686 CONSTRAINT platform index_transition_b1 index_transition_b1_pkey search_admin
+4983; 2606 28688 CONSTRAINT platform index_transition_b2 index_transition_b2_pkey search_admin
+4985; 2606 28690 CONSTRAINT platform index_transition_b3 index_transition_b3_pkey search_admin
+4990; 2606 28692 CONSTRAINT platform index_work index_work_pkey search_admin
+4992; 2606 28694 CONSTRAINT platform index_work_b0 index_work_b0_pkey search_admin
+4997; 2606 28696 CONSTRAINT platform index_work_b1 index_work_b1_pkey search_admin
+5002; 2606 28698 CONSTRAINT platform index_work_b2 index_work_b2_pkey search_admin
+5007; 2606 28700 CONSTRAINT platform index_work_b3 index_work_b3_pkey search_admin
+5012; 2606 28702 CONSTRAINT platform item_materialization item_materialization_pkey search_admin
+5014; 2606 28704 CONSTRAINT platform item_materialization_b0 item_materialization_b0_pkey search_admin
+5016; 2606 28706 CONSTRAINT platform item_materialization_b1 item_materialization_b1_pkey search_admin
+5018; 2606 28708 CONSTRAINT platform item_materialization_b2 item_materialization_b2_pkey search_admin
+5020; 2606 28710 CONSTRAINT platform item_materialization_b3 item_materialization_b3_pkey search_admin
+5022; 2606 28712 CONSTRAINT platform lexical_registry_activation_intent lexical_registry_activation_intent_pkey search_admin
+5025; 2606 28714 CONSTRAINT platform lexical_registry_activation_intent lexical_registry_activation_target_key search_admin
+5028; 2606 28716 CONSTRAINT platform lexical_registry_compatibility_analysis lexical_registry_compatibility_analysis_pkey search_admin
+5032; 2606 28718 CONSTRAINT platform lexical_registry_compilation lexical_registry_compilation_pkey search_admin
+5035; 2606 28720 CONSTRAINT platform lexical_registry_head lexical_registry_head_pkey search_admin
+5037; 2606 28722 CONSTRAINT platform lexical_registry_revision lexical_registry_revision_pkey search_admin
+5039; 2606 28724 CONSTRAINT platform lexical_registry_revision lexical_registry_revision_tenant_id_registry_id_publication_key search_admin
+5041; 2606 28726 CONSTRAINT platform lexical_registry_revision lexical_registry_revision_tenant_id_registry_id_revision_se_key search_admin
+5043; 2606 28728 CONSTRAINT platform mutation_journal mutation_journal_pkey search_admin
+5045; 2606 28730 CONSTRAINT platform mutation_journal_b0 mutation_journal_b0_pkey search_admin
+5047; 2606 28732 CONSTRAINT platform mutation_journal_b0_local mutation_journal_b0_local_pkey search_admin
+5049; 2606 28734 CONSTRAINT platform mutation_journal_b1 mutation_journal_b1_pkey search_admin
+5051; 2606 28736 CONSTRAINT platform mutation_journal_b1_local mutation_journal_b1_local_pkey search_admin
+5053; 2606 28738 CONSTRAINT platform mutation_journal_b2 mutation_journal_b2_pkey search_admin
+5055; 2606 28740 CONSTRAINT platform mutation_journal_b2_local mutation_journal_b2_local_pkey search_admin
+5057; 2606 28742 CONSTRAINT platform mutation_journal_b3 mutation_journal_b3_pkey search_admin
+5059; 2606 28744 CONSTRAINT platform mutation_journal_b3_local mutation_journal_b3_local_pkey search_admin
+5061; 2606 28746 CONSTRAINT platform mutation_receipt mutation_receipt_pkey search_admin
+5067; 2606 28748 CONSTRAINT platform mutation_receipt_b0 mutation_receipt_b0_pkey search_admin
+5063; 2606 28750 CONSTRAINT platform mutation_receipt mutation_receipt_placement_bucket_tenant_id_receipt_id_key search_admin
+5069; 2606 28752 CONSTRAINT platform mutation_receipt_b0 mutation_receipt_b0_placement_bucket_tenant_id_receipt_id_key search_admin
+5065; 2606 28754 CONSTRAINT platform mutation_receipt mutation_receipt_placement_bucket_tenant_id_source_id_recei_key search_admin
+5071; 2606 28756 CONSTRAINT platform mutation_receipt_b0 mutation_receipt_b0_placement_bucket_tenant_id_source_id_re_key search_admin
+5073; 2606 28758 CONSTRAINT platform mutation_receipt_b1 mutation_receipt_b1_pkey search_admin
+5075; 2606 28760 CONSTRAINT platform mutation_receipt_b1 mutation_receipt_b1_placement_bucket_tenant_id_receipt_id_key search_admin
+5077; 2606 28762 CONSTRAINT platform mutation_receipt_b1 mutation_receipt_b1_placement_bucket_tenant_id_source_id_re_key search_admin
+5079; 2606 28764 CONSTRAINT platform mutation_receipt_b2 mutation_receipt_b2_pkey search_admin
+5081; 2606 28766 CONSTRAINT platform mutation_receipt_b2 mutation_receipt_b2_placement_bucket_tenant_id_receipt_id_key search_admin
+5083; 2606 28768 CONSTRAINT platform mutation_receipt_b2 mutation_receipt_b2_placement_bucket_tenant_id_source_id_re_key search_admin
+5085; 2606 28770 CONSTRAINT platform mutation_receipt_b3 mutation_receipt_b3_pkey search_admin
+5087; 2606 28772 CONSTRAINT platform mutation_receipt_b3 mutation_receipt_b3_placement_bucket_tenant_id_receipt_id_key search_admin
+5089; 2606 28774 CONSTRAINT platform mutation_receipt_b3 mutation_receipt_b3_placement_bucket_tenant_id_source_id_re_key search_admin
+5091; 2606 28776 CONSTRAINT platform native_catalog_version native_catalog_version_pkey search_admin
+5093; 2606 28778 CONSTRAINT platform native_item_version native_item_version_pkey search_admin
+5097; 2606 28780 CONSTRAINT platform outbox outbox_pkey search_admin
+5103; 2606 28782 CONSTRAINT platform outbox_b0 outbox_b0_pkey search_admin
+5099; 2606 28784 CONSTRAINT platform outbox outbox_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5109; 2606 28786 CONSTRAINT platform outbox_b0 outbox_b0_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5111; 2606 28788 CONSTRAINT platform outbox_b1 outbox_b1_pkey search_admin
+5117; 2606 28790 CONSTRAINT platform outbox_b1 outbox_b1_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5119; 2606 28792 CONSTRAINT platform outbox_b2 outbox_b2_pkey search_admin
+5125; 2606 28794 CONSTRAINT platform outbox_b2 outbox_b2_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5127; 2606 28796 CONSTRAINT platform outbox_b3 outbox_b3_pkey search_admin
+5133; 2606 28798 CONSTRAINT platform outbox_b3 outbox_b3_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5135; 2606 28800 CONSTRAINT platform ownership_scope ownership_scope_pkey search_admin
+5137; 2606 28802 CONSTRAINT platform ownership_scope ownership_scope_source_domain_key search_admin
+5143; 2606 28804 CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_pkey search_admin
+5145; 2606 28806 CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_tenant_id_generation_activation__key search_admin
+5147; 2606 28808 CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_tenant_id_generation_id_attempt__key search_admin
+5149; 2606 28810 CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_tenant_id_generation_id_generati_key search_admin
+5151; 2606 28812 CONSTRAINT platform projection_transition projection_transition_pkey search_admin
+5153; 2606 28814 CONSTRAINT platform projection_transition_b0 projection_transition_b0_pkey search_admin
+5155; 2606 28816 CONSTRAINT platform projection_transition_b1 projection_transition_b1_pkey search_admin
+5157; 2606 28818 CONSTRAINT platform projection_transition_b2 projection_transition_b2_pkey search_admin
+5159; 2606 28820 CONSTRAINT platform projection_transition_b3 projection_transition_b3_pkey search_admin
+5161; 2606 28822 CONSTRAINT platform publication publication_pkey search_admin
+5163; 2606 28824 CONSTRAINT platform publication_b0 publication_b0_pkey search_admin
+5165; 2606 28826 CONSTRAINT platform publication_b1 publication_b1_pkey search_admin
+5167; 2606 28828 CONSTRAINT platform publication_b2 publication_b2_pkey search_admin
+5169; 2606 28830 CONSTRAINT platform publication_b3 publication_b3_pkey search_admin
+5171; 2606 28832 CONSTRAINT platform publication_item publication_item_pkey search_admin
+5173; 2606 28834 CONSTRAINT platform publication_item_b0 publication_item_b0_pkey search_admin
+5175; 2606 28836 CONSTRAINT platform publication_item_b1 publication_item_b1_pkey search_admin
+5177; 2606 28838 CONSTRAINT platform publication_item_b2 publication_item_b2_pkey search_admin
+5179; 2606 28840 CONSTRAINT platform publication_item_b3 publication_item_b3_pkey search_admin
+5181; 2606 28842 CONSTRAINT platform publication_journal publication_journal_pkey search_admin
+5183; 2606 28844 CONSTRAINT platform publication_journal_b0 publication_journal_b0_pkey search_admin
+5185; 2606 28846 CONSTRAINT platform publication_journal_b1 publication_journal_b1_pkey search_admin
+5187; 2606 28848 CONSTRAINT platform publication_journal_b2 publication_journal_b2_pkey search_admin
+5189; 2606 28850 CONSTRAINT platform publication_journal_b3 publication_journal_b3_pkey search_admin
+5191; 2606 28852 CONSTRAINT platform reconciliation_cursor reconciliation_cursor_pkey search_admin
+5196; 2606 28854 CONSTRAINT platform reconciliation_work reconciliation_work_pkey search_admin
+5198; 2606 28856 CONSTRAINT platform reconciliation_work_b0 reconciliation_work_b0_pkey search_admin
+5203; 2606 28858 CONSTRAINT platform reconciliation_work_b1 reconciliation_work_b1_pkey search_admin
+5208; 2606 28860 CONSTRAINT platform reconciliation_work_b2 reconciliation_work_b2_pkey search_admin
+5213; 2606 28862 CONSTRAINT platform reconciliation_work_b3 reconciliation_work_b3_pkey search_admin
+5303; 2606 32788 CONSTRAINT platform search_budget_policy search_budget_policy_pkey search_admin
+5219; 2606 28864 CONSTRAINT platform search_cursor search_cursor_pkey search_admin
+5222; 2606 28866 CONSTRAINT platform search_generation search_generation_one_plan search_admin
+5224; 2606 28868 CONSTRAINT platform search_generation search_generation_pkey search_admin
+5308; 2606 32808 CONSTRAINT platform search_request_lease search_request_lease_pkey search_admin
+5305; 2606 32796 CONSTRAINT platform search_tenant_budget search_tenant_budget_pkey search_admin
+5226; 2606 28870 CONSTRAINT platform serving_baseline serving_baseline_pkey search_admin
+5228; 2606 28872 CONSTRAINT platform serving_baseline serving_baseline_tenant_id_baseline_id_kind_baseline_semant_key search_admin
+5230; 2606 28874 CONSTRAINT platform serving_compatibility_analysis serving_compatibility_analysis_pkey search_admin
+5232; 2606 28876 CONSTRAINT platform serving_compatibility_analysis serving_compatibility_planning_key search_admin
+5238; 2606 28878 CONSTRAINT platform snapshot_apply snapshot_apply_pkey search_admin
+5245; 2606 28880 CONSTRAINT platform snapshot_chunk snapshot_chunk_pkey search_admin
+5249; 2606 28882 CONSTRAINT platform snapshot_item snapshot_item_pkey search_admin
+5235; 2606 28884 CONSTRAINT platform snapshot snapshot_pkey search_admin
+5251; 2606 28886 CONSTRAINT platform snapshot_publication snapshot_publication_pkey search_admin
+5253; 2606 28888 CONSTRAINT platform source_registration source_registration_pkey search_admin
+5255; 2606 28890 CONSTRAINT platform source_search_policy source_search_policy_pkey search_admin
+5257; 2606 28892 CONSTRAINT platform tenant tenant_pkey search_admin
+5259; 2606 28894 CONSTRAINT platform tenant tenant_tenant_id_placement_bucket_key search_admin
+5261; 2606 28896 CONSTRAINT platform visibility_progress visibility_progress_pkey search_admin
+5263; 2606 28898 CONSTRAINT platform visibility_progress_b0 visibility_progress_b0_pkey search_admin
+5265; 2606 28900 CONSTRAINT platform visibility_progress_b1 visibility_progress_b1_pkey search_admin
+5267; 2606 28902 CONSTRAINT platform visibility_progress_b2 visibility_progress_b2_pkey search_admin
+5269; 2606 28904 CONSTRAINT platform visibility_progress_b3 visibility_progress_b3_pkey search_admin
+5271; 2606 28906 CONSTRAINT platform visibility_transition visibility_transition_pkey search_admin
+5273; 2606 28908 CONSTRAINT platform visibility_transition_b0 visibility_transition_b0_pkey search_admin
+5275; 2606 28910 CONSTRAINT platform visibility_transition_b1 visibility_transition_b1_pkey search_admin
+5277; 2606 28912 CONSTRAINT platform visibility_transition_b2 visibility_transition_b2_pkey search_admin
+5279; 2606 28914 CONSTRAINT platform visibility_transition_b3 visibility_transition_b3_pkey search_admin
+5283; 2606 28916 CONSTRAINT platform visibility_work visibility_work_pkey search_admin
+5285; 2606 28918 CONSTRAINT platform visibility_work_b0 visibility_work_b0_pkey search_admin
+5289; 2606 28920 CONSTRAINT platform visibility_work_b1 visibility_work_b1_pkey search_admin
+5293; 2606 28922 CONSTRAINT platform visibility_work_b2 visibility_work_b2_pkey search_admin
+5297; 2606 28924 CONSTRAINT platform visibility_work_b3 visibility_work_b3_pkey search_admin
+5301; 2606 28926 CONSTRAINT public alembic_version alembic_version_pkc search_admin
+4824; 1259 28927 INDEX platform canonical_scope_apply_scan search_admin
+4829; 1259 28928 INDEX platform canonical_item_b0_placement_bucket_tenant_id_source_id_scop_idx search_admin
+4822; 1259 36329 INDEX platform canonical_item_tenant_item search_admin
+4830; 1259 36330 INDEX platform canonical_item_b0_tenant_id_item_id_idx search_admin
+4823; 1259 28929 INDEX platform canonical_reconciliation_scan search_admin
+4831; 1259 28930 INDEX platform canonical_item_b0_tenant_id_source_id_item_id_incarnation_h_idx search_admin
+4836; 1259 28931 INDEX platform canonical_item_b1_placement_bucket_tenant_id_source_id_scop_idx search_admin
+4837; 1259 36331 INDEX platform canonical_item_b1_tenant_id_item_id_idx search_admin
+4838; 1259 28932 INDEX platform canonical_item_b1_tenant_id_source_id_item_id_incarnation_h_idx search_admin
+4843; 1259 28933 INDEX platform canonical_item_b2_placement_bucket_tenant_id_source_id_scop_idx search_admin
+4844; 1259 36332 INDEX platform canonical_item_b2_tenant_id_item_id_idx search_admin
+4845; 1259 28934 INDEX platform canonical_item_b2_tenant_id_source_id_item_id_incarnation_h_idx search_admin
+4850; 1259 28935 INDEX platform canonical_item_b3_placement_bucket_tenant_id_source_id_scop_idx search_admin
+4851; 1259 36333 INDEX platform canonical_item_b3_tenant_id_item_id_idx search_admin
+4852; 1259 28936 INDEX platform canonical_item_b3_tenant_id_source_id_item_id_incarnation_h_idx search_admin
+5094; 1259 28937 INDEX platform catalog_outbox_origin search_admin
+4859; 1259 28938 INDEX platform catalog_reverse_edge search_admin
+4892; 1259 28939 INDEX platform generation_activation_history search_admin
+4897; 1259 28940 INDEX platform generation_catchup_current search_admin
+4898; 1259 28941 INDEX platform generation_catchup_due search_admin
+4899; 1259 28942 INDEX platform generation_catchup_expired search_admin
+4902; 1259 28943 INDEX platform generation_catchup_plan_lookup search_admin
+4909; 1259 28944 INDEX platform generation_cleanup_due search_admin
+4910; 1259 28945 INDEX platform generation_cleanup_expired search_admin
+4915; 1259 28946 INDEX platform generation_index_construction_due search_admin
+4916; 1259 28947 INDEX platform generation_index_construction_expired search_admin
+4923; 1259 28948 INDEX platform generation_plan_activation_idx search_admin
+4928; 1259 28949 INDEX platform generation_rebuild_due search_admin
+4929; 1259 28950 INDEX platform generation_rebuild_expired search_admin
+4932; 1259 28951 INDEX platform generation_rebuild_plan_lookup search_admin
+4935; 1259 28952 INDEX platform generation_retirement_history search_admin
+4940; 1259 28953 INDEX platform generation_rollback_due search_admin
+4941; 1259 28954 INDEX platform generation_rollback_expired search_admin
+4950; 1259 28955 INDEX platform generation_validation_current search_admin
+4951; 1259 28956 INDEX platform generation_validation_due search_admin
+4952; 1259 28957 INDEX platform generation_validation_expired search_admin
+4961; 1259 39852 INDEX platform index_progress_materialization_lookup search_admin
+4966; 1259 39853 INDEX platform index_progress_b0_placement_bucket_tenant_id_item_id_idx search_admin
+4969; 1259 39854 INDEX platform index_progress_b1_placement_bucket_tenant_id_item_id_idx search_admin
+4972; 1259 39855 INDEX platform index_progress_b2_placement_bucket_tenant_id_item_id_idx search_admin
+4975; 1259 39856 INDEX platform index_progress_b3_placement_bucket_tenant_id_item_id_idx search_admin
+4988; 1259 39857 INDEX platform index_work_materialization_lookup search_admin
+4993; 1259 39858 INDEX platform index_work_b0_placement_bucket_tenant_id_item_id_idx search_admin
+4987; 1259 28958 INDEX platform index_work_expired search_admin
+4994; 1259 28959 INDEX platform index_work_b0_tenant_id_lease_until_idx search_admin
+4986; 1259 28960 INDEX platform index_work_due search_admin
+4995; 1259 28961 INDEX platform index_work_b0_tenant_id_next_attempt_at_idx search_admin
+4998; 1259 39859 INDEX platform index_work_b1_placement_bucket_tenant_id_item_id_idx search_admin
+4999; 1259 28962 INDEX platform index_work_b1_tenant_id_lease_until_idx search_admin
+5000; 1259 28963 INDEX platform index_work_b1_tenant_id_next_attempt_at_idx search_admin
+5003; 1259 39860 INDEX platform index_work_b2_placement_bucket_tenant_id_item_id_idx search_admin
+5004; 1259 28964 INDEX platform index_work_b2_tenant_id_lease_until_idx search_admin
+5005; 1259 28965 INDEX platform index_work_b2_tenant_id_next_attempt_at_idx search_admin
+5008; 1259 39861 INDEX platform index_work_b3_placement_bucket_tenant_id_item_id_idx search_admin
+5009; 1259 28966 INDEX platform index_work_b3_tenant_id_lease_until_idx search_admin
+5010; 1259 28967 INDEX platform index_work_b3_tenant_id_next_attempt_at_idx search_admin
+5023; 1259 28968 INDEX platform lexical_registry_activation_target_idx search_admin
+5026; 1259 28969 INDEX platform lexical_registry_compatibility_activation_idx search_admin
+5033; 1259 28970 INDEX platform lexical_registry_compilation_revision_idx search_admin
+5220; 1259 28971 INDEX platform one_active_generation search_admin
+5104; 1259 28972 INDEX platform outbox_b0_placement_bucket_tenant_id_catalog_fanout_id_item_idx search_admin
+5095; 1259 28973 INDEX platform outbox_expired search_admin
+5105; 1259 28974 INDEX platform outbox_b0_placement_bucket_tenant_id_lease_until_work_id_idx search_admin
+5100; 1259 28975 INDEX platform outbox_ready search_admin
+5106; 1259 28976 INDEX platform outbox_b0_placement_bucket_tenant_id_next_attempt_at_create_idx search_admin
+5101; 1259 28977 INDEX platform outbox_reconciliation_origin search_admin
+5107; 1259 28978 INDEX platform outbox_b0_placement_bucket_tenant_id_reconciliation_id_idx search_admin
+5112; 1259 28979 INDEX platform outbox_b1_placement_bucket_tenant_id_catalog_fanout_id_item_idx search_admin
+5113; 1259 28980 INDEX platform outbox_b1_placement_bucket_tenant_id_lease_until_work_id_idx search_admin
+5114; 1259 28981 INDEX platform outbox_b1_placement_bucket_tenant_id_next_attempt_at_create_idx search_admin
+5115; 1259 28982 INDEX platform outbox_b1_placement_bucket_tenant_id_reconciliation_id_idx search_admin
+5120; 1259 28983 INDEX platform outbox_b2_placement_bucket_tenant_id_catalog_fanout_id_item_idx search_admin
+5121; 1259 28984 INDEX platform outbox_b2_placement_bucket_tenant_id_lease_until_work_id_idx search_admin
+5122; 1259 28985 INDEX platform outbox_b2_placement_bucket_tenant_id_next_attempt_at_create_idx search_admin
+5123; 1259 28986 INDEX platform outbox_b2_placement_bucket_tenant_id_reconciliation_id_idx search_admin
+5128; 1259 28987 INDEX platform outbox_b3_placement_bucket_tenant_id_catalog_fanout_id_item_idx search_admin
+5129; 1259 28988 INDEX platform outbox_b3_placement_bucket_tenant_id_lease_until_work_id_idx search_admin
+5130; 1259 28989 INDEX platform outbox_b3_placement_bucket_tenant_id_next_attempt_at_create_idx search_admin
+5131; 1259 28990 INDEX platform outbox_b3_placement_bucket_tenant_id_reconciliation_id_idx search_admin
+5138; 1259 28991 INDEX platform plan_activation_current search_admin
+5139; 1259 28992 INDEX platform plan_activation_plan_current search_admin
+5140; 1259 28993 INDEX platform plan_generation_activation_due search_admin
+5141; 1259 28994 INDEX platform plan_generation_activation_expired search_admin
+5192; 1259 28995 INDEX platform reconciliation_due search_admin
+5193; 1259 28996 INDEX platform reconciliation_expired search_admin
+5194; 1259 28997 INDEX platform reconciliation_identity search_admin
+5199; 1259 28998 INDEX platform reconciliation_work_b0_placement_bucket_tenant_id_item_id_i_idx search_admin
+5200; 1259 28999 INDEX platform reconciliation_work_b0_tenant_id_lease_until_work_id_idx search_admin
+5201; 1259 29000 INDEX platform reconciliation_work_b0_tenant_id_next_attempt_at_item_id_wo_idx search_admin
+5204; 1259 29001 INDEX platform reconciliation_work_b1_placement_bucket_tenant_id_item_id_i_idx search_admin
+5205; 1259 29002 INDEX platform reconciliation_work_b1_tenant_id_lease_until_work_id_idx search_admin
+5206; 1259 29003 INDEX platform reconciliation_work_b1_tenant_id_next_attempt_at_item_id_wo_idx search_admin
+5209; 1259 29004 INDEX platform reconciliation_work_b2_placement_bucket_tenant_id_item_id_i_idx search_admin
+5210; 1259 29005 INDEX platform reconciliation_work_b2_tenant_id_lease_until_work_id_idx search_admin
+5211; 1259 29006 INDEX platform reconciliation_work_b2_tenant_id_next_attempt_at_item_id_wo_idx search_admin
+5214; 1259 29007 INDEX platform reconciliation_work_b3_placement_bucket_tenant_id_item_id_i_idx search_admin
+5215; 1259 29008 INDEX platform reconciliation_work_b3_tenant_id_lease_until_work_id_idx search_admin
+5216; 1259 29009 INDEX platform reconciliation_work_b3_tenant_id_next_attempt_at_item_id_wo_idx search_admin
+5217; 1259 29010 INDEX platform search_cursor_expiry search_admin
+5306; 1259 32814 INDEX platform search_request_lease_expiry search_admin
+5309; 1259 32815 INDEX platform search_request_lease_tenant search_admin
+5233; 1259 29011 INDEX platform snapshot_abandoned search_admin
+5236; 1259 29012 INDEX platform snapshot_apply_expired search_admin
+5239; 1259 29013 INDEX platform snapshot_apply_ready search_admin
+5240; 1259 29014 INDEX platform snapshot_apply_scope_fence search_admin
+5241; 1259 29015 INDEX platform snapshot_apply_source_actionable search_admin
+5242; 1259 29016 INDEX platform snapshot_apply_source_status search_admin
+5243; 1259 29017 INDEX platform snapshot_apply_source_terminal_recent search_admin
+5246; 1259 29018 INDEX platform snapshot_chunk_resume search_admin
+5247; 1259 29019 INDEX platform snapshot_item_apply_scan search_admin
+5281; 1259 29020 INDEX platform visibility_work_expired search_admin
+5286; 1259 29021 INDEX platform visibility_work_b0_tenant_id_lease_until_idx search_admin
+5280; 1259 29022 INDEX platform visibility_work_due search_admin
+5287; 1259 29023 INDEX platform visibility_work_b0_tenant_id_next_attempt_at_idx search_admin
+5290; 1259 29024 INDEX platform visibility_work_b1_tenant_id_lease_until_idx search_admin
+5291; 1259 29025 INDEX platform visibility_work_b1_tenant_id_next_attempt_at_idx search_admin
+5294; 1259 29026 INDEX platform visibility_work_b2_tenant_id_lease_until_idx search_admin
+5295; 1259 29027 INDEX platform visibility_work_b2_tenant_id_next_attempt_at_idx search_admin
+5298; 1259 29028 INDEX platform visibility_work_b3_tenant_id_lease_until_idx search_admin
+5299; 1259 29029 INDEX platform visibility_work_b3_tenant_id_next_attempt_at_idx search_admin
+5310; 0 0 INDEX ATTACH platform canonical_item_b0_pkey search_admin
+5311; 0 0 INDEX ATTACH platform canonical_item_b0_placement_bucket_tenant_id_source_id_item_key search_admin
+5312; 0 0 INDEX ATTACH platform canonical_item_b0_placement_bucket_tenant_id_source_id_scop_idx search_admin
+5313; 0 0 INDEX ATTACH platform canonical_item_b0_tenant_id_item_id_idx search_admin
+5314; 0 0 INDEX ATTACH platform canonical_item_b0_tenant_id_source_id_item_id_incarnation_h_idx search_admin
+5315; 0 0 INDEX ATTACH platform canonical_item_b1_pkey search_admin
+5316; 0 0 INDEX ATTACH platform canonical_item_b1_placement_bucket_tenant_id_source_id_item_key search_admin
+5317; 0 0 INDEX ATTACH platform canonical_item_b1_placement_bucket_tenant_id_source_id_scop_idx search_admin
+5318; 0 0 INDEX ATTACH platform canonical_item_b1_tenant_id_item_id_idx search_admin
+5319; 0 0 INDEX ATTACH platform canonical_item_b1_tenant_id_source_id_item_id_incarnation_h_idx search_admin
+5320; 0 0 INDEX ATTACH platform canonical_item_b2_pkey search_admin
+5321; 0 0 INDEX ATTACH platform canonical_item_b2_placement_bucket_tenant_id_source_id_item_key search_admin
+5322; 0 0 INDEX ATTACH platform canonical_item_b2_placement_bucket_tenant_id_source_id_scop_idx search_admin
+5323; 0 0 INDEX ATTACH platform canonical_item_b2_tenant_id_item_id_idx search_admin
+5324; 0 0 INDEX ATTACH platform canonical_item_b2_tenant_id_source_id_item_id_incarnation_h_idx search_admin
+5325; 0 0 INDEX ATTACH platform canonical_item_b3_pkey search_admin
+5326; 0 0 INDEX ATTACH platform canonical_item_b3_placement_bucket_tenant_id_source_id_item_key search_admin
+5327; 0 0 INDEX ATTACH platform canonical_item_b3_placement_bucket_tenant_id_source_id_scop_idx search_admin
+5328; 0 0 INDEX ATTACH platform canonical_item_b3_tenant_id_item_id_idx search_admin
+5329; 0 0 INDEX ATTACH platform canonical_item_b3_tenant_id_source_id_item_id_incarnation_h_idx search_admin
+5330; 0 0 INDEX ATTACH platform index_progress_b0_pkey search_admin
+5331; 0 0 INDEX ATTACH platform index_progress_b0_placement_bucket_tenant_id_item_id_idx search_admin
+5332; 0 0 INDEX ATTACH platform index_progress_b1_pkey search_admin
+5333; 0 0 INDEX ATTACH platform index_progress_b1_placement_bucket_tenant_id_item_id_idx search_admin
+5334; 0 0 INDEX ATTACH platform index_progress_b2_pkey search_admin
+5335; 0 0 INDEX ATTACH platform index_progress_b2_placement_bucket_tenant_id_item_id_idx search_admin
+5336; 0 0 INDEX ATTACH platform index_progress_b3_pkey search_admin
+5337; 0 0 INDEX ATTACH platform index_progress_b3_placement_bucket_tenant_id_item_id_idx search_admin
+5338; 0 0 INDEX ATTACH platform index_transition_b0_pkey search_admin
+5339; 0 0 INDEX ATTACH platform index_transition_b1_pkey search_admin
+5340; 0 0 INDEX ATTACH platform index_transition_b2_pkey search_admin
+5341; 0 0 INDEX ATTACH platform index_transition_b3_pkey search_admin
+5342; 0 0 INDEX ATTACH platform index_work_b0_pkey search_admin
+5343; 0 0 INDEX ATTACH platform index_work_b0_placement_bucket_tenant_id_item_id_idx search_admin
+5344; 0 0 INDEX ATTACH platform index_work_b0_tenant_id_lease_until_idx search_admin
+5345; 0 0 INDEX ATTACH platform index_work_b0_tenant_id_next_attempt_at_idx search_admin
+5346; 0 0 INDEX ATTACH platform index_work_b1_pkey search_admin
+5347; 0 0 INDEX ATTACH platform index_work_b1_placement_bucket_tenant_id_item_id_idx search_admin
+5348; 0 0 INDEX ATTACH platform index_work_b1_tenant_id_lease_until_idx search_admin
+5349; 0 0 INDEX ATTACH platform index_work_b1_tenant_id_next_attempt_at_idx search_admin
+5350; 0 0 INDEX ATTACH platform index_work_b2_pkey search_admin
+5351; 0 0 INDEX ATTACH platform index_work_b2_placement_bucket_tenant_id_item_id_idx search_admin
+5352; 0 0 INDEX ATTACH platform index_work_b2_tenant_id_lease_until_idx search_admin
+5353; 0 0 INDEX ATTACH platform index_work_b2_tenant_id_next_attempt_at_idx search_admin
+5354; 0 0 INDEX ATTACH platform index_work_b3_pkey search_admin
+5355; 0 0 INDEX ATTACH platform index_work_b3_placement_bucket_tenant_id_item_id_idx search_admin
+5356; 0 0 INDEX ATTACH platform index_work_b3_tenant_id_lease_until_idx search_admin
+5357; 0 0 INDEX ATTACH platform index_work_b3_tenant_id_next_attempt_at_idx search_admin
+5358; 0 0 INDEX ATTACH platform item_materialization_b0_pkey search_admin
+5359; 0 0 INDEX ATTACH platform item_materialization_b1_pkey search_admin
+5360; 0 0 INDEX ATTACH platform item_materialization_b2_pkey search_admin
+5361; 0 0 INDEX ATTACH platform item_materialization_b3_pkey search_admin
+5363; 0 0 INDEX ATTACH platform mutation_journal_b0_local_pkey search_admin
+5362; 0 0 INDEX ATTACH platform mutation_journal_b0_pkey search_admin
+5365; 0 0 INDEX ATTACH platform mutation_journal_b1_local_pkey search_admin
+5364; 0 0 INDEX ATTACH platform mutation_journal_b1_pkey search_admin
+5367; 0 0 INDEX ATTACH platform mutation_journal_b2_local_pkey search_admin
+5366; 0 0 INDEX ATTACH platform mutation_journal_b2_pkey search_admin
+5369; 0 0 INDEX ATTACH platform mutation_journal_b3_local_pkey search_admin
+5368; 0 0 INDEX ATTACH platform mutation_journal_b3_pkey search_admin
+5370; 0 0 INDEX ATTACH platform mutation_receipt_b0_pkey search_admin
+5371; 0 0 INDEX ATTACH platform mutation_receipt_b0_placement_bucket_tenant_id_receipt_id_key search_admin
+5372; 0 0 INDEX ATTACH platform mutation_receipt_b0_placement_bucket_tenant_id_source_id_re_key search_admin
+5373; 0 0 INDEX ATTACH platform mutation_receipt_b1_pkey search_admin
+5374; 0 0 INDEX ATTACH platform mutation_receipt_b1_placement_bucket_tenant_id_receipt_id_key search_admin
+5375; 0 0 INDEX ATTACH platform mutation_receipt_b1_placement_bucket_tenant_id_source_id_re_key search_admin
+5376; 0 0 INDEX ATTACH platform mutation_receipt_b2_pkey search_admin
+5377; 0 0 INDEX ATTACH platform mutation_receipt_b2_placement_bucket_tenant_id_receipt_id_key search_admin
+5378; 0 0 INDEX ATTACH platform mutation_receipt_b2_placement_bucket_tenant_id_source_id_re_key search_admin
+5379; 0 0 INDEX ATTACH platform mutation_receipt_b3_pkey search_admin
+5380; 0 0 INDEX ATTACH platform mutation_receipt_b3_placement_bucket_tenant_id_receipt_id_key search_admin
+5381; 0 0 INDEX ATTACH platform mutation_receipt_b3_placement_bucket_tenant_id_source_id_re_key search_admin
+5382; 0 0 INDEX ATTACH platform outbox_b0_pkey search_admin
+5383; 0 0 INDEX ATTACH platform outbox_b0_placement_bucket_tenant_id_catalog_fanout_id_item_idx search_admin
+5384; 0 0 INDEX ATTACH platform outbox_b0_placement_bucket_tenant_id_lease_until_work_id_idx search_admin
+5385; 0 0 INDEX ATTACH platform outbox_b0_placement_bucket_tenant_id_next_attempt_at_create_idx search_admin
+5386; 0 0 INDEX ATTACH platform outbox_b0_placement_bucket_tenant_id_reconciliation_id_idx search_admin
+5387; 0 0 INDEX ATTACH platform outbox_b0_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5388; 0 0 INDEX ATTACH platform outbox_b1_pkey search_admin
+5389; 0 0 INDEX ATTACH platform outbox_b1_placement_bucket_tenant_id_catalog_fanout_id_item_idx search_admin
+5390; 0 0 INDEX ATTACH platform outbox_b1_placement_bucket_tenant_id_lease_until_work_id_idx search_admin
+5391; 0 0 INDEX ATTACH platform outbox_b1_placement_bucket_tenant_id_next_attempt_at_create_idx search_admin
+5392; 0 0 INDEX ATTACH platform outbox_b1_placement_bucket_tenant_id_reconciliation_id_idx search_admin
+5393; 0 0 INDEX ATTACH platform outbox_b1_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5394; 0 0 INDEX ATTACH platform outbox_b2_pkey search_admin
+5395; 0 0 INDEX ATTACH platform outbox_b2_placement_bucket_tenant_id_catalog_fanout_id_item_idx search_admin
+5396; 0 0 INDEX ATTACH platform outbox_b2_placement_bucket_tenant_id_lease_until_work_id_idx search_admin
+5397; 0 0 INDEX ATTACH platform outbox_b2_placement_bucket_tenant_id_next_attempt_at_create_idx search_admin
+5398; 0 0 INDEX ATTACH platform outbox_b2_placement_bucket_tenant_id_reconciliation_id_idx search_admin
+5399; 0 0 INDEX ATTACH platform outbox_b2_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5400; 0 0 INDEX ATTACH platform outbox_b3_pkey search_admin
+5401; 0 0 INDEX ATTACH platform outbox_b3_placement_bucket_tenant_id_catalog_fanout_id_item_idx search_admin
+5402; 0 0 INDEX ATTACH platform outbox_b3_placement_bucket_tenant_id_lease_until_work_id_idx search_admin
+5403; 0 0 INDEX ATTACH platform outbox_b3_placement_bucket_tenant_id_next_attempt_at_create_idx search_admin
+5404; 0 0 INDEX ATTACH platform outbox_b3_placement_bucket_tenant_id_reconciliation_id_idx search_admin
+5405; 0 0 INDEX ATTACH platform outbox_b3_placement_bucket_tenant_id_source_id_receipt_id_key search_admin
+5406; 0 0 INDEX ATTACH platform projection_transition_b0_pkey search_admin
+5407; 0 0 INDEX ATTACH platform projection_transition_b1_pkey search_admin
+5408; 0 0 INDEX ATTACH platform projection_transition_b2_pkey search_admin
+5409; 0 0 INDEX ATTACH platform projection_transition_b3_pkey search_admin
+5410; 0 0 INDEX ATTACH platform publication_b0_pkey search_admin
+5411; 0 0 INDEX ATTACH platform publication_b1_pkey search_admin
+5412; 0 0 INDEX ATTACH platform publication_b2_pkey search_admin
+5413; 0 0 INDEX ATTACH platform publication_b3_pkey search_admin
+5414; 0 0 INDEX ATTACH platform publication_item_b0_pkey search_admin
+5415; 0 0 INDEX ATTACH platform publication_item_b1_pkey search_admin
+5416; 0 0 INDEX ATTACH platform publication_item_b2_pkey search_admin
+5417; 0 0 INDEX ATTACH platform publication_item_b3_pkey search_admin
+5418; 0 0 INDEX ATTACH platform publication_journal_b0_pkey search_admin
+5419; 0 0 INDEX ATTACH platform publication_journal_b1_pkey search_admin
+5420; 0 0 INDEX ATTACH platform publication_journal_b2_pkey search_admin
+5421; 0 0 INDEX ATTACH platform publication_journal_b3_pkey search_admin
+5422; 0 0 INDEX ATTACH platform reconciliation_work_b0_pkey search_admin
+5423; 0 0 INDEX ATTACH platform reconciliation_work_b0_placement_bucket_tenant_id_item_id_i_idx search_admin
+5424; 0 0 INDEX ATTACH platform reconciliation_work_b0_tenant_id_lease_until_work_id_idx search_admin
+5425; 0 0 INDEX ATTACH platform reconciliation_work_b0_tenant_id_next_attempt_at_item_id_wo_idx search_admin
+5426; 0 0 INDEX ATTACH platform reconciliation_work_b1_pkey search_admin
+5427; 0 0 INDEX ATTACH platform reconciliation_work_b1_placement_bucket_tenant_id_item_id_i_idx search_admin
+5428; 0 0 INDEX ATTACH platform reconciliation_work_b1_tenant_id_lease_until_work_id_idx search_admin
+5429; 0 0 INDEX ATTACH platform reconciliation_work_b1_tenant_id_next_attempt_at_item_id_wo_idx search_admin
+5430; 0 0 INDEX ATTACH platform reconciliation_work_b2_pkey search_admin
+5431; 0 0 INDEX ATTACH platform reconciliation_work_b2_placement_bucket_tenant_id_item_id_i_idx search_admin
+5432; 0 0 INDEX ATTACH platform reconciliation_work_b2_tenant_id_lease_until_work_id_idx search_admin
+5433; 0 0 INDEX ATTACH platform reconciliation_work_b2_tenant_id_next_attempt_at_item_id_wo_idx search_admin
+5434; 0 0 INDEX ATTACH platform reconciliation_work_b3_pkey search_admin
+5435; 0 0 INDEX ATTACH platform reconciliation_work_b3_placement_bucket_tenant_id_item_id_i_idx search_admin
+5436; 0 0 INDEX ATTACH platform reconciliation_work_b3_tenant_id_lease_until_work_id_idx search_admin
+5437; 0 0 INDEX ATTACH platform reconciliation_work_b3_tenant_id_next_attempt_at_item_id_wo_idx search_admin
+5438; 0 0 INDEX ATTACH platform visibility_progress_b0_pkey search_admin
+5439; 0 0 INDEX ATTACH platform visibility_progress_b1_pkey search_admin
+5440; 0 0 INDEX ATTACH platform visibility_progress_b2_pkey search_admin
+5441; 0 0 INDEX ATTACH platform visibility_progress_b3_pkey search_admin
+5442; 0 0 INDEX ATTACH platform visibility_transition_b0_pkey search_admin
+5443; 0 0 INDEX ATTACH platform visibility_transition_b1_pkey search_admin
+5444; 0 0 INDEX ATTACH platform visibility_transition_b2_pkey search_admin
+5445; 0 0 INDEX ATTACH platform visibility_transition_b3_pkey search_admin
+5446; 0 0 INDEX ATTACH platform visibility_work_b0_pkey search_admin
+5447; 0 0 INDEX ATTACH platform visibility_work_b0_tenant_id_lease_until_idx search_admin
+5448; 0 0 INDEX ATTACH platform visibility_work_b0_tenant_id_next_attempt_at_idx search_admin
+5449; 0 0 INDEX ATTACH platform visibility_work_b1_pkey search_admin
+5450; 0 0 INDEX ATTACH platform visibility_work_b1_tenant_id_lease_until_idx search_admin
+5451; 0 0 INDEX ATTACH platform visibility_work_b1_tenant_id_next_attempt_at_idx search_admin
+5452; 0 0 INDEX ATTACH platform visibility_work_b2_pkey search_admin
+5453; 0 0 INDEX ATTACH platform visibility_work_b2_tenant_id_lease_until_idx search_admin
+5454; 0 0 INDEX ATTACH platform visibility_work_b2_tenant_id_next_attempt_at_idx search_admin
+5455; 0 0 INDEX ATTACH platform visibility_work_b3_pkey search_admin
+5456; 0 0 INDEX ATTACH platform visibility_work_b3_tenant_id_lease_until_idx search_admin
+5457; 0 0 INDEX ATTACH platform visibility_work_b3_tenant_id_next_attempt_at_idx search_admin
+5591; 2620 29030 TRIGGER platform plan_generation_activation_attempt aa_guard_activation_attempt search_admin
+5581; 2620 29031 TRIGGER platform generation_catchup_attempt aa_guard_generation_attempt search_admin
+5589; 2620 29032 TRIGGER platform generation_validation_attempt aa_guard_generation_attempt search_admin
+5578; 2620 29033 TRIGGER platform catalog_offer catalog_offer_set_changed search_admin
+5593; 2620 29034 TRIGGER platform search_generation guard_abandoned_generation search_admin
+5580; 2620 29035 TRIGGER platform generation_abandonment guard_abandonment_evidence search_admin
+5594; 2620 29036 TRIGGER platform search_generation guard_analyzer_version search_admin
+5598; 2620 29037 TRIGGER platform serving_baseline guard_baseline_analyzer search_admin
+5583; 2620 29038 TRIGGER platform generation_cleanup guard_generation_cleanup search_admin
+5595; 2620 29039 TRIGGER platform search_generation guard_generation_construction search_admin
+5596; 2620 29040 TRIGGER platform search_generation guard_generation_eligibility search_admin
+5584; 2620 29041 TRIGGER platform generation_index_construction guard_generation_index_construction search_admin
+5585; 2620 29042 TRIGGER platform generation_plan guard_generation_plan search_admin
+5586; 2620 29043 TRIGGER platform generation_rebuild guard_generation_rebuild search_admin
+5588; 2620 29044 TRIGGER platform generation_rollback guard_generation_rollback search_admin
+5597; 2620 29045 TRIGGER platform search_generation guard_generation_transition search_admin
+5592; 2620 29046 TRIGGER platform plan_generation_activation_attempt guard_plan_generation_activation search_admin
+5582; 2620 29047 TRIGGER platform generation_catchup_attempt guard_plan_generation_catchup search_admin
+5590; 2620 29048 TRIGGER platform generation_validation_attempt guard_plan_generation_validation search_admin
+5587; 2620 29049 TRIGGER platform generation_retirement guard_retirement_evidence search_admin
+5599; 2620 29050 TRIGGER platform serving_baseline guard_serving_baseline search_admin
+5600; 2620 29051 TRIGGER platform serving_compatibility_analysis guard_serving_compatibility search_admin
+5579; 2620 29052 TRIGGER platform catalog_ordering immutable_catalog_ordering search_admin
+5458; 2606 29053 FK CONSTRAINT platform bulk_chunk bulk_chunk_tenant_id_source_id_object_id_fkey search_admin
+5459; 2606 29058 FK CONSTRAINT platform bulk_chunk bulk_chunk_tenant_id_source_id_operation_id_fkey search_admin
+5460; 2606 29063 FK CONSTRAINT platform bulk_operation bulk_operation_tenant_id_source_id_fkey search_admin
+5461; 2606 29068 FK CONSTRAINT platform bulk_outcome bulk_outcome_tenant_id_source_id_operation_id_fkey search_admin
+5462; 2606 29073 FK CONSTRAINT platform canonical_item canonical_item_tenant_id_placement_bucket_fkey search_admin
+5463; 2606 29090 FK CONSTRAINT platform canonical_item canonical_item_tenant_id_scope_id_fkey search_admin
+5464; 2606 29107 FK CONSTRAINT platform canonical_item canonical_item_tenant_id_source_id_fkey search_admin
+5465; 2606 29124 FK CONSTRAINT platform catalog_brand catalog_brand_tenant_id_source_id_entity_type_entity_id_fkey search_admin
+5466; 2606 29129 FK CONSTRAINT platform catalog_category catalog_category_tenant_id_source_id_entity_type_entity_id_fkey search_admin
+5467; 2606 29134 FK CONSTRAINT platform catalog_edge catalog_edge_tenant_id_source_id_fkey search_admin
+5468; 2606 29139 FK CONSTRAINT platform catalog_fanout catalog_fanout_tenant_id_source_id_fkey search_admin
+5469; 2606 29144 FK CONSTRAINT platform catalog_group catalog_group_tenant_id_source_id_entity_type_entity_id_fkey search_admin
+5470; 2606 29149 FK CONSTRAINT platform catalog_identity catalog_identity_tenant_id_source_id_fkey search_admin
+5471; 2606 29154 FK CONSTRAINT platform catalog_inventory catalog_inventory_tenant_id_source_id_entity_type_entity_i_fkey search_admin
+5472; 2606 29159 FK CONSTRAINT platform catalog_model catalog_model_tenant_id_source_id_entity_type_entity_id_fkey search_admin
+5473; 2606 29164 FK CONSTRAINT platform catalog_object catalog_object_tenant_id_source_id_fkey search_admin
+5475; 2606 29169 FK CONSTRAINT platform catalog_offer_set catalog_offer_set_tenant_id_source_id_fkey search_admin
+5474; 2606 29174 FK CONSTRAINT platform catalog_offer catalog_offer_tenant_id_source_id_entity_type_entity_id_fkey search_admin
+5476; 2606 29179 FK CONSTRAINT platform catalog_ordering catalog_ordering_tenant_id_source_id_fkey search_admin
+5477; 2606 29184 FK CONSTRAINT platform catalog_receipt catalog_receipt_tenant_id_source_id_fkey search_admin
+5478; 2606 29189 FK CONSTRAINT platform catalog_taxonomy catalog_taxonomy_tenant_id_source_id_entity_type_entity_id_fkey search_admin
+5479; 2606 29194 FK CONSTRAINT platform generation_abandonment generation_abandonment_placement_bucket_tenant_id_generati_fkey search_admin
+5480; 2606 29199 FK CONSTRAINT platform generation_abandonment generation_abandonment_tenant_id_generation_plan_id_fkey search_admin
+5481; 2606 29204 FK CONSTRAINT platform generation_activation generation_activation_placement_bucket_tenant_id_generatio_fkey search_admin
+5482; 2606 29209 FK CONSTRAINT platform generation_activation generation_activation_placement_bucket_tenant_id_previous__fkey search_admin
+5483; 2606 29214 FK CONSTRAINT platform generation_catchup_attempt generation_catchup_placement_bucket_tenant_id_generation__fkey1 search_admin
+5484; 2606 29219 FK CONSTRAINT platform generation_catchup_attempt generation_catchup_placement_bucket_tenant_id_generation_i_fkey search_admin
+5485; 2606 29224 FK CONSTRAINT platform generation_catchup_attempt generation_catchup_plan_fk search_admin
+5486; 2606 29229 FK CONSTRAINT platform generation_cleanup generation_cleanup_placement_bucket_tenant_id_generation__fkey1 search_admin
+5487; 2606 29234 FK CONSTRAINT platform generation_cleanup generation_cleanup_placement_bucket_tenant_id_generation__fkey2 search_admin
+5488; 2606 29239 FK CONSTRAINT platform generation_cleanup generation_cleanup_placement_bucket_tenant_id_generation_i_fkey search_admin
+5489; 2606 29244 FK CONSTRAINT platform generation_cleanup generation_cleanup_retirement_id_fkey search_admin
+5490; 2606 29249 FK CONSTRAINT platform generation_cleanup generation_cleanup_tenant_id_generation_plan_id_fkey search_admin
+5491; 2606 29254 FK CONSTRAINT platform generation_index_construction generation_index_construction_placement_bucket_tenant_id_g_fkey search_admin
+5492; 2606 29259 FK CONSTRAINT platform generation_plan generation_plan_tenant_id_compatibility_analysis_id_regist_fkey search_admin
+5493; 2606 29264 FK CONSTRAINT platform generation_plan generation_plan_tenant_id_compilation_id_registry_id_targe_fkey search_admin
+5494; 2606 29269 FK CONSTRAINT platform generation_plan generation_plan_tenant_id_registry_id_activation_id_target_fkey search_admin
+5497; 2606 29274 FK CONSTRAINT platform generation_rebuild_item generation_rebuild_item_placement_bucket_tenant_id_generat_fkey search_admin
+5495; 2606 29279 FK CONSTRAINT platform generation_rebuild generation_rebuild_placement_bucket_tenant_id_generation_i_fkey search_admin
+5496; 2606 29284 FK CONSTRAINT platform generation_rebuild generation_rebuild_plan_fk search_admin
+5498; 2606 29289 FK CONSTRAINT platform generation_retirement generation_retirement_placement_bucket_tenant_id_generatio_fkey search_admin
+5499; 2606 29294 FK CONSTRAINT platform generation_retirement generation_retirement_placement_bucket_tenant_id_source_ge_fkey search_admin
+5500; 2606 29299 FK CONSTRAINT platform generation_retirement generation_retirement_tenant_id_generation_plan_id_fkey search_admin
+5501; 2606 29304 FK CONSTRAINT platform generation_rollback generation_rollback_placement_bucket_tenant_id_source_gene_fkey search_admin
+5502; 2606 29309 FK CONSTRAINT platform generation_rollback generation_rollback_placement_bucket_tenant_id_target_gene_fkey search_admin
+5503; 2606 29314 FK CONSTRAINT platform generation_rollback generation_rollback_tenant_id_generation_plan_id_fkey search_admin
+5504; 2606 29319 FK CONSTRAINT platform generation_rollback generation_rollback_tenant_id_prior_activation_id_fkey search_admin
+5505; 2606 29324 FK CONSTRAINT platform generation_transition generation_transition_placement_bucket_tenant_id_generatio_fkey search_admin
+5506; 2606 29329 FK CONSTRAINT platform generation_validation_attempt generation_validation_placement_bucket_tenant_id_generati_fkey1 search_admin
+5507; 2606 29334 FK CONSTRAINT platform generation_validation_attempt generation_validation_placement_bucket_tenant_id_generatio_fkey search_admin
+5508; 2606 29339 FK CONSTRAINT platform generation_validation_attempt generation_validation_plan_fk search_admin
+5509; 2606 29344 FK CONSTRAINT platform index_progress index_progress_placement_bucket_tenant_id_generation_id_fkey search_admin
+5510; 2606 29361 FK CONSTRAINT platform index_progress index_progress_placement_bucket_tenant_id_item_id_fkey search_admin
+5511; 2606 29390 FK CONSTRAINT platform index_transition index_transition_placement_bucket_tenant_id_generation_id__fkey search_admin
+5512; 2606 29419 FK CONSTRAINT platform index_work index_work_placement_bucket_tenant_id_generation_id_fkey search_admin
+5513; 2606 29436 FK CONSTRAINT platform index_work index_work_placement_bucket_tenant_id_item_id_fkey search_admin
+5514; 2606 29465 FK CONSTRAINT platform item_materialization item_materialization_placement_bucket_tenant_id_item_id_fkey search_admin
+5515; 2606 29494 FK CONSTRAINT platform item_materialization item_materialization_tenant_id_placement_bucket_fkey search_admin
+5516; 2606 29511 FK CONSTRAINT platform lexical_registry_activation_intent lexical_registry_activation_i_tenant_id_registry_id_regist_fkey search_admin
+5517; 2606 29516 FK CONSTRAINT platform lexical_registry_activation_intent lexical_registry_activation_intent_tenant_id_fkey search_admin
+5518; 2606 29521 FK CONSTRAINT platform lexical_registry_compatibility_analysis lexical_registry_compatibilit_tenant_id_registry_id_activa_fkey search_admin
+5519; 2606 29526 FK CONSTRAINT platform lexical_registry_compatibility_analysis lexical_registry_compatibilit_tenant_id_registry_id_baseli_fkey search_admin
+5520; 2606 29531 FK CONSTRAINT platform lexical_registry_compatibility_analysis lexical_registry_compatibilit_tenant_id_registry_id_target_fkey search_admin
+5521; 2606 29536 FK CONSTRAINT platform lexical_registry_compatibility_analysis lexical_registry_compatibility_analysis_tenant_id_fkey search_admin
+5522; 2606 29541 FK CONSTRAINT platform lexical_registry_compilation lexical_registry_compilation_tenant_id_fkey search_admin
+5523; 2606 29546 FK CONSTRAINT platform lexical_registry_compilation lexical_registry_compilation_tenant_id_registry_id_registr_fkey search_admin
+5524; 2606 29551 FK CONSTRAINT platform lexical_registry_head lexical_registry_head_tenant_id_fkey search_admin
+5525; 2606 29556 FK CONSTRAINT platform lexical_registry_head lexical_registry_head_tenant_id_registry_id_revision_seman_fkey search_admin
+5526; 2606 29561 FK CONSTRAINT platform lexical_registry_revision lexical_registry_revision_tenant_id_fkey search_admin
+5527; 2606 29566 FK CONSTRAINT platform mutation_journal mutation_journal_placement_bucket_tenant_id_source_id_rece_fkey search_admin
+5528; 2606 29607 FK CONSTRAINT platform mutation_journal mutation_journal_tenant_id_placement_bucket_fkey search_admin
+5529; 2606 29636 FK CONSTRAINT platform mutation_journal mutation_journal_tenant_id_source_id_fkey search_admin
+5530; 2606 29665 FK CONSTRAINT platform mutation_receipt mutation_receipt_tenant_id_placement_bucket_fkey search_admin
+5531; 2606 29682 FK CONSTRAINT platform mutation_receipt mutation_receipt_tenant_id_source_id_fkey search_admin
+5532; 2606 29699 FK CONSTRAINT platform native_catalog_version native_catalog_version_tenant_id_source_id_fkey search_admin
+5533; 2606 29704 FK CONSTRAINT platform native_item_version native_item_version_tenant_id_source_id_fkey search_admin
+5534; 2606 29709 FK CONSTRAINT platform outbox outbox_catalog_fkey search_admin
+5535; 2606 29726 FK CONSTRAINT platform outbox outbox_placement_bucket_tenant_id_source_id_receipt_id_fkey search_admin
+5536; 2606 29755 FK CONSTRAINT platform outbox outbox_publication_fkey search_admin
+5537; 2606 29784 FK CONSTRAINT platform outbox outbox_reconciliation_fkey search_admin
+5538; 2606 29813 FK CONSTRAINT platform outbox outbox_tenant_id_placement_bucket_fkey search_admin
+5539; 2606 29830 FK CONSTRAINT platform outbox outbox_tenant_id_source_id_fkey search_admin
+5540; 2606 29847 FK CONSTRAINT platform ownership_scope ownership_scope_tenant_id_source_id_fkey search_admin
+5541; 2606 29852 FK CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_placement_bucket_tenant_id_gene_fkey search_admin
+5542; 2606 29857 FK CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_placement_bucket_tenant_id_prev_fkey search_admin
+5543; 2606 29862 FK CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_tenant_id_generation_id_superse_fkey search_admin
+5544; 2606 29867 FK CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_tenant_id_generation_plan_id_fkey search_admin
+5545; 2606 29872 FK CONSTRAINT platform plan_generation_activation_attempt plan_generation_activation_tenant_id_validation_id_fkey search_admin
+5546; 2606 29877 FK CONSTRAINT platform projection_transition projection_transition_placement_bucket_tenant_id_work_id_fkey search_admin
+5550; 2606 29906 FK CONSTRAINT platform publication_item publication_item_placement_bucket_tenant_id_source_id_publ_fkey search_admin
+5551; 2606 29935 FK CONSTRAINT platform publication_journal publication_journal_placement_bucket_tenant_id_source_id_p_fkey search_admin
+5547; 2606 29964 FK CONSTRAINT platform publication publication_tenant_id_placement_bucket_fkey search_admin
+5548; 2606 29981 FK CONSTRAINT platform publication publication_tenant_id_scope_id_fkey search_admin
+5549; 2606 29998 FK CONSTRAINT platform publication publication_tenant_id_source_id_fkey search_admin
+5552; 2606 30015 FK CONSTRAINT platform reconciliation_cursor reconciliation_cursor_tenant_id_placement_bucket_fkey search_admin
+5553; 2606 30020 FK CONSTRAINT platform reconciliation_work reconciliation_work_tenant_id_placement_bucket_fkey search_admin
+5554; 2606 30037 FK CONSTRAINT platform search_cursor search_cursor_placement_bucket_tenant_id_generation_id_fkey search_admin
+5555; 2606 30042 FK CONSTRAINT platform search_cursor search_cursor_tenant_id_source_id_fkey search_admin
+5556; 2606 30047 FK CONSTRAINT platform search_generation search_generation_plan_provenance_fk search_admin
+5557; 2606 30052 FK CONSTRAINT platform search_generation search_generation_tenant_id_placement_bucket_fkey search_admin
+5577; 2606 32809 FK CONSTRAINT platform search_request_lease search_request_lease_tenant_id_source_id_fkey search_admin
+5576; 2606 32797 FK CONSTRAINT platform search_tenant_budget search_tenant_budget_tenant_id_fkey search_admin
+5558; 2606 30057 FK CONSTRAINT platform serving_baseline serving_baseline_placement_bucket_tenant_id_generation_id__fkey search_admin
+5559; 2606 30062 FK CONSTRAINT platform serving_baseline serving_baseline_placement_bucket_tenant_id_generation_id_fkey search_admin
+5560; 2606 30067 FK CONSTRAINT platform serving_baseline serving_baseline_tenant_id_compilation_id_registry_id_regi_fkey search_admin
+5561; 2606 30072 FK CONSTRAINT platform serving_compatibility_analysis serving_compatibility_analysi_tenant_id_baseline_id_baseli_fkey search_admin
+5562; 2606 30077 FK CONSTRAINT platform serving_compatibility_analysis serving_compatibility_analysi_tenant_id_compilation_id_reg_fkey search_admin
+5563; 2606 30082 FK CONSTRAINT platform serving_compatibility_analysis serving_compatibility_analysi_tenant_id_registry_id_activa_fkey search_admin
+5567; 2606 30087 FK CONSTRAINT platform snapshot_apply snapshot_apply_placement_bucket_tenant_id_source_id_snapsh_fkey search_admin
+5568; 2606 30092 FK CONSTRAINT platform snapshot_chunk snapshot_chunk_placement_bucket_tenant_id_source_id_snapsh_fkey search_admin
+5569; 2606 30097 FK CONSTRAINT platform snapshot_item snapshot_item_placement_bucket_tenant_id_source_id_snapsho_fkey search_admin
+5570; 2606 30102 FK CONSTRAINT platform snapshot_publication snapshot_publication_placement_bucket_tenant_id_source_id__fkey search_admin
+5564; 2606 30107 FK CONSTRAINT platform snapshot snapshot_tenant_id_placement_bucket_fkey search_admin
+5565; 2606 30112 FK CONSTRAINT platform snapshot snapshot_tenant_id_scope_id_fkey search_admin
+5566; 2606 30117 FK CONSTRAINT platform snapshot snapshot_tenant_id_source_id_fkey search_admin
+5571; 2606 30122 FK CONSTRAINT platform source_registration source_registration_tenant_id_fkey search_admin
+5572; 2606 30127 FK CONSTRAINT platform source_search_policy source_search_policy_tenant_id_source_id_fkey search_admin
+5573; 2606 30132 FK CONSTRAINT platform visibility_progress visibility_progress_placement_bucket_tenant_id_generation__fkey search_admin
+5574; 2606 30161 FK CONSTRAINT platform visibility_transition visibility_transition_placement_bucket_tenant_id_generatio_fkey search_admin
+5575; 2606 30190 FK CONSTRAINT platform visibility_work visibility_work_placement_bucket_tenant_id_generation_id_i_fkey search_admin
+5883; 3256 30219 POLICY platform generation_abandonment abandonment_app search_admin
+5884; 3256 30220 POLICY platform generation_abandonment abandonment_worker search_admin
+5885; 3256 30221 POLICY platform publication api_scope search_admin
+5886; 3256 30222 POLICY platform publication_b0 api_scope search_admin
+5887; 3256 30223 POLICY platform publication_b1 api_scope search_admin
+5888; 3256 30224 POLICY platform publication_b2 api_scope search_admin
+5889; 3256 30225 POLICY platform publication_b3 api_scope search_admin
+5890; 3256 30226 POLICY platform publication_item api_scope search_admin
+5891; 3256 30227 POLICY platform publication_item_b0 api_scope search_admin
+5892; 3256 30228 POLICY platform publication_item_b1 api_scope search_admin
+5893; 3256 30229 POLICY platform publication_item_b2 api_scope search_admin
+5894; 3256 30230 POLICY platform publication_item_b3 api_scope search_admin
+5895; 3256 30231 POLICY platform publication_journal api_scope search_admin
+5896; 3256 30232 POLICY platform publication_journal_b0 api_scope search_admin
+5897; 3256 30233 POLICY platform publication_journal_b1 api_scope search_admin
+5898; 3256 30234 POLICY platform publication_journal_b2 api_scope search_admin
+5899; 3256 30235 POLICY platform publication_journal_b3 api_scope search_admin
+5900; 3256 30236 POLICY platform index_progress api_tenant search_admin
+5901; 3256 30237 POLICY platform index_work api_tenant search_admin
+5902; 3256 30238 POLICY platform search_generation api_tenant search_admin
+5903; 3256 30239 POLICY platform visibility_progress api_tenant search_admin
+5904; 3256 30240 POLICY platform visibility_work api_tenant search_admin
+5905; 3256 30241 POLICY platform catalog_brand app_scope search_admin
+5906; 3256 30242 POLICY platform catalog_category app_scope search_admin
+5907; 3256 30243 POLICY platform catalog_edge app_scope search_admin
+5908; 3256 30244 POLICY platform catalog_fanout app_scope search_admin
+5909; 3256 30245 POLICY platform catalog_group app_scope search_admin
+5910; 3256 30246 POLICY platform catalog_identity app_scope search_admin
+5911; 3256 30247 POLICY platform catalog_inventory app_scope search_admin
+5912; 3256 30248 POLICY platform catalog_model app_scope search_admin
+5913; 3256 30249 POLICY platform catalog_offer app_scope search_admin
+5914; 3256 30250 POLICY platform catalog_ordering app_scope search_admin
+5915; 3256 30251 POLICY platform catalog_receipt app_scope search_admin
+5916; 3256 30252 POLICY platform catalog_taxonomy app_scope search_admin
+5749; 0 26987 ROW SECURITY platform bulk_chunk search_admin
+5750; 0 26994 ROW SECURITY platform bulk_operation search_admin
+5751; 0 27009 ROW SECURITY platform bulk_outcome search_admin
+5752; 0 27014 ROW SECURITY platform canonical_item search_admin
+5753; 0 27032 ROW SECURITY platform canonical_item_b0 search_admin
+5754; 0 27052 ROW SECURITY platform canonical_item_b1 search_admin
+5755; 0 27072 ROW SECURITY platform canonical_item_b2 search_admin
+5756; 0 27092 ROW SECURITY platform canonical_item_b3 search_admin
+5757; 0 27112 ROW SECURITY platform catalog_brand search_admin
+5758; 0 27119 ROW SECURITY platform catalog_category search_admin
+5759; 0 27126 ROW SECURITY platform catalog_edge search_admin
+5760; 0 27131 ROW SECURITY platform catalog_fanout search_admin
+5761; 0 27142 ROW SECURITY platform catalog_group search_admin
+5762; 0 27149 ROW SECURITY platform catalog_identity search_admin
+5763; 0 27160 ROW SECURITY platform catalog_inventory search_admin
+5764; 0 27168 ROW SECURITY platform catalog_model search_admin
+5765; 0 27175 ROW SECURITY platform catalog_object search_admin
+5766; 0 27183 ROW SECURITY platform catalog_offer search_admin
+5767; 0 27201 ROW SECURITY platform catalog_offer_set search_admin
+5768; 0 27207 ROW SECURITY platform catalog_ordering search_admin
+5769; 0 27214 ROW SECURITY platform catalog_receipt search_admin
+5770; 0 27220 ROW SECURITY platform catalog_taxonomy search_admin
+5917; 3256 30253 POLICY platform generation_cleanup cleanup_app search_admin
+5919; 3256 30254 POLICY platform generation_cleanup cleanup_worker search_admin
+5920; 3256 30255 POLICY platform generation_plan compiled_index_worker_tenant search_admin
+5921; 3256 30256 POLICY platform lexical_registry_compilation compiled_index_worker_tenant search_admin
+5922; 3256 30257 POLICY platform lexical_registry_revision compiled_index_worker_tenant search_admin
+5923; 3256 30258 POLICY platform search_cursor cursor_expiry search_admin
+5924; 3256 30259 POLICY platform search_cursor cursor_insert search_admin
+5926; 3256 30260 POLICY platform search_cursor cursor_read search_admin
+5771; 0 27227 ROW SECURITY platform generation_abandonment search_admin
+5772; 0 27239 ROW SECURITY platform generation_activation search_admin
+5927; 3256 30261 POLICY platform generation_activation generation_activation_app search_admin
+5928; 3256 30262 POLICY platform search_generation generation_activation_update search_admin
+5929; 3256 30263 POLICY platform generation_catchup_attempt generation_catchup_app search_admin
+5773; 0 27246 ROW SECURITY platform generation_catchup_attempt search_admin
+5930; 3256 30264 POLICY platform generation_catchup_attempt generation_catchup_worker search_admin
+5774; 0 27291 ROW SECURITY platform generation_cleanup search_admin
+5932; 3256 30265 POLICY platform search_generation generation_construction_insert search_admin
+5775; 0 27317 ROW SECURITY platform generation_index_construction search_admin
+5933; 3256 30266 POLICY platform generation_index_construction generation_index_construction_app search_admin
+5934; 3256 30267 POLICY platform generation_index_construction generation_index_construction_worker search_admin
+5776; 0 27338 ROW SECURITY platform generation_plan search_admin
+5777; 0 27364 ROW SECURITY platform generation_rebuild search_admin
+5935; 3256 30268 POLICY platform generation_rebuild generation_rebuild_app search_admin
+5778; 0 27393 ROW SECURITY platform generation_rebuild_item search_admin
+5936; 3256 30269 POLICY platform generation_rebuild_item generation_rebuild_item_generation_rebuild_diagnostics search_admin
+5937; 3256 30270 POLICY platform generation_rebuild_item generation_rebuild_item_worker search_admin
+5938; 3256 30271 POLICY platform generation_rebuild generation_rebuild_worker search_admin
+5779; 0 27401 ROW SECURITY platform generation_retirement search_admin
+5939; 3256 30272 POLICY platform generation_retirement generation_retirement_app search_admin
+5940; 3256 30273 POLICY platform generation_retirement generation_retirement_worker search_admin
+5780; 0 27422 ROW SECURITY platform generation_rollback search_admin
+5941; 3256 30274 POLICY platform generation_rollback generation_rollback_app search_admin
+5943; 3256 30275 POLICY platform generation_rollback generation_rollback_worker search_admin
+5781; 0 27469 ROW SECURITY platform generation_transition search_admin
+5944; 3256 30276 POLICY platform generation_transition generation_transition_app search_admin
+5945; 3256 30277 POLICY platform generation_validation_attempt generation_validation_app search_admin
+5782; 0 27475 ROW SECURITY platform generation_validation_attempt search_admin
+5946; 3256 30278 POLICY platform generation_validation_attempt generation_validation_worker search_admin
+5783; 0 27535 ROW SECURITY platform index_progress search_admin
+5784; 0 27538 ROW SECURITY platform index_progress_b0 search_admin
+5785; 0 27543 ROW SECURITY platform index_progress_b1 search_admin
+5786; 0 27548 ROW SECURITY platform index_progress_b2 search_admin
+5787; 0 27553 ROW SECURITY platform index_progress_b3 search_admin
+5947; 3256 30279 POLICY platform index_progress index_progress_generation_rebuild_diagnostics search_admin
+5788; 0 27558 ROW SECURITY platform index_transition search_admin
+5789; 0 27562 ROW SECURITY platform index_transition_b0 search_admin
+5790; 0 27568 ROW SECURITY platform index_transition_b1 search_admin
+5791; 0 27574 ROW SECURITY platform index_transition_b2 search_admin
+5792; 0 27580 ROW SECURITY platform index_transition_b3 search_admin
+5793; 0 27586 ROW SECURITY platform index_work search_admin
+5794; 0 27596 ROW SECURITY platform index_work_b0 search_admin
+5795; 0 27608 ROW SECURITY platform index_work_b1 search_admin
+5796; 0 27620 ROW SECURITY platform index_work_b2 search_admin
+5797; 0 27632 ROW SECURITY platform index_work_b3 search_admin
+5949; 3256 30280 POLICY platform index_work index_work_generation_rebuild_diagnostics search_admin
+5950; 3256 30281 POLICY platform canonical_item isolation search_admin
+5951; 3256 30282 POLICY platform canonical_item_b0 isolation search_admin
+5952; 3256 30283 POLICY platform canonical_item_b1 isolation search_admin
+5953; 3256 30284 POLICY platform canonical_item_b2 isolation search_admin
+5954; 3256 30285 POLICY platform canonical_item_b3 isolation search_admin
+5918; 3256 30286 POLICY platform mutation_journal isolation search_admin
+5925; 3256 30287 POLICY platform mutation_journal_b0 isolation search_admin
+5931; 3256 30288 POLICY platform mutation_journal_b0_local isolation search_admin
+5942; 3256 30289 POLICY platform mutation_journal_b1 isolation search_admin
+5948; 3256 30290 POLICY platform mutation_journal_b1_local isolation search_admin
+5955; 3256 30291 POLICY platform mutation_journal_b2 isolation search_admin
+5956; 3256 30292 POLICY platform mutation_journal_b2_local isolation search_admin
+5957; 3256 30293 POLICY platform mutation_journal_b3 isolation search_admin
+5958; 3256 30294 POLICY platform mutation_journal_b3_local isolation search_admin
+5959; 3256 30295 POLICY platform mutation_receipt isolation search_admin
+5960; 3256 30296 POLICY platform mutation_receipt_b0 isolation search_admin
+5961; 3256 30297 POLICY platform mutation_receipt_b1 isolation search_admin
+5962; 3256 30298 POLICY platform mutation_receipt_b2 isolation search_admin
+5963; 3256 30299 POLICY platform mutation_receipt_b3 isolation search_admin
+5964; 3256 30300 POLICY platform outbox isolation search_admin
+5965; 3256 30301 POLICY platform outbox_b0 isolation search_admin
+5966; 3256 30302 POLICY platform outbox_b1 isolation search_admin
+5967; 3256 30303 POLICY platform outbox_b2 isolation search_admin
+5968; 3256 30304 POLICY platform outbox_b3 isolation search_admin
+5969; 3256 30305 POLICY platform ownership_scope isolation search_admin
+5970; 3256 30306 POLICY platform source_registration isolation search_admin
+5798; 0 27644 ROW SECURITY platform item_materialization search_admin
+5799; 0 27657 ROW SECURITY platform item_materialization_b0 search_admin
+5800; 0 27672 ROW SECURITY platform item_materialization_b1 search_admin
+5801; 0 27687 ROW SECURITY platform item_materialization_b2 search_admin
+5802; 0 27702 ROW SECURITY platform item_materialization_b3 search_admin
+5803; 0 27717 ROW SECURITY platform lexical_registry_activation_intent search_admin
+5804; 0 27727 ROW SECURITY platform lexical_registry_compatibility_analysis search_admin
+5805; 0 27743 ROW SECURITY platform lexical_registry_compilation search_admin
+5806; 0 27759 ROW SECURITY platform lexical_registry_head search_admin
+5807; 0 27768 ROW SECURITY platform lexical_registry_revision search_admin
+5808; 0 27785 ROW SECURITY platform mutation_journal search_admin
+5809; 0 27788 ROW SECURITY platform mutation_journal_b0 search_admin
+5810; 0 27791 ROW SECURITY platform mutation_journal_b0_local search_admin
+5811; 0 27796 ROW SECURITY platform mutation_journal_b1 search_admin
+5812; 0 27799 ROW SECURITY platform mutation_journal_b1_local search_admin
+5813; 0 27804 ROW SECURITY platform mutation_journal_b2 search_admin
+5814; 0 27807 ROW SECURITY platform mutation_journal_b2_local search_admin
+5815; 0 27812 ROW SECURITY platform mutation_journal_b3 search_admin
+5816; 0 27815 ROW SECURITY platform mutation_journal_b3_local search_admin
+5817; 0 27820 ROW SECURITY platform mutation_receipt search_admin
+5818; 0 27829 ROW SECURITY platform mutation_receipt_b0 search_admin
+5819; 0 27840 ROW SECURITY platform mutation_receipt_b1 search_admin
+5820; 0 27851 ROW SECURITY platform mutation_receipt_b2 search_admin
+5821; 0 27862 ROW SECURITY platform mutation_receipt_b3 search_admin
+5822; 0 27873 ROW SECURITY platform native_catalog_version search_admin
+5823; 0 27880 ROW SECURITY platform native_item_version search_admin
+5824; 0 27887 ROW SECURITY platform outbox search_admin
+5825; 0 27901 ROW SECURITY platform outbox_b0 search_admin
+5826; 0 27917 ROW SECURITY platform outbox_b1 search_admin
+5827; 0 27933 ROW SECURITY platform outbox_b2 search_admin
+5828; 0 27949 ROW SECURITY platform outbox_b3 search_admin
+5971; 3256 30307 POLICY platform bulk_chunk owned search_admin
+5972; 3256 30308 POLICY platform bulk_operation owned search_admin
+5973; 3256 30309 POLICY platform bulk_outcome owned search_admin
+5974; 3256 30310 POLICY platform catalog_object owned search_admin
+5975; 3256 30311 POLICY platform catalog_offer_set owned search_admin
+5976; 3256 30312 POLICY platform native_catalog_version owned search_admin
+5977; 3256 30313 POLICY platform native_item_version owned search_admin
+5978; 3256 30314 POLICY platform source_search_policy owned search_admin
+5829; 0 27965 ROW SECURITY platform ownership_scope search_admin
+5979; 3256 30315 POLICY platform plan_generation_activation_attempt plan_activation_app search_admin
+5980; 3256 30316 POLICY platform plan_generation_activation_attempt plan_activation_worker search_admin
+5830; 0 27982 ROW SECURITY platform plan_generation_activation_attempt search_admin
+5831; 0 28019 ROW SECURITY platform projection_transition search_admin
+5832; 0 28024 ROW SECURITY platform projection_transition_b0 search_admin
+5833; 0 28031 ROW SECURITY platform projection_transition_b1 search_admin
+5834; 0 28038 ROW SECURITY platform projection_transition_b2 search_admin
+5835; 0 28045 ROW SECURITY platform projection_transition_b3 search_admin
+5981; 3256 30317 POLICY platform catalog_offer_set projector search_admin
+5836; 0 28052 ROW SECURITY platform publication search_admin
+5837; 0 28065 ROW SECURITY platform publication_b0 search_admin
+5838; 0 28080 ROW SECURITY platform publication_b1 search_admin
+5839; 0 28095 ROW SECURITY platform publication_b2 search_admin
+5840; 0 28110 ROW SECURITY platform publication_b3 search_admin
+5841; 0 28125 ROW SECURITY platform publication_item search_admin
+5842; 0 28131 ROW SECURITY platform publication_item_b0 search_admin
+5843; 0 28139 ROW SECURITY platform publication_item_b1 search_admin
+5844; 0 28147 ROW SECURITY platform publication_item_b2 search_admin
+5845; 0 28155 ROW SECURITY platform publication_item_b3 search_admin
+5846; 0 28163 ROW SECURITY platform publication_journal search_admin
+5847; 0 28166 ROW SECURITY platform publication_journal_b0 search_admin
+5848; 0 28171 ROW SECURITY platform publication_journal_b1 search_admin
+5849; 0 28176 ROW SECURITY platform publication_journal_b2 search_admin
+5850; 0 28181 ROW SECURITY platform publication_journal_b3 search_admin
+5851; 0 28186 ROW SECURITY platform reconciliation_cursor search_admin
+5852; 0 28194 ROW SECURITY platform reconciliation_work search_admin
+5982; 3256 30318 POLICY platform source_registration reconciliation_worker_tenant search_admin
+5983; 3256 30319 POLICY platform ownership_scope scope_apply_worker search_admin
+5880; 0 32771 ROW SECURITY platform search_budget_policy search_admin
+5853; 0 28277 ROW SECURITY platform search_cursor search_admin
+5854; 0 28292 ROW SECURITY platform search_generation search_admin
+5882; 0 32802 ROW SECURITY platform search_request_lease search_admin
+5881; 0 32789 ROW SECURITY platform search_tenant_budget search_admin
+5855; 0 28318 ROW SECURITY platform serving_baseline search_admin
+5856; 0 28334 ROW SECURITY platform serving_compatibility_analysis search_admin
+5857; 0 28345 ROW SECURITY platform snapshot search_admin
+5858; 0 28363 ROW SECURITY platform snapshot_apply search_admin
+5984; 3256 30320 POLICY platform snapshot_apply snapshot_apply_app search_admin
+5985; 3256 30321 POLICY platform snapshot_apply snapshot_apply_worker search_admin
+5859; 0 28390 ROW SECURITY platform snapshot_chunk search_admin
+5860; 0 28399 ROW SECURITY platform snapshot_item search_admin
+5986; 3256 30322 POLICY platform snapshot_item snapshot_item_worker search_admin
+5861; 0 28407 ROW SECURITY platform snapshot_publication search_admin
+5987; 3256 30323 POLICY platform snapshot_publication snapshot_publication_insert search_admin
+5988; 3256 30324 POLICY platform snapshot_publication snapshot_publication_read search_admin
+5989; 3256 30325 POLICY platform snapshot snapshot_source search_admin
+5990; 3256 30326 POLICY platform snapshot_chunk snapshot_source search_admin
+5991; 3256 30327 POLICY platform snapshot_item snapshot_source search_admin
+5992; 3256 30328 POLICY platform snapshot snapshot_worker search_admin
+5862; 0 28414 ROW SECURITY platform source_registration search_admin
+5863; 0 28425 ROW SECURITY platform source_search_policy search_admin
+5864; 0 28432 ROW SECURITY platform tenant search_admin
+5993; 3256 30329 POLICY platform generation_plan tenant_scope search_admin
+5994; 3256 30330 POLICY platform lexical_registry_activation_intent tenant_scope search_admin
+5995; 3256 30331 POLICY platform lexical_registry_compatibility_analysis tenant_scope search_admin
+5996; 3256 30332 POLICY platform lexical_registry_compilation tenant_scope search_admin
+5997; 3256 30333 POLICY platform lexical_registry_head tenant_scope search_admin
+5998; 3256 30334 POLICY platform lexical_registry_revision tenant_scope search_admin
+5999; 3256 30335 POLICY platform serving_baseline tenant_scope search_admin
+6000; 3256 30336 POLICY platform serving_compatibility_analysis tenant_scope search_admin
+6001; 3256 30337 POLICY platform tenant tenant_scope search_admin
+5865; 0 28442 ROW SECURITY platform visibility_progress search_admin
+5866; 0 28445 ROW SECURITY platform visibility_progress_b0 search_admin
+5867; 0 28450 ROW SECURITY platform visibility_progress_b1 search_admin
+5868; 0 28455 ROW SECURITY platform visibility_progress_b2 search_admin
+5869; 0 28460 ROW SECURITY platform visibility_progress_b3 search_admin
+5870; 0 28465 ROW SECURITY platform visibility_transition search_admin
+5871; 0 28469 ROW SECURITY platform visibility_transition_b0 search_admin
+5872; 0 28475 ROW SECURITY platform visibility_transition_b1 search_admin
+5873; 0 28481 ROW SECURITY platform visibility_transition_b2 search_admin
+5874; 0 28487 ROW SECURITY platform visibility_transition_b3 search_admin
+5875; 0 28493 ROW SECURITY platform visibility_work search_admin
+5876; 0 28503 ROW SECURITY platform visibility_work_b0 search_admin
+5877; 0 28515 ROW SECURITY platform visibility_work_b1 search_admin
+5878; 0 28527 ROW SECURITY platform visibility_work_b2 search_admin
+5879; 0 28539 ROW SECURITY platform visibility_work_b3 search_admin
+6002; 3256 30338 POLICY platform tenant worker_registry search_admin
+6003; 3256 30339 POLICY platform catalog_brand worker_scope search_admin
+6004; 3256 30340 POLICY platform catalog_category worker_scope search_admin
+6005; 3256 30341 POLICY platform catalog_edge worker_scope search_admin
+6006; 3256 30342 POLICY platform catalog_fanout worker_scope search_admin
+6007; 3256 30343 POLICY platform catalog_group worker_scope search_admin
+6008; 3256 30344 POLICY platform catalog_identity worker_scope search_admin
+6009; 3256 30345 POLICY platform catalog_inventory worker_scope search_admin
+6010; 3256 30346 POLICY platform catalog_model worker_scope search_admin
+6011; 3256 30347 POLICY platform catalog_offer worker_scope search_admin
+6012; 3256 30348 POLICY platform catalog_ordering worker_scope search_admin
+6013; 3256 30349 POLICY platform catalog_receipt worker_scope search_admin
+6014; 3256 30350 POLICY platform catalog_taxonomy worker_scope search_admin
+6015; 3256 30351 POLICY platform canonical_item worker_tenant search_admin
+6016; 3256 30352 POLICY platform generation_transition worker_tenant search_admin
+6017; 3256 30353 POLICY platform index_progress worker_tenant search_admin
+6018; 3256 30354 POLICY platform index_progress_b0 worker_tenant search_admin
+6019; 3256 30355 POLICY platform index_progress_b1 worker_tenant search_admin
+6020; 3256 30356 POLICY platform index_progress_b2 worker_tenant search_admin
+6021; 3256 30357 POLICY platform index_progress_b3 worker_tenant search_admin
+6022; 3256 30358 POLICY platform index_transition worker_tenant search_admin
+6023; 3256 30359 POLICY platform index_transition_b0 worker_tenant search_admin
+6024; 3256 30360 POLICY platform index_transition_b1 worker_tenant search_admin
+6025; 3256 30361 POLICY platform index_transition_b2 worker_tenant search_admin
+6026; 3256 30362 POLICY platform index_transition_b3 worker_tenant search_admin
+6027; 3256 30363 POLICY platform index_work worker_tenant search_admin
+6028; 3256 30364 POLICY platform index_work_b0 worker_tenant search_admin
+6029; 3256 30365 POLICY platform index_work_b1 worker_tenant search_admin
+6030; 3256 30366 POLICY platform index_work_b2 worker_tenant search_admin
+6031; 3256 30367 POLICY platform index_work_b3 worker_tenant search_admin
+6032; 3256 30368 POLICY platform item_materialization worker_tenant search_admin
+6033; 3256 30369 POLICY platform item_materialization_b0 worker_tenant search_admin
+6034; 3256 30370 POLICY platform item_materialization_b1 worker_tenant search_admin
+6035; 3256 30371 POLICY platform item_materialization_b2 worker_tenant search_admin
+6036; 3256 30372 POLICY platform item_materialization_b3 worker_tenant search_admin
+6037; 3256 30373 POLICY platform outbox worker_tenant search_admin
+6038; 3256 30374 POLICY platform projection_transition worker_tenant search_admin
+6039; 3256 30375 POLICY platform projection_transition_b0 worker_tenant search_admin
+6040; 3256 30376 POLICY platform projection_transition_b1 worker_tenant search_admin
+6041; 3256 30377 POLICY platform projection_transition_b2 worker_tenant search_admin
+6042; 3256 30378 POLICY platform projection_transition_b3 worker_tenant search_admin
+6043; 3256 30379 POLICY platform reconciliation_cursor worker_tenant search_admin
+6044; 3256 30380 POLICY platform reconciliation_work worker_tenant search_admin
+6045; 3256 30381 POLICY platform search_generation worker_tenant search_admin
+6046; 3256 30382 POLICY platform visibility_progress worker_tenant search_admin
+6047; 3256 30383 POLICY platform visibility_progress_b0 worker_tenant search_admin
+6048; 3256 30384 POLICY platform visibility_progress_b1 worker_tenant search_admin
+6049; 3256 30385 POLICY platform visibility_progress_b2 worker_tenant search_admin
+6050; 3256 30386 POLICY platform visibility_progress_b3 worker_tenant search_admin
+6051; 3256 30387 POLICY platform visibility_transition worker_tenant search_admin
+6052; 3256 30388 POLICY platform visibility_transition_b0 worker_tenant search_admin
+6053; 3256 30389 POLICY platform visibility_transition_b1 worker_tenant search_admin
+6054; 3256 30390 POLICY platform visibility_transition_b2 worker_tenant search_admin
+6055; 3256 30391 POLICY platform visibility_transition_b3 worker_tenant search_admin
+6056; 3256 30392 POLICY platform visibility_work worker_tenant search_admin
+6057; 3256 30393 POLICY platform visibility_work_b0 worker_tenant search_admin
+6058; 3256 30394 POLICY platform visibility_work_b1 worker_tenant search_admin
+6059; 3256 30395 POLICY platform visibility_work_b2 worker_tenant search_admin
+6060; 3256 30396 POLICY platform visibility_work_b3 worker_tenant search_admin

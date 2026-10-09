@@ -1,0 +1,19 @@
+--- inherited/tests/test_generation_recovery_migrations.py
++++ final/tests/test_generation_recovery_migrations.py
+@@ -12,6 +12,7 @@
+ from alembic.config import Config
+ from alembic.migration import MigrationContext
+ from alembic.operations import Operations
++from alembic.script import ScriptDirectory
+ from sqlalchemy import create_engine, text
+ from sqlalchemy.exc import DBAPIError
+ from test_acceptance import setup
+@@ -114,7 +115,7 @@
+             with scratch.connect() as connection:
+                 assert (
+                     connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                    == "0041"
++                    == ScriptDirectory.from_config(config).get_current_head()
+                 )
+     finally:
+         scratch.dispose()

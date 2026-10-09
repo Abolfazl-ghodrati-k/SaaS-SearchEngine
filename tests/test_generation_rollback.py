@@ -98,16 +98,19 @@ def make_due(fixture, rollback_id=None):
         )
 
 
-def finish_rollback(fixture, rollback_id, *, limit=24):
+def finish_rollback(fixture, rollback_id, *, limit=24, converge=None):
     for _ in range(limit):
         make_due(fixture, rollback_id)
         work = rollback.claim(fixture["worker"], fixture["tenants"][0], "rollback-worker", 30)
         assert work is not None
         result = rollback.process(fixture["worker"], fixture["adapter"], work)
-        while index_work := claim_index(
-            fixture["worker"], fixture["tenants"][0], "rollback-index", 30
-        ):
-            assert process_index(fixture["worker"], fixture["adapter"], index_work)
+        if converge is not None:
+            converge(fixture)
+        else:
+            while index_work := claim_index(
+                fixture["worker"], fixture["tenants"][0], "rollback-index", 30
+            ):
+                assert process_index(fixture["worker"], fixture["adapter"], index_work)
         if result in ("rolled_back", "invalidated", "failed"):
             return get_rollback(fixture, rollback_id).json()
     raise AssertionError("rollback did not terminate")

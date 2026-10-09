@@ -1,0 +1,19 @@
+--- inherited/tests/test_generation_cleanup_migrations.py
++++ final/tests/test_generation_cleanup_migrations.py
+@@ -6,6 +6,7 @@
+ import pytest
+ from alembic import command
+ from alembic.config import Config
++from alembic.script import ScriptDirectory
+ from sqlalchemy import create_engine, text
+ 
+ 
+@@ -26,7 +27,7 @@
+         with scratch.connect() as connection:
+             assert (
+                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                == "0041"
++                == ScriptDirectory.from_config(config).get_current_head()
+             )
+             assert (
+                 connection.execute(

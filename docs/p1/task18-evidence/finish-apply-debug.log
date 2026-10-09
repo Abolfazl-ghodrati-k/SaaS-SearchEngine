@@ -1,0 +1,280 @@
+ Container search-platform-tests-run-533b9907191a Creating 
+ Container search-platform-tests-run-533b9907191a Created 
+FE
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_fresh_empty_snapshot_deletes_one_unpublished_item_and_apply_retry_is_exact _
+
+    @pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+        assert not children, ("Surviving fixture children", children)
+>       assert not new_sessions, ("Leaked PostgreSQL sessions", new_sessions)
+E       AssertionError: ('Leaked PostgreSQL sessions', {319054})
+E       assert not {319054}
+
+tests/conftest.py:100: AssertionError
+=================================== FAILURES ===================================
+_ test_fresh_empty_snapshot_deletes_one_unpublished_item_and_apply_retry_is_exact _
+
+self = <sqlalchemy.engine.base.Connection object at 0x7fa5e995f8c0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7fa5eb7cf2c0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7fa5e99af4a0>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7fa5e99af290>
+parameters = [{'bucket': 0, 'tenant': 'acceptance-4eb2dfde-4435-481e-b6ba-7f6c8fd1aa76', 'source': 'source', 'work': UUID('d2805058-f4d7-56f5-a5f7-669cd188a723'), ...}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7fa5ea197410>
+query = "INSERT INTO platform.outbox\n      (placement_bucket,tenant_id,source_id,work_id,receipt_id,kind,item_id,incarnation,...(work)s,%(receipt)s,'item_projection_requested',%(item)s,\n       %(incarnation)s,%(head)s,%(placement_epoch)s,%(at)s)"
+params = {'bucket': 0, 'tenant': 'acceptance-4eb2dfde-4435-481e-b6ba-7f6c8fd1aa76', 'source': 'source', 'work': UUID('d2805058-f4d7-56f5-a5f7-669cd188a723'), ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table outbox
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: InsufficientPrivilege
+
+The above exception was the direct cause of the following exception:
+
+apply_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-4eb2dfde-4435-481e-b6ba-7f6c8fd1aa76', 'acceptance-3556c697-c20b-40ea-8ce5-888b7aab9725'], ...}
+
+    def test_fresh_empty_snapshot_deletes_one_unpublished_item_and_apply_retry_is_exact(apply_setup):
+        assert post(apply_setup).status_code == 202
+        ready(apply_setup, [])
+        accepted = request(apply_setup)
+        assert accepted.status_code == 202
+>       drain(apply_setup)
+
+tests/test_snapshot_apply.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_snapshot_apply.py:70: in drain
+    process_batch(fixture["worker"], claim)
+src/search_platform/snapshot/apply.py:509: in process_batch
+    _apply_item(
+src/search_platform/snapshot/apply.py:397: in _apply_item
+    _record_change(
+src/search_platform/snapshot/apply.py:291: in _record_change
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7fa5ea197410>
+query = "INSERT INTO platform.outbox\n      (placement_bucket,tenant_id,source_id,work_id,receipt_id,kind,item_id,incarnation,...(work)s,%(receipt)s,'item_projection_requested',%(item)s,\n       %(incarnation)s,%(head)s,%(placement_epoch)s,%(at)s)"
+params = {'bucket': 0, 'tenant': 'acceptance-4eb2dfde-4435-481e-b6ba-7f6c8fd1aa76', 'source': 'source', 'work': UUID('d2805058-f4d7-56f5-a5f7-669cd188a723'), ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.InsufficientPrivilege) permission denied for table outbox
+E           [SQL: INSERT INTO platform.outbox
+E                 (placement_bucket,tenant_id,source_id,work_id,receipt_id,kind,item_id,incarnation,
+E                  target_head_revision,placement_epoch,created_at)
+E                 VALUES (%(bucket)s,%(tenant)s,%(source)s,%(work)s,%(receipt)s,'item_projection_requested',%(item)s,
+E                  %(incarnation)s,%(head)s,%(placement_epoch)s,%(at)s)]
+E           [parameters: {'bucket': 0, 'tenant': 'acceptance-4eb2dfde-4435-481e-b6ba-7f6c8fd1aa76', 'source': 'source', 'work': UUID('d2805058-f4d7-56f5-a5f7-669cd188a723'), 'receipt': UUID('c76ae5d1-9198-5e85-86a3-a271bddc77c9'), 'item': 'same-item', 'incarnation': UUID('26285fe2-4c67-43b2-845a-3c7fc52ca348'), 'head': 2, 'placement_epoch': 1, 'at': datetime.datetime(2026, 10, 4, 8, 31, 24, 670750, tzinfo=datetime.timezone(datetime.timedelta(0), 'UTC'))}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_snapshot_apply.py::test_fresh_empty_snapshot_deletes_one_unpublished_item_and_apply_retry_is_exact
+ERROR tests/test_snapshot_apply.py::test_fresh_empty_snapshot_deletes_one_unpublished_item_and_apply_retry_is_exact
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 2 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 2 warnings, 1 error in 5.02s
+

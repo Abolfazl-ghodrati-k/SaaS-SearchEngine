@@ -1,0 +1,21 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "--profile",
+    "test",
+    "exec",
+    "-T",
+    "test-postgres",
+    "psql",
+    "-U",
+    "search_admin",
+    "-d",
+    "search_test",
+    "-Atc",
+    "SELECT json_build_object('other_client_sessions',(SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()),'advisory_locks',(SELECT count(*) FROM pg_locks WHERE locktype='advisory'),'waiting_locks',(SELECT count(*) FROM pg_locks WHERE NOT granted));"
+  ],
+  "start_epoch": 1791024481.5589325
+}

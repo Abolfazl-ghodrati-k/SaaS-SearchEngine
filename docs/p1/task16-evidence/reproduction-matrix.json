@@ -1,0 +1,100 @@
+[
+  {
+    "name": "unchanged-baseline",
+    "command": "docker compose --env-file .env.example --profile test run --rm tests",
+    "passed": 605,
+    "runtime_seconds": 1064.36,
+    "log": "baseline-full.log",
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "exit_code": 0
+  },
+  {
+    "name": "isolated-historical-failures",
+    "command": "docker compose --env-file .env.example --profile test run --rm --no-deps tests pytest -q -p no:cacheprovider 'tests/test_generation_rollback.py::test_rollback_is_durable_idempotent_and_canonically_caught_up' 'tests/test_generation_rollback.py::test_physical_index_identity_and_structure_fail_closed[settings-GENERATION_SETTINGS_MISMATCH]' 'tests/test_plan_generation_validation.py::test_post_c_authority_and_topology_changes_are_invalidated[authority_generation]' 'tests/test_search.py::test_malformed_engine_response_never_becomes_empty_success[missing_hits]' 'tests/test_search.py::test_malformed_engine_response_never_becomes_empty_success[invalid_hits]'",
+    "passed": 5,
+    "runtime_seconds": 21.26,
+    "log": "isolated-failures.log",
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "exit_code": 0
+  },
+  {
+    "name": "related-files",
+    "command": "docker compose --env-file .env.example --profile test run --rm --no-deps tests pytest -q -p no:cacheprovider --durations=10 tests/test_generation_rollback.py tests/test_plan_generation_validation.py tests/test_search.py",
+    "passed": 42,
+    "runtime_seconds": 130.4,
+    "log": "related-files.log",
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "exit_code": 0
+  },
+  {
+    "name": "generation-subsystem",
+    "command": "docker compose --env-file .env.example --profile test run --rm --no-deps tests sh -c 'pytest -q -p no:cacheprovider --durations=10 tests/test_*generation*.py tests/test_compiled_index_construction.py'",
+    "passed": 272,
+    "runtime_seconds": 680.78,
+    "log": "generation-subsystem.log",
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "exit_code": 0
+  },
+  {
+    "name": "lifecycle-regressions",
+    "command": "docker compose --env-file .env.example --profile test run --rm --no-deps tests pytest -q -p no:cacheprovider tests/test_fixture_lifecycle.py",
+    "passed": 11,
+    "runtime_seconds": 9.59,
+    "log": "lifecycle-final.log",
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "exit_code": 0
+  },
+  {
+    "name": "broad-p1",
+    "command": "docker compose --env-file .env.example --profile test run --rm --no-deps tests pytest -q -p no:cacheprovider --durations=10 tests/test_fixture_lifecycle.py tests/test_projection.py tests/test_indexing.py tests/test_visibility.py tests/test_search.py tests/test_reconciliation.py tests/test_publication.py tests/test_snapshot.py tests/test_snapshot_apply.py tests/test_unversioned_connector.py tests/test_release_qualification.py",
+    "passed": 151,
+    "runtime_seconds": 166.7,
+    "log": "broad-p1.log",
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "exit_code": 0
+  },
+  {
+    "name": "corrected-full",
+    "command": "docker compose --env-file .env.example --profile test run --rm tests",
+    "passed": 616,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "exit_code": 0,
+    "runtime_seconds": 1125.52,
+    "log": "full-final.log",
+    "session_resource_audit": "passed"
+  },
+  {
+    "name": "post-full-confirmation",
+    "command": "docker compose --env-file .env.example --profile test run --rm --no-deps tests pytest -q -p no:cacheprovider --durations=10 tests/test_fixture_lifecycle.py tests/test_projection.py tests/test_indexing.py tests/test_visibility.py tests/test_search.py tests/test_reconciliation.py tests/test_publication.py tests/test_snapshot.py tests/test_snapshot_apply.py tests/test_unversioned_connector.py tests/test_release_qualification.py tests/test_generation_rollback.py tests/test_plan_generation_validation.py",
+    "passed": 180,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 2,
+    "exit_code": 0,
+    "runtime_seconds": 287.37,
+    "log": "confirmation-broad.log",
+    "session_resource_audit": "passed"
+  }
+]

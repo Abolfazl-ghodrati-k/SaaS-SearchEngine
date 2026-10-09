@@ -1,0 +1,24 @@
+services:
+  primary:
+    entrypoint: [bash, -euc]
+    command:
+      - |
+        if [ ! -f /var/lib/postgresql/data/rejoined-from-promoted ]; then
+          test -s /archive/fenced-primary-original.tar.gz
+          find /var/lib/postgresql/data -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+          chown postgres:postgres /var/lib/postgresql/data
+          chmod 0700 /var/lib/postgresql/data
+          PGPASSWORD="$$POSTGRES_PASSWORD" gosu postgres pg_basebackup -h standby-a -U search_admin -D /var/lib/postgresql/data -R -X stream --checkpoint=fast
+          touch /var/lib/postgresql/data/rejoined-from-promoted
+        fi
+        printf "\nprimary_conninfo = 'host=standby-a user=search_admin password=%s application_name=primary_rejoined'\n" "$$POSTGRES_PASSWORD" >> /var/lib/postgresql/data/postgresql.auto.conf
+        chown -R postgres:postgres /var/lib/postgresql/data
+        exec gosu postgres postgres -D /var/lib/postgresql/data
+  standby-b:
+    command:
+      - |
+        chown postgres:postgres /var/lib/postgresql/data
+        chmod 0700 /var/lib/postgresql/data
+        test -f /var/lib/postgresql/data/PG_VERSION
+        printf "\nprimary_conninfo = 'host=standby-a user=search_admin password=%s application_name=standby_b'\n" "$$PGPASSWORD" >> /var/lib/postgresql/data/postgresql.auto.conf
+        exec gosu postgres postgres -D /var/lib/postgresql/data

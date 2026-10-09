@@ -1,0 +1,50 @@
+{
+  "frozen_before_execution": true,
+  "source_sha256": {
+    "tests/test_profile_search.py": "ba0c889e095598a49a1f18cea5dd6dd4c423ae2fc51f3dd76259a8bf3a58cb43",
+    "qualification/task18/rebuild_traffic.py": "227db85fb13205910a9076883037f702b36cca894ef1bc9159c44cd90366b6df",
+    "qualification/task18/rebuild_traffic_host.py": "337fcc9309c8d0a64f6b53c50c5b0800ac3050aa31a9f156fee082a8809be8d3",
+    "qualification/task18/persistent_consumer.py": "de9b2a0f30a8457f737e31d9e4dc97d423662900dd5fbab73d4f1c1a140fcc6d",
+    "qualification/task18/persistent_workers.py": "aff776b23f1d794040f69ed56c8d0926de47077b7104ebe4feb5e8e0bf60acb4"
+  },
+  "existing_constructed_generation": "b8b55ab9-a89a-4ea8-9964-ec178766b2bc",
+  "resume": "Authorized public GET verifies plan-2 and building state plus constructed index; ordinary request/process methods preserve the same job and immutable provenance.",
+  "fixture_correction": "finish-scale-projection-fixture-correction.json",
+  "prior_failures_preserved": [
+    "finish-rebuild-under-traffic-controller.log",
+    "finish-rebuild-under-traffic-v2-controller.log",
+    "finish-rebuild-under-traffic-v3-controller.log",
+    "finish-rebuild-under-traffic-v4-controller.log",
+    "finish-rebuild-under-traffic-v5-controller.log",
+    "finish-rebuild-under-traffic-v6-controller.log"
+  ],
+  "worker_barrier": "Completed JSON is renamed atomically into its visible barrier path.",
+  "configuration_transition": {
+    "identifier_weight_before": 10,
+    "identifier_weight_after": 9,
+    "registry_revision_before": 1,
+    "registry_revision_after": 2
+  },
+  "root_count": 20000,
+  "resource_budget": {
+    "api_cpu": 4,
+    "api_memory_MiB": 1024,
+    "api_connections": 8,
+    "controller_worker_cpu": 4,
+    "controller_worker_memory_MiB": 1024,
+    "worker_processes": 4
+  },
+  "batch_loop_bounds": {
+    "rebuild": 512,
+    "catchup": 512,
+    "validation": 512,
+    "rollback": 512
+  },
+  "thresholds": "Original 600-minimum/3600-maximum seconds, 50 QPS, P95<400/P99<800/zero unexpected errors/95% throughput unchanged; typed source-1 cursor transition faults exposed.",
+  "resume_status_correction": "The actual index-construction API status is completed, not constructed; exact completed status is required.",
+  "resume_duplicate_status": "Existing workflow requests return HTTP 200 duplicate=true; fresh requests/default tests still require 202.",
+  "helper_verification": "finish-rebuild-harness-static-59.json; duplicate handling is confined to replacement_profile.request.",
+  "resume_from_processed_roots": 9500,
+  "worker_retry": "Failed processor attempts remain explicit; normal persisted retry fences/backoff are honored; no client retries or deadlines are changed.",
+  "zero_error_ingestion_gate": "Uncontended ingestion also checks failed_attempts==0; all prior passing runs had asserting processors and therefore zero failed attempts."
+}

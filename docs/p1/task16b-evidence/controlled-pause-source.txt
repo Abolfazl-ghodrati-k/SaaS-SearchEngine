@@ -1,0 +1,22 @@
+import json,os,time
+from pathlib import Path
+import httpx
+counts=lambda:{'time':time.time(),'daemon_fds':sum(1 for _ in os.scandir('/proc/291/fd')),'proxy_fds':sum(1 for _ in os.scandir('/proc/229/fd'))}
+done=False
+with Path('/evidence/controlled-producer-timeline.jsonl').open('w',buffering=1) as out:
+ for i in range(20):
+  r=counts()
+  try:r['phase']=json.loads(Path('/evidence/gui-controlled-phase.json').read_text())['phase']
+  except (FileNotFoundError,json.JSONDecodeError):r['phase']='before'
+  for pid,key in ((291,'daemon'),(229,'proxy')):
+   r[key+'_memory']=[l for l in Path(f'/proc/{pid}/status').read_text().splitlines() if l.startswith(('VmRSS:','VmSwap:'))]
+  r['memory']=[l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith(('MemAvailable:','SwapFree:'))];out.write(json.dumps(r)+'\n')
+  if r['phase']=='paused' and not done:
+   done=True;experiments=[]
+   for path in ('/var/run/docker.sock','/run/guest-services/docker.proxy.sock'):
+    before=counts();t=time.monotonic()
+    with httpx.Client(transport=httpx.HTTPTransport(uds='/proc/229/root'+path),base_url='http://docker',timeout=5) as c:
+     statuses=[c.get('/v1.41/containers/9f1ff83b3aec/stats?stream=0').status_code for _ in range(5)]
+    after=counts();e={'path':path,'requests':5,'statuses':statuses,'before':before,'after_client_close':after,'seconds':time.monotonic()-t};experiments.append(e);out.write(json.dumps({'experiment':e})+'\n')
+   Path('/evidence/controlled-stats-reproduction.json').write_text(json.dumps(experiments,indent=2)+'\n')
+  time.sleep(5)

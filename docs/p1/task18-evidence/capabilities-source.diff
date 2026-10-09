@@ -1,0 +1,2191 @@
+--- before/README.md
++++ after/README.md
+@@ -1,13 +1,15 @@
+ # Search Platform
+ 
+-**P1 RELEASE BLOCKED — final qualification, 2026-10-02.** Tasks 6–15 remain complete;
+-the full P1 release remains in progress. The implemented runtime is the title-search,
+-item/CAS foundation. Missing P1 product contracts, plan-bound drift recovery and
+-required release/operational evidence prevent release qualification. See the
++**P1 RELEASE BLOCKED — Task 18 continuation, 2026-10-04.** Tasks 6–17 retain their
++qualified scopes; the full P1 release remains in progress. The runtime includes
++item/CAS ingestion, versioned title search and compiled title/identifier profiles
++with weights, string filters, facets, ID sorts and opaque PIT-backed pages.
++Required richer catalog/offer/group, ingestion/connector and operational campaigns
++remain blocked. See the
+ [qualification report](docs/p1/P1_RELEASE_QUALIFICATION.md) and
+ [operating instructions](docs/p1/OPERATIONS.md).
+-The latest full run recorded 600 passed, 5 failed and 1 teardown error; dependency
+-delays during index setup/cleanup remain a qualification blocker.
++The [Task 18 matrix](docs/p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) records
++12 qualified P1, 12 blocked and 2 explicit post-P1 rows. Schema head is `0041`.
+ 
+ P0 architecture is frozen. P1 now supports [durable resumable snapshot staging](docs/p1/SNAPSHOT_INGESTION.md), [fenced snapshot apply](docs/p1/SNAPSHOT_APPLY.md), [complete canonical item lifecycle mutations](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), the generic bidirectional [publication visibility lifecycle](docs/p1/VISIBILITY_LIFECYCLE.md), [source-authorized canonical CAS recovery](docs/p1/CANONICAL_RECOVERY.md), [canonical projection reconciliation](docs/p1/RECONCILIATION.md), [atomic bounded-scope publication](docs/p1/ATOMIC_PUBLICATION.md), durable materialization, generation-bound OpenSearch indexing, [compiled index construction](docs/p1/COMPILED_INDEX_CONSTRUCTION.md), [plan-bound durable initial population](docs/p1/PLAN_BOUND_GENERATION_REBUILD.md), [bounded plan-bound catch-up](docs/p1/PLAN_BOUND_GENERATION_CATCHUP.md), [plan-bound serving-readiness validation](docs/p1/PLAN_BOUND_GENERATION_VALIDATION.md), [plan-bound activation](docs/p1/PLAN_BOUND_GENERATION_ACTIVATION.md), [durable retained-generation rollback](docs/p1/DURABLE_GENERATION_ROLLBACK.md), [durable logical generation retirement](docs/p1/DURABLE_GENERATION_RETIREMENT.md), [durable physical index cleanup](docs/p1/DURABLE_PHYSICAL_INDEX_GARBAGE_COLLECTION.md), legacy [safe fenced generation activation](docs/p1/GENERATION_ACTIVATION.md), search visibility acknowledgement, and [public tenant-aware lexical search](docs/p1/PUBLIC_SEARCH.md).
+ 
+@@ -17,7 +19,7 @@
+ docker compose --profile test run --rm tests
+ ```
+ 
+-Only Docker with Compose is required to build, migrate, run and test the application. Canonical item create/replace/patch/set-visibility/delete/recreate, atomic publication, receipt reads, durable projection, generation-bound indexing, visibility acknowledgement, and title-only public search are implemented. See the [lifecycle guide](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), [visibility lifecycle guide](docs/p1/VISIBILITY_LIFECYCLE.md), [verification report](docs/p1/CANONICAL_MUTATION_VERIFICATION.md), [publication guide](docs/p1/ATOMIC_PUBLICATION.md), [public search guide](docs/p1/PUBLIC_SEARCH.md), [indexing guide](docs/p1/GENERATION_INDEXING.md), and [projection worker guide](docs/p1/DURABLE_PROJECTION.md).
++Only Docker with Compose is required to build, migrate, run and test the application. Canonical item create/replace/patch/set-visibility/delete/recreate, bounded atomic item publication, receipt reads, durable projection, generation-bound indexing, visibility acknowledgement, fixed GET title search and managed compiled POST search are implemented. The ungrouped compiled profile admits complete queries up to 1,000 candidates or returns an explicit admission failure. See the [lifecycle guide](docs/p1/CANONICAL_ITEM_LIFECYCLE.md), [visibility lifecycle guide](docs/p1/VISIBILITY_LIFECYCLE.md), [verification report](docs/p1/CANONICAL_MUTATION_VERIFICATION.md), [publication guide](docs/p1/ATOMIC_PUBLICATION.md), [public search guide](docs/p1/PUBLIC_SEARCH.md), [indexing guide](docs/p1/GENERATION_INDEXING.md), and [projection worker guide](docs/p1/DURABLE_PROJECTION.md).
+ 
+ ---
+ 
+--- before/docs/ROADMAP.md
++++ after/docs/ROADMAP.md
+@@ -223,3 +223,30 @@
+ explicitly deferred deployment tiers remain post-P1 under their existing authorities.
+ Executable qualification and preservation evidence are recorded in the same
+ [release qualification](p1/P1_RELEASE_QUALIFICATION.md).
++
++## Task 18 compiled search implementation — 2026-10-04
++
++**Task 18 remains BLOCKED; P1 remains IN PROGRESS.** Migration 0041 adds forced-RLS
++ephemeral search sessions. `POST /v1/search` executes immutable generation-bound
++title/identifier fields and weights, string identifier filters, exact verified item
++facets with explicit bucket completeness, configured ID sorts and opaque PIT-backed
++pages. GET retains its qualified title behavior. The ordinary compiler/plan,
++construction/B/C/D, projection/visibility, activation and retained rollback architecture
++continues to govern serving changes. Latest registry publication alone cannot change
++an active generation's behavior.
++
++The exact admitted ungrouped profile rejects more than 1,000 complete candidates;
++it does not silently truncate totals or required facets. Source-private sessions bind
++credentials, request, generation/fence and compiled digest, recheck canonical proof,
++expire after 120 seconds and enforce concurrent source quotas. This bounded local
++profile does not qualify all required P1 retrieval or deployed capacity.
++
++Richer numeric/range filters, multi-entity/group/offer facets, same-offer sorts,
++brand/model/category/taxonomy/groups/offers/inventory, durable reference fan-out and
++grouping, native ordering, whole-snapshot replacement, bulk/object imports,
++full-shape file/REST/webhook connectors and complete richer-profile parity remain
++required implementation work in the [same Task 18 matrix](p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md).
++Performance/traffic/restore/HA/pilot campaigns remain P1 release gates under the frozen
++handoff's P1.4/P1.5; their matrix row remains blocked while functional gaps remain.
++Final executable counts, retained failures and preservation evidence are recorded in
++[release qualification](p1/P1_RELEASE_QUALIFICATION.md). No Task 19 is created.
+--- before/docs/p1/LEXICAL_REGISTRY.md
++++ after/docs/p1/LEXICAL_REGISTRY.md
+@@ -1,6 +1,6 @@
+ # Configuration-driven lexical registry contract
+ 
+-The lexical registry is a tenant-scoped, source-independent declaration of the search behavior a future query planner and generation compiler may use. Schema `1.0` is deliberately limited to paths already present in the generic title index document. It is not an OpenSearch mapping or query-DSL passthrough.
++The lexical registry is a tenant-scoped, source-independent declaration compiled into immutable generation artifacts and executed by `POST /v1/search`. Schema `1.0` is deliberately limited to paths already present in the generic title index document. It is not an OpenSearch mapping or query-DSL passthrough.
+ 
+ `POST /v1/lexical-registries/preview` authenticates the tenant, validates the complete candidate atomically, normalizes it, and returns a deterministic digest without persistence. Durable revision publication uses the identical normalization implementation. Neither preview nor publication creates a generation, index, activation, or search-behavior change.
+ 
+@@ -182,7 +182,7 @@
+ 
+ Logical field names use lowercase identifier syntax and are independent of physical OpenSearch field syntax. Both logical names and bound paths are unique. Private platform fields such as tenant, incarnation, revisions, generation metadata, lifecycle, and implementation hashes cannot be referenced.
+ 
+-Searchable fields have a relative lexical boost greater than zero and at most `10`. The default is `1.0`. A boost is only a future relative query-planning input; it is not a relevance guarantee. Non-searchable fields cannot carry a weight. Non-finite values are invalid.
++Searchable fields have a relative lexical boost greater than zero and at most `10`. The default is `1.0`. The compiled POST runtime applies that boost to analyzed text or exact identifiers. Non-searchable fields cannot carry a weight. Non-finite values are invalid.
+ 
+ Facetable keyword fields may set `facet_bucket_limit` from 1 through 50; the normalized default is 10. Analyzed text cannot be filtered, faceted, or sorted. Sort compilation must add the declared stable `item_id:asc` tie-break. No scripts, arbitrary aggregations, analyzers, mappings, or query fragments are accepted.
+ 
+@@ -210,7 +210,7 @@
+ 
+ Invalid examples include `title` with `sortable=true`, a negative or infinite boost, `tenant_id` as a path, duplicate names or paths, `mode="offset"`, a bucket limit above 50, and any extra `mapping`, `query`, `script`, or `analyzer` property. The API returns the existing bounded structured `SCHEMA_VALIDATION_FAILED` response and never partially accepts a candidate.
+ 
+-Future schema versions may add typed paths and capabilities. They must use explicit new enum/version values; schema `1.0` meanings cannot be silently broadened. Semantic/vector fields, synonyms, arbitrary analyzers, activation, generation compilation, and lexical execution remain non-goals.
++Future schema versions may add typed paths and capabilities. They must use explicit new enum/version values; schema `1.0` meanings cannot be silently broadened. Semantic/vector fields, synonyms and arbitrary analyzers remain outside this grammar.
+ 
+ ## Task 18 analyzer version amendment
+ 
+@@ -224,5 +224,23 @@
+ rule bytes. Digests and immutable plan/generation/construction provenance distinguish
+ them. Registry publication/compilation still does not alter a serving index; use the
+ existing managed generation workflow. Retained generations/rollback keep their own
+-semantics. Runtime execution of configured weights/filters/facets/sorts/pagination
+-remains a required, BLOCKED Task 18 capability.
++semantics.
++
++## Task 18 compiled serving amendment — 2026-10-04
++
++The [compiled POST search contract](PUBLIC_SEARCH.md) now executes stored searchable
++fields/weights, item-ID string filters, facets, configured ID ordering and opaque
++pages. Every request verifies the generation-specific plan and compilation digest.
++It never follows the publication head or substitutes a later compiler's output.
++Both old and new retained artifacts remain immutable. The fixed GET route and its
++legacy serving-baseline contract continue to exist; compiled-runtime baseline
++admission remains reserved rather than falsely describing POST semantics as GET.
++The conservative planner requires a new generation to change POST behavior.
++
++Operational admission for this explicit ungrouped profile is 1,000 complete engine
++candidates, 100 per PIT batch, 120 seconds and 16 live sessions per source. An exact
++admission failure rejects rather than dropping required facets or truncating matches.
++Facet bucket limits and page-size defaults/maxima are artifact-bound. These local
++bounds do not qualify production capacity or all required P1 retrieval profiles.
++Numeric/boolean-valued fields, ranges, richer entity applicability, offer sorting,
++grouping/deduplication and grouped/offset pagination remain unimplemented P1 work.
+--- before/docs/p1/PUBLIC_SEARCH.md
++++ after/docs/p1/PUBLIC_SEARCH.md
+@@ -30,7 +30,7 @@
+ 
+ ## Task 18 current contract qualification
+ 
+-The current delivered request accepts exactly one `q` parameter. Unknown filters,
++The preserved GET request accepts exactly one `q` parameter. Unknown filters,
+ sorts, cursors, limits, fields or tenant/generation selectors and repeated `q` reject
+ with 400 `INVALID_SEARCH_QUERY`; they are not silently ignored. Length/missing-query
+ schema failures retain the existing 400 envelope. Input is plain match text, not
+@@ -56,6 +56,85 @@
+ keep their original joining behavior; moving them to 1.1 requires managed rebuild,
+ catch-up, validation and activation. Rollback retains the target's original semantics.
+ 
+-The [Task 18 matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) still marks
+-configured fields/weights, filters, facets, sorts, cursors and richer catalog behavior
+-as REQUIRED FOR P1 and BLOCKED. A green title-profile suite does not qualify them.
++The following Task 18 continuation adds a separate compiled request to the same
++search resource. The GET contract above retains its fixed title semantics.
++
++## Task 18 compiled profile execution — 2026-10-04
++
++`POST /v1/search` executes the immutable artifact of the server-selected active
++managed generation. An unmanaged generation returns `409 COMPILED_PROFILE_REQUIRED`.
++Publication of a registry head or activation intent alone does not change serving.
++The API verifies the stored plan/artifact binding and pins the generation resource.
++Both analyzer/compiler 1.0 and 1.1 retain their own artifact interpretation.
++The existing conservative planning policy requires construction, B/C/D and activation
++to change this profile. Serving-baseline capture continues to describe the fixed GET
++runtime; it does not fabricate compiled-runtime baseline admission.
++
++Example, for a registry with a logical `identifier` bound to `item_id`:
++
++```json
++{
++  "q": "example",
++  "filters": [{"field": "identifier", "operator": "in", "value": ["a", "b"]}],
++  "facets": ["identifier"],
++  "sort": {"field": "identifier", "direction": "asc"},
++  "size": 2
++}
++```
++
++The closed body admits up to 16 filters and 16 unique facet names. `q` is NFC,
++trimmed, nonblank, and at most 256 characters. Body bytes are bounded at 16 KiB before
++JSON parsing. Query-string parameters and engine DSL reject. Field names must occur
++in the generation's compiled capability. Current registry schema 1.0 supports
++weighted analyzed `title` and optional weighted exact `item_id`; only `item_id` may
++filter, facet or sort. String `equals`, bounded string-list `in`, and strict boolean
++`exists` compile deterministically. Numeric/range fields and richer entities remain
++unimplemented P1 requirements. An `exists` boolean is not a boolean-valued catalog field.
++
++Default order is score descending, item ID ascending. Configured identifier order
++supports ascending/descending. Size defaults and maximum come from the artifact
++(1–100). Text, offer and inventory sorts are not advertised.
++
++The runtime opens one [OpenSearch PIT](https://docs.opensearch.org/latest/api-reference/search-apis/point-in-time-api/),
++exhausts it with deterministic `search_after` in 100-candidate batches, then closes
++only that PIT. Admission is at most 1,000 complete candidates. Overflow returns
++`429 SEARCH_ADMISSION_LIMIT`, never a truncated successful total. Partial shards,
++timeouts, malformed identity/revision/order evidence and transport errors return
++`503 SEARCH_UNAVAILABLE`. Canonical verification uses bounded batches of the existing
++private tenant-wide proof function under one PostgreSQL repeatable-read snapshot.
++It excludes unpublished, deleted, invisible and stale candidates before counting.
++
++`items`, `item_total`, `total_relation=exact`, `total_scope=canonical_verified_pit_matches`
++and `total_unit=item` describe this complete admitted and verified snapshot.
++`facets` contains count-descending/value-ascending buckets, limited by the artifact.
++Each `facet_metadata` entry states item unit, snapshot scope, `relation=eq` for each
++bucket count, and `complete=false` if the value enumeration exceeds its configured
++window. Eligible item counts are exact; bucket enumeration completeness is separate.
++The response also returns `generation_id`, `compiled_semantic_digest` and `next_cursor`.
++Facet values currently are identifiers, with one count per distinct eligible item.
++Multi-entity, offer and grouping facet semantics remain blocked in the capability matrix.
++
++For continuation, repeat the same body with `cursor=next_cursor`. The opaque HMAC
++token contains random session identity and authenticated page position; engine PIT,
++query and index payloads are private. A source-private immutable PostgreSQL session
++stores the complete ordered proof candidates (at most 2 MiB in database JSON text).
++It binds tenant/source/principal/credential version, normalized request, generation
++ID/version/epoch and compiled digest. Page replay is deterministic and allocates no
++additional session rows. All cached candidates undergo current canonical verification
++on every continuation. Canonical changes invalidate the session with
++`409 SEARCH_CURSOR_STALE`; new items outside its original PIT do not enter its pages.
++
++Sessions expire 120 seconds after the initial snapshot begins; expiry returns
++`410 SEARCH_CURSOR_EXPIRED`. Changed queries, filters, facets, sort or size reject
++with `400 SEARCH_CURSOR_MISMATCH`; malformed/foreign cursors use `400 INVALID_SEARCH_CURSOR`.
++Serving changes invalidate continuations with `409 SEARCH_CURSOR_STALE`, including
++an activation followed by rollback to the same generation. A read-committed,
++source-serialized quota admits at most 16 live sessions per source; excess returns
++`429 SEARCH_CURSOR_LIMIT`. A scan exceeding its lifetime returns `429 SEARCH_DEADLINE`.
++Expired rows are reclaimed when that source creates another session. Generation or
++source removal cascades only this ephemeral state. Cursor replay after missing state
++does not restart or manufacture a successful empty page.
++
++The finite admitted ungrouped profile is explicit. Required richer catalog,
++same-offer correlation, grouped/offset profiles and complete richer-profile parity
++remain P1 blockers in the [Task 18 matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md).
+--- before/docs/p1/SNAPSHOT_INGESTION.md
++++ after/docs/p1/SNAPSHOT_INGESTION.md
+@@ -90,3 +90,13 @@
+ The frozen asynchronous bulk lifecycle, object-backed chunks/manifests, full catalog
+ families and broader atomic snapshot-scope serving remain REQUIRED FOR P1 and BLOCKED
+ in the [same Task 18 matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md).
++
++## Task 18 compiled-search continuation — 2026-10-04
++
++Migration 0041 introduces source-private compiled-search cursor sessions. It does
++not alter snapshot staging, manifests, READY completion, apply receipts/checkpoints
++or publication. Apply still changes authoritative canonical items batch by batch.
++Whole admitted scope replacement/publication, implied removals, asynchronous bulk,
++object manifests/imports and full-shape connectors remain required P1 blockers.
++The new search profile consumes the same canonical proof and ordinary projection
++pipeline; a successful search-profile qualification cannot close those ingestion rows.
+--- before/src/search_platform/infrastructure/database.py
++++ after/src/search_platform/infrastructure/database.py
+@@ -6,7 +6,7 @@
+ from search_platform.configuration.settings import Settings
+ from search_platform.tenancy.context import TenantContext
+ 
+-SCHEMA_REVISION = "0040"
++SCHEMA_REVISION = "0041"
+ 
+ 
+ def build_engine(settings: Settings) -> Engine:
+--- before/src/search_platform/infrastructure/http_boundary.py
++++ after/src/search_platform/infrastructure/http_boundary.py
+@@ -23,9 +23,9 @@
+         scope.setdefault("state", {})["request_id"] = request_id
+         is_chunk = scope["path"].startswith("/v1/snapshots/") and "/chunks/" in scope["path"]
+         limit = MAX_SNAPSHOT_CHUNK_BYTES if is_chunk else MAX_BODY_BYTES
+-        bounded = scope["path"] == "/v1/canonical/mutations" or scope["path"].startswith(
+-            "/v1/snapshots"
+-        )
++        bounded = scope["path"] in ("/v1/canonical/mutations", "/v1/search") or scope[
++            "path"
++        ].startswith("/v1/snapshots")
+         if bounded and scope["method"] in ("POST", "PUT"):
+             body = bytearray()
+             while True:
+--- before/src/search_platform/infrastructure/opensearch.py
++++ after/src/search_platform/infrastructure/opensearch.py
+@@ -483,6 +483,12 @@
+         )
+         if response.status_code != 200:
+             raise EngineFailure("ENGINE_SEARCH_FAILED")
++        return self.parse_search_candidates(response, size, tenant)
++
++    @staticmethod
++    def parse_search_candidates(
++        response: httpx.Response, size: int, tenant: str
++    ) -> list[dict[str, Any]]:
+         try:
+             payload = response.json()
+         except ValueError as exc:
+--- before/src/search_platform/main.py
++++ after/src/search_platform/main.py
+@@ -28,6 +28,7 @@
+     settings = Settings()
+     engine = build_engine(settings)
+     search_engine = OpenSearch(settings)
++    app.state.settings = settings
+     app.state.engine = engine
+     app.state.search_engine = search_engine
+     try:
+--- before/src/search_platform/search/api.py
++++ after/src/search_platform/search/api.py
+@@ -6,11 +6,32 @@
+ 
+ from search_platform.canonical_acceptance.api import authenticate, errors
+ from search_platform.contracts.errors import AcceptanceError
++from search_platform.contracts.profile_search import ProfileSearchRequest, ProfileSearchResponse
+ from search_platform.contracts.search import SearchResponse
++from search_platform.search.profile import execute
+ from search_platform.search.service import search
+ from search_platform.tenancy.authentication import Claims
+ 
+ router = APIRouter()
++
++
++@router.post("/v1/search", response_model=ProfileSearchResponse, responses=errors)
++def profile_search(
++    request: Request,
++    body: ProfileSearchRequest,
++    claims: Annotated[Claims, Depends(authenticate)],
++) -> ProfileSearchResponse:
++    if request.query_params:
++        raise AcceptanceError(
++            400, "INVALID_SEARCH_REQUEST", "Search parameters belong in the body."
++        )
++    return execute(
++        request.app.state.engine,
++        request.app.state.search_engine,
++        request.app.state.settings,
++        claims,
++        body,
++    )
+ 
+ 
+ @router.get("/v1/search", response_model=SearchResponse, responses=errors)
+--- before/tests/test_generation_construction.py
++++ after/tests/test_generation_construction.py
+@@ -473,5 +473,5 @@
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0040"
+-        )
++            == "0041"
++        )
+--- before/tests/test_generation_planning.py
++++ after/tests/test_generation_planning.py
+@@ -462,5 +462,5 @@
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0040"
+-        )
++            == "0041"
++        )
+--- before/tests/test_serving_baseline.py
++++ after/tests/test_serving_baseline.py
+@@ -685,5 +685,5 @@
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0040"
+-        )
++            == "0041"
++        )
+--- before/docs/p1/OPERATIONS.md
++++ after/docs/p1/OPERATIONS.md
+@@ -502,3 +502,32 @@
+ parity for required configured search, richer catalog, native ordering, bulk/object
+ imports and full-shape connectors. Existing snapshot staging/apply remains bounded
+ PostgreSQL staging; it is not an object import or whole-catalog atomic serving switch.
++
++## Task 18 compiled profile operation — 2026-10-04
++
++Schema head is `0041`. Use `POST /v1/search` only after the ordinary managed
++construction, B/C/D and activation workflow. Its profile is the active generation's
++verified immutable artifact. Publishing a new registry revision is not serving
++activation. The fixed GET route remains available with its established title window.
++See [public search](PUBLIC_SEARCH.md) for the closed request and exact admission limits.
++
++Treat `SEARCH_ADMISSION_LIMIT` as a rejected exact query; do not convert it to a
++successful truncated list. `SEARCH_CURSOR_LIMIT` means the source has 16 live
++sessions. Sessions expire after 120 seconds, and a new source-owned session deletes
++that source's expired rows. No current-canonical check is bypassed on replay.
++`SEARCH_CURSOR_STALE` requires a fresh initial query; an expired cursor returns 410.
++Malformed/mismatched or foreign cursor reuse returns 400. Required engine failures
++return 503. Only owned PITs are closed; process death is bounded by engine PIT expiry.
++Normal API calls do not force index refresh.
++
++Migration 0041 adds only bounded ephemeral result sessions with forced tenant/source
++RLS. Worker/PUBLIC table access is revoked. Existing canonical and audit grants stay
++unchanged. Downgrade waits for all live sessions to expire, then removes only ephemeral
++state. It preserves generation/analyzer/compiler and historical lifecycle evidence.
++Never delete historical evidence to force an older migration downgrade.
++
++Task 18 remains **BLOCKED** for richer catalog/offer/group semantics, reference fan-out,
++native ordering, atomic snapshot replacement, bulk/object imports, full-shape
++connectors and broader parity. The existing PostgreSQL snapshot apply remains the
++same batch-wise authoritative path. These features must still use the shared canonical
++journal/outbox and generation lifecycle; no competing ingestion authority was added.
+--- before/docs/p1/P1_RELEASE_QUALIFICATION.md
++++ after/docs/p1/P1_RELEASE_QUALIFICATION.md
+@@ -1,4 +1,8 @@
+ # P1 final release qualification
++
++Current Task 18 continuation: **BLOCKED**, schema **0041**, matrix **12 qualified P1 /
++12 blocked / 2 explicit post-P1**. See the 2026-10-04 compiled-search amendment below
++for current behavior and qualification. Earlier dated reports remain historical.
+ 
+ Qualification date: 2026-10-02. Schema head: `0038`. This is an audit of the
+ intentionally uncommitted repository, including Tasks 6–15. Historical task results
+@@ -880,3 +884,117 @@
+ The green local gate does not qualify missing product capabilities or production
+ campaigns. Task 18 remains **BLOCKED**, P1 remains **IN PROGRESS**, and no requirement
+ is transferred or renumbered.
++
++## Task 18 compiled search continuation — 2026-10-04
++
++This amendment supersedes the preceding current-capability and schema-head claims;
++the earlier run results remain historical evidence. **Task 18 remains BLOCKED and
++its overall capability-parity blocker remains OPEN.** P1 remains IN PROGRESS.
++Starting state was the green 715-test gate, schema 0040, analyzer/compiler 1.0/1.1,
++and matrix 10 qualified P1 / 14 blocked / 2 explicit post-P1.
++
++Migration **0041** adds bounded ephemeral source-private search sessions under forced
++RLS. `POST /v1/search` executes the active managed generation's immutable artifact:
++weighted analyzed title and exact identifiers, item-ID string filters, configured
++identifier facets/sorts and opaque PIT-backed pages. Mandatory canonical proof stays
++tenant-wide and source-authenticated; canonical reads retain source RLS. No worker or
++PUBLIC cursor table access is granted. Existing migrations and lifecycle audit data
++are unchanged. Live-session downgrade refuses; expired-session downgrade/reupgrade
++preserves generation/provenance rows.
++
++The exact ungrouped profile admits complete queries up to 1,000 engine candidates;
++overflow is an explicit admission failure. Bucket enumeration completeness is distinct
++from exact eligible item counts. Sessions bind current credentials, normalized request,
++compiled digest and generation version/epoch, with 120-second expiry and a concurrently
++serialized limit of 16 live source sessions. Continuations reverify canonical proof.
++Generation changes are checked before recompiling and comparing the request, so weight
++changes yield a stale cursor rather than a misleading query-mismatch response.
++
++New real-service tests cover ranking/configuration boundaries, independent rebuild
++and incremental/retained rollback equivalence for the supported subset, string filter
++types/operators, stale canonical facets, explicit zero and incomplete bucket windows,
++multi-engine-batch traversal, cross-tenant/source replay, concurrent replay/quota,
++expired/stale cursors, engine corruption and genuine pre/post-commit SIGKILL recovery.
++The new two-generation fixture removes only its successor dependencies before the
++shared predecessor fixture; audit foreign keys and resource-audit assertions stay active.
++
++The [current matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md) has **12 qualified P1,
++12 blocked and 2 explicit post-P1**. The configured fields/weights and explicitly
++admitted ungrouped cursor rows now qualify. Numeric/range/boolean-valued richer
++filters, multi-entity/offer/group facets, same-offer sorts, all richer catalog families,
++reference fan-out/grouping, native ordering, whole-snapshot replacement, asynchronous
++bulk, object imports, full-shape connectors and richer-profile parity remain required
++and blocked. Item-ID `exists` booleans do not qualify boolean-valued catalog filtering.
++
++Frozen handoff P1.4/P1.5 explicitly assigns deployed performance/traffic/restore/HA
++and customer pilot campaigns to later P1 release gates. They remain P1 requirements,
++and the corresponding matrix row remains BLOCKED while functional work remains
++incomplete. Local correctness cannot qualify deployed/customer campaigns or settle
++the pre-existing roadmap production-timing discrepancy.
++
++Focused Task 18 run: **86 passed, 0 failed/skipped/errors, 2 warnings, exit 0**;
++pytest **309.55 s**, command **320.222 s**. This run covers the original 51 cases and
++35 new profile/migration cases before adding two explicit compiler-1.0 ranking cases.
++Those additional cases are included in the subsequent regression and full gates.
++Exact commands/output are retained in `task18-evidence/capabilities-focused-final.*`.
++
++Retained new-profile development failures: first **19 passed / 1 failed** (wrong
++delete fixture ID); second **25 passed / 2 failed** (illegal fixture lifecycle update
++and observation of a non-serving adapter); third **31 passed / 3 failed** (reused
++publication identity); fourth **34 passed / 1 failed / 3 teardown errors** (cursor
++fence precedence and successor-baseline cleanup dependency). Tests were corrected to
++use valid lifecycle/publication identities, and production cursor precedence was fixed.
++No original assertion, timing budget, static configuration or resource-audit gate was
++weakened. The fourth run's four owned tenants/six generations were removed with
++explicit inventory checks; all unrelated resources were preserved. Raw failures and
++`capabilities-fixture-recovery.{py,log}` remain available.
++
++All 630 inherited modified/untracked originals remain hash-verified and recoverable in
++`capabilities-baseline.tar.gz`. Final regression/full/static counts and exact preservation
++are recorded in `task18-evidence/capabilities-qualification.json` and its linked logs.
++Nothing was staged, committed, reset, stashed, reverted, cleaned or checked out over
++inherited work. No Task 19 is defined or started.
++
++### Final compiled-search continuation qualification
++
++Exact full command:
++
++```bash
++docker compose --env-file .env.example --profile test run --rm tests
++```
++
++**752 passed, 0 failed, 0 skipped, 0 errors, 2 warnings, exit 0.** Pytest runtime
++**1382.87 s**; total command runtime **1410.887 s**. The inherited 715 cases and
++37 added profile/migration cases all pass. The current Task 18 files contain 88
++cases (the original 51 plus 37 new cases). The two warnings remain the existing
++Starlette/httpx and anyio deprecations. The suite's dependency resource audit passes.
++Exact output and command are in `task18-evidence/capabilities-full-final.{log,json}`.
++
++Relevant regressions and compiler compatibility: **138 passed**, 0 failed/skipped/
++errors, 2 warnings, exit 0; pytest **198.41 s**, command **214.221 s**. The run covers
++both compiler versions' ranking plus search/canonical lifecycle/publication,
++rollback/configuration and migration regressions. The focused Task 18 run above
++passed 86 cases; its subsequent two compiler-1.0 additions pass in these regressions
++and the final full gate. No production source change followed those regressions.
++
++Whole-repository Ruff format/check passes. The formatter reports **311 inputs**;
++the retained lint file manifest contains **229 Python files**. Strict mypy passes
++on **100 source files**. The full image's source/tests/migrations static gate also
++passes on **223 files**. Host `git diff --check` passes. An earlier combined static
++command ended at `git: not found` inside the test image after Ruff/mypy passed;
++that failed command is retained, and whitespace verification ran on the host.
++No static configuration/exclusion or test timing limit was changed.
++
++Preservation: **630** inherited changed/untracked originals are hash-verified in
++the recoverable baseline archive; **613** remain byte-identical, **17** have authorized
++continuation edits, none is missing. All **40** historical migrations and the original
++Task 18 tests/SIGKILL probe/remediation tests are unchanged. Initially clean tracked
++files retain recoverable originals in Git, and the isolated implementation diff
++includes their new edits. The staging area remains empty. Detailed hashes and the
++current implementation diff are in `capabilities-preservation.json` and
++`capabilities-source.diff`.
++
++**Task 18 capability-parity blocker remains OPEN.** The 12 blocked matrix rows retain
++their required P1 classifications. Green local execution qualifies the stated
++implemented profile and preserves the baseline; it does not close missing catalog,
++ingestion, connector, richer parity or operational/customer qualification.
+--- before/docs/p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md
++++ after/docs/p1/SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md
+@@ -1,6 +1,6 @@
+ # Task 18 — Search, catalog and ingestion capability parity
+ 
+-Decision: **BLOCKED**. Continuation date: 2026-10-03. Schema head: `0040`.
++Decision: **BLOCKED**. Continuation date: 2026-10-04. Schema head: `0041`.
+ The two original executable blockers are fixed. Required P1 capabilities listed
+ below remain absent, so Task 18's overall capability-parity blocker is **open**.
+ This continuation belongs to Task 18. No requirement has been renumbered or
+@@ -17,6 +17,9 @@
+ 
+ Each row has a final classification. “QUALIFIED P1” qualifies the exact stated
+ implemented capability; it does not qualify the larger missing catalog product.
++Current matrix: **12 QUALIFIED P1, 12 BLOCKED, 2 EXPLICIT POST-P1**. The configured
++field/weight and admitted ungrouped cursor rows close in this continuation; the
++broader filter/facet/sort/catalog/ingestion/parity rows remain blocked.
+ 
+ | Capability | Requirement | Public/canonical/projection boundary | Evidence | Final classification |
+ |---|---|---|---|---|
+@@ -28,11 +31,11 @@
+ | Unicode lexical title matching, including space/ZWNJ equivalence | REQUIRED FOR P1 | Analyzer semantics 1.1 (`catalog_text_v2`), NFC canonical titles/query; standard tokenizer; digit/Arabic/Persian filters | Original failing test unchanged; space, repeated/mixed whitespace, NFC and managed parity tests | QUALIFIED P1 |
+ | Tenant-wide authorized search and canonical title proof | REQUIRED FOR P1 | One PostgreSQL-selected, resource-pinned generation; bounded tenant serving-proof function; source canonical RLS unchanged | Original failing test unchanged; same-tenant different-source API; foreign tenant/bounds/privileges tests | QUALIFIED P1 |
+ | Deterministic first search window | REQUIRED FOR P1 | Fixed 20 engine candidates; score descending, exact item ID ascending; current canonical postfilter | Repeated/equal-score tests | QUALIFIED P1 |
+-| Configured searchable fields and weights at query time | REQUIRED FOR P1 | Registry/compiler store these; public runtime still uses fixed title query | Public OpenAPI/runtime inspection | BLOCKED |
+-| Configured typed filters | REQUIRED FOR P1 | No public filter request contract or execution; unknown parameters reject | Registry versus runtime inspection | BLOCKED |
+-| Configured facets and authorized eligible counts | REQUIRED FOR P1 | No public facet execution | Registry versus runtime inspection | BLOCKED |
+-| Configured sorts and same-offer correlation | REQUIRED FOR P1 | Only fixed relevance/ID ordering exists | Frozen handoff and runtime inspection | BLOCKED |
+-| Opaque cursor/PIT pagination and serving-fence rejection | REQUIRED FOR P1 | No cursor or PIT public serving contract | Public OpenAPI/runtime inspection | BLOCKED |
++| Configured searchable fields and weights at query time | REQUIRED FOR P1 | POST executes generation-bound analyzed title and exact item-ID fields/boosts; latest registry head cannot change active behavior | Profile ranking, immutable boundary, independent rebuild and retained rollback qualification | QUALIFIED P1 |
++| Configured typed filters | REQUIRED FOR P1 | POST executes configured item-ID string equals/in/exists; numeric/range/boolean-valued richer fields absent | Profile string/type/operator rejection and authority tests; richer domain absent | BLOCKED |
++| Configured facets and authorized eligible counts | REQUIRED FOR P1 | Exact admitted PIT item counts after canonical proof; identifier bucket counts with explicit enumeration completeness; richer/multiple-entity/group/offer counts absent | Filtered/unfiltered/zero/stale/facet-window tests; broader domain absent | BLOCKED |
++| Configured sorts and same-offer correlation | REQUIRED FOR P1 | POST executes configured identifier asc/desc and relevance with stable ID tie-break; offer-correlated sorts absent | Repeated ordering, rebuild and rollback tests; frozen offer contract remains unimplemented | BLOCKED |
++| Opaque cursor/PIT pagination and serving-fence rejection | REQUIRED FOR P1 | Explicit admitted ungrouped profile: complete PIT scan or typed admission failure; source-private durable session; authenticated position/current proof/generation/credential/query/profile binding | Multibatch traversal, no loss/duplicates, replay/security/expiry/fencing/quota/SIGKILL qualification | QUALIFIED P1 |
+ | Brand/model/category/taxonomy and groups/offers/independent inventory | REQUIRED FOR P1 | Canonical schema and converter support only item/title; no required families or pinned references | Canonical schema, routes and frozen catalog contract | BLOCKED |
+ | Required reverse-reference fan-out, grouping and deduplication | REQUIRED FOR P1 | Required richer entity dependencies absent | Projection and frozen catalog/index audit | BLOCKED |
+ | Native deterministic source ordering | REQUIRED FOR P1 | Source registration and mutation ordering support platform CAS only | Closed ordering schema | BLOCKED |
+@@ -41,7 +44,7 @@
+ | File/export plus a distinct full-shape REST/webhook connector | REQUIRED FOR P1 | Existing unversioned REST fixture is title-only; full grouped/multi-offer campaign absent | Frozen integration boundary and connector audit | BLOCKED |
+ | Versioned analyzer/compiler evolution and historical rollback interpretation | REQUIRED FOR P1 | Immutable analyzer version; compiler 1.0/1.1; managed plan→construction→B/C/D→activation; old bytes retained | Versioned rebuild, wrong-analyzer rejection, old/new real analysis and rollback tests | QUALIFIED P1 |
+ | Incremental/rebuild serving equivalence for supported title profiles | REQUIRED FOR P1 | Same canonical converter and ordinary journal/outbox/index/visibility machinery | Lifecycle parity and new Unicode/compiler-1.1 parity | QUALIFIED P1 |
+-| Equivalence for all required richer/filter/facet/sort/cursor profiles | REQUIRED FOR P1 | Those profiles do not exist | Capability audit | BLOCKED |
++| Equivalence for all required richer/filter/facet/sort/cursor profiles | REQUIRED FOR P1 | Title/identifier configured subset has rebuild/incremental/rollback comparison; required richer/offer/group profiles absent | New profile parity tests plus existing title parity; richer domain absent | BLOCKED |
+ | Tasks 6–17 lifecycle/security/concurrency/crash boundaries | REQUIRED FOR P1 | Existing leases, resource locks, immutable attempts and physical ownership retained | Relevant regressions plus full-suite gate in evidence | QUALIFIED P1 |
+ | Performance, restricted traffic, restore/HA and customer pilot campaign | REQUIRED FOR P1; separate release gates | Local correctness tests do not establish deployed/customer evidence; roadmap timing conflict remains open | Release qualification | BLOCKED |
+ | Semantic/hybrid/vector retrieval, category prediction, personalization, conversational/MCP and image features | EXPLICITLY POST-P1 | Later roadmap phases; no P1 implementation claim | Roadmap future phases | EXPLICIT POST-P1 |
+@@ -124,9 +127,72 @@
+ hashes in `continuation-baseline.tar.gz`; exact final preservation is separately
+ recorded. Nothing was staged, committed, reset, stashed, reverted or cleaned.
+ 
+-**Task 18 remains BLOCKED even if the executable suite is green.** Required filters,
+-facets, sorts/weights, cursors, richer catalog, native ordering, asynchronous bulk,
+-object imports, full-shape connectors and broader atomic snapshot serving are absent.
++The preceding qualification records the 2026-10-03 continuation. The amendment below
++records the 2026-10-04 implementation and does not overwrite its retained evidence.
++
++**Task 18 remains BLOCKED even if the executable suite is green.** Richer filters,
++facets, offer sorts, catalog, native ordering, asynchronous bulk, object imports,
++full-shape connectors and broader atomic snapshot serving remain unimplemented.
+ They remain in this Task 18 matrix and are not moved to a later task. P1 remains
+ IN PROGRESS. The two original executable blockers are closed; overall capability
+ parity is not closed.
++
++## Compiled search implementation continuation — 2026-10-04
++
++Starting evidence is the inherited **715 passed / zero failed, skipped or errors**
++gate, analyzer/compiler 1.0 and 1.1, migration 0040, and matrix **10 qualified P1,
++14 blocked, 2 explicit post-P1**. Before edits, 630 inherited modified/untracked files
++were hashed and archived in `task18-evidence/capabilities-baseline.tar.gz`.
++Their original bytes remain recoverable and independently hash-verified.
++
++The [compiled POST profile](PUBLIC_SEARCH.md) now executes the immutable registry
++artifact through the existing PostgreSQL-selected and resource-pinned generation.
++It uses the ordinary canonical/journal/outbox/materialization/index/visibility
++machinery, compiler reconstruction and generation planning/B/C/D/activation/rollback.
++GET remains the legacy title contract. The conservative fixed-GET serving baseline
++still forces reconstruction; compiled-runtime baseline admission is not fabricated.
++
++This explicit ungrouped profile admits at most 1,000 complete PIT candidates and
++rejects overflow. Canonical proof precedes totals, facets and pages. Source-private
++sessions preserve the ordered verified PIT snapshot, with current proof on every
++continuation, immutable generation/configuration/request binding and 120-second
++expiry. Facets disclose incomplete bucket enumeration separately from exact counts.
++Required numeric/range and richer catalog, offer and grouping behavior is not inferred
++from identifier tests. Same-offer correlation remains governed by the frozen Task 08
++contract, and native mutation ordering remains governed by Tasks 07/13.
++
++Migration **0041** adds only bounded ephemeral source-private sessions, forced RLS and
++explicit app privileges, with no PUBLIC/worker access. Existing migrations 0001–0040
++are unchanged. Populated upgrade preserves complete generation rows; live-session
++downgrade refuses; expired-session downgrade/reupgrade preserves canonical/provenance
++history. No new canonical entity family or ingestion authority was introduced.
++
++New qualification includes genuine SIGKILL immediately before and after session
++commit; pre-commit state vanishes and post-commit continuation survives restart.
++Concurrency covers deterministic replay and source session quota serialization.
++An actual weight transition invalidates old cursors before comparing the changed
++query compilation, and rollback cannot revive an earlier serving fence.
++
++The frozen handoff places deployed performance/traffic/restore/HA in P1.4 and the
++customer pilot in P1.5. Those remain P1 release gates. As requested, the matrix keeps
++that row BLOCKED while functional work remains incomplete; no requirement is silently
++removed or qualified by local correctness. The production-timing reconciliation
++record in release qualification remains open.
++
++Final executable evidence: **752 passed**, zero failed/skipped/errors, two existing
++warnings, exit 0; pytest **1382.87 s**, command **1410.887 s**. Focused Task 18:
++**86 passed**; relevant regressions/compiler compatibility: **138 passed**. The final
++full gate includes all 715 inherited cases and 37 new cases, including the two
++compiler-1.0 cases added after the focused run. Whole-repository Ruff, strict mypy
++(100 source files) and host whitespace checks pass. Detailed command/count/runtime,
++matrix and preservation evidence is in
++[capabilities qualification](task18-evidence/capabilities-qualification.json).
++
++All 630 inherited modified/untracked originals are recoverable and hash-verified;
++613 are byte-identical, 17 contain authorized continuation edits, none is missing.
++All 40 historical migrations and the original Task 18 tests/probe/remediation tests
++are unchanged. The new code, documentation and exact isolated diff remain uncommitted.
++No stage/commit/reset/stash/revert/clean/checkout operation was performed.
++
++**Overall Task 18 status: BLOCKED. Capability-parity blocker: OPEN.** The table's
++12 remaining required rows are not moved to a new task or downgraded to post-P1.
+--- before/migrations/versions/0041_bounded_profile_search_sessions.py
++++ after/migrations/versions/0041_bounded_profile_search_sessions.py
+@@ -0,0 +1,48 @@
++"""Bounded source-private result sessions for compiled profile execution."""
++
++from alembic import op
++
++revision = "0041"
++down_revision = "0040"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    op.execute("""CREATE TABLE platform.search_cursor (
++      placement_bucket smallint NOT NULL, tenant_id text NOT NULL, source_id text NOT NULL,
++      token_hash text NOT NULL CHECK (token_hash ~ '^[0-9a-f]{64}$'),
++      principal_id text NOT NULL, credential_version bigint NOT NULL CHECK (credential_version>0),
++      generation_id uuid NOT NULL, generation_version bigint NOT NULL CHECK (generation_version>0),
++      generation_epoch bigint NOT NULL CHECK (generation_epoch>0),
++      compiled_semantic_digest text NOT NULL CHECK (compiled_semantic_digest ~ '^sha256:[0-9a-f]{64}$'),
++      request_hash text NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}$'),
++      results jsonb NOT NULL CHECK (jsonb_typeof(results)='array' AND jsonb_array_length(results)<=1000
++        AND octet_length(results::text)<=2097152),
++      position integer NOT NULL CHECK (position BETWEEN 1 AND 999),
++      created_at timestamptz NOT NULL DEFAULT clock_timestamp(), expires_at timestamptz NOT NULL,
++      CHECK (expires_at>created_at AND expires_at<=created_at+interval '120 seconds'),
++      PRIMARY KEY (tenant_id,source_id,token_hash),
++      FOREIGN KEY (placement_bucket,tenant_id,generation_id)
++        REFERENCES platform.search_generation ON DELETE CASCADE,
++      FOREIGN KEY (tenant_id,source_id) REFERENCES platform.source_registration ON DELETE CASCADE
++    )""")
++    op.execute("CREATE INDEX search_cursor_expiry ON platform.search_cursor(expires_at)")
++    op.execute("ALTER TABLE platform.search_cursor ENABLE ROW LEVEL SECURITY")
++    op.execute("ALTER TABLE platform.search_cursor FORCE ROW LEVEL SECURITY")
++    scope = "tenant_id=current_setting('app.tenant_id',true) AND source_id=current_setting('app.source_id',true)"
++    op.execute(f"CREATE POLICY cursor_read ON platform.search_cursor FOR SELECT USING ({scope})")
++    op.execute(
++        f"CREATE POLICY cursor_insert ON platform.search_cursor FOR INSERT WITH CHECK ({scope})"
++    )
++    op.execute(
++        f"CREATE POLICY cursor_expiry ON platform.search_cursor FOR DELETE USING ({scope} AND expires_at<=clock_timestamp())"
++    )
++    op.execute("REVOKE ALL ON platform.search_cursor FROM PUBLIC,search_worker")
++    op.execute("GRANT SELECT,INSERT,DELETE ON platform.search_cursor TO search_app")
++
++
++def downgrade() -> None:
++    op.execute("""DO $$ BEGIN IF EXISTS (SELECT FROM platform.search_cursor WHERE expires_at>clock_timestamp())
++      THEN RAISE EXCEPTION 'Wait for active search cursors before downgrade'; END IF; END $$""")
++    op.execute("DROP TABLE platform.search_cursor")
+--- before/src/search_platform/contracts/profile_search.py
++++ after/src/search_platform/contracts/profile_search.py
+@@ -0,0 +1,77 @@
++"""Bounded requests for a generation's immutable compiled search profile."""
++
++from typing import Annotated, Literal
++
++from pydantic import Field, model_validator
++
++from search_platform.contracts.lexical_registry import Contract
++from search_platform.contracts.search import SearchItem
++
++FilterString = Annotated[str, Field(strict=True, min_length=1, max_length=128)]
++FieldName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
++
++
++class ProfileFilter(Contract):
++    field: FieldName
++    operator: Literal["equals", "in", "exists"]
++    value: (
++        FilterString
++        | Annotated[list[FilterString], Field(min_length=1, max_length=100)]
++        | Annotated[bool, Field(strict=True)]
++    )
++
++    @model_validator(mode="after")
++    def operator_value(self) -> "ProfileFilter":
++        valid = (
++            (self.operator == "equals" and isinstance(self.value, str))
++            or (self.operator == "in" and isinstance(self.value, list))
++            or (self.operator == "exists" and type(self.value) is bool)
++        )
++        if not valid:
++            raise ValueError("Filter value does not match its operator")
++        return self
++
++
++class ProfileSort(Contract):
++    field: FieldName
++    direction: Literal["asc", "desc"]
++
++
++class ProfileSearchRequest(Contract):
++    q: Annotated[str, Field(strict=True, min_length=1, max_length=256)]
++    filters: Annotated[list[ProfileFilter], Field(max_length=16)] = Field(default_factory=list)
++    facets: Annotated[list[FieldName], Field(max_length=16)] = Field(default_factory=list)
++    sort: ProfileSort | None = None
++    size: Annotated[int, Field(strict=True, ge=1, le=100)] | None = None
++    cursor: Annotated[str, Field(min_length=1, max_length=128)] | None = None
++
++    @model_validator(mode="after")
++    def distinct_facets(self) -> "ProfileSearchRequest":
++        if len(self.facets) != len(set(self.facets)):
++            raise ValueError("Facet names must be unique")
++        return self
++
++
++class FacetBucket(Contract):
++    value: str
++    count: int
++
++
++class FacetMetadata(Contract):
++    scope: Literal["canonical_verified_pit_matches"] = "canonical_verified_pit_matches"
++    unit: Literal["item"] = "item"
++    relation: Literal["eq"] = "eq"
++    complete: bool
++
++
++class ProfileSearchResponse(Contract):
++    items: list[SearchItem]
++    item_total: int
++    total_relation: Literal["exact"] = "exact"
++    total_scope: Literal["canonical_verified_pit_matches"] = "canonical_verified_pit_matches"
++    total_unit: Literal["item"] = "item"
++    facets: dict[str, list[FacetBucket]]
++    facet_metadata: dict[str, FacetMetadata]
++    next_cursor: str | None
++    compiled_semantic_digest: str
++    generation_id: str
+--- before/src/search_platform/search/profile.py
++++ after/src/search_platform/search/profile.py
+@@ -0,0 +1,439 @@
++"""Execute one verified immutable compiled profile; admit only complete bounded results."""
++
++import base64
++import hashlib
++import hmac
++import math
++import re
++import secrets
++import unicodedata
++from collections import Counter
++from collections.abc import Callable
++from typing import Any
++
++from sqlalchemy import Connection, Engine, text
++
++from search_platform.configuration import compiled_index_construction
++from search_platform.configuration.settings import Settings
++from search_platform.contracts.errors import AcceptanceError
++from search_platform.contracts.lexical_registry import CompiledLexicalRegistry
++from search_platform.contracts.profile_search import (
++    FacetBucket,
++    FacetMetadata,
++    ProfileSearchRequest,
++    ProfileSearchResponse,
++)
++from search_platform.contracts.search import SearchItem
++from search_platform.indexing.document import canonical_json
++from search_platform.indexing.store import lock_resource
++from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
++from search_platform.search.service import _visible_items
++from search_platform.tenancy.authentication import Claims, authenticated_transaction
++
++
++def invalid(code: str = "INVALID_SEARCH_REQUEST") -> AcceptanceError:
++    return AcceptanceError(400, code, "Search request does not match its compiled profile.")
++
++
++def compile_query(
++    artifact: CompiledLexicalRegistry, request: ProfileSearchRequest, tenant: str
++) -> tuple[dict[str, Any], int, str]:
++    query = unicodedata.normalize("NFC", request.q).strip()
++    if not query:
++        raise invalid()
++    filters = {field.name: field for field in artifact.filter_contract}
++    clauses: list[dict[str, Any]] = []
++    for value in request.filters:
++        configured = filters.get(value.field)
++        if configured is None or value.operator not in configured.operators:
++            raise invalid()
++        if value.operator == "equals":
++            clauses.append({"term": {configured.path: value.value}})
++        elif value.operator == "in":
++            assert isinstance(value.value, list)
++            clauses.append({"terms": {configured.path: sorted(set(value.value))}})
++        elif value.value:
++            clauses.append({"exists": {"field": configured.path}})
++        else:
++            clauses.append({"bool": {"must_not": [{"exists": {"field": configured.path}}]}})
++    facets = {field.name for field in artifact.facet_contract}
++    if any(name not in facets for name in request.facets):
++        raise invalid()
++    sorting: list[dict[str, str]] = [{"_score": "desc"}, {"item_id": "asc"}]
++    if request.sort is not None:
++        configured_sort = next(
++            (field for field in artifact.sort_contract.fields if field.name == request.sort.field),
++            None,
++        )
++        if configured_sort is None or request.sort.direction not in configured_sort.directions:
++            raise invalid()
++        sorting = [{configured_sort.path: request.sort.direction}]
++        if configured_sort.path != "item_id":
++            sorting.append({"item_id": "asc"})
++    size = request.size or artifact.pagination_contract.default_size
++    if size > artifact.pagination_contract.maximum_size:
++        raise invalid()
++    lexical = [
++        {
++            field.query_mode: {
++                field.path: {
++                    "value" if field.query_mode == "term" else "query": query,
++                    "boost": field.boost,
++                }
++            }
++        }
++        for field in artifact.search_contract.fields
++    ]
++    mandatory = [
++        {
++            field.operator: {
++                field.path: tenant if field.value == "authenticated_tenant" else field.value
++            }
++        }
++        for field in artifact.search_contract.mandatory_filters
++    ]
++    body = {
++        "query": {
++            "bool": {
++                "should": lexical,
++                "minimum_should_match": 1,
++                "filter": mandatory + sorted(clauses, key=canonical_json),
++            }
++        },
++        "sort": sorting,
++    }
++    fingerprint = hashlib.sha256(
++        canonical_json({"body": body, "facets": sorted(request.facets), "size": size}).encode()
++    ).hexdigest()
++    return body, size, fingerprint
++
++
++def _token(nonce: str, position: int, settings: Settings) -> str:
++    payload = (
++        base64.urlsafe_b64encode(
++            base64.urlsafe_b64decode(nonce + "=") + position.to_bytes(2, "big")
++        )
++        .decode()
++        .rstrip("=")
++    )
++    signature = hmac.new(
++        settings.auth_signing_key.get_secret_value().encode(),
++        ("profile-search-v1:" + payload).encode(),
++        hashlib.sha256,
++    ).hexdigest()
++    return "v1." + payload + "." + signature
++
++
++def _decode(token: str, settings: Settings) -> tuple[str, int, str]:
++    if re.fullmatch(r"v1\.[A-Za-z0-9_-]{46}\.[0-9a-f]{64}", token) is None:
++        raise invalid("INVALID_SEARCH_CURSOR")
++    payload = base64.urlsafe_b64decode(token.split(".")[1] + "==")
++    nonce = base64.urlsafe_b64encode(payload[:32]).decode().rstrip("=")
++    position = int.from_bytes(payload[32:], "big")
++    if not 1 <= position <= 999 or not hmac.compare_digest(
++        token, _token(nonce, position, settings)
++    ):
++        raise invalid("INVALID_SEARCH_CURSOR")
++    return hashlib.sha256(nonce.encode()).hexdigest(), position, nonce
++
++
++def _scan(
++    adapter: OpenSearch, name: str, body: dict[str, Any], tenant: str
++) -> list[dict[str, Any]]:
++    response = adapter.request(
++        "POST",
++        f"/{name}/_search/point_in_time",
++        params={"keep_alive": "120s", "allow_partial_pit_creation": "false"},
++    )
++    if response.status_code != 200:
++        raise EngineFailure("ENGINE_PIT_UNAVAILABLE")
++    try:
++        payload = response.json()
++    except ValueError as exc:
++        raise EngineFailure("ENGINE_PIT_INVALID") from exc
++    if not isinstance(payload, dict):
++        raise EngineFailure("ENGINE_PIT_INVALID")
++    pit = payload.get("pit_id")
++    if not isinstance(pit, str) or not 1 <= len(pit) <= 16384:
++        raise EngineFailure("ENGINE_PIT_INVALID")
++    results: list[dict[str, Any]] = []
++    after: list[Any] | None = None
++    try:
++        shards = payload.get("_shards")
++        if (
++            not isinstance(shards, dict)
++            or type(shards.get("failed")) is not int
++            or shards["failed"] != 0
++            or type(shards.get("total")) is not int
++            or shards["total"] < 1
++            or type(shards.get("successful")) is not int
++            or shards.get("successful") != shards["total"]
++        ):
++            raise EngineFailure("ENGINE_PIT_INCOMPLETE")
++        for _ in range(11):
++            request = {
++                **body,
++                "size": 100,
++                "pit": {"id": pit},
++                "_source": [
++                    "tenant_id",
++                    "item_id",
++                    "incarnation",
++                    "canonical_revision",
++                    "projection_revision",
++                    "projection_hash",
++                    "title",
++                ],
++            }
++            if after is not None:
++                request["search_after"] = after
++            response = adapter.request("POST", "/_search", json=request)
++            if response.status_code != 200:
++                raise EngineFailure("ENGINE_SEARCH_FAILED")
++            hits = adapter.parse_search_candidates(response, 100, tenant)
++            payload = response.json()
++            shards = payload["_shards"]
++            if (
++                type(shards.get("total")) is not int
++                or shards["total"] < 1
++                or type(shards.get("successful")) is not int
++                or shards["successful"] != shards["total"]
++            ):
++                raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
++            raw_hits = payload["hits"]["hits"]
++            for hit, raw in zip(hits, raw_hits, strict=True):
++                order = raw.get("sort")
++                if (
++                    not isinstance(order, list)
++                    or len(order) != len(body["sort"])
++                    or order[-1] != hit["item_id"]
++                    or any(
++                        type(value) not in (str, int, float)
++                        or (type(value) is float and not math.isfinite(value))
++                        for value in order
++                    )
++                ):
++                    raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
++                hit["order"] = order
++            if after is not None and hits and hits[-1]["order"] == after:
++                raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
++            results.extend(hits)
++            if len(results) > 1000:
++                raise AcceptanceError(
++                    429,
++                    "SEARCH_ADMISSION_LIMIT",
++                    "Exact search exceeds the admitted 1000-candidate bound.",
++                )
++            if len(hits) < 100:
++                break
++            after = hits[-1]["order"]
++        if len({hit["item_id"] for hit in results}) != len(results):
++            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
++        return results
++    finally:
++        try:
++            adapter.request("DELETE", "/_search/point_in_time", json={"pit_id": [pit]})
++        except EngineFailure:
++            # The engine's bounded lifetime also reclaims contexts after process death.
++            pass
++
++
++def _verified(
++    connection: Connection, tenant: str, generation: Any, hits: list[dict[str, Any]]
++) -> list[dict[str, Any]]:
++    accepted: set[str] = set()
++    for offset in range(0, len(hits), 100):
++        accepted.update(
++            item.item_id
++            for item in _visible_items(connection, tenant, generation, hits[offset : offset + 100])
++        )
++    return [hit for hit in hits if hit["item_id"] in accepted]
++
++
++def execute(
++    engine: Engine,
++    adapter: OpenSearch,
++    settings: Settings,
++    claims: Claims,
++    request: ProfileSearchRequest,
++    *,
++    checkpoint: Callable[[str], None] | None = None,
++) -> ProfileSearchResponse:
++    session: dict[str, Any] | None = None
++    cursor_data = _decode(request.cursor, settings) if request.cursor is not None else None
++    with authenticated_transaction(
++        engine.execution_options(isolation_level="REPEATABLE READ"), claims
++    ) as (connection, context):
++        generation = (
++            connection.execute(
++                text(
++                    "SELECT * FROM platform.search_generation WHERE tenant_id=:tenant AND state='active'"
++                ),
++                {"tenant": context.tenant_id},
++            )
++            .mappings()
++            .one_or_none()
++        )
++        if generation is None or generation["generation_plan_id"] is None:
++            if cursor_data is not None:
++                raise AcceptanceError(409, "SEARCH_CURSOR_STALE", "Serving generation changed.")
++            raise AcceptanceError(
++                409,
++                "COMPILED_PROFILE_REQUIRED",
++                "A managed compiled serving generation is required.",
++            )
++        lock_resource(connection, generation["generation_id"], shared=True)
++        compiled_index_construction._verify_plan_binding(connection, generation)
++        artifact = compiled_index_construction._load_artifact(connection, generation)
++        position = 0
++        nonce = secrets.token_urlsafe(32)
++        expiry = connection.execute(
++            text("SELECT clock_timestamp()+interval '120 seconds'")
++        ).scalar_one()
++        if request.cursor is not None:
++            assert cursor_data is not None
++            token_hash, position, nonce = cursor_data
++            row = (
++                connection.execute(
++                    text(
++                        "SELECT *,expires_at>clock_timestamp() AS live FROM platform.search_cursor WHERE token_hash=:token"
++                    ),
++                    {"token": token_hash},
++                )
++                .mappings()
++                .one_or_none()
++            )
++            if (
++                row is None
++                or row["principal_id"] != claims.sub
++                or row["credential_version"] != claims.credential_version
++            ):
++                raise invalid("INVALID_SEARCH_CURSOR")
++            if not row["live"]:
++                raise AcceptanceError(410, "SEARCH_CURSOR_EXPIRED", "Search cursor expired.")
++            if (
++                row["generation_id"] != generation["generation_id"]
++                or row["generation_version"] != generation["version"]
++                or row["generation_epoch"] != generation["epoch"]
++                or row["compiled_semantic_digest"] != generation["compiled_semantic_digest"]
++            ):
++                raise AcceptanceError(409, "SEARCH_CURSOR_STALE", "Serving generation changed.")
++            body, size, fingerprint = compile_query(artifact, request, context.tenant_id)
++            if row["request_hash"] != fingerprint:
++                raise invalid("SEARCH_CURSOR_MISMATCH")
++            hits = row["results"]
++            if _verified(connection, context.tenant_id, generation["generation_id"], hits) != hits:
++                raise AcceptanceError(
++                    409, "SEARCH_CURSOR_STALE", "Canonical serving evidence changed."
++                )
++            expiry = row["expires_at"]
++            if position >= len(hits) or position % size:
++                raise invalid("INVALID_SEARCH_CURSOR")
++        else:
++            body, size, fingerprint = compile_query(artifact, request, context.tenant_id)
++            try:
++                candidates = _scan(adapter, generation["physical_index"], body, context.tenant_id)
++            except EngineFailure as exc:
++                raise AcceptanceError(
++                    503, "SEARCH_UNAVAILABLE", "Search is temporarily unavailable.", retryable=True
++                ) from exc
++            hits = _verified(connection, context.tenant_id, generation["generation_id"], candidates)
++        next_cursor = None
++        if position + size < len(hits):
++            next_cursor = _token(nonce, position + size, settings)
++            if request.cursor is None:
++                encoded_hits = canonical_json(hits)
++                if (
++                    len(encoded_hits.encode()) > 2097152
++                    or connection.execute(
++                        text("SELECT octet_length(CAST(CAST(:results AS jsonb) AS text))"),
++                        {"results": encoded_hits},
++                    ).scalar_one()
++                    > 2097152
++                ):
++                    raise AcceptanceError(
++                        429, "SEARCH_ADMISSION_LIMIT", "Search snapshot exceeds its byte budget."
++                    )
++                session = {
++                    "bucket": generation["placement_bucket"],
++                    "tenant": context.tenant_id,
++                    "source": context.source_id,
++                    "token": hashlib.sha256(nonce.encode()).hexdigest(),
++                    "principal": claims.sub,
++                    "credential": claims.credential_version,
++                    "generation": generation["generation_id"],
++                    "version": generation["version"],
++                    "epoch": generation["epoch"],
++                    "digest": generation["compiled_semantic_digest"],
++                    "request": fingerprint,
++                    "results": encoded_hits,
++                    "position": size,
++                    "expiry": expiry,
++                }
++        counts = Counter(hit["item_id"] for hit in hits)
++        limits = {facet.name: facet.bucket_limit for facet in artifact.facet_contract}
++        facets = {
++            name: [
++                FacetBucket(value=value, count=count)
++                for value, count in sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))[
++                    : limits[name]
++                ]
++            ]
++            for name in sorted(request.facets)
++        }
++        result = ProfileSearchResponse(
++            items=[
++                SearchItem(item_id=hit["item_id"], title=hit["title"])
++                for hit in hits[position : position + size]
++            ],
++            item_total=len(hits),
++            facets=facets,
++            facet_metadata={
++                name: FacetMetadata(complete=len(counts) <= limits[name])
++                for name in sorted(request.facets)
++            },
++            next_cursor=next_cursor,
++            compiled_semantic_digest=generation["compiled_semantic_digest"],
++            generation_id=str(generation["generation_id"]),
++        )
++    if session is not None:
++        with authenticated_transaction(engine, claims) as (connection, _):
++            lock_resource(connection, session["generation"], shared=True)
++            if not connection.execute(
++                text("""SELECT 1 FROM platform.search_generation WHERE tenant_id=:tenant
++              AND generation_id=:generation AND version=:version AND epoch=:epoch AND state='active'"""),
++                session,
++            ).scalar_one_or_none():
++                raise AcceptanceError(409, "SEARCH_CURSOR_STALE", "Serving generation changed.")
++            connection.execute(
++                text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"),
++                {"key": "search-cursor:" + session["tenant"] + ":" + session["source"]},
++            )
++            connection.execute(
++                text("DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()")
++            )
++            count = connection.execute(
++                text(
++                    "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()"
++                )
++            ).scalar_one()
++            if count >= 16:
++                raise AcceptanceError(429, "SEARCH_CURSOR_LIMIT", "Too many active source cursors.")
++            if not connection.execute(
++                text("SELECT :expiry>clock_timestamp()"), session
++            ).scalar_one():
++                raise AcceptanceError(429, "SEARCH_DEADLINE", "Search snapshot deadline exceeded.")
++            connection.execute(
++                text("""INSERT INTO platform.search_cursor
++              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,
++               generation_id,generation_version,generation_epoch,compiled_semantic_digest,
++               request_hash,results,position,expires_at)
++              VALUES (:bucket,:tenant,:source,:token,:principal,:credential,:generation,:version,:epoch,
++                      :digest,:request,CAST(:results AS jsonb),:position,:expiry)"""),
++                session,
++            )
++            if checkpoint:
++                checkpoint("before_session_commit")
++    if checkpoint:
++        checkpoint("after_session_commit")
++    return result
+--- before/tests/profile_search_crash_probe.py
++++ after/tests/profile_search_crash_probe.py
+@@ -0,0 +1,34 @@
++"""Real process death before/after durable result-session commit."""
++
++import os
++import signal
++
++from search_platform.configuration.settings import Settings
++from search_platform.contracts.profile_search import ProfileSearchRequest
++from search_platform.infrastructure.database import build_engine
++from search_platform.infrastructure.opensearch import OpenSearch
++from search_platform.search import profile
++from search_platform.search.profile import execute
++from search_platform.tenancy.authentication import verify_bearer
++
++settings = Settings()
++engine = build_engine(settings)
++adapter = OpenSearch(settings)
++claims = verify_bearer("Bearer " + os.environ["PROFILE_TOKEN"], settings)
++profile.secrets.token_urlsafe = lambda _: os.environ["PROFILE_NONCE"]
++
++
++def checkpoint(stage):
++    if stage == os.environ["PROFILE_CRASH_STAGE"]:
++        os.kill(os.getpid(), signal.SIGKILL)
++
++
++execute(
++    engine,
++    adapter,
++    settings,
++    claims,
++    ProfileSearchRequest(q="shared", size=1),
++    checkpoint=checkpoint,
++)
++raise AssertionError("Expected process termination did not happen")
+--- before/tests/test_generation_cleanup_migrations.py
++++ after/tests/test_generation_cleanup_migrations.py
+@@ -26,7 +26,7 @@
+         with scratch.connect() as connection:
+             assert (
+                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                == "0040"
++                == "0041"
+             )
+             assert (
+                 connection.execute(
+--- before/tests/test_generation_recovery_migrations.py
++++ after/tests/test_generation_recovery_migrations.py
+@@ -114,7 +114,7 @@
+             with scratch.connect() as connection:
+                 assert (
+                     connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                    == "0040"
++                    == "0041"
+                 )
+     finally:
+         scratch.dispose()
+--- before/tests/test_profile_search.py
++++ after/tests/test_profile_search.py
+@@ -0,0 +1,797 @@
++"""Real compiled-profile execution, canonical counts and durable continuation."""
++
++import base64
++import os
++import signal
++import subprocess
++import sys
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++from uuid import UUID
++
++import pytest
++from sqlalchemy import text
++from test_acceptance import body, post
++from test_acceptance import setup as setup
++from test_capability_parity import activate_managed, bootstrap, converge_item
++from test_compiled_index_construction import request_index
++from test_compiled_index_construction import take as take_construction
++from test_generation_construction import construct
++from test_generation_planning import create_plan
++from test_generation_rollback import finish_rollback, request_rollback
++from test_indexing import delete_fixture_indexes
++from test_indexing import indexing as indexing
++from test_lexical_registry import field, headers
++from test_lexical_registry_activation import activate
++from test_lexical_registry_compilation import compilation, compile_revision
++from test_lexical_registry_persistence import publication as registry_publication
++from test_lexical_registry_persistence import publish
++from test_mutation_lifecycle import mutation
++from test_plan_generation_activation import take_activation
++from test_plan_generation_catchup import finish_catchup
++from test_plan_generation_rebuild import make_rebuild_due, request_rebuild, take_rebuild
++from test_plan_generation_validation import take_validation
++from test_projection import projection as projection
++from test_publication import publication, publication_body
++from test_serving_baseline import baseline_request, capture, serving_analysis
++
++from search_platform.configuration import compiled_index_construction
++from search_platform.contracts.profile_search import ProfileSearchRequest
++from search_platform.indexing import plan_activation, rebuild, validation
++from search_platform.indexing.document import identity
++from search_platform.search.profile import _token, execute
++from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
++
++
++def search(fixture, value=None, index=0, token=None):
++    return fixture["client"].post(
++        "/v1/search",
++        json=value or {"q": "shared", "size": 4, "facets": ["identifier"]},
++        headers={"Authorization": "Bearer " + (token or fixture["tokens"][index])},
++    )
++
++
++def profile_fields(identifier_weight=10):
++    return [
++        field(weight=2),
++        field(
++            name="identifier",
++            path="item_id",
++            type="keyword",
++            searchable=True,
++            weight=identifier_weight,
++            filterable=True,
++            facetable=True,
++            facet_bucket_limit=4,
++            sortable=True,
++        ),
++    ]
++
++
++def populated(fixture, *, identifier_weight=10, compiler_version="1.1"):
++    for identifier, title in (("a", "shared item"), ("b", "shared item"), ("shared", "other")):
++        response = post(
++            fixture,
++            body(
++                event_id="create-" + identifier,
++                entity={"type": "item", "id": identifier},
++                payload={"title": title},
++            ),
++        )
++        assert response.status_code == 202, response.text
++    assert publication(fixture, 0, ["a", "b", "shared"]).status_code == 202
++    previous = bootstrap(fixture)
++    assert capture(fixture, baseline_request(fixture, previous)).status_code == 201
++    value = registry_publication(
++        fields=profile_fields(identifier_weight), pagination={"default_size": 2, "maximum_size": 4}
++    )
++    assert publish(fixture, value).status_code == 201
++    assert activate(fixture).status_code == 201
++    assert (
++        compile_revision(fixture, compilation(compiler_version=compiler_version)).status_code == 201
++    )
++    assert serving_analysis(fixture).status_code == 201
++    assert create_plan(fixture).status_code == 201
++    target = construct(fixture).json()
++    assert request_index(fixture).status_code == 202
++    assert compiled_index_construction.process(
++        fixture["worker"], fixture["adapter"], take_construction(fixture)
++    )
++    assert request_rebuild(fixture).status_code == 202
++    for _ in range(8):
++        state = rebuild.process(
++            fixture["worker"], take_rebuild(fixture), adapter=fixture["adapter"]
++        )
++        converge_item(fixture, UUID(target["generation_id"]))
++        if state == "rebuilt":
++            break
++        make_rebuild_due(fixture)
++    assert state == "rebuilt"
++    activate_managed(fixture)
++    return target
++
++
++def replacement_profile(fixture, previous, weight):
++    # Baseline admission describes the still-supported fixed GET runtime. The
++    # conservative planner requires a new physical generation for every change.
++    assert (
++        capture(
++            fixture,
++            baseline_request(fixture, UUID(previous["generation_id"]), baseline_id="baseline-2"),
++        ).status_code
++        == 201
++    )
++    assert (
++        publish(
++            fixture,
++            registry_publication(
++                revision=2,
++                expected=1,
++                fields=profile_fields(weight),
++                pagination={"default_size": 1 if weight == 10 else 2, "maximum_size": 4},
++            ),
++        ).status_code
++        == 201
++    )
++    assert (
++        activate(fixture, {"activation_id": "activation-2", "registry_revision": 2}).status_code
++        == 201
++    )
++    assert (
++        compile_revision(
++            fixture, compilation("compilation-2", compiler_version="1.1"), revision=2
++        ).status_code
++        == 201
++    )
++    prefix = "/v1/lexical-registries/catalog-default/activation-intents/activation-2"
++    analysis = fixture["client"].post(
++        prefix + "/serving-compatibility-analyses",
++        json={
++            "analysis_id": "serving-analysis-2",
++            "baseline_id": "baseline-2",
++            "compilation_id": "compilation-2",
++        },
++        headers=headers(fixture),
++    )
++    assert analysis.status_code == 201, analysis.text
++    assert (
++        create_plan(
++            fixture, "plan-2", "serving-analysis-2", activation_id="activation-2"
++        ).status_code
++        == 201
++    )
++    target = construct(fixture, activation_id="activation-2", plan_id="plan-2").json()
++    path = prefix + "/generation-plans/plan-2/generation"
++
++    def request(operation):
++        response = fixture["client"].post(
++            path + "/" + operation,
++            json={},
++            headers={**headers(fixture), "Idempotency-Key": "plan-2"},
++        )
++        assert response.status_code == 202, response.text
++
++    request("compiled-index")
++    assert compiled_index_construction.process(
++        fixture["worker"], fixture["adapter"], take_construction(fixture)
++    )
++    request("rebuild")
++    for _ in range(8):
++        state = rebuild.process(
++            fixture["worker"], take_rebuild(fixture), adapter=fixture["adapter"]
++        )
++        converge_item(fixture, UUID(target["generation_id"]))
++        if state == "rebuilt":
++            break
++        make_rebuild_due(fixture)
++    assert state == "rebuilt"
++    request("catch-up")
++    assert finish_catchup(fixture) == "caught_up"
++    request("validation")
++    for _ in range(20):
++        state = validation.process(fixture["worker"], fixture["adapter"], take_validation(fixture))
++        result = fixture["client"].get(path + "/validation", headers=headers(fixture)).json()
++        if result["status"] == "validated":
++            break
++    assert result["readiness_result"] == "passed", result
++    return target, lambda: request("activation")
++
++
++def cleanup_second_profile(fixture):
++    # The new fixture has a second plan whose baseline references the first
++    # managed generation. Remove this owned dependent before the shared fixture
++    # removes its predecessor. Audit foreign keys remain enforced throughout.
++    with fixture["admin"].begin() as connection:
++        params = {"tenant": fixture["tenants"][0]}
++        for table in (
++            "generation_cleanup",
++            "generation_abandonment",
++            "generation_retirement",
++            "generation_rollback",
++        ):
++            connection.execute(
++                text(f"DELETE FROM platform.{table} WHERE tenant_id=:tenant"), params
++            )
++        for table in (
++            "plan_generation_activation_attempt",
++            "generation_activation",
++            "generation_validation_attempt",
++            "generation_catchup_attempt",
++            "visibility_transition",
++            "visibility_progress",
++            "visibility_work",
++            "index_transition",
++            "index_progress",
++            "index_work",
++            "generation_rebuild_item",
++            "generation_rebuild",
++            "generation_index_construction",
++            "generation_transition",
++        ):
++            connection.execute(
++                text(f"""DELETE FROM platform.{table} t USING platform.search_generation g
++              WHERE (t.placement_bucket,t.tenant_id,t.generation_id)=(g.placement_bucket,g.tenant_id,g.generation_id)
++                AND g.tenant_id=:tenant AND g.generation_plan_id='plan-2'"""),
++                params,
++            )
++        connection.execute(
++            text(
++                "DELETE FROM platform.search_generation WHERE tenant_id=:tenant AND generation_plan_id='plan-2'"
++            ),
++            params,
++        )
++        for table, column, identifier in (
++            ("generation_plan", "plan_id", "plan-2"),
++            ("serving_compatibility_analysis", "analysis_id", "serving-analysis-2"),
++            ("serving_baseline", "baseline_id", "baseline-2"),
++        ):
++            connection.execute(
++                text(
++                    f"DELETE FROM platform.{table} WHERE tenant_id=:tenant AND {column}=:identifier"
++                ),
++                {**params, "identifier": identifier},
++            )
++
++
++@pytest.fixture
++def transitioning_profile(indexing):
++    try:
++        yield indexing
++    finally:
++        with indexing["admin"].connect() as connection:
++            generations = (
++                connection.execute(
++                    text(
++                        "SELECT generation_id FROM platform.search_generation WHERE tenant_id=:tenant AND generation_plan_id='plan-2'"
++                    ),
++                    {"tenant": indexing["tenants"][0]},
++                )
++                .scalars()
++                .all()
++            )
++        try:
++            cleanup_second_profile(indexing)
++        finally:
++            delete_fixture_indexes(indexing["adapter"], generations)
++
++
++@pytest.mark.parametrize("new_weight", [10, 0.1])
++def test_incremental_rebuild_configuration_boundary_and_rollback(transitioning_profile, new_weight):
++    indexing = transitioning_profile
++    previous = populated(indexing)
++    created = post(
++        indexing,
++        body(
++            event_id="incremental-c",
++            entity={"type": "item", "id": "c"},
++            payload={"title": "shared item"},
++        ),
++    )
++    assert created.status_code == 202
++    assert (
++        publication(
++            indexing, 0, ["c"], value=publication_body(["c"], publication_id="publication-2")
++        ).status_code
++        == 202
++    )
++    converge_item(indexing, UUID(previous["generation_id"]))
++    requests = [
++        {"q": "shared", "size": 4, "facets": ["identifier"]},
++    ] + [
++        {
++            "q": "shared",
++            "size": 4,
++            "facets": ["identifier"],
++            "sort": {"field": "identifier", "direction": direction},
++            "filters": [{"field": "identifier", "operator": "in", "value": ["a", "c"]}],
++        }
++        for direction in ("asc", "desc")
++    ]
++    before = [search(indexing, request).json() for request in requests]
++    cursor_request = {"q": "shared", "size": 1}
++    cursor = search(indexing, cursor_request).json()["next_cursor"]
++    target, request_activation = replacement_profile(indexing, previous, new_weight)
++    assert [search(indexing, request).json() for request in requests] == before
++    request_activation()
++    assert (
++        plan_activation.process(indexing["worker"], indexing["adapter"], take_activation(indexing))
++        == "active"
++    )
++    after = [search(indexing, request).json() for request in requests]
++    for original, rebuilt in zip(before, after, strict=True):
++        assert (
++            original["facets"] == rebuilt["facets"]
++            and original["item_total"] == rebuilt["item_total"]
++        )
++        if new_weight == 10 or original is not before[0]:
++            assert original["items"] == rebuilt["items"]
++        assert rebuilt["generation_id"] == target["generation_id"]
++    assert after[0]["items"][0]["item_id"] == ("shared" if new_weight == 10 else "a")
++    assert search(indexing, {**cursor_request, "cursor": cursor}).status_code == 409
++    rollback_request, identifier = request_rollback(indexing, previous["generation_id"])
++    assert rollback_request.status_code == 202, rollback_request.text
++    assert finish_rollback(indexing, identifier)["status"] == "rolled_back"
++    assert [search(indexing, request).json() for request in requests] == before
++    assert search(indexing, {**cursor_request, "cursor": cursor}).status_code == 409
++
++
++@pytest.mark.parametrize("weight,first", [(10, "shared"), (0.1, "a")])
++@pytest.mark.parametrize("compiler_version", ["1.0", "1.1"])
++def test_durable_weighted_fields_ranking_and_legacy_get_compatibility(
++    indexing, weight, first, compiler_version
++):
++    target = populated(indexing, identifier_weight=weight, compiler_version=compiler_version)
++    result = search(indexing)
++    assert result.status_code == 200, result.text
++    value = result.json()
++    assert value["items"][0]["item_id"] == first
++    assert value["item_total"] == 3 and value["total_relation"] == "exact"
++    assert value["compiled_semantic_digest"] == target["compiled_semantic_digest"]
++    assert (
++        value["total_scope"] == "canonical_verified_pit_matches" and value["total_unit"] == "item"
++    )
++    assert value["facet_metadata"]["identifier"] == {
++        "scope": "canonical_verified_pit_matches",
++        "unit": "item",
++        "relation": "eq",
++        "complete": True,
++    }
++    assert value["facets"]["identifier"] == [
++        {"value": name, "count": 1} for name in ("a", "b", "shared")
++    ]
++    legacy = indexing["client"].get("/v1/search", params={"q": "shared"}, headers=headers(indexing))
++    assert [item["item_id"] for item in legacy.json()["items"]] == ["a", "b"]
++
++
++@pytest.mark.parametrize(
++    "operator,value,expected",
++    [
++        ("equals", "a", ["a"]),
++        ("in", ["a", "b", "a"], ["a", "b"]),
++        ("exists", True, ["a", "b", "shared"]),
++        ("exists", False, []),
++    ],
++)
++def test_configured_filters_sort_and_facet_counts(indexing, operator, value, expected):
++    populated(indexing)
++    request = {
++        "q": "shared",
++        "size": 4,
++        "filters": [{"field": "identifier", "operator": operator, "value": value}],
++        "sort": {"field": "identifier", "direction": "asc"},
++        "facets": ["identifier"],
++    }
++    result = search(indexing, request)
++    assert result.status_code == 200, result.text
++    assert [item["item_id"] for item in result.json()["items"]] == expected
++    assert result.json()["item_total"] == len(expected)
++    assert result.json()["facets"]["identifier"] == [
++        {"value": name, "count": 1} for name in expected
++    ]
++    request["sort"]["direction"] = "desc"
++    assert [item["item_id"] for item in search(indexing, request).json()["items"]] == list(
++        reversed(expected)
++    )
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"filters": [{"field": "tenant_id", "operator": "equals", "value": "x"}]},
++        {"filters": [{"field": "identifier", "operator": "range", "value": 1}]},
++        {"filters": [{"field": "identifier", "operator": "exists", "value": 1}]},
++        {"filters": [{"field": "identifier", "operator": "equals", "value": True}]},
++        {"facets": ["title"]},
++        {"sort": {"field": "title", "direction": "asc"}},
++        {"size": 5},
++        {"query": {"match_all": {}}},
++    ],
++)
++def test_unknown_fields_operators_types_and_profile_limits_reject(indexing, change):
++    populated(indexing)
++    response = search(indexing, {"q": "shared", **change})
++    assert response.status_code == 400, response.text
++
++
++def test_pages_are_durable_opaque_replayable_and_context_bound(indexing):
++    populated(indexing)
++    request = {
++        "q": "shared",
++        "size": 1,
++        "facets": ["identifier"],
++        "sort": {"field": "identifier", "direction": "asc"},
++    }
++    first = search(indexing, request)
++    assert first.status_code == 200, first.text
++    cursor = first.json()["next_cursor"]
++    assert cursor and "pit" not in cursor and "shared" not in cursor
++    second = search(indexing, {**request, "cursor": cursor})
++    assert second.status_code == 200, second.text
++    assert search(indexing, {**request, "cursor": cursor}).json() == second.json()
++    third = search(indexing, {**request, "cursor": second.json()["next_cursor"]})
++    assert third.status_code == 200 and third.json()["next_cursor"] is None
++    assert [response.json()["items"][0]["item_id"] for response in (first, second, third)] == [
++        "a",
++        "b",
++        "shared",
++    ]
++    for change in (
++        {"q": "other"},
++        {"facets": []},
++        {"size": 2},
++        {"filters": [{"field": "identifier", "operator": "equals", "value": "a"}]},
++        {"sort": {"field": "identifier", "direction": "desc"}},
++    ):
++        assert search(indexing, {**request, **change, "cursor": cursor}).status_code == 400
++    assert search(indexing, {**request, "cursor": cursor}, index=1).status_code in (400, 409)
++    assert (
++        search(indexing, {**request, "cursor": cursor}, token=indexing["other"]).status_code == 400
++    )
++    assert (
++        search(
++            indexing, {**request, "cursor": cursor[:-1] + ("a" if cursor[-1] != "a" else "b")}
++        ).status_code
++        == 400
++    )
++    claims = verify_bearer("Bearer " + indexing["tokens"][0], indexing["settings"])
++    with authenticated_transaction(indexing["runtime"], claims) as (connection, _):
++        assert (
++            connection.execute(text("SELECT count(*) FROM platform.search_cursor")).scalar_one()
++            == 1
++        )
++    with indexing["admin"].begin() as connection:
++        connection.execute(
++            text(
++                "UPDATE platform.search_cursor SET expires_at=created_at+interval '1 microsecond' WHERE tenant_id=:t"
++            ),
++            {"t": indexing["tenants"][0]},
++        )
++    assert search(indexing, {**request, "cursor": cursor}).status_code == 410
++
++
++def test_stale_canonical_hits_cannot_contribute_to_facets_or_cursors(indexing):
++    target = populated(indexing)
++    first = search(indexing, {"q": "shared", "size": 1}).json()
++    current = (
++        indexing["client"].get("/v1/canonical/entities/item/b", headers=headers(indexing)).json()
++    )
++    revision = {
++        "entity": current["entity"],
++        "result": {
++            "head_revision": current["head_revision"],
++            "domain_revision": current["domains"][0]["revision"],
++        },
++    }
++    deleted = mutation("delete", revision, event="delete-b")
++    deleted["entity"] = {"type": "item", "id": "b"}
++    assert post(indexing, deleted).status_code == 202
++    stale = search(indexing, {"q": "shared", "size": 1, "cursor": first["next_cursor"]})
++    assert stale.status_code == 409 and stale.json()["error"]["code"] == "SEARCH_CURSOR_STALE"
++    result = search(indexing)
++    assert result.status_code == 200, result.text
++    assert result.json()["item_total"] == 2
++    assert result.json()["facets"]["identifier"] == [
++        {"value": name, "count": 1} for name in ("a", "shared")
++    ]
++    # The stale engine record remains present; canonical authority excluded it.
++    hit = indexing["adapter"].mget(
++        UUID(target["generation_id"]), [identity(indexing["tenants"][0], "b")]
++    )[0]
++    assert hit["found"] and hit["_source"]["lifecycle"] == "active"
++
++
++def test_uncompiled_generation_rejects_profile_execution(indexing):
++    bootstrap(indexing)
++    assert search(indexing).status_code == 409
++
++
++def test_publishing_a_new_registry_does_not_mutate_serving_weights(indexing):
++    populated(indexing)
++    before = search(indexing).json()
++    assert (
++        publish(indexing, registry_publication(2, 1, fields=profile_fields(0.1))).status_code == 201
++    )
++    assert search(indexing).json() == before
++
++
++def test_same_tenant_other_source_search_and_private_cursor_rls(indexing):
++    populated(indexing)
++    response = search(indexing, token=indexing["other"])
++    assert response.status_code == 200 and response.json()["item_total"] == 3
++    search(indexing, {"q": "shared", "size": 1})
++    claims = verify_bearer("Bearer " + indexing["other"], indexing["settings"])
++    with authenticated_transaction(indexing["runtime"], claims) as (connection, _):
++        assert (
++            connection.execute(text("SELECT count(*) FROM platform.search_cursor")).scalar_one()
++            == 0
++        )
++    with indexing["admin"].connect() as connection:
++        assert connection.execute(
++            text("""SELECT relrowsecurity AND relforcerowsecurity
++          FROM pg_class WHERE oid='platform.search_cursor'::regclass""")
++        ).scalar_one()
++        assert not connection.execute(
++            text("""SELECT has_table_privilege('search_worker',
++          'platform.search_cursor','SELECT')""")
++        ).scalar_one()
++        assert not connection.execute(
++            text("""SELECT EXISTS(SELECT FROM pg_class c,
++          LATERAL aclexplode(c.relacl) a WHERE c.oid='platform.search_cursor'::regclass
++          AND a.grantee=0)""")
++        ).scalar_one()
++
++
++def test_cursor_rejects_serving_authority_change(indexing):
++    populated(indexing)
++    request = {"q": "shared", "size": 1}
++    cursor = search(indexing, request).json()["next_cursor"]
++    with indexing["admin"].begin() as connection:
++        connection.execute(
++            text("""UPDATE platform.search_generation SET state='retained',version=version+1,
++              retained_at=clock_timestamp()
++          WHERE tenant_id=:t AND state='active'"""),
++            {"t": indexing["tenants"][0]},
++        )
++    result = search(indexing, {**request, "cursor": cursor})
++    assert result.status_code == 409 and result.json()["error"]["code"] == "SEARCH_CURSOR_STALE"
++
++
++def test_request_bytes_are_bounded_before_parsing(setup):
++    response = setup["client"].post("/v1/search", content=b" " * 16385, headers=headers(setup))
++    assert response.status_code == 413
++
++
++def test_parallel_cursor_replay_keeps_one_session(indexing):
++    populated(indexing)
++    request = {"q": "shared", "size": 1}
++    cursor = search(indexing, request).json()["next_cursor"]
++    claims = verify_bearer("Bearer " + indexing["tokens"][0], indexing["settings"])
++    with ThreadPoolExecutor(max_workers=4) as pool:
++        results = list(
++            pool.map(
++                lambda _: execute(
++                    indexing["runtime"],
++                    indexing["adapter"],
++                    indexing["settings"],
++                    claims,
++                    ProfileSearchRequest(**request, cursor=cursor),
++                ).model_dump(),
++                range(4),
++            )
++        )
++    assert all(result == results[0] for result in results)
++    with indexing["admin"].connect() as connection:
++        assert (
++            connection.execute(
++                text("SELECT count(*) FROM platform.search_cursor WHERE tenant_id=:t"),
++                {"t": indexing["tenants"][0]},
++            ).scalar_one()
++            == 1
++        )
++
++
++@pytest.mark.parametrize("stage", ["before_session_commit", "after_session_commit"])
++def test_sigkill_session_commit_boundary(indexing, stage):
++    populated(indexing)
++    nonce = base64.urlsafe_b64encode(b"\x01" * 32).decode().rstrip("=")
++    process = subprocess.run(
++        [sys.executable, str(Path(__file__).with_name("profile_search_crash_probe.py"))],
++        env={
++            **os.environ,
++            "PROFILE_TOKEN": indexing["tokens"][0],
++            "PROFILE_CRASH_STAGE": stage,
++            "PROFILE_NONCE": nonce,
++        },
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    assert process.returncode == -signal.SIGKILL, process.stderr
++    with indexing["admin"].connect() as connection:
++        assert connection.execute(
++            text("SELECT count(*) FROM platform.search_cursor WHERE tenant_id=:t"),
++            {"t": indexing["tenants"][0]},
++        ).scalar_one() == (stage == "after_session_commit")
++    assert search(indexing).status_code == 200
++    resumed = search(
++        indexing, {"q": "shared", "size": 1, "cursor": _token(nonce, 1, indexing["settings"])}
++    )
++    assert resumed.status_code == (200 if stage == "after_session_commit" else 400)
++
++
++def test_concurrent_session_quota_is_bounded(indexing):
++    from search_platform.contracts.errors import AcceptanceError
++
++    populated(indexing)
++    for _ in range(15):
++        assert search(indexing, {"q": "shared", "size": 1}).status_code == 200
++    claims = verify_bearer("Bearer " + indexing["tokens"][0], indexing["settings"])
++
++    def attempt(_):
++        try:
++            execute(
++                indexing["runtime"],
++                indexing["adapter"],
++                indexing["settings"],
++                claims,
++                ProfileSearchRequest(q="shared", size=1),
++            )
++            return 200
++        except AcceptanceError as exc:
++            return exc.status
++
++    with ThreadPoolExecutor(max_workers=4) as pool:
++        statuses = list(pool.map(attempt, range(4)))
++    assert sorted(statuses) == [200, 429, 429, 429]
++
++
++def test_candidate_overflow_is_explicit_and_reclaims_the_owned_pit(indexing, monkeypatch):
++    import json
++
++    target = populated(indexing)
++    tenant = indexing["tenants"][0]
++    document = indexing["adapter"].mget(UUID(target["generation_id"]), [identity(tenant, "a")])[0][
++        "_source"
++    ]
++    for offset in range(0, 1001, 100):
++        lines = []
++        for number in range(offset, min(1001, offset + 100)):
++            item_id = "overflow-" + str(number)
++            lines.append(
++                json.dumps(
++                    {
++                        "index": {
++                            "_index": target["physical_index"],
++                            "_id": identity(tenant, item_id),
++                        }
++                    }
++                )
++            )
++            lines.append(json.dumps({**document, "item_id": item_id}))
++        response = indexing["adapter"].request(
++            "POST",
++            "/_bulk",
++            content="\n".join(lines) + "\n",
++            headers={"Content-Type": "application/x-ndjson"},
++        )
++        assert response.status_code == 200 and not response.json()["errors"]
++    indexing["adapter"].refresh(target["physical_index"])
++    serving_adapter = indexing["client"].app.state.search_engine
++    original = serving_adapter.request
++    closed = []
++
++    def observe(method, path, **kwargs):
++        response = original(method, path, **kwargs)
++        if method == "DELETE" and path == "/_search/point_in_time":
++            closed.append(response.json())
++        return response
++
++    monkeypatch.setattr(serving_adapter, "request", observe)
++    result = search(indexing)
++    assert result.status_code == 429 and result.json()["error"]["code"] == "SEARCH_ADMISSION_LIMIT"
++    assert len(closed) == 1 and all(pit["successful"] for pit in closed[0]["pits"])
++
++
++@pytest.mark.parametrize("corruption", ["timeout", "shard_loss", "bad_order", "foreign_hit"])
++def test_engine_corruption_fails_closed_and_reclaims_owned_pit(indexing, monkeypatch, corruption):
++    import httpx
++
++    populated(indexing)
++    adapter = indexing["client"].app.state.search_engine
++    original = adapter.request
++    closed = []
++
++    def corrupt(method, path, **kwargs):
++        response = original(method, path, **kwargs)
++        if method == "DELETE" and path == "/_search/point_in_time":
++            closed.append(response.json())
++        if method == "POST" and path == "/_search":
++            payload = response.json()
++            if corruption == "timeout":
++                payload["timed_out"] = True
++            elif corruption == "shard_loss":
++                payload["_shards"]["successful"] = 0
++            elif corruption == "bad_order":
++                payload["hits"]["hits"][0]["sort"][-1] = "wrong"
++            else:
++                payload["hits"]["hits"][0]["_source"]["tenant_id"] = indexing["tenants"][1]
++            return httpx.Response(200, json=payload)
++        return response
++
++    monkeypatch.setattr(adapter, "request", corrupt)
++    response = search(indexing)
++    assert response.status_code == 503 and response.json()["error"]["code"] == "SEARCH_UNAVAILABLE"
++    assert len(closed) == 1 and all(pit["successful"] for pit in closed[0]["pits"])
++
++
++def test_facet_value_window_labels_incomplete_enumeration(indexing):
++    target = populated(indexing)
++    for identifier in ("c", "d"):
++        assert (
++            post(
++                indexing,
++                body(
++                    event_id="facet-" + identifier,
++                    entity={"type": "item", "id": identifier},
++                    payload={"title": "shared item"},
++                ),
++            ).status_code
++            == 202
++        )
++    assert (
++        publication(
++            indexing,
++            0,
++            ["c", "d"],
++            value=publication_body(["c", "d"], publication_id="publication-2"),
++        ).status_code
++        == 202
++    )
++    converge_item(indexing, UUID(target["generation_id"]))
++    response = search(indexing).json()
++    assert response["item_total"] == 5 and len(response["facets"]["identifier"]) == 4
++    assert response["facet_metadata"]["identifier"]["complete"] is False
++    assert all(bucket["count"] == 1 for bucket in response["facets"]["identifier"])
++
++
++def test_complete_page_traversal_across_engine_batches(indexing):
++    target = populated(indexing)
++    identifiers = ["batch-" + str(number).zfill(3) for number in range(100)]
++    for identifier in identifiers:
++        response = post(
++            indexing,
++            body(
++                event_id="create-" + identifier,
++                entity={"type": "item", "id": identifier},
++                payload={"title": "shared item"},
++            ),
++        )
++        assert response.status_code == 202, response.text
++    assert (
++        publication(
++            indexing,
++            0,
++            identifiers,
++            value=publication_body(identifiers, publication_id="publication-2"),
++        ).status_code
++        == 202
++    )
++    converge_item(indexing, UUID(target["generation_id"]))
++    request = {
++        "q": "shared",
++        "size": 4,
++        "sort": {"field": "identifier", "direction": "asc"},
++        "facets": ["identifier"],
++    }
++    seen = []
++    for _ in range(26):
++        response = search(indexing, request)
++        assert response.status_code == 200, response.text
++        value = response.json()
++        assert value["item_total"] == 103
++        assert value["facet_metadata"]["identifier"]["complete"] is False
++        seen.extend(item["item_id"] for item in value["items"])
++        if value["next_cursor"] is None:
++            break
++        request["cursor"] = value["next_cursor"]
++    assert seen == sorted(["a", "b", "shared", *identifiers]) and len(set(seen)) == 103
+--- before/tests/test_profile_search_migrations.py
++++ after/tests/test_profile_search_migrations.py
+@@ -0,0 +1,107 @@
++"""Fresh install, populated 0040 upgrade, cursor-safe downgrade and reupgrade."""
++
++import os
++from uuid import uuid4
++
++from alembic import command
++from alembic.config import Config
++from sqlalchemy import create_engine, text
++
++
++def test_0041_populated_upgrade_preserves_generation_and_guards_active_sessions(monkeypatch):
++    admin = create_engine(os.environ["TEST_ADMIN_URL"])
++    name = "profile_migration_" + uuid4().hex
++    scratch = create_engine(admin.url.set(database=name))
++    config = Config("alembic.ini")
++    config.set_main_option("path_separator", "os")
++    try:
++        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
++            connection.execute(text(f'CREATE DATABASE "{name}"'))
++        monkeypatch.setenv("DATABASE_URL", scratch.url.render_as_string(hide_password=False))
++        command.upgrade(config, "0040")
++        generation = uuid4()
++        with scratch.begin() as connection:
++            connection.execute(
++                text(
++                    "INSERT INTO platform.tenant(tenant_id,placement_bucket) VALUES ('profile-upgrade',0)"
++                )
++            )
++            connection.execute(
++                text(
++                    "INSERT INTO platform.source_registration(tenant_id,source_id,principal_id) VALUES ('profile-upgrade','source','principal')"
++                )
++            )
++            connection.execute(
++                text("""INSERT INTO platform.search_generation
++              (tenant_id,placement_bucket,generation_id,physical_index) VALUES
++              ('profile-upgrade',0,:g,:name)"""),
++                {"g": generation, "name": "sp-title-v1-" + generation.hex},
++            )
++            before = dict(
++                connection.execute(
++                    text("SELECT * FROM platform.search_generation WHERE generation_id=:g"),
++                    {"g": generation},
++                )
++                .mappings()
++                .one()
++            )
++        command.upgrade(config, "head")
++        with scratch.begin() as connection:
++            assert (
++                dict(
++                    connection.execute(
++                        text("SELECT * FROM platform.search_generation WHERE generation_id=:g"),
++                        {"g": generation},
++                    )
++                    .mappings()
++                    .one()
++                )
++                == before
++            )
++            connection.execute(
++                text("""INSERT INTO platform.search_cursor
++              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,
++               generation_id,generation_version,generation_epoch,compiled_semantic_digest,
++               request_hash,results,position,created_at,expires_at) VALUES
++              (0,'profile-upgrade','source',:hash,'principal',1,:g,1,1,:digest,:hash,'[]',1,now(),now()+interval '100 seconds')"""),
++                {"g": generation, "hash": "0" * 64, "digest": "sha256:" + "0" * 64},
++            )
++        import pytest
++        from sqlalchemy.exc import DBAPIError
++
++        with pytest.raises(DBAPIError, match="Wait for active search cursors"):
++            command.downgrade(config, "0040")
++        with scratch.begin() as connection:
++            assert (
++                connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
++                == "0041"
++            )
++            connection.execute(
++                text(
++                    "UPDATE platform.search_cursor SET expires_at=created_at+interval '1 microsecond'"
++                )
++            )
++        command.downgrade(config, "0040")
++        with scratch.connect() as connection:
++            assert (
++                dict(
++                    connection.execute(
++                        text("SELECT * FROM platform.search_generation WHERE generation_id=:g"),
++                        {"g": generation},
++                    )
++                    .mappings()
++                    .one()
++                )
++                == before
++            )
++        command.upgrade(config, "head")
++        with scratch.connect() as connection:
++            assert (
++                connection.execute(text("SELECT count(*) FROM platform.search_cursor")).scalar_one()
++                == 0
++            )
++    finally:
++        scratch.dispose()
++        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
++            connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
++        admin.dispose()
+--- before/tests/test_release_qualification.py
++++ after/tests/test_release_qualification.py
+@@ -367,7 +367,7 @@
+                 )
+             assert (
+                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-                == "0040"
++                == "0041"
+             )
+         assert result.status == "accepted"
+     finally:

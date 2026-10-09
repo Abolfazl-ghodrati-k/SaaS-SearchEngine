@@ -1,0 +1,69 @@
+time="2026-10-04T15:47:01+03:30" level=warning msg="Found orphan containers (search-platform-qualification-api-1, search-platform-qualification-gateway-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-212ede8e6d37 Creating 
+ Container search-platform-tests-run-212ede8e6d37 Created 
+1 file reformatted, 265 files left unchanged
+All checks passed!
+Success: no issues found in 119 source files
+......F...............................................................   [100%]
+=================================== FAILURES ===================================
+_ test_rich_scope_atomic_publication_tracks_references_and_rejects_batch_apply _
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-fb38cd3c-8d76-4add-b3a7-c4a1e4d798c4', 'acceptance-5419fce7-df27-4426-9e01-f33564ec33df'], ...}
+
+    def test_rich_scope_atomic_publication_tracks_references_and_rejects_batch_apply(snapshot_setup):
+        from test_rich_catalog import drain_fanout, ref, send, visible
+    
+        f = snapshot_setup
+        parent = visible(f, "brand", "brand", send(f).json())
+        row = item("rich")
+        row["payload"]["catalog"] = {"brand": ref(parent)}
+        from search_platform.contracts.acceptance import ItemMetadata
+    
+        row["payload"] = ItemMetadata.model_validate(row["payload"]).model_dump(mode="json")
+        ready(f, [row])
+        request = f["client"].post("/v1/snapshots/snapshot-1/apply", headers=auth(f))
+        assert (
+            request.status_code == 409
+            and request.json()["error"]["code"] == "ATOMIC_PUBLICATION_REQUIRED"
+        ), request.text
+        assert commit(f).status_code == 200
+        with f["admin"].connect() as c:
+            assert (
+                c.execute(
+                    text(
+                        "SELECT count(*) FROM platform.catalog_edge WHERE tenant_id=:t AND child_type='item' AND child_id='rich' AND parent_type='brand'"
+                    ),
+                    {"t": f["tenants"][0]},
+                ).scalar_one()
+                == 1
+            )
+        changed = send(
+            f,
+            operation="replace",
+            incarnation=parent["incarnation"],
+            expected_head_revision=2,
+            payload={"type": "brand", "name": "changed"},
+        )
+>       assert changed.status_code == 202, changed.text
+E       AssertionError: {"request_id":"9c6fd0a2-b9f0-43f2-aeae-6895fe596116","error":{"code":"SCOPE_FENCE_CONFLICT","message":"Catalog canonical precondition failed.","retryable":false,"retry_after_ms":null,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 409 == 202
+E        +  where 409 = <Response [409 Conflict]>.status_code
+
+tests/test_atomic_snapshot_publication.py:139: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:60 request_rejected code=ATOMIC_PUBLICATION_REQUIRED request_id=17904e8b-aa80-429b-aa9e-ec76492c15cc tenant=acceptance-fb38cd3c-8d76-4add-b3a7-c4a1e4d798c4 source=source
+WARNING  search_platform.audit:main.py:60 request_rejected code=SCOPE_FENCE_CONFLICT request_id=9c6fd0a2-b9f0-43f2-aeae-6895fe596116 tenant=acceptance-fb38cd3c-8d76-4add-b3a7-c4a1e4d798c4 source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_atomic_snapshot_publication.py::test_rich_scope_atomic_publication_tracks_references_and_rejects_batch_apply
+1 failed, 69 passed, 2 warnings in 42.39s
+

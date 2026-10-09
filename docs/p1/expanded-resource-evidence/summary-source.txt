@@ -1,0 +1,24 @@
+import hashlib, json, re, time
+from pathlib import Path
+p = Path('docs/p1/expanded-resource-evidence')
+base = json.loads((p / 'pre-run1-inventory.json').read_text())
+runs = []
+for number in (1, 2):
+    result = json.loads((p / f'full-suite-{number}-result.json').read_text())
+    line = next(x for x in (p / f'full-suite-{number}.log').read_text().splitlines() if re.match(r'^616 passed, 2 warnings in ', x))
+    result.update(passed=616, failed=0, errors=0, skipped=0, warnings=2, pytest_runtime_seconds=float(re.search(r'in ([\d.]+)s', line)[1]), dependency_inventory_equal=json.loads((p / f'post-run{number}-inventory.json').read_text()) == base)
+    runs.append(result)
+points = []
+for name in ['fresh-runtime-sockets.jsonl', 'run1-midpoint-sockets.jsonl', 'post-run1-sockets.jsonl', 'post-run2-sockets.jsonl', 'post-run-idle-sockets.jsonl']:
+    for row in map(json.loads, (p / name).read_text().splitlines()):
+        count = sum(x['count'] for x in row['unix_classes'] if x['owner'][1] in ['lifecycle-serve', 'lifecycle-server'] and x['peer_name'] == '/var/run/docker.sock' and x['socket_type'] == 1 and x['state'] == 1)
+        points.append({'source': name, 'time': row['time'], 'engine_socket_pairs': count, 'memory': row['vm_memory'], 'processes': row['processes']})
+idle = [x for x in points if x['source'] == 'post-run-idle-sockets.jsonl']
+rows = [json.loads(x) for x in (p / 'runtime-samples.jsonl').read_text().splitlines()]
+identities = {name: sorted({(x['pid'], x['start_ticks']) for row in rows for x in row['processes'] if x['name'] == name}) for name in ['lifecycle-serve', 'dockerd', 'java']}
+summary = {'task16_status': 'BLOCKED', 'upgrade_installed': False, 'resources': json.loads((p / 'current-environment-summary.json').read_text()), 'full_runs': runs, 'baseline_resource_counts': {k: len(v) for k, v in base.items()}, 'socket_points': points, 'boot_ids': sorted({row['boot_id'] for row in rows}), 'process_identities': identities, 'minimum_vm_available_kib': min(int(row['vm_memory']['MemAvailable'].split()[0]) for row in rows), 'maximum_vm_swap_used_kib': max(int(row['vm_memory']['SwapTotal'].split()[0]) - int(row['vm_memory']['SwapFree'].split()[0]) for row in rows), 'transport': json.loads((p / 'transport-timings.json').read_text())['summary'], 'static_verification_exit_code': 0}
+if len(idle) == 2:
+    elapsed = idle[-1]['time'] - idle[0]['time']
+    summary['idle_observation'] = {'seconds': elapsed, 'initial_pairs': idle[0]['engine_socket_pairs'], 'final_pairs': idle[-1]['engine_socket_pairs'], 'growth_pairs': idle[-1]['engine_socket_pairs'] - idle[0]['engine_socket_pairs'], 'growth_per_second': (idle[-1]['engine_socket_pairs'] - idle[0]['engine_socket_pairs']) / elapsed, 'bounded': False, 'dependencies_running': True}
+(p / 'results.json').write_text(json.dumps(summary, indent=2) + '\n')
+print(json.dumps({k: v for k, v in summary.items() if k not in ['socket_points', 'transport', 'resources']}, indent=2))

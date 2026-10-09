@@ -1,0 +1,55 @@
+ Container search-platform-tests-run-bf7be46fc8a3 Creating 
+ Container search-platform-tests-run-bf7be46fc8a3 Created 
+6 files reformatted, 245 files left unchanged
+All checks passed!
+Success: no issues found in 114 source files
+...............................................F
+=================================== FAILURES ===================================
+________ test_correlated_numeric_filters_sort_facets_and_invalid_types _________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-accea128-0137-493e-b1ab-d187c5d7daf7', 'acceptance-3f781417-675e-448a-9788-480cf323b73b'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f1431100f80>
+
+    def test_correlated_numeric_filters_sort_facets_and_invalid_types(indexing, monkeypatch):
+        f = indexing
+>       rich(f, monkeypatch)
+
+tests/test_rich_profile_search.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rich_profile_search.py:47: in rich
+    target = profile_tests.populated(f)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_profile_search.py:110: in populated
+    activate_managed(fixture)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-accea128-0137-493e-b1ab-d187c5d7daf7', 'acceptance-3f781417-675e-448a-9788-480cf323b73b'], ...}
+
+    def activate_managed(fixture):
+        assert request_catchup(fixture).status_code == 202
+        assert finish_catchup(fixture) == "caught_up"
+        assert request_validation(fixture).status_code == 202
+        result = finish_validation(fixture)
+>       assert result["readiness_result"] == "passed", result
+E       AssertionError: {'catchup_id': '20f605a4-6a28-420f-a0fe-514e66f4efd5', 'attempt_number': 1, 'supersedes_id': None, 'is_current': True, ...}
+E       assert 'failed' == 'passed'
+E         
+E         - passed
+E         + failed
+
+tests/test_capability_parity.py:164: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_rich_profile_search.py::test_correlated_numeric_filters_sort_facets_and_invalid_types
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 47 passed, 2 warnings in 44.61s
+

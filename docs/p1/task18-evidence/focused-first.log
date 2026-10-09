@@ -1,0 +1,136 @@
+ Container search-platform-tests-run-be86e3b57eed Creating 
+ Container search-platform-tests-run-be86e3b57eed Created 
+.FF....F.....................                                            [100%]
+=================================== FAILURES ===================================
+_ test_recovery_attempts_preserve_public_search_without_stale_or_duplicate_hits _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-4a9737fd-7eb9-4564-b4a4-881962dcb497', 'acceptance-47930e47-78db-4a25-9b66-0857d8ccbd5a'], ...}
+
+    def test_recovery_attempts_preserve_public_search_without_stale_or_duplicate_hits(indexing):
+        generation, created = pass_validation(indexing)
+        previous_c, previous_d = get_catchup(indexing).json(), get_validation(indexing).json()
+        accept(indexing, mutation("replace", created, event="drift", title="recovered catalog"))
+        assert publication(indexing, 0, ["same-item"]).status_code == 202
+        project_all(indexing, indexing["tenants"][0])
+        fresh_c = create_c(indexing, previous_c["catchup_id"])
+        assert fresh_c.status_code == 202, fresh_c.text
+        converge(indexing, generation)
+        fresh_d = create_d(indexing, fresh_c.json()["catchup_id"], previous_d["validation_id"])
+        assert fresh_d.status_code == 202, fresh_d.text
+        assert finish_validation(indexing)["readiness_result"] == "passed"
+        assert request_activation(indexing).status_code == 202
+        assert (
+            plan_activation.process(indexing["worker"], indexing["adapter"], take_activation(indexing))
+            == "active"
+        )
+>       converge_item(indexing, UUID(generation["generation_id"]))
+
+tests/test_capability_parity.py:215: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_capability_parity.py:72: in converge_item
+    index_and_show(fixture, tenant, generation)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-4a9737fd-7eb9-4564-b4a4-881962dcb497', 'acceptance-47930e47-78db-4a25-9b66-0857d8ccbd5a'], ...}
+tenant = 'acceptance-4a9737fd-7eb9-4564-b4a4-881962dcb497'
+generation = UUID('32b25764-aaa5-4156-99e5-3e07656c7d65')
+
+    def index_and_show(fixture, tenant, generation):
+        while work := claim_index(fixture["worker"], tenant, "publication-indexer"):
+            assert process_index(fixture["worker"], fixture["adapter"], work)
+        fixture["adapter"].request("POST", f"/{index_name(generation)}/_refresh").raise_for_status()
+        while work := claim_visibility(fixture["worker"], tenant, "publication-visibility"):
+>           assert process_visibility(fixture["worker"], fixture["adapter"], work)
+E           AssertionError: assert False
+E            +  where False = process_visibility(Engine(postgresql+psycopg://search_worker:***@test-postgres:5432/search_test), <search_platform.infrastructure.opensearch.OpenSearch object at 0x7f6779870230>, {'placement_bucket': 0, 'tenant_id': 'acceptance-4a9737fd-7eb9-4564-b4a4-881962dcb497', 'generation_id': UUID('32b25764-aaa5-4156-99e5-3e07656c7d65'), 'item_id': 'same-item', ...})
+
+tests/test_publication.py:79: AssertionError
+___________ test_legal_rollback_search_recreated_incarnation_parity ____________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-65bae712-fd37-4b17-a15a-28f25b303ae7', 'acceptance-905ec3b7-9235-45a5-9189-b77c5eb87a64'], ...}
+
+    def test_legal_rollback_search_recreated_incarnation_parity(indexing):
+        target, created, source = retained_target(indexing)
+        deleted = accept(indexing, mutation("delete", created, event="retained-delete"))
+        accept(
+            indexing, mutation("recreate", deleted, event="retained-recreate", title="rollback catalog")
+        )
+        assert publication(indexing, 0, ["same-item"]).status_code == 202
+>       converge_item(indexing, source)
+
+tests/test_capability_parity.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_capability_parity.py:71: in converge_item
+    project_all(fixture, tenant)
+tests/test_publication.py:71: in project_all
+    complete_work(fixture["worker"], work, read_snapshot(fixture["worker"], work))
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+engine = Engine(postgresql+psycopg://search_worker:***@test-postgres:5432/search_test)
+claim = Claim(tenant_id='acceptance-65bae712-fd37-4b17-a15a-28f25b303ae7', placement_bucket=0, work_id=UUID('e95838fd-5bdf-440...item', incarnation=UUID('d9b8e0d7-26fc-4da3-8419-0e3210f1c092'), target_head_revision=2, placement_epoch=1, attempts=1)
+
+    def read_snapshot(engine: Engine, claim: Claim) -> Snapshot:
+        with worker_transaction(engine, claim.tenant_id) as connection:
+            row = connection.execute(text(CANONICAL), claim.parameters()).mappings().one_or_none()
+            if row is None:
+                raise ProjectionFailure("CANONICAL_ITEM_MISSING")
+            snapshot = snapshot_from_row(row)
+            if snapshot.placement_epoch != claim.placement_epoch:
+                raise ProjectionFailure("PLACEMENT_FENCE_CONFLICT")
+            if snapshot.incarnation != claim.incarnation:
+>               raise ProjectionFailure("INCARNATION_SUPERSEDED")
+E               search_platform.projection.store.ProjectionFailure: INCARNATION_SUPERSEDED
+
+src/search_platform/projection/store.py:208: ProjectionFailure
+_ test_real_analyzer_unicode_behavior[\u0645\u06cc \u0631\u0648\u062f-\u0645\u06cc\u200c\u0631\u0648\u062f] _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-27321126-0671-4845-ab62-cf395fad908b', 'acceptance-638ec0a5-9697-4486-bbb5-0aee943a7429'], ...}
+query = 'می رود', title = 'می\u200cرود'
+
+    @pytest.mark.parametrize(
+        "query,title",
+        [("cafe\u0301", "Café"), ("كالا", "کالا"), ("۱۲۳", "123"), ("می رود", "می\u200cرود")],
+    )
+    def test_real_analyzer_unicode_behavior(indexing, query, title):
+        accept(indexing, body(payload={"title": title}))
+        assert publication(indexing, 0, ["same-item"]).status_code == 202
+        project_all(indexing, indexing["tenants"][0])
+        bootstrap(indexing)
+>       assert_results(indexing, query, title)
+
+tests/test_capability_parity.py:262: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-27321126-0671-4845-ab62-cf395fad908b', 'acceptance-638ec0a5-9697-4486-bbb5-0aee943a7429'], ...}
+query = 'می رود', title = 'می\u200cرود', index = 0
+
+    def assert_results(fixture, query, title, index=0):
+        response = get(fixture, index, query)
+        assert response.status_code == 200, response.text
+>       assert response.json() == {
+            "items": [] if title is None else [{"item_id": "same-item", "title": title}]
+        }
+E       AssertionError: assert {'items': []} == {'items': [{'...ی\u200cرود'}]}
+E         
+E         Differing items:
+E         {'items': []} != {'items': [{'item_id': 'same-item', 'title': 'می\u200cرود'}]}
+E         Use -v to get more diff
+
+tests/test_capability_parity.py:91: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_capability_parity.py::test_recovery_attempts_preserve_public_search_without_stale_or_duplicate_hits
+FAILED tests/test_capability_parity.py::test_legal_rollback_search_recreated_incarnation_parity
+FAILED tests/test_capability_parity.py::test_real_analyzer_unicode_behavior[\u0645\u06cc \u0631\u0648\u062f-\u0645\u06cc\u200c\u0631\u0648\u062f]
+3 failed, 26 passed, 2 warnings in 55.18s
+

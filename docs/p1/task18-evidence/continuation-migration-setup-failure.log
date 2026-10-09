@@ -1,0 +1,141 @@
+test-migrate-1  | Traceback (most recent call last):
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+test-migrate-1  |     self.dialect.do_execute(
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+test-migrate-1  |     cursor.execute(statement, parameters)
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+test-migrate-1  |     raise ex.with_traceback(None)
+test-migrate-1  | psycopg.ProgrammingError: only '%s', '%b', '%t' are allowed as placeholders, got '%R'
+test-migrate-1  | 
+test-migrate-1  | The above exception was the direct cause of the following exception:
+test-migrate-1  | 
+test-migrate-1  | Traceback (most recent call last):
+test-migrate-1  |   File "/app/.venv/bin/alembic", line 10, in <module>
+test-migrate-1  |     sys.exit(main())
+test-migrate-1  |              ^^^^^^
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/config.py", line 1039, in main
+test-migrate-1  |     CommandLine(prog=prog).main(argv=argv)
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/config.py", line 1029, in main
+test-migrate-1  |     self.run_cmd(cfg, options)
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/config.py", line 963, in run_cmd
+test-migrate-1  |     fn(
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/command.py", line 487, in upgrade
+test-migrate-1  |     script.run_env()
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/script/base.py", line 550, in run_env
+test-migrate-1  |     util.load_python_file(self.dir, "env.py")
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py", line 114, in load_python_file
+test-migrate-1  |     module = load_module_py(module_id, path)
+test-migrate-1  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py", line 132, in load_module_py
+test-migrate-1  |     spec.loader.exec_module(module)  # type: ignore
+test-migrate-1  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+test-migrate-1  |   File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+test-migrate-1  |   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+test-migrate-1  |   File "/app/migrations/env.py", line 15, in <module>
+test-migrate-1  |     context.run_migrations()
+test-migrate-1  |   File "<string>", line 8, in run_migrations
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/runtime/environment.py", line 970, in run_migrations
+test-migrate-1  |     self.get_context().run_migrations(**kw)
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/alembic/runtime/migration.py", line 616, in run_migrations
+test-migrate-1  |     step.migration_fn(**kw)
+test-migrate-1  |   File "/app/migrations/versions/0040_search_authority_and_analyzer_versions.py", line 71, in upgrade
+test-migrate-1  |     cleanup_snapshot_compatibility(True)
+test-migrate-1  |   File "/app/migrations/versions/0040_search_authority_and_analyzer_versions.py", line 66, in cleanup_snapshot_compatibility
+test-migrate-1  |     op.get_bind().exec_driver_sql(definition)
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1781, in exec_driver_sql
+test-migrate-1  |     ret = self._execute_context(
+test-migrate-1  |           ^^^^^^^^^^^^^^^^^^^^^^
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+test-migrate-1  |     return self._exec_single_context(
+test-migrate-1  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+test-migrate-1  |     self._handle_dbapi_exception(
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+test-migrate-1  |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+test-migrate-1  |     self.dialect.do_execute(
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+test-migrate-1  |     cursor.execute(statement, parameters)
+test-migrate-1  |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+test-migrate-1  |     raise ex.with_traceback(None)
+test-migrate-1  | sqlalchemy.exc.ProgrammingError: (psycopg.ProgrammingError) only '%s', '%b', '%t' are allowed as placeholders, got '%R'
+test-migrate-1  | [SQL: CREATE OR REPLACE FUNCTION platform.generation_cleanup_eligible(p_tenant text, p_generation uuid)
+test-migrate-1  |  RETURNS boolean
+test-migrate-1  |  LANGUAGE plpgsql
+test-migrate-1  |  SECURITY DEFINER
+test-migrate-1  |  SET search_path TO 'pg_catalog', 'platform'
+test-migrate-1  | AS $function$
+test-migrate-1  |       DECLARE g platform.search_generation%ROWTYPE;
+test-migrate-1  |         r platform.generation_retirement%ROWTYPE; c platform.generation_index_construction%ROWTYPE;
+test-migrate-1  |       BEGIN
+test-migrate-1  |       IF p_tenant IS DISTINCT FROM current_setting('app.tenant_id',true) THEN RETURN false; END IF;
+test-migrate-1  |       PERFORM pg_advisory_xact_lock(hashtextextended('index-generation:' || p_tenant,0));
+test-migrate-1  |       SELECT * INTO g FROM platform.search_generation
+test-migrate-1  |         WHERE tenant_id=p_tenant AND generation_id=p_generation FOR UPDATE;
+test-migrate-1  |       SELECT * INTO r FROM platform.generation_retirement
+test-migrate-1  |         WHERE tenant_id=p_tenant AND generation_id=p_generation;
+test-migrate-1  |       SELECT * INTO c FROM platform.generation_index_construction
+test-migrate-1  |         WHERE tenant_id=p_tenant AND generation_id=p_generation;
+test-migrate-1  |       RETURN COALESCE(g.generation_id IS NOT NULL AND ((g.state='retired'
+test-migrate-1  |         AND g.generation_plan_id IS NOT NULL AND r.generation_id IS NOT NULL
+test-migrate-1  |         AND g.physical_index=r.physical_index AND g.generation_plan_id=r.generation_plan_id
+test-migrate-1  |         AND g.version=r.result_generation_version AND g.epoch=r.result_generation_epoch
+test-migrate-1  |         AND g.retired_at=r.retired_at
+test-migrate-1  |         AND (to_jsonb(g)-ARRAY['state','version','epoch','retired_at'])=
+test-migrate-1  |             ((r.generation_snapshot || jsonb_build_object('analyzer_version',COALESCE(r.generation_snapshot->>'analyzer_version','1.0')))-ARRAY['state','version','epoch','retired_at'])
+test-migrate-1  |         AND c.status='completed' AND c.verified_at IS NOT NULL
+test-migrate-1  |         AND c.physical_index=g.physical_index AND c.generation_plan_id=g.generation_plan_id
+test-migrate-1  |         AND c.compilation_id=g.compilation_id
+test-migrate-1  |         AND c.compiled_semantic_digest=g.compiled_semantic_digest
+test-migrate-1  |         AND c.compiler_version=g.compiler_version
+test-migrate-1  |         AND c.artifact_schema_version=g.artifact_schema_version
+test-migrate-1  |         AND EXISTS (SELECT FROM platform.plan_generation_activation a
+test-migrate-1  |           WHERE a.tenant_id=p_tenant AND a.generation_id=p_generation AND a.status='active'
+test-migrate-1  |             AND a.generation_plan_id=g.generation_plan_id AND a.physical_index=g.physical_index
+test-migrate-1  |             AND a.registry_id=g.registry_id AND a.registry_revision=g.target_registry_revision
+test-migrate-1  |             AND a.compilation_id=g.compilation_id AND a.compiled_semantic_digest=g.compiled_semantic_digest
+test-migrate-1  |             AND a.index_contract_digest=c.index_contract_digest AND a.schema_version=g.schema_version)
+test-migrate-1  |          ) OR (g.state='abandoned' AND EXISTS (SELECT FROM platform.generation_abandonment a
+test-migrate-1  |           WHERE a.tenant_id=p_tenant AND a.generation_id=p_generation
+test-migrate-1  |             AND a.result_generation_version=g.version AND a.result_generation_epoch=g.epoch
+test-migrate-1  |             AND (to_jsonb(g)-ARRAY['state','version','epoch'])=
+test-migrate-1  |                 ((a.generation_snapshot || jsonb_build_object('analyzer_version',COALESCE(a.generation_snapshot->>'analyzer_version','1.0')))-ARRAY['state','version','epoch'])
+test-migrate-1  |             AND g.activated_at IS NULL AND g.retained_at IS NULL)
+test-migrate-1  |           AND ((c.status='completed' AND c.verified_at IS NOT NULL)
+test-migrate-1  |             OR (c.status='failed' AND c.last_error_code='GENERATION_ABANDONED'))
+test-migrate-1  |           AND c.physical_index=g.physical_index AND c.generation_plan_id=g.generation_plan_id
+test-migrate-1  |           AND c.compilation_id=g.compilation_id AND c.compiled_semantic_digest=g.compiled_semantic_digest
+test-migrate-1  |           AND c.compiler_version=g.compiler_version AND c.artifact_schema_version=g.artifact_schema_version))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.search_generation other
+test-migrate-1  |           WHERE other.physical_index=g.physical_index
+test-migrate-1  |             AND (other.placement_bucket,other.tenant_id,other.generation_id)<>
+test-migrate-1  |                 (g.placement_bucket,g.tenant_id,g.generation_id))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.generation_rebuild
+test-migrate-1  |           WHERE tenant_id=p_tenant AND generation_id=p_generation
+test-migrate-1  |             AND status IN ('pending','rebuilding','retry_wait'))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.generation_catchup
+test-migrate-1  |           WHERE tenant_id=p_tenant AND generation_id=p_generation
+test-migrate-1  |             AND status IN ('pending','catching_up','retry_wait'))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.generation_validation
+test-migrate-1  |           WHERE tenant_id=p_tenant AND generation_id=p_generation
+test-migrate-1  |             AND status IN ('pending','validating','retry_wait'))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.plan_generation_activation
+test-migrate-1  |           WHERE tenant_id=p_tenant AND
+test-migrate-1  |             (generation_id=p_generation OR previous_generation_id=p_generation)
+test-migrate-1  |             AND status IN ('pending','activating','retry_wait'))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.generation_rollback
+test-migrate-1  |           WHERE tenant_id=p_tenant AND
+test-migrate-1  |             (target_generation_id=p_generation OR source_generation_id=p_generation)
+test-migrate-1  |             AND status IN ('pending','rolling_back','retry_wait'))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.index_work
+test-migrate-1  |           WHERE tenant_id=p_tenant AND generation_id=p_generation
+test-migrate-1  |             AND state NOT IN ('completed','cancelled'))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.visibility_work
+test-migrate-1  |           WHERE tenant_id=p_tenant AND generation_id=p_generation
+test-migrate-1  |             AND state NOT IN ('completed','cancelled'))
+test-migrate-1  |         AND NOT EXISTS (SELECT FROM platform.reconciliation_work
+test-migrate-1  |           WHERE tenant_id=p_tenant AND generation_id=p_generation
+test-migrate-1  |             AND state IN ('pending','processing','retry_wait','waiting')),false);
+test-migrate-1  |       END $function$
+test-migrate-1  | ]
+test-migrate-1  | (Background on this error at: https://sqlalche.me/e/20/f405)

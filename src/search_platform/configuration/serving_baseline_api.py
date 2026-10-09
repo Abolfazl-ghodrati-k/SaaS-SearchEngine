@@ -2,6 +2,7 @@
 
 import logging
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 
@@ -20,10 +21,12 @@ from search_platform.contracts.compiled_index_construction import (
 )
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.generation_activation import (
+    PlanGenerationActivationAttemptRequest,
     PlanGenerationActivationRequest,
     PlanGenerationActivationStatus,
 )
 from search_platform.contracts.generation_catchup import (
+    PlanGenerationCatchupAttemptRequest,
     PlanGenerationCatchupRequest,
     PlanGenerationCatchupStatus,
 )
@@ -40,6 +43,7 @@ from search_platform.contracts.generation_rebuild import (
     PlanGenerationRebuildStatus,
 )
 from search_platform.contracts.generation_validation import (
+    PlanGenerationValidationAttemptRequest,
     PlanGenerationValidationRequest,
     PlanGenerationValidationStatus,
 )
@@ -569,4 +573,160 @@ def get_generation_activation(
 ) -> PlanGenerationActivationStatus:
     return generation_activation.read(
         request.app.state.engine, claims, registry_id, activation_id, plan_id
+    )
+
+
+@router.post(
+    CONSTRUCTION + "/catch-up-attempts",
+    response_model=PlanGenerationCatchupStatus,
+    status_code=202,
+    responses=errors,
+)
+def create_catchup_attempt(
+    registry_id: OpaqueId,
+    activation_id: OpaqueId,
+    plan_id: OpaqueId,
+    body: PlanGenerationCatchupAttemptRequest,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> PlanGenerationCatchupStatus:
+    key_matches(request, str(body.catchup_id))
+    result = generation_catchup.request_plan(
+        request.app.state.engine,
+        claims,
+        registry_id,
+        activation_id,
+        plan_id,
+        request.state.request_id,
+        catchup_id=body.catchup_id,
+        supersedes_id=body.supersedes_id,
+    )
+    response.status_code = 200 if result.duplicate else 202
+    return result
+
+
+@router.get(
+    CONSTRUCTION + "/catch-up-attempts/{catchup_id}",
+    response_model=PlanGenerationCatchupStatus,
+    responses=errors,
+)
+def get_catchup_attempt(
+    registry_id: OpaqueId,
+    activation_id: OpaqueId,
+    plan_id: OpaqueId,
+    catchup_id: UUID,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> PlanGenerationCatchupStatus:
+    return generation_catchup.read_plan(
+        request.app.state.engine, claims, registry_id, activation_id, plan_id, catchup_id=catchup_id
+    )
+
+
+@router.post(
+    CONSTRUCTION + "/validation-attempts",
+    response_model=PlanGenerationValidationStatus,
+    status_code=202,
+    responses=errors,
+)
+def create_validation_attempt(
+    registry_id: OpaqueId,
+    activation_id: OpaqueId,
+    plan_id: OpaqueId,
+    body: PlanGenerationValidationAttemptRequest,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> PlanGenerationValidationStatus:
+    key_matches(request, str(body.validation_id))
+    result = generation_validation.request_plan(
+        request.app.state.engine,
+        claims,
+        registry_id,
+        activation_id,
+        plan_id,
+        request.state.request_id,
+        validation_id=body.validation_id,
+        supersedes_id=body.supersedes_id,
+        catchup_id=body.catchup_id,
+    )
+    response.status_code = 200 if result.duplicate else 202
+    return result
+
+
+@router.get(
+    CONSTRUCTION + "/validation-attempts/{validation_id}",
+    response_model=PlanGenerationValidationStatus,
+    responses=errors,
+)
+def get_validation_attempt(
+    registry_id: OpaqueId,
+    activation_id: OpaqueId,
+    plan_id: OpaqueId,
+    validation_id: UUID,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> PlanGenerationValidationStatus:
+    return generation_validation.read_plan(
+        request.app.state.engine,
+        claims,
+        registry_id,
+        activation_id,
+        plan_id,
+        validation_id=validation_id,
+    )
+
+
+@router.post(
+    CONSTRUCTION + "/activation-attempts",
+    response_model=PlanGenerationActivationStatus,
+    status_code=202,
+    responses=errors,
+)
+def create_activation_attempt(
+    registry_id: OpaqueId,
+    activation_id: OpaqueId,
+    plan_id: OpaqueId,
+    body: PlanGenerationActivationAttemptRequest,
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> PlanGenerationActivationStatus:
+    key_matches(request, str(body.generation_activation_id))
+    result = generation_activation.request(
+        request.app.state.engine,
+        claims,
+        registry_id,
+        activation_id,
+        plan_id,
+        request.state.request_id,
+        generation_activation_id=body.generation_activation_id,
+        supersedes_id=body.supersedes_id,
+        validation_id=body.validation_id,
+    )
+    response.status_code = 200 if result.duplicate else 202
+    return result
+
+
+@router.get(
+    CONSTRUCTION + "/activation-attempts/{generation_activation_id}",
+    response_model=PlanGenerationActivationStatus,
+    responses=errors,
+)
+def get_activation_attempt(
+    registry_id: OpaqueId,
+    activation_id: OpaqueId,
+    plan_id: OpaqueId,
+    generation_activation_id: UUID,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> PlanGenerationActivationStatus:
+    return generation_activation.read(
+        request.app.state.engine,
+        claims,
+        registry_id,
+        activation_id,
+        plan_id,
+        generation_activation_id=generation_activation_id,
     )

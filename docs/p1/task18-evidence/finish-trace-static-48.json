@@ -1,0 +1,29 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine/src:/app/src:rw",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine/tests:/app/tests:rw",
+    "-v",
+    "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18:/app/qualification/task18:rw",
+    "tests",
+    "sh",
+    "-ec",
+    "uv run --no-sync ruff format src/search_platform/infrastructure src/search_platform/configuration/settings.py src/search_platform/main.py src/search_platform/projection/store.py src/search_platform/projection/worker.py src/search_platform/indexing/store.py src/search_platform/indexing/visibility.py src/search_platform/indexing/worker.py src/search_platform/indexing/plan_activation.py src/search_platform/indexing/rollback.py src/search_platform/ingestion/bulk.py src/search_platform/ingestion/worker.py src/search_platform/reconciliation/worker.py src/search_platform/canonical_acceptance/api.py tests/test_trace_export.py qualification/task18\nuv run --no-sync ruff check --fix src tests qualification/task18\nuv run --no-sync mypy"
+  ],
+  "exit_code": 2,
+  "command_runtime_seconds": 5.788224128016736
+}

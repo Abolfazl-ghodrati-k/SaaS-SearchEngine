@@ -1,0 +1,395 @@
+COMMAND ['docker', 'inspect', 'search-platform-test-opensearch-1', '--format', '{{json .State}}']
+{"Status":"running","Running":true,"Paused":false,"Restarting":false,"OOMKilled":false,"Dead":false,"Pid":808,"ExitCode":0,"Error":"","StartedAt":"2026-10-08T14:26:05.705997536Z","FinishedAt":"2026-10-08T14:25:38.562282653Z","Health":{"Status":"healthy","FailingStreak":0,"Log":[{"Start":"2026-10-08T16:41:26.271180995Z","End":"2026-10-08T16:41:26.504315802Z","ExitCode":0,"Output":""},{"Start":"2026-10-08T16:41:31.50622267Z","End":"2026-10-08T16:41:31.559991913Z","ExitCode":0,"Output":""},{"Start":"2026-10-08T16:41:36.562472058Z","End":"2026-10-08T16:41:36.621168783Z","ExitCode":0,"Output":""},{"Start":"2026-10-08T16:41:41.622874991Z","End":"2026-10-08T16:41:41.694409315Z","ExitCode":0,"Output":""},{"Start":"2026-10-08T16:41:46.695931845Z","End":"2026-10-08T16:41:46.755198408Z","ExitCode":0,"Output":""}]}}
+COMMAND ['docker', 'exec', 'search-platform-test-opensearch-1', 'sh', '-c', 'df -h /usr/share/opensearch/data; cat /proc/pressure/io; cat /proc/pressure/memory; cat /proc/pressure/cpu']
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1       922G   22G  854G   3% /usr/share/opensearch/data
+some avg10=5.51 avg60=7.52 avg300=6.48 total=342350853
+full avg10=5.14 avg60=7.00 avg300=6.01 total=317091805
+some avg10=0.00 avg60=0.00 avg300=0.00 total=83
+full avg10=0.00 avg60=0.00 avg300=0.00 total=73
+some avg10=1.02 avg60=1.03 avg300=0.95 total=115995862
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+COMMAND ['df', '-h', '/home/babi/Documents/Codes/SaasSearchEngine']
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2       937G  375G  515G  43% /
+COMMAND ['free', '-h']
+               total        used        free      shared  buff/cache   available
+Mem:            33Gi        15Gi       2.2Gi        11Gi        27Gi        18Gi
+Swap:          4.0Gi          0B       4.0Gi
+COMMAND ['lsblk', '-o', 'NAME,ROTA,TYPE,SIZE,MODEL']
+NAME   ROTA TYPE   SIZE MODEL
+loop0     0 loop     4K 
+loop1     0 loop  30.3M 
+loop2     0 loop  30.4M 
+loop3     0 loop 510.2M 
+loop4     0 loop 517.6M 
+loop5     0 loop  55.5M 
+loop6     0 loop  55.5M 
+loop7     0 loop  63.8M 
+loop8     0 loop    74M 
+loop9     0 loop  63.8M 
+loop10    0 loop    74M 
+loop11    0 loop  66.8M 
+loop12    0 loop  66.8M 
+loop13    0 loop 150.3M 
+loop14    0 loop 261.4M 
+loop15    0 loop 262.2M 
+loop17    0 loop  16.5M 
+loop18    0 loop   193M 
+loop19    0 loop 242.6M 
+loop20    0 loop 245.3M 
+loop21    0 loop 164.8M 
+loop22    0 loop 531.4M 
+loop23    0 loop 531.5M 
+loop24    0 loop 606.1M 
+loop25    0 loop 614.5M 
+loop26    0 loop  91.7M 
+loop27    0 loop 138.8M 
+loop28    0 loop 138.8M 
+loop29    0 loop   395M 
+loop30    0 loop   402M 
+loop31    0 loop  90.9M 
+loop32    0 loop  93.4M 
+loop33    0 loop 173.2M 
+loop34    0 loop 182.3M 
+loop35    0 loop  11.8M 
+loop36    0 loop  11.8M 
+loop37    0 loop  50.3M 
+loop38    0 loop  44.7M 
+loop39    0 loop   828K 
+loop40    0 loop   828K 
+loop41    0 loop  12.7M 
+loop42    0 loop 291.2M 
+loop43    0 loop 406.7M 
+loop44    0 loop 322.9M 
+loop45    0 loop 346.9M 
+loop46    0 loop 346.7M 
+loop47    0 loop 178.9M 
+loop48    0 loop   4.5M 
+loop49    0 loop   5.2M 
+loop50    0 loop 291.2M 
+sda       0 disk 953.9G Lexar SSD NS100 1TB
+├─sda1    0 part     1G 
+└─sda2    0 part 952.8G 
+sr0       0 rom   1024M HL-DT-ST DVDRAM GUE1N
+COMMAND ['ps', '-eo', 'comm,pcpu,pmem', '--sort=-pcpu']
+COMMAND         %CPU %MEM
+qemu-system-x86  249 33.5
+python3         18.1  0.0
+ChatGPT         18.0  0.5
+python3         11.4  0.0
+ChatGPT          9.9  1.9
+Xorg             4.3  0.4
+com.docker.back  3.0  0.5
+ChatGPT          2.9  1.4
+gnome-shell      2.5  1.0
+Docker Desktop   0.8  0.4
+ChatGPT          0.6  1.0
+Docker Desktop   0.5  0.6
+codex            0.4  0.7
+ibus-daemon      0.2  0.0
+kworker/u32:3-e  0.2  0.0
+rcu_preempt      0.2  0.0
+kworker/u32:2-g  0.1  0.0
+ChatGPT          0.1  0.3
+kworker/u32:4-f  0.1  0.0
+bluetoothd       0.1  0.0
+Docker Desktop   0.1  0.4
+kworker/u32:6-e  0.1  0.0
+ibus-engine-sim  0.0  0.0
+snapd            0.0  0.1
+tailscaled       0.0  0.1
+ibus-extension-  0.0  0.0
+containerd       0.0  0.1
+docker-compose   0.0  0.0
+virtiofsd        0.0  0.3
+com.docker.back  0.0  0.2
+systemd-oomd     0.0  0.0
+systemd          0.0  0.0
+ksmd             0.0  0.0
+systemd          0.0  0.0
+gnome-software   0.0  0.6
+codex            0.0  0.2
+dockerd          0.0  0.2
+systemd-journal  0.0  0.1
+ChatGPT          0.0  0.6
+mutter-x11-fram  0.0  0.2
+ChatGPT          0.0  0.1
+dbus-daemon      0.0  0.0
+fwupd            0.0  0.1
+gvfs-udisks2-vo  0.0  0.0
+dbus-daemon      0.0  0.0
+NetworkManager   0.0  0.0
+jbd2/sda2-8      0.0  0.0
+codex-code-mode  0.0  0.1
+docker           0.0  0.1
+tracker-miner-f  0.0  0.0
+Docker Desktop   0.0  0.2
+com.docker.buil  0.0  0.1
+MainThread       0.0  0.3
+ksoftirqd/0      0.0  0.0
+kcompactd0       0.0  0.0
+upowerd          0.0  0.0
+kworker/2:3-eve  0.0  0.0
+kworker/0:0-eve  0.0  0.0
+udisksd          0.0  0.0
+docker-agent     0.0  0.2
+snapd-desktop-i  0.0  0.2
+kworker/1:3-eve  0.0  0.0
+kworker/6:1-mm_  0.0  0.0
+kworker/5:3-mm_  0.0  0.0
+kworker/0:1H-kb  0.0  0.0
+kworker/3:3-eve  0.0  0.0
+at-spi2-registr  0.0  0.0
+polkitd          0.0  0.0
+kworker/4:1-eve  0.0  0.0
+rsyslogd         0.0  0.0
+avahi-daemon     0.0  0.0
+systemd-resolve  0.0  0.0
+gsd-housekeepin  0.0  0.0
+ksoftirqd/1      0.0  0.0
+irq/48-ELAN0628  0.0  0.0
+xdg-desktop-por  0.0  0.3
+vpnagentd        0.0  0.0
+kworker/5:1H-kb  0.0  0.0
+python3          0.0  0.0
+kworker/7:2-mm_  0.0  0.0
+accounts-daemon  0.0  0.0
+gsd-color        0.0  0.0
+update-notifier  0.0  0.1
+MainThread       0.0  0.2
+gvfs-afc-volume  0.0  0.0
+kworker/2:1H-kb  0.0  0.0
+gsd-power        0.0  0.0
+kworker/6:2H-kb  0.0  0.0
+kworker/4:1H-kb  0.0  0.0
+ChatGPT          0.0  0.3
+xdg-desktop-por  0.0  0.0
+remmina          0.0  0.1
+systemd-udevd    0.0  0.0
+gsd-media-keys   0.0  0.0
+kworker/1:1H-kb  0.0  0.0
+systemd-logind   0.0  0.0
+wpa_supplicant   0.0  0.0
+evolution-alarm  0.0  0.1
+khugepaged       0.0  0.0
+kworker/3:1H-kb  0.0  0.0
+kworker/7:1H-kb  0.0  0.0
+ksoftirqd/2      0.0  0.0
+gsd-xsettings    0.0  0.0
+gnome-keyring-d  0.0  0.0
+gsd-wacom        0.0  0.0
+dbus-daemon      0.0  0.0
+xdg-desktop-por  0.0  0.0
+gsd-keyboard     0.0  0.0
+ibus-x11         0.0  0.0
+ChatGPT          0.0  0.2
+wireplumber      0.0  0.0
+dconf-service    0.0  0.0
+user-session-he  0.0  0.0
+gnome-session-b  0.0  0.0
+ksoftirqd/3      0.0  0.0
+goa-identity-se  0.0  0.0
+rtkit-daemon     0.0  0.0
+gsd-sharing      0.0  0.0
+ksoftirqd/5      0.0  0.0
+evolution-calen  0.0  0.0
+ksoftirqd/4      0.0  0.0
+MainThread       0.0  0.1
+systemd-timesyn  0.0  0.0
+pipewire         0.0  0.0
+gvfsd-trash      0.0  0.0
+gjs              0.0  0.0
+evolution-sourc  0.0  0.1
+ModemManager     0.0  0.0
+networkd-dispat  0.0  0.0
+gjs              0.0  0.0
+gnome-shell-cal  0.0  0.0
+colord           0.0  0.0
+cups-browsed     0.0  0.0
+power-profiles-  0.0  0.0
+ksoftirqd/6      0.0  0.0
+ksoftirqd/7      0.0  0.0
+kworker/u33:14-  0.0  0.0
+kworker/u33:9-t  0.0  0.0
+evolution-addre  0.0  0.0
+migration/2      0.0  0.0
+migration/0      0.0  0.0
+migration/4      0.0  0.0
+migration/6      0.0  0.0
+Docker Desktop   0.0  0.1
+Docker Desktop   0.0  0.1
+xdg-document-po  0.0  0.0
+switcheroo-cont  0.0  0.0
+gdm-session-wor  0.0  0.0
+unattended-upgr  0.0  0.0
+pipewire-pulse   0.0  0.0
+gdm3             0.0  0.0
+migration/1      0.0  0.0
+migration/3      0.0  0.0
+migration/7      0.0  0.0
+node_repl        0.0  0.0
+migration/5      0.0  0.0
+goa-daemon       0.0  0.0
+gvfsd            0.0  0.0
+kworker/u33:1-t  0.0  0.0
+ibus-portal      0.0  0.0
+node_repl        0.0  0.0
+kworker/u33:6-t  0.0  0.0
+cron             0.0  0.0
+gnome-remote-de  0.0  0.0
+ChatGPT          0.0  0.0
+ChatGPT          0.0  0.2
+ChatGPT          0.0  0.2
+gvfs-mtp-volume  0.0  0.0
+gvfs-gphoto2-vo  0.0  0.0
+gvfs-goa-volume  0.0  0.0
+gsd-disk-utilit  0.0  0.0
+gsd-rfkill       0.0  0.0
+gnome-session-b  0.0  0.0
+cupsd            0.0  0.0
+khungtaskd       0.0  0.0
+gsd-printer      0.0  0.0
+gvfsd-metadata   0.0  0.0
+gsd-print-notif  0.0  0.0
+gsd-datetime     0.0  0.0
+gsd-sound        0.0  0.0
+gsd-smartcard    0.0  0.0
+gsd-screensaver  0.0  0.0
+gsd-a11y-settin  0.0  0.0
+kthreadd         0.0  0.0
+at-spi-bus-laun  0.0  0.0
+xdg-permission-  0.0  0.0
+pipewire         0.0  0.0
+kerneloops       0.0  0.0
+kerneloops       0.0  0.0
+sshd             0.0  0.0
+rcu_exp_gp_kthr  0.0  0.0
+ibus-memconf     0.0  0.0
+gdm-x-session    0.0  0.0
+gvfsd-fuse       0.0  0.0
+gnome-session-c  0.0  0.0
+gcr-ssh-agent    0.0  0.0
+hwrng            0.0  0.0
+irq/9-acpi       0.0  0.0
+kdevtmpfs        0.0  0.0
+pool_workqueue_  0.0  0.0
+kworker/R-rcu_g  0.0  0.0
+kworker/R-sync_  0.0  0.0
+kworker/R-kvfre  0.0  0.0
+kworker/R-slub_  0.0  0.0
+kworker/R-netns  0.0  0.0
+kworker/R-mm_pe  0.0  0.0
+rcu_exp_par_gp_  0.0  0.0
+kprobe-optimize  0.0  0.0
+idle_inject/0    0.0  0.0
+cpuhp/0          0.0  0.0
+cpuhp/2          0.0  0.0
+idle_inject/2    0.0  0.0
+kworker/2:0H-kb  0.0  0.0
+cpuhp/4          0.0  0.0
+idle_inject/4    0.0  0.0
+kworker/4:0H-kb  0.0  0.0
+cpuhp/6          0.0  0.0
+idle_inject/6    0.0  0.0
+cpuhp/1          0.0  0.0
+idle_inject/1    0.0  0.0
+kworker/1:0H-kb  0.0  0.0
+cpuhp/3          0.0  0.0
+idle_inject/3    0.0  0.0
+kworker/3:0H-kb  0.0  0.0
+cpuhp/5          0.0  0.0
+idle_inject/5    0.0  0.0
+kworker/5:0H-kb  0.0  0.0
+cpuhp/7          0.0  0.0
+idle_inject/7    0.0  0.0
+kworker/7:0H-kb  0.0  0.0
+kworker/R-inet_  0.0  0.0
+rcu_tasks_kthre  0.0  0.0
+rcu_tasks_rude_  0.0  0.0
+kauditd          0.0  0.0
+oom_reaper       0.0  0.0
+kworker/R-write  0.0  0.0
+kworker/R-kbloc  0.0  0.0
+kworker/R-blkcg  0.0  0.0
+kworker/R-kinte  0.0  0.0
+kworker/R-tpm_d  0.0  0.0
+kworker/R-ata_s  0.0  0.0
+kworker/R-md_bi  0.0  0.0
+kworker/R-md_ll  0.0  0.0
+kworker/R-md_ll  0.0  0.0
+kworker/R-edac-  0.0  0.0
+kworker/R-devfr  0.0  0.0
+watchdogd        0.0  0.0
+kworker/R-quota  0.0  0.0
+irq/25-AMD-Vi    0.0  0.0
+kswapd0          0.0  0.0
+ecryptfs-kthrea  0.0  0.0
+kworker/R-kthro  0.0  0.0
+irq/26-aerdrv    0.0  0.0
+irq/27-aerdrv    0.0  0.0
+kworker/R-acpi_  0.0  0.0
+kworker/R-mld    0.0  0.0
+kworker/R-ipv6_  0.0  0.0
+kworker/R-kstrp  0.0  0.0
+kworker/R-charg  0.0  0.0
+scsi_eh_0        0.0  0.0
+kworker/R-scsi_  0.0  0.0
+scsi_eh_1        0.0  0.0
+kworker/R-scsi_  0.0  0.0
+kworker/6:1H-kb  0.0  0.0
+kworker/R-ext4-  0.0  0.0
+psimon           0.0  0.0
+ccp-1-q2         0.0  0.0
+ccp-1-q3         0.0  0.0
+ccp-1-q4         0.0  0.0
+kworker/R-cfg80  0.0  0.0
+kworker/R-ath10  0.0  0.0
+kworker/R-ath10  0.0  0.0
+kworker/R-ath10  0.0  0.0
+avahi-daemon     0.0  0.0
+kworker/R-amdgp  0.0  0.0
+kworker/R-ttm    0.0  0.0
+krfcommd         0.0  0.0
+kworker/R-amdgp  0.0  0.0
+kworker/R-amdgp  0.0  0.0
+kworker/R-dm_vb  0.0  0.0
+card1-crtc0      0.0  0.0
+card1-crtc1      0.0  0.0
+card1-crtc2      0.0  0.0
+card1-crtc3      0.0  0.0
+kworker/R-gfx    0.0  0.0
+kworker/R-comp_  0.0  0.0
+kworker/R-comp_  0.0  0.0
+kworker/R-comp_  0.0  0.0
+kworker/R-comp_  0.0  0.0
+kworker/R-comp_  0.0  0.0
+kworker/R-comp_  0.0  0.0
+kworker/R-comp_  0.0  0.0
+kworker/R-comp_  0.0  0.0
+kworker/R-sdma0  0.0  0.0
+kworker/R-vcn_d  0.0  0.0
+kworker/R-vcn_e  0.0  0.0
+kworker/R-vcn_e  0.0  0.0
+kworker/R-jpeg_  0.0  0.0
+(sd-pam)         0.0  0.0
+fusermount3      0.0  0.0
+browser_crashpa  0.0  0.0
+browser_crashpa  0.0  0.0
+kworker/0:2H     0.0  0.0
+kvm-pit/18945    0.0  0.0
+Docker Desktop   0.0  0.0
+kworker/0:1-eve  0.0  0.0
+kworker/2:1-cgr  0.0  0.0
+khidpd_34340230  0.0  0.0
+kworker/3:1      0.0  0.0
+kworker/4:0      0.0  0.0
+kworker/7:0      0.0  0.0
+kworker/1:0-cgr  0.0  0.0
+kworker/6:0-cgr  0.0  0.0
+kworker/5:1-rcu  0.0  0.0
+psimon           0.0  0.0
+kworker/2:0-cgr  0.0  0.0
+kworker/u33:0-t  0.0  0.0
+kworker/6:2      0.0  0.0
+ps               0.0  0.0

@@ -1,0 +1,109 @@
+{
+  "result": "PASS",
+  "scope": "Actual network-isolated temporary Docker controller with 0.5 CPU / 64 MiB limits; real dependency resource samples; read-only PostgreSQL queries",
+  "sample": {
+    "at": "2026-10-09T06:04:07.231146+00:00",
+    "containers": [
+      {
+        "BlockIO": "0B / 0B",
+        "CPUPerc": "0.00%",
+        "Container": "task18-resource-proof-68a7dcd64e9d",
+        "ID": "0c34f16bae0e",
+        "MemPerc": "6.92%",
+        "MemUsage": "4.43MiB / 64MiB",
+        "Name": "task18-resource-proof-68a7dcd64e9d",
+        "NetIO": "0B / 0B",
+        "PIDs": "1"
+      },
+      {
+        "BlockIO": "3.16GB / 3.71GB",
+        "CPUPerc": "14.92%",
+        "Container": "search-platform-test-postgres-1",
+        "ID": "15fb82fafada",
+        "MemPerc": "1.55%",
+        "MemUsage": "371.3MiB / 23.47GiB",
+        "Name": "search-platform-test-postgres-1",
+        "NetIO": "734MB / 1.47GB",
+        "PIDs": "6"
+      },
+      {
+        "BlockIO": "8.19kB / 219MB",
+        "CPUPerc": "1.56%",
+        "Container": "search-platform-test-opensearch-1",
+        "ID": "6bcdad6571f6",
+        "MemPerc": "7.24%",
+        "MemUsage": "1.699GiB / 23.47GiB",
+        "Name": "search-platform-test-opensearch-1",
+        "NetIO": "14.1MB / 22.6MB",
+        "PIDs": "163"
+      }
+    ],
+    "fixed_limits": "\"/task18-resource-proof-68a7dcd64e9d\" 500000000 67108864 false\n\"/search-platform-test-postgres-1\" 0 0 false\n\"/search-platform-test-opensearch-1\" 0 0 false\n",
+    "api_cgroups": {},
+    "resource_cgroups": {
+      "task18-resource-proof-68a7dcd64e9d": {
+        "cpu.stat": "usage_usec 138260\nuser_usec 96292\nsystem_usec 41968\nnice_usec 0\nnr_periods 4\nnr_throttled 1\nthrottled_usec 14321\nnr_bursts 0\nburst_usec 0\n",
+        "memory.current": "6553600\n",
+        "memory.max": "67108864\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+      },
+      "search-platform-test-postgres-1": {
+        "cpu.stat": "usage_usec 6166437177\nuser_usec 4465295836\nsystem_usec 1701141340\nnice_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "memory.current": "2311774208\n",
+        "memory.max": "max\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+      },
+      "search-platform-test-opensearch-1": {
+        "cpu.stat": "usage_usec 2434953035\nuser_usec 1885862947\nsystem_usec 549090088\nnice_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+        "memory.current": "1861218304\n",
+        "memory.max": "max\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+      }
+    },
+    "postgres": {
+      "database": {
+        "numbackends": 1,
+        "xact_commit": 422313,
+        "xact_rollback": 26429,
+        "blks_read": 245040994,
+        "blks_hit": 156295514,
+        "tup_returned": 137901545,
+        "tup_fetched": 61025738,
+        "tup_inserted": 153832,
+        "tup_updated": 177325,
+        "tup_deleted": 153149,
+        "conflicts": 0,
+        "temp_files": 10,
+        "temp_bytes": 81920,
+        "deadlocks": 0
+      },
+      "connections": [
+        {
+          "usename": "search_admin",
+          "state": "active",
+          "wait_event_type": null,
+          "wait_event": null,
+          "count": 1
+        }
+      ],
+      "wal": {
+        "wal_records": 8463939,
+        "wal_fpi": 163449,
+        "wal_bytes": 1528209045,
+        "wal_buffers_full": 1865
+      },
+      "current_wal_lsn": "3/E23FF0C0"
+    }
+  },
+  "temporary_controller": "task18-resource-proof-68a7dcd64e9d",
+  "temporary_controller_removed": true,
+  "protected_running_container_names_and_ids_unchanged": true,
+  "containers_before": [
+    "search-platform-test-opensearch-1 6bcdad6571f6",
+    "search-platform-test-postgres-1 15fb82fafada"
+  ],
+  "containers_after": [
+    "search-platform-test-opensearch-1 6bcdad6571f6",
+    "search-platform-test-postgres-1 15fb82fafada"
+  ]
+}

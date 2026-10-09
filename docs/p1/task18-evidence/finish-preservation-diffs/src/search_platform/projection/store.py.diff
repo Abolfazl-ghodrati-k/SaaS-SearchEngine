@@ -1,0 +1,126 @@
+--- inherited/src/search_platform/projection/store.py
++++ final/src/search_platform/projection/store.py
+@@ -1,4 +1,4 @@
+-"""PostgreSQL claims and fenced materialization for the current title-only item slice."""
++"""PostgreSQL claims and fenced item materialization with canonical catalog proofs."""
+ 
+ import hashlib
+ import json
+@@ -36,6 +36,7 @@
+     target_head_revision: int
+     placement_epoch: int
+     attempts: int
++    receipt_id: UUID | None = None
+ 
+     def parameters(self) -> dict[str, Any]:
+         return {
+@@ -56,11 +57,12 @@
+     lifecycle: str
+     title: str | None
+     placement_epoch: int
++    catalog: dict[str, Any] | None = None
+ 
+     def document(self, claim: Claim) -> dict[str, Any]:
+         # Internal canonical materialization, not an OpenSearch mapping/document.
+         metadata = {} if self.lifecycle == "tombstoned" else {"title": self.title}
+-        return {
++        document = {
+             "schema_version": "item-title-v1",
+             "tenant_id": claim.tenant_id,
+             "item_id": claim.item_id,
+@@ -68,6 +70,9 @@
+             "lifecycle": self.lifecycle,
+             "metadata": metadata,
+         }
++        if self.catalog:
++            document["catalog"] = self.catalog
++        return document
+ 
+ 
+ @contextmanager
+@@ -148,6 +153,7 @@
+             target_head_revision=row["target_head_revision"],
+             placement_epoch=row["placement_epoch"],
+             attempts=row["attempts"],
++            receipt_id=row["receipt_id"],
+         )
+         record_transition(connection, claim, "processing", "lease_acquired")
+     return claim
+@@ -171,7 +177,7 @@
+     return row is not None
+ 
+ 
+-def snapshot_from_row(row: RowMapping) -> Snapshot:
++def snapshot_from_row(row: RowMapping, connection: Connection | None = None) -> Snapshot:
+     if row["lifecycle"] == "tombstoned":
+         if row["metadata"] != {}:
+             raise ProjectionFailure("INVALID_TOMBSTONE")
+@@ -181,6 +187,13 @@
+             title = ItemMetadata.model_validate(row["metadata"]).title
+         except ValidationError as exc:
+             raise ProjectionFailure("INVALID_CANONICAL_METADATA") from exc
++    from search_platform.catalog.projection import assemble
++
++    catalog = (
++        assemble(connection, row)
++        if connection is not None and row["lifecycle"] != "tombstoned"
++        else None
++    )
+     return Snapshot(
+         incarnation=row["incarnation"],
+         head_revision=row["head_revision"],
+@@ -188,6 +201,7 @@
+         lifecycle=row["lifecycle"],
+         title=title,
+         placement_epoch=row["placement_epoch"],
++        catalog=catalog,
+     )
+ 
+ 
+@@ -197,11 +211,13 @@
+ 
+ 
+ def read_snapshot(engine: Engine, claim: Claim) -> Snapshot:
+-    with worker_transaction(engine, claim.tenant_id) as connection:
++    with worker_transaction(
++        engine.execution_options(isolation_level="REPEATABLE READ"), claim.tenant_id
++    ) as connection:
+         row = connection.execute(text(CANONICAL), claim.parameters()).mappings().one_or_none()
+         if row is None:
+             raise ProjectionFailure("CANONICAL_ITEM_MISSING")
+-        snapshot = snapshot_from_row(row)
++        snapshot = snapshot_from_row(row, connection)
+         if snapshot.placement_epoch != claim.placement_epoch:
+             raise ProjectionFailure("PLACEMENT_FENCE_CONFLICT")
+         if snapshot.incarnation != claim.incarnation:
+@@ -239,7 +255,7 @@
+             .mappings()
+             .one_or_none()
+         )
+-        if canonical is None or snapshot_from_row(canonical) != snapshot:
++        if canonical is None or snapshot_from_row(canonical, connection) != snapshot:
+             raise ProjectionFailure("DEPENDENCIES_CHANGED")
+         if (
+             snapshot.placement_epoch != claim.placement_epoch
+@@ -260,7 +276,11 @@
+         )
+         if existing is not None and existing["source_head_revision"] > snapshot.head_revision:
+             raise ProjectionFailure("CANONICAL_REVISION_REGRESSION")
+-        if existing is not None and existing["source_head_revision"] == snapshot.head_revision:
++        if (
++            existing is not None
++            and existing["source_head_revision"] == snapshot.head_revision
++            and existing["content_hash"] == content_hash
++        ):
+             if (
+                 existing["incarnation"] != snapshot.incarnation
+                 or existing["content_hash"] != content_hash
+@@ -301,7 +321,7 @@
+                     source_domain_revision=excluded.source_domain_revision,projection_revision=excluded.projection_revision,
+                     placement_epoch=excluded.placement_epoch,document=excluded.document,content_hash=excluded.content_hash,
+                     dependencies=excluded.dependencies,materialized_at=excluded.materialized_at,indexing_state='pending'
+-                WHERE platform.item_materialization.source_head_revision < excluded.source_head_revision
++                WHERE platform.item_materialization.source_head_revision <= excluded.source_head_revision
+                   AND platform.item_materialization.projection_revision < excluded.projection_revision
+                 RETURNING projection_revision"""),
+                 params,

@@ -11,7 +11,7 @@ from sqlalchemy.exc import DBAPIError
 from test_acceptance import post
 from test_acceptance import setup as setup
 from test_projection import claim as projection_claim
-from test_projection import finish, revision_two, rows
+from test_projection import finish, revision_two, rows, started_processes
 from test_projection import projection as projection
 
 from search_platform.configuration.settings import Settings
@@ -26,11 +26,20 @@ from search_platform.projection.store import worker_transaction
 @pytest.fixture
 def indexing(projection):
     adapter = OpenSearch(Settings())
-    adapter.ready()
-    projection["adapter"] = adapter
-    yield projection
-    with projection["admin"].begin() as connection:
-        params = {"a": projection["tenants"][0], "b": projection["tenants"][1]}
+    try:
+        adapter.ready()
+        projection["adapter"] = adapter
+        yield projection
+    finally:
+        try:
+            cleanup_indexes(projection, adapter)
+        finally:
+            adapter.close()
+
+
+def cleanup_indexes(projection, adapter):
+    params = {"a": projection["tenants"][0], "b": projection["tenants"][1]}
+    with projection["admin"].connect() as connection:
         generations = list(
             connection.execute(
                 text(
@@ -39,17 +48,35 @@ def indexing(projection):
                 params,
             ).scalars()
         )
+    try:
+        cleanup_generation_rows(projection)
+    finally:
+        delete_fixture_indexes(adapter, generations)
+
+
+def cleanup_generation_rows(projection):
+    with projection["admin"].begin() as connection:
+        params = {"a": projection["tenants"][0], "b": projection["tenants"][1]}
         # Plan-bound identities point to plans, while historical plan evidence can
         # point through a serving baseline to another generation. Remove only the
         # constructed, still-unexecuted fixture rows before the older cleanup order.
         connection.execute(
+            text("DELETE FROM platform.generation_cleanup WHERE tenant_id IN (:a,:b)"), params
+        )
+        connection.execute(
+            text("DELETE FROM platform.generation_abandonment WHERE tenant_id IN (:a,:b)"), params
+        )
+        connection.execute(
+            text("DELETE FROM platform.generation_retirement WHERE tenant_id IN (:a,:b)"), params
+        )
+        connection.execute(
             text("DELETE FROM platform.generation_rollback WHERE tenant_id IN (:a,:b)"), params
         )
         for table in (
-            "plan_generation_activation",
+            "plan_generation_activation_attempt",
             "generation_activation",
-            "generation_validation",
-            "generation_catchup",
+            "generation_validation_attempt",
+            "generation_catchup_attempt",
             "visibility_transition",
             "visibility_progress",
             "visibility_work",
@@ -85,7 +112,7 @@ def indexing(projection):
             params,
         )
         for table in (
-            "plan_generation_activation",
+            "plan_generation_activation_attempt",
             "generation_index_construction",
             "generation_plan",
             "serving_compatibility_analysis",
@@ -97,8 +124,8 @@ def indexing(projection):
             "index_transition",
             "index_progress",
             "index_work",
-            "generation_validation",
-            "generation_catchup",
+            "generation_validation_attempt",
+            "generation_catchup_attempt",
             "generation_rebuild_item",
             "generation_rebuild",
             "reconciliation_work",
@@ -109,10 +136,23 @@ def indexing(projection):
             connection.execute(
                 text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"), params
             )
+
+
+def delete_fixture_indexes(adapter, generations):
+    errors = []
     for generation in set(generations):
-        response = adapter.request("DELETE", "/" + index_name(generation))
-        assert response.status_code in (200, 404)
-    adapter.close()
+        name = index_name(generation)
+        try:
+            response = adapter.request("DELETE", "/" + name)
+            assert response.status_code in (200, 404), (name, response.status_code)
+            if response.status_code == 200:
+                assert response.json().get("acknowledged") is True, name
+            assert adapter.request("HEAD", "/" + name).status_code == 404, name
+        except Exception as exc:
+            exc.add_note("Fixture index: " + name)
+            errors.append(exc)
+    if errors:
+        raise ExceptionGroup("Fixture index cleanup failed", errors)
 
 
 def generation(f, tenant=None, identifier=None):
@@ -293,9 +333,9 @@ def test_worker_process_restart_after_engine_ack(indexing):
     child = multiprocessing.get_context("spawn").Process(
         target=crash_after_http, args=(os.environ["TEST_WORKER_URL"], f["tenants"][0])
     )
-    child.start()
-    child.join(30)
-    assert child.exitcode == 23
+    with started_processes([child]):
+        child.join(30)
+        assert child.exitcode == 23
     assert f["adapter"].get(gen, f["tenants"][0], "same-item")["_version"] == 1
     assert rows(f, "index_progress") == []
     time.sleep(1.1)

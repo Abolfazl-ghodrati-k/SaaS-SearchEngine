@@ -12,6 +12,7 @@ from test_acceptance import post
 from test_acceptance import setup as setup_fixture
 from test_indexing import indexing as indexing_fixture
 from test_projection import projection as projection_fixture
+from test_projection import started_processes
 
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.publication import PublicationRequest
@@ -284,9 +285,9 @@ def test_process_exit_after_commit_recovers_through_workers(indexing):
             publication_body(["recover"]),
         ),
     )
-    child.start()
-    child.join(30)
-    assert child.exitcode == 31
+    with started_processes([child]):
+        child.join(30)
+        assert child.exitcode == 31
     project_all(indexing, tenant, "recovery-worker")
     index_and_show(indexing, tenant, generation)
     activate(indexing["admin"], tenant, generation)

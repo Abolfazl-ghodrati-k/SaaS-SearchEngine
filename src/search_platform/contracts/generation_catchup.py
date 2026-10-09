@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,7 +38,16 @@ class PlanGenerationCatchupRequest(Contract):
     """Intentionally empty: the server derives the baseline, target, and index."""
 
 
+class PlanGenerationCatchupAttemptRequest(Contract):
+    catchup_id: UUID
+    supersedes_id: UUID | None
+
+
 class PlanGenerationCatchupStatus(Contract):
+    catchup_id: UUID
+    attempt_number: PositiveRevision
+    supersedes_id: UUID | None
+    is_current: bool
     tenant_id: str
     generation_id: str
     generation_plan_id: str

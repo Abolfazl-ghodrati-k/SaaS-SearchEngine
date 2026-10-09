@@ -1,0 +1,27 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/edit.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "--user",
+    "1000:1000",
+    "-e",
+    "UV_CACHE_DIR=/tmp/uv",
+    "tests",
+    "sh",
+    "-c",
+    "ruff format qualification/task18/activation_race_stress.py && ruff format --check src tests migrations qualification && ruff check src tests migrations qualification && mypy"
+  ],
+  "exit_code": 0,
+  "command_runtime_seconds": 28.480151200001274
+}

@@ -1,0 +1,35 @@
+time="2026-10-04T16:13:36+03:30" level=warning msg="Found orphan containers (search-platform-qualification-api-1, search-platform-qualification-gateway-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container search-platform-tests-run-fa9f4718acd6 Creating 
+ Container search-platform-tests-run-fa9f4718acd6 Created 
+/app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+WARNING:search_platform.audit:request_rejected code=SEARCH_UNAVAILABLE request_id=a61b6b95-078c-4bd8-83ec-bc154cf4bc5d tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 source=source
+INFO:search_platform.audit:serving_baseline_captured tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 baseline=baseline-2 duplicate=False request_id=43cf31cf-e7eb-48bb-b3b9-682516e1cd2f
+INFO:search_platform.audit:lexical_registry_published tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 registry=catalog-default revision=2 duplicate=False request_id=d2b6f5c8-9998-473a-ba87-e952657754d9
+INFO:search_platform.audit:lexical_registry_activation_requested tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 registry=catalog-default revision=2 activation=activation-2 duplicate=False request_id=21f9667a-f2b0-4d51-bf63-469a47f9e57f
+INFO:search_platform.audit:lexical_registry_compiled tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 registry=catalog-default revision=2 compilation=compilation-2 compiler=1.1 duplicate=False request_id=30a7774e-e620-4378-a2c0-30227f60bfb0
+INFO:search_platform.audit:serving_compatibility_created tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 analysis=serving-analysis-2 duplicate=False request_id=a405f637-3a6d-4357-9647-8297618e142a
+INFO:search_platform.audit:generation_plan_created tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 plan=plan-2 analysis=serving-analysis-2 duplicate=False request_id=78dad741-ad68-4d4a-b250-5e3628127c8e
+INFO:search_platform.audit:generation_constructed tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 plan=plan-2 generation=29f81fed-5f16-4ab4-b5af-322878814f20 duplicate=False request_id=39d882df-e684-442e-b866-851db69c2ef8
+INFO:search_platform.audit:compiled_index_construction_requested tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 plan=plan-2 generation=29f81fed-5f16-4ab4-b5af-322878814f20 duplicate=False request_id=fc6c65dc-f9ab-4400-a194-733ca45d613b
+INFO:search_platform.audit:generation_rebuild_requested tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 plan=plan-2 generation=29f81fed-5f16-4ab4-b5af-322878814f20 baseline=sha256:be3a0e0329641925d06761f26251dcf89c12568e198ed3753f44072c5ba50260 duplicate=False request_id=95112892-1084-4ef9-965f-93c8e5856fcc
+INFO:search_platform.audit:generation_catchup_requested tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 plan=plan-2 generation=29f81fed-5f16-4ab4-b5af-322878814f20 target=sha256:afd2eca8605a67b18fa796732cadce509e9f3090bfd19bbcea8c2f330b75f585 duplicate=False request_id=f0ee35b1-3650-4ee5-b2dd-3de6b3615cbc
+INFO:search_platform.audit:generation_validation_requested tenant=acceptance-e580335b-9923-450d-8abf-6f6f1e3a19d2 plan=plan-2 generation=29f81fed-5f16-4ab4-b5af-322878814f20 validation=9d894c45-c5d5-4b55-bade-82977422f848 observation=sha256:afd2eca8605a67b18fa796732cadce509e9f3090bfd19bbcea8c2f330b75f585 classification=no_drift duplicate=False request_id=8c288f3c-181f-44e8-bee9-33824399f3b6
+Traceback (most recent call last):
+  File "/app/qualification/task18/restore_verify.py", line 92, in <module>
+    main()
+  File "/app/qualification/task18/restore_verify.py", line 65, in main
+    target,activate=replacement_profile(f,old,10)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_profile_search.py", line 192, in replacement_profile
+    state = validation.process(fixture["worker"], fixture["adapter"], take_validation(fixture))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/src/search_platform/indexing/validation.py", line 1404, in process
+    return _process_query_checks(engine, adapter, work, job, samples, active_generation)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/src/search_platform/indexing/validation.py", line 1156, in _process_query_checks
+    adapter.lexical_search(active_generation, str(job["tenant_id"]), query, size=1)
+  File "/app/src/search_platform/infrastructure/opensearch.py", line 493, in lexical_search
+    raise EngineFailure("ENGINE_SEARCH_FAILED")
+search_platform.infrastructure.opensearch.EngineFailure: ENGINE_SEARCH_FAILED
+

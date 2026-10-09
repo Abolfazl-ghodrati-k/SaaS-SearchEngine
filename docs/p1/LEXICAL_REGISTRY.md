@@ -1,6 +1,29 @@
 # Configuration-driven lexical registry contract
 
-The lexical registry is a tenant-scoped, source-independent declaration of the search behavior a future query planner and generation compiler may use. Schema `1.0` is deliberately limited to paths already present in the generic title index document. It is not an OpenSearch mapping or query-DSL passthrough.
+## Task 18 catalog profile grammar
+
+Compiler 1.1 extends the closed field allowlist to the typed catalog paths described
+in [rich catalog](RICH_CATALOG.md). Fields select logical names and capabilities;
+callers cannot submit engine paths or DSL in search requests. Attribute fields require
+`attribute_key`; numeric attributes also require exact `attribute_unit` and
+`attribute_scale`. One key has one kind/unit/scale per registry. Different keys can
+share a typed attribute path without conflating nested values.
+
+Optional `grouping` pins `mode` (`none`, `canonical_group`, or
+`canonical_group_attributes`) and a maximum of eight distinct categorical
+`attribute_keys`. Those keys must be registered categorical fields. Missing or
+multivalued grouping values select singleton fallback. Grouping/key/type/unit/scale
+changes require an independently constructed generation. Optional `replicas` (0–2)
+pins physical index redundancy in compiler 1.1. Historical omitted configuration
+retains zero replicas; redundant generations require green required copies before
+construction/serving qualification. Source registration remains an operator decision.
+
+Historical title and catalog-index-v1 artifacts retain their byte-compatible defaults;
+new extended fields compile to catalog-index-v2. Publication never changes an active
+or retained generation's semantics. Independent rebuild and rollback use each
+artifact's own mapping, analyzer, filter/facet/sort and grouping interpretation.
+
+The lexical registry is a tenant-scoped, source-independent declaration compiled into immutable generation artifacts and executed by `POST /v1/search`. Schema `1.0` admits the closed typed catalog paths described above; historical title artifacts preserve their original field subset. It is not an OpenSearch mapping or query-DSL passthrough.
 
 `POST /v1/lexical-registries/preview` authenticates the tenant, validates the complete candidate atomically, normalizes it, and returns a deterministic digest without persistence. Durable revision publication uses the identical normalization implementation. Neither preview nor publication creates a generation, index, activation, or search-behavior change.
 
@@ -182,7 +205,7 @@ started by registry publication, compilation, planning, or construction.
 
 Logical field names use lowercase identifier syntax and are independent of physical OpenSearch field syntax. Both logical names and bound paths are unique. Private platform fields such as tenant, incarnation, revisions, generation metadata, lifecycle, and implementation hashes cannot be referenced.
 
-Searchable fields have a relative lexical boost greater than zero and at most `10`. The default is `1.0`. A boost is only a future relative query-planning input; it is not a relevance guarantee. Non-searchable fields cannot carry a weight. Non-finite values are invalid.
+Searchable fields have a relative lexical boost greater than zero and at most `10`. The default is `1.0`. The compiled POST runtime applies that boost to analyzed text or exact identifiers. Non-searchable fields cannot carry a weight. Non-finite values are invalid.
 
 Facetable keyword fields may set `facet_bucket_limit` from 1 through 50; the normalized default is 10. Analyzed text cannot be filtered, faceted, or sorted. Sort compilation must add the declared stable `item_id:asc` tie-break. No scripts, arbitrary aggregations, analyzers, mappings, or query fragments are accepted.
 
@@ -210,4 +233,40 @@ Valid candidate:
 
 Invalid examples include `title` with `sortable=true`, a negative or infinite boost, `tenant_id` as a path, duplicate names or paths, `mode="offset"`, a bucket limit above 50, and any extra `mapping`, `query`, `script`, or `analyzer` property. The API returns the existing bounded structured `SCHEMA_VALIDATION_FAILED` response and never partially accepts a candidate.
 
-Future schema versions may add typed paths and capabilities. They must use explicit new enum/version values; schema `1.0` meanings cannot be silently broadened. Semantic/vector fields, synonyms, arbitrary analyzers, activation, generation compilation, and lexical execution remain non-goals.
+Future schema versions may add typed paths and capabilities. They must use explicit new enum/version values; schema `1.0` meanings cannot be silently broadened. Semantic/vector fields, synonyms and arbitrary analyzers remain outside this grammar.
+
+## Task 18 analyzer version amendment
+
+Compilation creation now accepts an optional `compiler_version` of `1.0` or `1.1`.
+New compilations default to `1.1`. The compiler identity is a semantic idempotency
+input: explicit reuse with another version returns 409; an omitted version on an
+existing identity retry retains that compilation's stored version.
+
+Version 1.0 reconstructs its original artifact and physical settings without change.
+Version 1.1 compiles `catalog_text_v2`/`zwnj_space_v2` with literal escaped ZWNJ-to-space
+rule bytes. Digests and immutable plan/generation/construction provenance distinguish
+them. Registry publication/compilation still does not alter a serving index; use the
+existing managed generation workflow. Retained generations/rollback keep their own
+semantics.
+
+## Historical compiled serving amendment — 2026-10-04
+
+The following section records the earlier title-only capability boundary. The catalog
+profile grammar above supersedes its missing-field and grouping statements.
+
+The [compiled POST search contract](PUBLIC_SEARCH.md) now executes stored searchable
+fields/weights, item-ID string filters, facets, configured ID ordering and opaque
+pages. Every request verifies the generation-specific plan and compilation digest.
+It never follows the publication head or substitutes a later compiler's output.
+Both old and new retained artifacts remain immutable. The fixed GET route and its
+legacy serving-baseline contract continue to exist; compiled-runtime baseline
+admission remains reserved rather than falsely describing POST semantics as GET.
+The conservative planner requires a new generation to change POST behavior.
+
+Operational admission for this explicit ungrouped profile is 1,000 complete engine
+candidates, 100 per PIT batch, 120 seconds and 16 live sessions per source. An exact
+admission failure rejects rather than dropping required facets or truncating matches.
+Facet bucket limits and page-size defaults/maxima are artifact-bound. These local
+bounds do not qualify production capacity or all required P1 retrieval profiles.
+Numeric/boolean-valued fields, ranges, richer entity applicability, offer sorting,
+grouping/deduplication and grouped/offset pagination remain unimplemented P1 work.

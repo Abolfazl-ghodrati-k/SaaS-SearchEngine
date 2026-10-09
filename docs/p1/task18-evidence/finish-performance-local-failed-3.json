@@ -1,0 +1,94 @@
+{
+  "scope": "local real API, four CPUs/1024MiB API container, four processes, diagnostic corpus; not regional production qualification",
+  "thresholds": {
+    "single_pod_per_operation_qps": 50,
+    "generator_tolerance": 0.05,
+    "p95_ms": 400,
+    "p99_ms": 800,
+    "error_rate": 0,
+    "bulk_records_per_second": 10,
+    "index_documents_per_second": 10,
+    "fanout_seconds": 10
+  },
+  "search": [
+    {
+      "operation": "lexical",
+      "offered_qps": 50,
+      "requests": 500,
+      "errors": 0,
+      "error_codes": [],
+      "elapsed_seconds": 10.078001822999795,
+      "achieved_qps": 49.61300948159296,
+      "p50_ms": 97.59061600198038,
+      "p95_ms": 553.4880079940194,
+      "p99_ms": 1110.218526009703,
+      "passed": false
+    },
+    {
+      "operation": "typed_filters",
+      "offered_qps": 50,
+      "requests": 500,
+      "errors": 0,
+      "error_codes": [],
+      "elapsed_seconds": 10.078390809998382,
+      "achieved_qps": 49.61109461085487,
+      "p50_ms": 94.2798159958329,
+      "p95_ms": 130.2570740081137,
+      "p99_ms": 182.46974700014107,
+      "passed": true
+    },
+    {
+      "operation": "facets",
+      "offered_qps": 50,
+      "requests": 500,
+      "errors": 0,
+      "error_codes": [],
+      "elapsed_seconds": 10.075302848999854,
+      "achieved_qps": 49.62629982379473,
+      "p50_ms": 94.43686199665535,
+      "p95_ms": 117.38921199867036,
+      "p99_ms": 146.80111399502493,
+      "passed": true
+    },
+    {
+      "operation": "same_offer_sort",
+      "offered_qps": 50,
+      "requests": 500,
+      "errors": 0,
+      "error_codes": [],
+      "elapsed_seconds": 10.070341216996894,
+      "achieved_qps": 49.65075057795375,
+      "p50_ms": 95.27267400699202,
+      "p95_ms": 136.81925099808723,
+      "p99_ms": 179.1653250111267,
+      "passed": true
+    },
+    {
+      "operation": "grouping",
+      "offered_qps": 50,
+      "requests": 500,
+      "errors": 0,
+      "error_codes": [],
+      "elapsed_seconds": 10.07285718699859,
+      "achieved_qps": 49.63834895280443,
+      "p50_ms": 95.80602499772795,
+      "p95_ms": 133.8177299912786,
+      "p99_ms": 173.047221993329,
+      "passed": true
+    }
+  ],
+  "bulk": {
+    "records": 100,
+    "seconds": 2.4653054399968823,
+    "records_per_second": 40.562925136013355
+  },
+  "indexing": {
+    "documents": 100,
+    "seconds": 16.66069024600438,
+    "documents_per_second": 6.002152283215416
+  },
+  "fanout": {
+    "dependent_items": 2,
+    "seconds": 0.7690762849961175
+  }
+}

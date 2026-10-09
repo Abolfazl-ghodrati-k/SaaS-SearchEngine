@@ -1,0 +1,14 @@
+{
+  "before_change_reproduction": "finish-index-scope-repro.json",
+  "observed_scaling": "finish-independent-worker-scaling-before-index-repair.json",
+  "problem": "each index acknowledgment rewrote all tenant materializations under one tenant fence; repeated work and WAL scale quadratically",
+  "repair": "only acknowledged item progress is recomputed; full default refresh retained for generation topology changes",
+  "unchanged_performance_thresholds": {
+    "bulk_roots_per_second": 10,
+    "engine_index_roots_per_second": 10,
+    "complete_pipeline_roots_per_second": 5,
+    "fanout_102_seconds_maximum": 60,
+    "snapshot_1000_commit_seconds_maximum": 100
+  },
+  "resource_budget": "same four-CPU/1GiB measurement container, fixed database/engine; no durability or canonical fences weakened"
+}

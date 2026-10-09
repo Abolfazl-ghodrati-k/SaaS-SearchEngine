@@ -1,0 +1,32 @@
+--- inherited/src/search_platform/indexing/catchup.py
++++ final/src/search_platform/indexing/catchup.py
+@@ -932,10 +932,14 @@
+ 
+ 
+ def _drain(connection: Connection, work: dict[str, Any]) -> str:
++    # A fresh generation can have stale selectivity statistics. Keep every
++    # progress proof keyed to one unique root rather than a materialized scan.
+     unsatisfied = connection.execute(
+         text("""SELECT b.item_id FROM platform.generation_rebuild_item b
+-      LEFT JOIN platform.index_progress p ON (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
+-        (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
++      LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
++        WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
++          (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
++        LIMIT 1) p ON true
+       WHERE b.placement_bucket=:placement_bucket AND b.tenant_id=:tenant_id
+         AND b.generation_id=:generation_id AND (p.item_id IS NULL
+           OR p.projection_revision<b.required_projection_revision
+@@ -954,8 +958,10 @@
+           (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
+           AND w.projection_revision>=b.required_projection_revision
+         ORDER BY w.projection_revision DESC LIMIT 1) w ON true
+-      LEFT JOIN platform.index_progress p ON (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
+-        (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
++      LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
++        WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
++          (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
++        LIMIT 1) p ON true
+       WHERE b.placement_bucket=:placement_bucket AND b.tenant_id=:tenant_id
+         AND b.generation_id=:generation_id AND (p.item_id IS NULL
+           OR p.projection_revision<b.required_projection_revision

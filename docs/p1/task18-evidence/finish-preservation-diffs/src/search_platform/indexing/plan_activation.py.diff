@@ -1,0 +1,18 @@
+--- inherited/src/search_platform/indexing/plan_activation.py
++++ final/src/search_platform/indexing/plan_activation.py
+@@ -20,6 +20,7 @@
+     _request_boundary,
+     _verify_plan_resource,
+ )
++from search_platform.infrastructure.tracing import workflow
+ from search_platform.projection.store import LeaseLost, worker_transaction
+ from search_platform.tenancy.authentication import Claims, authenticated_transaction
+ 
+@@ -558,6 +559,7 @@
+     return job, generation, proof
+ 
+ 
++@workflow("generation.activation", transition=True)
+ def process(engine: Engine, adapter: Any, work: dict[str, Any]) -> str:
+     """Verify the exact index, then atomically swap PostgreSQL lifecycle state."""
+     try:

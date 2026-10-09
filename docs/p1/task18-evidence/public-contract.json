@@ -1,0 +1,1843 @@
+{
+  "operations": [
+    {
+      "path": "/v1/canonical/entities/{type}/{id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "type",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "const": "item",
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/canonical/scopes/{scope_id}/checkpoint",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "scope_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Scope Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/canonical/mutations",
+      "method": "post",
+      "parameters": []
+    },
+    {
+      "path": "/v1/receipts/{receipt_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "receipt_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Receipt Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/publications",
+      "method": "post",
+      "parameters": []
+    },
+    {
+      "path": "/v1/search",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "title": "Q"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/snapshots",
+      "method": "post",
+      "parameters": []
+    },
+    {
+      "path": "/v1/snapshots/{snapshot_id}/chunks/{chunk_number}",
+      "method": "put",
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Snapshot Id"
+          }
+        },
+        {
+          "name": "chunk_number",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "maximum": 999,
+            "minimum": 0,
+            "title": "Chunk Number"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/snapshots/{snapshot_id}/complete",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Snapshot Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/snapshots/{snapshot_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Snapshot Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/snapshots/{snapshot_id}/apply",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Snapshot Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/snapshots/{snapshot_id}/apply",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "snapshot_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "title": "Snapshot Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/snapshot-apply/diagnostics",
+      "method": "get",
+      "parameters": []
+    },
+    {
+      "path": "/v1/generations/{generation_id}/cleanup",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        },
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency-Key"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/cleanup",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/retirement",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        },
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency-Key"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/retirement",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generation-rollbacks",
+      "method": "post",
+      "parameters": []
+    },
+    {
+      "path": "/v1/generation-rollbacks/{rollback_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "rollback_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rollback Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/activate",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        },
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency-Key"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/validate",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/validation",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/catch-up",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/catch-up",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/rebuild",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/rebuild",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/rebuild/diagnostics",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/abandonment",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/generations/{generation_id}/abandonment",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "generation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/preview",
+      "method": "post",
+      "parameters": []
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/revisions",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/revisions/{revision}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "revision",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "title": "Revision"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/revisions/{revision}/compilations",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "revision",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "title": "Revision"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/revisions/{revision}/compilations/{compilation_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "revision",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "title": "Revision"
+          }
+        },
+        {
+          "name": "compilation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Compilation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/head",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/compatibility-analyses",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/compatibility-analyses/{analysis_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "analysis_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Analysis Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/serving-baselines",
+      "method": "post",
+      "parameters": []
+    },
+    {
+      "path": "/v1/serving-baselines/{baseline_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "baseline_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Baseline Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/serving-compatibility-analyses",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/serving-compatibility-analyses/{analysis_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "analysis_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Analysis Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/activation",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/activation",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up-attempts",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up-attempts/{catchup_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        },
+        {
+          "name": "catchup_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Catchup Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation-attempts",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation-attempts/{validation_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        },
+        {
+          "name": "validation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Validation Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/activation-attempts",
+      "method": "post",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        }
+      ]
+    },
+    {
+      "path": "/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/activation-attempts/{generation_activation_id}",
+      "method": "get",
+      "parameters": [
+        {
+          "name": "registry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Registry Id"
+          }
+        },
+        {
+          "name": "activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Activation Id"
+          }
+        },
+        {
+          "name": "plan_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Plan Id"
+          }
+        },
+        {
+          "name": "generation_activation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Generation Activation Id"
+          }
+        }
+      ]
+    }
+  ],
+  "search": {
+    "get": {
+      "summary": "Lexical Search",
+      "operationId": "lexical_search_v1_search_get",
+      "security": [
+        {
+          "HTTPBearer": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "title": "Q"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchResponse"
+              }
+            }
+          }
+        },
+        "400": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Bad Request"
+        },
+        "401": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Unauthorized"
+        },
+        "403": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Forbidden"
+        },
+        "404": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Not Found"
+        },
+        "409": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Conflict"
+        },
+        "413": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Request Entity Too Large"
+        },
+        "500": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Internal Server Error"
+        },
+        "503": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Service Unavailable"
+        },
+        "4XX": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorResponse"
+              }
+            }
+          },
+          "description": "Client Error"
+        }
+      }
+    }
+  },
+  "entity_types": {
+    "properties": {
+      "type": {
+        "type": "string",
+        "const": "item",
+        "title": "Type"
+      },
+      "id": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+        "title": "Id"
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "type",
+      "id"
+    ],
+    "title": "CreateEntity"
+  },
+  "metadata": {
+    "properties": {
+      "title": {
+        "type": "string",
+        "maxLength": 1024,
+        "minLength": 1,
+        "pattern": "^[^\\x00]+$",
+        "title": "Title"
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "title"
+    ],
+    "title": "ItemMetadata"
+  }
+}

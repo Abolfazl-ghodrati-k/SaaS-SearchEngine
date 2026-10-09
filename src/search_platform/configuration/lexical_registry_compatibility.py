@@ -20,7 +20,7 @@ Impact = Literal["query_time", "index_contract", "unsupported"]
 
 
 def _difference(
-    dimension: Literal["schema", "surface", "field", "pagination", "tie_break"],
+    dimension: Literal["schema", "surface", "field", "pagination", "tie_break", "grouping"],
     subject: str,
     attribute: str,
     baseline: DifferenceValue,
@@ -116,6 +116,27 @@ def compare(
                 "unsupported",
             )
         )
+    if baseline.replicas != target.replicas:
+        differences.append(
+            _difference(
+                "field", "index", "replicas", baseline.replicas, target.replicas, "index_contract"
+            )
+        )
+    before_grouping = baseline.grouping.model_dump(mode="json") if baseline.grouping else None
+    after_grouping = target.grouping.model_dump(mode="json") if target.grouping else None
+    if before_grouping != after_grouping:
+        import json
+
+        differences.append(
+            _difference(
+                "grouping",
+                "registry",
+                "recipe",
+                json.dumps(before_grouping, sort_keys=True),
+                json.dumps(after_grouping, sort_keys=True),
+                "index_contract",
+            )
+        )
     baseline_fields = {field.name: field for field in baseline.fields}
     target_fields = {field.name: field for field in target.fields}
     for name in sorted(set(baseline_fields) | set(target_fields)):
@@ -137,6 +158,9 @@ def compare(
         after_values = after.model_dump(mode="json")
         for attribute in (
             "path",
+            "attribute_key",
+            "attribute_unit",
+            "attribute_scale",
             "type",
             "searchable",
             "lexical_mode",
@@ -148,7 +172,7 @@ def compare(
             "sortable",
             "sort_directions",
         ):
-            if before_values[attribute] == after_values[attribute]:
+            if before_values.get(attribute) == after_values.get(attribute):
                 continue
             impact: Impact = (
                 "query_time" if attribute in ("weight", "facet_bucket_limit") else "index_contract"
@@ -158,8 +182,8 @@ def compare(
                     "field",
                     name,
                     attribute,
-                    before_values[attribute],
-                    after_values[attribute],
+                    before_values.get(attribute),
+                    after_values.get(attribute),
                     impact,
                 )
             )

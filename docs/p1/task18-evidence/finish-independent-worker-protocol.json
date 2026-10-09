@@ -1,0 +1,19 @@
+{
+  "consumers": [
+    1,
+    2,
+    4
+  ],
+  "container_budget": {
+    "cpus": 4,
+    "memory_mib": 1024,
+    "database_pool_per_consumer": 1
+  },
+  "workload_per_trial": {
+    "rich_bulk_items": 100,
+    "brand_fanout_dependents": 102
+  },
+  "fixed_dependencies": "existing database/engine, same canonical API implementation; exclusive runs",
+  "criteria": "zero process/work failures; exact canonical materialization/dependency/serving checks; capture throughput and backlog drain per stage; no monotonic scaling claim assumed",
+  "barrier": "all processes initialize before measured start; startup and execution kept separate"
+}

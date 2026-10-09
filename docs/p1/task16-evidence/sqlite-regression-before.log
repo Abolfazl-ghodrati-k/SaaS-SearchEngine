@@ -1,0 +1,68 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+__________ test_connector_sqlite_connection_closes_without_gc[False] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_connector_sqlite_connecti0')
+interrupt = False
+
+    @pytest.mark.parametrize("interrupt", [False, True])
+    def test_connector_sqlite_connection_closes_without_gc(tmp_path, interrupt):
+        was_enabled = gc.isenabled()
+        gc.disable()
+        try:
+            store = Store(tmp_path / "transport.sqlite")
+            if interrupt:
+                with pytest.raises(RuntimeError, match="transaction interrupted"):
+                    with store.connect() as connection:
+                        connection.execute("INSERT INTO platform_cache VALUES ('t','i','{}')")
+                        raise RuntimeError("transaction interrupted")
+                with store.connect() as inspection:
+                    assert inspection.execute("SELECT count(*) FROM platform_cache").fetchone()[0] == 0
+            else:
+                with store.connect() as connection:
+                    connection.execute("SELECT 1").fetchone()
+>           with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProgrammingError
+
+tests/test_fixture_lifecycle.py:240: Failed
+___________ test_connector_sqlite_connection_closes_without_gc[True] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_connector_sqlite_connecti1')
+interrupt = True
+
+    @pytest.mark.parametrize("interrupt", [False, True])
+    def test_connector_sqlite_connection_closes_without_gc(tmp_path, interrupt):
+        was_enabled = gc.isenabled()
+        gc.disable()
+        try:
+            store = Store(tmp_path / "transport.sqlite")
+            if interrupt:
+                with pytest.raises(RuntimeError, match="transaction interrupted"):
+                    with store.connect() as connection:
+                        connection.execute("INSERT INTO platform_cache VALUES ('t','i','{}')")
+                        raise RuntimeError("transaction interrupted")
+                with store.connect() as inspection:
+                    assert inspection.execute("SELECT count(*) FROM platform_cache").fetchone()[0] == 0
+            else:
+                with store.connect() as connection:
+                    connection.execute("SELECT 1").fetchone()
+>           with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ProgrammingError
+
+tests/test_fixture_lifecycle.py:240: Failed
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_fixture_lifecycle.py::test_connector_sqlite_connection_closes_without_gc[False]
+FAILED tests/test_fixture_lifecycle.py::test_connector_sqlite_connection_closes_without_gc[True]
+2 failed, 8 deselected, 2 warnings in 6.61s

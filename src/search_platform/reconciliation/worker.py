@@ -13,6 +13,7 @@ from sqlalchemy import text
 from search_platform.configuration.settings import Settings
 from search_platform.infrastructure.database import build_engine, check_database
 from search_platform.infrastructure.opensearch import OpenSearch
+from search_platform.infrastructure.tracing import active, configure
 from search_platform.projection.store import tenants_after, worker_transaction
 from search_platform.reconciliation.store import claim, discover_batch, evaluate
 
@@ -27,6 +28,8 @@ def main() -> None:
         return
     logging.basicConfig(level=logging.INFO)
     settings = Settings()
+    trace_runtime = configure(settings, "reconciliation")
+    active.set(trace_runtime)
     engine = build_engine(settings)
     adapter = OpenSearch(settings)
     stop = Event()
@@ -68,6 +71,8 @@ def main() -> None:
         HEARTBEAT.unlink(missing_ok=True)
         adapter.close()
         engine.dispose()
+        if trace_runtime is not None:
+            trace_runtime.close()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,53 @@
+import collections,gzip,json,os,socket,struct,time
+from pathlib import Path
+start=time.time();owners={};processes={}
+for p in Path('/proc').glob('[0-9]*'):
+ try:
+  name=p.joinpath('comm').read_text().strip();status=p.joinpath('status').read_text()
+  fds=list(os.scandir(str(p/'fd')))
+  counts=collections.Counter();sample=[]
+  for fd in fds:
+   try:
+    target=os.readlink(fd.path)
+   except (FileNotFoundError,PermissionError):continue
+   kind='socket' if target.startswith('socket:[') else 'pipe' if target.startswith('pipe:[') else 'anon_inode' if target.startswith('anon_inode:') else 'file'
+   counts[kind]+=1
+   if kind=='socket':owners[int(target[8:-1])]=(int(p.name),name)
+   elif len(sample)<8:sample.append(target)
+  processes[p.name]={'name':name,'fds':len(fds),'types':dict(counts),'non_socket_samples':sample,'memory':[l for l in status.splitlines() if l.startswith(('VmRSS:','VmSwap:'))]}
+ except (FileNotFoundError,PermissionError,ProcessLookupError):pass
+s=socket.socket(socket.AF_NETLINK,socket.SOCK_RAW,4);s.bind((0,0));s.settimeout(10)
+req=struct.pack('=BBHIIIII',socket.AF_UNIX,0,0,0xffffffff,0,1|4|16|64,0xffffffff,0xffffffff)
+s.send(struct.pack('=IHHII',16+len(req),20,0x301,1,0)+req)
+rows=[];done=False
+while not done:
+ data=s.recv(1024*1024);offset=0
+ while offset+16<=len(data):
+  size,kind,flags,seq,pid=struct.unpack_from('=IHHII',data,offset)
+  if kind==3:done=True;break
+  if kind==2:raise RuntimeError(data[offset+16:offset+size].hex())
+  family,typ,state,pad,ino,c1,c2=struct.unpack_from('=BBBBIII',data,offset+16)
+  row={'inode':ino,'type':typ,'state':state,'owner':owners.get(ino)}
+  attr=offset+32
+  while attr+4<=offset+size:
+   n,t=struct.unpack_from('=HH',data,attr);v=data[attr+4:attr+n]
+   if t==0:row['name']=v.rstrip(b'\0').decode(errors='replace')
+   elif t==2 and len(v)>=4:row['peer_inode']=struct.unpack_from('=I',v)[0]
+   elif t==4 and len(v)>=8:row['queue']=struct.unpack_from('=II',v)
+   elif t==7 and len(v)>=4:row['uid']=struct.unpack_from('=I',v)[0]
+   attr+=(n+3)&~3
+  rows.append(row);offset+=(size+3)&~3
+s.close();lookup={r['inode']:r for r in rows};classes=collections.Counter();examples={}
+for row in rows:
+ owner=row.get('owner')
+ if not owner:continue
+ peer=lookup.get(row.get('peer_inode'),{})
+ row['peer_owner']=peer.get('owner');row['peer_name']=peer.get('name')
+ key=(owner[1],row['type'],row['state'],row.get('name',''),str(row.get('peer_owner')),row.get('peer_name',''))
+ classes[key]+=1;examples.setdefault(key,[])
+ if len(examples[key])<3:examples[key].append(row)
+processes={p:r for p,r in processes.items() if r['fds']>=100 or 'cri' in r['name'] or 'kube' in r['name']}
+summary={'time':start,'elapsed_seconds':time.time()-start,'processes':processes,'unix_sockets_total':len(rows),'classes':[{'count':v,'classification':list(k),'examples':examples[k]} for k,v in classes.most_common()]}
+with gzip.open('/evidence/unix-socket-inventory.json.gz','wt') as f:json.dump(rows,f)
+Path('/evidence/socket-classification.json').write_text(json.dumps(summary,indent=2)+'\n')
+print(json.dumps({'processes':processes,'total':len(rows),'classes':summary['classes'][:6],'elapsed':summary['elapsed_seconds']}))

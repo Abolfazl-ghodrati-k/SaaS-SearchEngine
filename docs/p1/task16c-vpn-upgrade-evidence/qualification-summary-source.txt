@@ -1,0 +1,95 @@
+import hashlib
+import json
+from pathlib import Path
+
+root = Path('/home/babi/Documents/Codes/SaasSearchEngine')
+p = root / 'docs/p1/task16c-vpn-upgrade-evidence'
+
+def read(name):
+    return json.loads((p / name).read_text())
+
+def numeric(value):
+    return int(value.split()[0])
+
+def summarize(samples):
+    pairs = [s['connected_engine_pairs'] for s in samples]
+    result = {
+        'samples': len(samples),
+        'start_epoch': samples[0]['time'],
+        'end_epoch': samples[-1]['time'],
+        'elapsed_seconds': samples[-1]['time'] - samples[0]['time'],
+        'maximum_sampling_gap_seconds': max((b['time'] - a['time'] for a, b in zip(samples, samples[1:])), default=0),
+        'engine_pairs_first': pairs[0],
+        'engine_pairs_last': pairs[-1],
+        'engine_pairs_minimum': min(pairs),
+        'engine_pairs_maximum': max(pairs),
+        'boot_ids': sorted({s['boot_id'] for s in samples}),
+        'minimum_vm_available_kib': min(numeric(s['vm_memory']['MemAvailable']) for s in samples),
+        'maximum_vm_swap_used_kib': max(numeric(s['vm_memory']['SwapTotal']) - numeric(s['vm_memory']['SwapFree']) for s in samples),
+        'processes': {},
+    }
+    for pid in ['134', '244', '1465']:
+        entries = [s['processes'][pid] for s in samples if pid in s['processes']]
+        if not entries:
+            continue
+        result['processes'][pid] = {
+            'name': entries[0]['name'],
+            'sample_count': len(entries),
+            'start_ticks': sorted({e['start_ticks'] for e in entries}),
+            'fds_first': entries[0]['fds'],
+            'fds_last': entries[-1]['fds'],
+            'fds_minimum': min(e['fds'] for e in entries),
+            'fds_maximum': max(e['fds'] for e in entries),
+            'rss_first_kib': numeric(entries[0]['memory']['VmRSS']),
+            'rss_last_kib': numeric(entries[-1]['memory']['VmRSS']),
+            'rss_minimum_kib': min(numeric(e['memory']['VmRSS']) for e in entries),
+            'rss_maximum_kib': max(numeric(e['memory']['VmRSS']) for e in entries),
+        }
+    return result
+
+samples = [json.loads(line) for line in (p / 'runtime-samples-uninterrupted.jsonl').read_text().splitlines()]
+summary = {'uninterrupted_runtime': summarize(samples), 'phases': {}, 'checkpoints': {}}
+earlier = [json.loads(line) for line in (p / 'runtime-samples.jsonl').read_text().splitlines()]
+idle = [json.loads(line) for line in (p / 'all-engine-paths-upgraded-idle.jsonl').read_text().splitlines()]
+summary['all_upgraded_runtime_samples_including_host_suspend'] = summarize(sorted(idle + earlier + samples, key=lambda s: s['time']))
+for phase in sorted({s['phase'] for s in samples}):
+    summary['phases'][phase] = summarize([s for s in samples if s['phase'] == phase])
+for name in ['before-full-runs', 'after-full-suite-1', 'after-full-suite-2', 'after-post-full-idle']:
+    if (p / (name + '-sockets.json')).exists():
+        summary['checkpoints'][name] = summarize([read(name + '-sockets.json')])
+if (p / 'post-full-idle-period.json').exists():
+    summary['idle_period'] = read('post-full-idle-period.json')
+for name in ['historical-failure-tests', 'suspend-failure-rerun', 'generation-batch', 'generation-batch-uninterrupted', 'lifecycle-regressions', 'full-suite-1', 'full-suite-2', 'static-verification']:
+    if (p / (name + '-result.json')).exists():
+        summary[name] = read(name + '-result.json')
+transport = [read(name) for name in ['transport-before-tests.json', 'transport-after-tests.json'] if (p / name).exists()]
+records = [r for t in transport for r in t['records']]
+summary['transport'] = {'request_timeout_seconds': 5, 'requests': len(records), 'operations': {}, 'cleanup': [t['cleanup'] for t in transport]}
+for operation in sorted({r['operation'] for r in records}):
+    entries = [r for r in records if r['operation'] == operation]
+    summary['transport']['operations'][operation] = {
+        'count': len(entries), 'maximum_seconds': max(r['seconds'] for r in entries),
+        'errors': [r for r in entries if r.get('error') or r.get('status', 0) >= 400],
+    }
+(p / 'qualification-summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+
+baseline = read('initial-worktree-hashes.json')
+prefixes = read('document-prefixes.json')
+unchanged, preserved_prefixes, unexpected = [], [], []
+for name, expected in baseline.items():
+    file = root / name
+    if not file.is_file():
+        unexpected.append({'file': name, 'reason': 'missing'})
+        continue
+    data = file.read_bytes()
+    if hashlib.sha256(data).hexdigest() == expected:
+        unchanged.append(name)
+    elif name in prefixes and hashlib.sha256(data[:prefixes[name]['bytes']]).hexdigest() == expected:
+        preserved_prefixes.append(name)
+    else:
+        unexpected.append({'file': name, 'reason': 'content changed'})
+preservation = {'inherited_files': len(baseline), 'byte_identical_count': len(unchanged), 'append_only_count': len(preserved_prefixes), 'append_only_files': preserved_prefixes, 'unexpected_changes': unexpected}
+(p / 'worktree-preservation.json').write_text(json.dumps(preservation, indent=2) + '\n')
+print(json.dumps({'phase': (p / 'phase.txt').read_text().strip(), 'runtime': summary['uninterrupted_runtime'], 'preservation': preservation}, indent=2))
+if unexpected:
+    raise SystemExit(1)

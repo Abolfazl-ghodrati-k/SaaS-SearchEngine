@@ -1,0 +1,1047 @@
+ Container search-platform-tests-run-a43a465f4fed Creating 
+ Container search-platform-tests-run-a43a465f4fed Created 
+4 files reformatted, 239 files left unchanged
+All checks passed!
+Success: no issues found in 113 source files
+FFFF.......E.E.E........................................................ [ 82%]
+...............E                                                         [100%]
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_records_follow_canonical_validation_duplicate_and_rejection_paths _
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f1e21b21f40>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f1e21b59970>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f1e2132c950>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f1e21bbee70>
+parameters = [{'a': 'acceptance-b9230d0d-c937-406c-869c-1f66d9d8e22a', 'b': 'acceptance-599cdcef-9fae-4d59-a461-0a04d6314575'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f1e22e9be90>
+query = 'DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)'
+params = {'a': 'acceptance-b9230d0d-c937-406c-869c-1f66d9d8e22a', 'b': 'acceptance-599cdcef-9fae-4d59-a461-0a04d6314575'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.ForeignKeyViolation: update or delete on table "catalog_object" violates foreign key constraint "bulk_chunk_tenant_id_source_id_object_id_fkey" on table "bulk_chunk"
+E           DETAIL:  Key (tenant_id, source_id, object_id)=(acceptance-b9230d0d-c937-406c-869c-1f66d9d8e22a, source, 30b7b964-02dc-4010-b05d-017c00f7d38e) is still referenced from table "bulk_chunk".
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ForeignKeyViolation
+
+The above exception was the direct cause of the following exception:
+
+    @pytest.fixture
+    def setup():
+        settings = Settings()
+        tenants = [f"acceptance-{uuid4()}" for _ in range(2)]
+>       with ExitStack() as resources:
+             ^^^^^^^^^^^
+
+tests/test_acceptance.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/usr/local/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:478: in _exit_wrapper
+    callback(*args, **kwds)
+tests/test_acceptance.py:125: in cleanup_tenants
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f1e22e9be90>
+query = 'DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)'
+params = {'a': 'acceptance-b9230d0d-c937-406c-869c-1f66d9d8e22a', 'b': 'acceptance-599cdcef-9fae-4d59-a461-0a04d6314575'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "catalog_object" violates foreign key constraint "bulk_chunk_tenant_id_source_id_object_id_fkey" on table "bulk_chunk"
+E           DETAIL:  Key (tenant_id, source_id, object_id)=(acceptance-b9230d0d-c937-406c-869c-1f66d9d8e22a, source, 30b7b964-02dc-4010-b05d-017c00f7d38e) is still referenced from table "bulk_chunk".
+E           [SQL: DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)]
+E           [parameters: {'a': 'acceptance-b9230d0d-c937-406c-869c-1f66d9d8e22a', 'b': 'acceptance-599cdcef-9fae-4d59-a461-0a04d6314575'}]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: IntegrityError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:59 request_rejected code=RESOURCE_NOT_FOUND request_id=ff1eb1a0-f536-4863-b9e5-6319a0e736f2 tenant=acceptance-599cdcef-9fae-4d59-a461-0a04d6314575 source=source
+_ ERROR at teardown of test_bulk_checkpoint_crash_rolls_back_canonical_and_outcomes _
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f1e2135cad0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f1e21b9f8f0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f1e24322e10>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f1e24322f60>
+parameters = [{'a': 'acceptance-1037d149-daf7-485a-aeeb-4e560ef3d35e', 'b': 'acceptance-c694ef0a-26a5-435e-a466-36962ca1262f'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f1e22e9bdd0>
+query = 'DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)'
+params = {'a': 'acceptance-1037d149-daf7-485a-aeeb-4e560ef3d35e', 'b': 'acceptance-c694ef0a-26a5-435e-a466-36962ca1262f'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.ForeignKeyViolation: update or delete on table "catalog_object" violates foreign key constraint "bulk_chunk_tenant_id_source_id_object_id_fkey" on table "bulk_chunk"
+E           DETAIL:  Key (tenant_id, source_id, object_id)=(acceptance-1037d149-daf7-485a-aeeb-4e560ef3d35e, source, a74dbf53-2379-492a-ae01-0c1e743b536d) is still referenced from table "bulk_chunk".
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ForeignKeyViolation
+
+The above exception was the direct cause of the following exception:
+
+    @pytest.fixture
+    def setup():
+        settings = Settings()
+        tenants = [f"acceptance-{uuid4()}" for _ in range(2)]
+>       with ExitStack() as resources:
+             ^^^^^^^^^^^
+
+tests/test_acceptance.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/usr/local/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:478: in _exit_wrapper
+    callback(*args, **kwds)
+tests/test_acceptance.py:125: in cleanup_tenants
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f1e22e9bdd0>
+query = 'DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)'
+params = {'a': 'acceptance-1037d149-daf7-485a-aeeb-4e560ef3d35e', 'b': 'acceptance-c694ef0a-26a5-435e-a466-36962ca1262f'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "catalog_object" violates foreign key constraint "bulk_chunk_tenant_id_source_id_object_id_fkey" on table "bulk_chunk"
+E           DETAIL:  Key (tenant_id, source_id, object_id)=(acceptance-1037d149-daf7-485a-aeeb-4e560ef3d35e, source, a74dbf53-2379-492a-ae01-0c1e743b536d) is still referenced from table "bulk_chunk".
+E           [SQL: DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)]
+E           [parameters: {'a': 'acceptance-1037d149-daf7-485a-aeeb-4e560ef3d35e', 'b': 'acceptance-c694ef0a-26a5-435e-a466-36962ca1262f'}]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: IntegrityError
+_ ERROR at teardown of test_stale_worker_takeover_cannot_commit_and_duplicate_claims_are_exclusive _
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f1e213792b0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f1e240ac380>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f1e20b478c0>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f1e20b47920>
+parameters = [{'a': 'acceptance-702c28c9-fd90-48a6-a11c-08d7e3f1cd3a', 'b': 'acceptance-156c760b-30f1-4c6f-9f8f-c6f812f44329'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f1e21f28110>
+query = 'DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)'
+params = {'a': 'acceptance-702c28c9-fd90-48a6-a11c-08d7e3f1cd3a', 'b': 'acceptance-156c760b-30f1-4c6f-9f8f-c6f812f44329'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.ForeignKeyViolation: update or delete on table "catalog_object" violates foreign key constraint "bulk_chunk_tenant_id_source_id_object_id_fkey" on table "bulk_chunk"
+E           DETAIL:  Key (tenant_id, source_id, object_id)=(acceptance-702c28c9-fd90-48a6-a11c-08d7e3f1cd3a, source, 6f6b9e7c-689b-4524-a144-71a6a1b19b46) is still referenced from table "bulk_chunk".
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ForeignKeyViolation
+
+The above exception was the direct cause of the following exception:
+
+    @pytest.fixture
+    def setup():
+        settings = Settings()
+        tenants = [f"acceptance-{uuid4()}" for _ in range(2)]
+>       with ExitStack() as resources:
+             ^^^^^^^^^^^
+
+tests/test_acceptance.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.12/contextlib.py:610: in __exit__
+    raise exc_details[1]
+/usr/local/lib/python3.12/contextlib.py:595: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:478: in _exit_wrapper
+    callback(*args, **kwds)
+tests/test_acceptance.py:125: in cleanup_tenants
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7f1e21f28110>
+query = 'DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)'
+params = {'a': 'acceptance-702c28c9-fd90-48a6-a11c-08d7e3f1cd3a', 'b': 'acceptance-156c760b-30f1-4c6f-9f8f-c6f812f44329'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "catalog_object" violates foreign key constraint "bulk_chunk_tenant_id_source_id_object_id_fkey" on table "bulk_chunk"
+E           DETAIL:  Key (tenant_id, source_id, object_id)=(acceptance-702c28c9-fd90-48a6-a11c-08d7e3f1cd3a, source, 6f6b9e7c-689b-4524-a144-71a6a1b19b46) is still referenced from table "bulk_chunk".
+E           [SQL: DELETE FROM platform.source_registration WHERE tenant_id IN (%(a)s,%(b)s)]
+E           [parameters: {'a': 'acceptance-702c28c9-fd90-48a6-a11c-08d7e3f1cd3a', 'b': 'acceptance-156c760b-30f1-4c6f-9f8f-c6f812f44329'}]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: IntegrityError
+_ ERROR at teardown of test_openapi_exposes_closed_compilation_create_read_and_artifact_contract _
+
+    @pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+        assert not children, ("Surviving fixture children", children)
+        assert not new_sessions, ("Leaked PostgreSQL sessions", new_sessions)
+>       assert not differences, ("Leaked or removed dependency resources", differences)
+E       AssertionError: ('Leaked or removed dependency resources', {'tenants': {'added': {'acceptance-1037d149-daf7-485a-aeeb-4e560ef3d35e', '...ceptance-b9230d0d-c937-406c-869c-1f66d9d8e22a', 'acceptance-c694ef0a-26a5-435e-a466-36962ca1262f'}, 'removed': set()}})
+E       assert not {'tenants': {'added': {'acceptance-1037d149-daf7-485a-aeeb-4e560ef3d35e', 'acceptance-156c760b-30f1-4c6f-9f8f-c6f812f4...cceptance-b9230d0d-c937-406c-869c-1f66d9d8e22a', 'acceptance-c694ef0a-26a5-435e-a466-36962ca1262f'}, 'removed': set()}}
+
+tests/conftest.py:101: AssertionError
+=================================== FAILURES ===================================
+_______ test_whole_scope_replacement_updates_adds_removes_and_publishes ________
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-9d11922e-ecbd-437f-994e-1d3ffc7899ae', 'acceptance-bdc746e3-c5a8-424e-9150-a35dbcb6ec4e'], ...}
+
+    def test_whole_scope_replacement_updates_adds_removes_and_publishes(snapshot_setup):
+        f = snapshot_setup
+        assert post(f, body(entity={"type": "item", "id": "old"})).status_code == 202
+        assert post(f, body(event_id="keep", entity={"type": "item", "id": "keep"})).status_code == 202
+        ready(f, [item("keep", "new title"), item("new")])
+        assert [r["metadata"]["title"] for r in rows(f)] == ["A canonical item", "A canonical item"]
+        result = commit(f)
+>       assert result.status_code == 200, result.text
+E       AssertionError: {"request_id":"68ece53e-5e2d-40a3-ba90-3b3f475c3340","error":{"code":"DURABILITY_UNAVAILABLE","message":"Canonical durability is unavailable; retry the identical event and body.","retryable":true,"retry_after_ms":1000,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+
+tests/test_atomic_snapshot_publication.py:30: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:59 request_rejected code=DURABILITY_UNAVAILABLE request_id=68ece53e-5e2d-40a3-ba90-3b3f475c3340 tenant=acceptance-9d11922e-ecbd-437f-994e-1d3ffc7899ae source=source
+_________ test_empty_scope_and_competing_replacements_have_one_winner __________
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-b96eff98-6f86-46f6-aafc-3d047720f55c', 'acceptance-e6d15503-e6b0-4622-8ec9-10375d5b8c59'], ...}
+
+    def test_empty_scope_and_competing_replacements_have_one_winner(snapshot_setup):
+        f = snapshot_setup
+        assert post(f).status_code == 202
+        ready(f, [], "first")
+        ready(f, [item("new")], "second")
+        with ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(lambda s: commit(f, s), ["first", "second"]))
+>       assert sorted(r.status_code for r in results) == [200, 409]
+E       assert [503, 503] == [200, 409]
+E         
+E         At index 0 diff: 503 != 200
+E         Use -v to get more diff
+
+tests/test_atomic_snapshot_publication.py:48: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:59 request_rejected code=DURABILITY_UNAVAILABLE request_id=a8407fdb-4286-4775-86f9-d114f8749e0d tenant=acceptance-b96eff98-6f86-46f6-aafc-3d047720f55c source=source
+WARNING  search_platform.audit:main.py:59 request_rejected code=DURABILITY_UNAVAILABLE request_id=ae7d78a7-d057-415a-a4a2-f8840ed55ca1 tenant=acceptance-b96eff98-6f86-46f6-aafc-3d047720f55c source=source
+______ test_live_mutation_wins_before_snapshot_and_old_epoch_loses_after _______
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-deda5a96-c828-4b57-81a4-b082b1929787', 'acceptance-5bbbc554-ae36-4c37-81c0-08e512cb5e36'], ...}
+
+    def test_live_mutation_wins_before_snapshot_and_old_epoch_loses_after(snapshot_setup):
+        f = snapshot_setup
+        ready(f, [item("snapshot")])
+        assert post(f).status_code == 202
+        assert commit(f).status_code == 409
+        ready(f, [item("fresh")], "fresh")
+>       assert commit(f, "fresh").status_code == 200
+E       AssertionError: assert 503 == 200
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+E        +    where <Response [503 Service Unavailable]> = commit({'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-deda5a96-c828-4b57-81a4-b082b1929787', 'acceptance-5bbbc554-ae36-4c37-81c0-08e512cb5e36'], ...}, 'fresh')
+
+tests/test_atomic_snapshot_publication.py:58: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:59 request_rejected code=SNAPSHOT_FENCE_CONFLICT request_id=2efef88a-0467-4ac0-86c6-3c3322ebf8ae tenant=acceptance-deda5a96-c828-4b57-81a4-b082b1929787 source=source
+WARNING  search_platform.audit:main.py:59 request_rejected code=DURABILITY_UNAVAILABLE request_id=7b70e260-325a-43a5-9857-e4900dae3090 tenant=acceptance-deda5a96-c828-4b57-81a4-b082b1929787 source=source
+__________ test_fault_before_authority_commit_keeps_entire_old_scope ___________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f1e213a5f40>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f1e213a4e30>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f1e20f20f80>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f1e20f20e00>
+parameters = [{'epoch': 2, 'bucket': 0, 'tenant': 'acceptance-695606f5-c4db-43a5-9fb2-9bd79d0b08c4', 'source': 'source', ...}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_app database=search_test) at 0x7f1e21b17e90>
+query = 'UPDATE platform.canonical_item SET scope_epoch=%(epoch)s\n        WHERE placement_bucket=%(bucket)s AND tenant_id=%(tenant)s AND source_id=%(source)s\n          AND item_id=%(item)s RETURNING 1'
+params = {'epoch': 2, 'bucket': 0, 'tenant': 'acceptance-695606f5-c4db-43a5-9fb2-9bd79d0b08c4', 'source': 'source', ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: permission denied for table canonical_item
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: InsufficientPrivilege
+
+The above exception was the direct cause of the following exception:
+
+snapshot_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-695606f5-c4db-43a5-9fb2-9bd79d0b08c4', 'acceptance-7de20710-677d-4d3e-9f47-5ddc37849c2e'], ...}
+
+    def test_fault_before_authority_commit_keeps_entire_old_scope(snapshot_setup):
+        f = snapshot_setup
+        assert post(f).status_code == 202
+        ready(f, [item("new")])
+        claims = verify_bearer("Bearer " + f["tokens"][0], f["settings"])
+        before = [dict(r) for r in rows(f)]
+    
+        def crash(point):
+            if point == "before_authority_commit":
+                raise RuntimeError("interrupted")
+    
+        with pytest.raises(RuntimeError):
+>           publish(f["runtime"], claims, "snapshot-1", checkpoint=crash)
+
+tests/test_atomic_snapshot_publication.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/snapshot/atomic.py:148: in publish
+    _apply_item(connection, claim, scope, placement_epoch, row, epoch, True)
+src/search_platform/snapshot/apply.py:396: in _apply_item
+    _advance_item_scope_epoch(connection, claim, item, target_scope_epoch)
+src/search_platform/snapshot/apply.py:415: in _advance_item_scope_epoch
+    updated = connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_app database=search_test) at 0x7f1e21b17e90>
+query = 'UPDATE platform.canonical_item SET scope_epoch=%(epoch)s\n        WHERE placement_bucket=%(bucket)s AND tenant_id=%(tenant)s AND source_id=%(source)s\n          AND item_id=%(item)s RETURNING 1'
+params = {'epoch': 2, 'bucket': 0, 'tenant': 'acceptance-695606f5-c4db-43a5-9fb2-9bd79d0b08c4', 'source': 'source', ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.InsufficientPrivilege) permission denied for table canonical_item
+E           [SQL: UPDATE platform.canonical_item SET scope_epoch=%(epoch)s
+E                   WHERE placement_bucket=%(bucket)s AND tenant_id=%(tenant)s AND source_id=%(source)s
+E                     AND item_id=%(item)s RETURNING 1]
+E           [parameters: {'epoch': 2, 'bucket': 0, 'tenant': 'acceptance-695606f5-c4db-43a5-9fb2-9bd79d0b08c4', 'source': 'source', 'item': 'same-item'}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_atomic_snapshot_publication.py::test_whole_scope_replacement_updates_adds_removes_and_publishes
+FAILED tests/test_atomic_snapshot_publication.py::test_empty_scope_and_competing_replacements_have_one_winner
+FAILED tests/test_atomic_snapshot_publication.py::test_live_mutation_wins_before_snapshot_and_old_epoch_loses_after
+FAILED tests/test_atomic_snapshot_publication.py::test_fault_before_authority_commit_keeps_entire_old_scope
+ERROR tests/test_bulk_object_import.py::test_records_follow_canonical_validation_duplicate_and_rejection_paths
+ERROR tests/test_bulk_object_import.py::test_bulk_checkpoint_crash_rolls_back_canonical_and_outcomes
+ERROR tests/test_bulk_object_import.py::test_stale_worker_takeover_cannot_commit_and_duplicate_claims_are_exclusive
+ERROR tests/test_lexical_registry_compilation.py::test_openapi_exposes_closed_compilation_create_read_and_artifact_contract
+4 failed, 80 passed, 2 warnings, 4 errors in 30.87s
+

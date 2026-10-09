@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from generation_test_support import activate_legacy_fixture
+from generation_test_support import withdraw_and_retire_legacy_fixture as retire
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -24,7 +25,7 @@ from search_platform.contracts.serving_baseline import (
     FixedCatalogRuntime,
 )
 from search_platform.indexing.document import mapping
-from search_platform.indexing.generations import retire
+from search_platform.infrastructure.database import SCHEMA_REVISION
 from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
 
 BASE = "/v1/serving-baselines"
@@ -87,7 +88,7 @@ def test_legacy_admission_exact_contract_fence_audit_and_recovery(indexing):
     provenance = result["provenance"]
     assert provenance["kind"] == "legacy_fixed_runtime"
     assert "registry_id" not in provenance and "compilation_id" not in provenance
-    assert provenance["runtime_contract"]["runtime_contract_version"] == "fixed_catalog_runtime/1.0"
+    assert provenance["runtime_contract"]["runtime_contract_version"] == "fixed_catalog_runtime/1.1"
     assert provenance["runtime_contract"]["pagination"] == "first_page_only_no_cursor"
     assert result["baseline_semantic_digest"] == serving_baseline.semantic_digest(
         provenance["runtime_contract"]
@@ -115,17 +116,16 @@ def test_contract_matches_real_mapping_and_query_builder(indexing):
         and analyzer["tokenizer"] == contract["tokenizer"]
     )
     assert properties["title"]["analyzer"] == contract["analyzer"]
-    # Capture the actual adapter request rather than duplicating its implementation.
+    # Capture the actual adapter request and a real engine response.
     from unittest.mock import patch
 
-    import httpx
-
+    identifier = generation(indexing)
     with patch.object(
         indexing["adapter"],
         "request",
-        return_value=httpx.Response(200, json={"hits": {"hits": []}}),
+        wraps=indexing["adapter"].request,
     ) as call:
-        indexing["adapter"].lexical_search(uuid4(), "tenant", "word")
+        indexing["adapter"].lexical_search(identifier, "tenant", "word")
     query = call.call_args.kwargs["json"]
     assert query["size"] == contract["public_result_limit"]
     assert query["query"]["bool"]["must"] == [{"match": {"title": {"query": "word"}}}]
@@ -477,8 +477,6 @@ def test_no_runtime_side_effects(indexing):
                 for table in tables
             }
 
-    before = snapshot()
-
     def indices():
         return sorted(
             (i["index"], i["uuid"])
@@ -487,11 +485,14 @@ def test_no_runtime_side_effects(indexing):
             .json()
         )
 
-    before_indices = indices()
     search_before = indexing["client"].get(
         "/v1/search", params={"q": "anything"}, headers=headers(indexing)
     )
     assert search_before.status_code == 200
+    # Search admission updates its own budget; only the following control calls
+    # belong inside the inventory comparison for execution-free baseline capture.
+    before = snapshot()
+    before_indices = indices()
     assert capture(indexing, baseline_request(indexing, identifier)).status_code == 201
     assert serving_analysis(indexing).status_code == 201
     assert snapshot() == before
@@ -686,5 +687,5 @@ def test_migration_history_guard_in_rollback_transaction(indexing, evidence):
     with indexing["admin"].connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "0036"
+            == SCHEMA_REVISION
         )

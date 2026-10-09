@@ -1,0 +1,43 @@
+--- inherited/tests/test_serving_baseline.py
++++ final/tests/test_serving_baseline.py
+@@ -25,6 +25,7 @@
+     FixedCatalogRuntime,
+ )
+ from search_platform.indexing.document import mapping
++from search_platform.infrastructure.database import SCHEMA_REVISION
+ from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
+ 
+ BASE = "/v1/serving-baselines"
+@@ -476,8 +477,6 @@
+                 for table in tables
+             }
+ 
+-    before = snapshot()
+-
+     def indices():
+         return sorted(
+             (i["index"], i["uuid"])
+@@ -486,11 +485,14 @@
+             .json()
+         )
+ 
+-    before_indices = indices()
+     search_before = indexing["client"].get(
+         "/v1/search", params={"q": "anything"}, headers=headers(indexing)
+     )
+     assert search_before.status_code == 200
++    # Search admission updates its own budget; only the following control calls
++    # belong inside the inventory comparison for execution-free baseline capture.
++    before = snapshot()
++    before_indices = indices()
+     assert capture(indexing, baseline_request(indexing, identifier)).status_code == 201
+     assert serving_analysis(indexing).status_code == 201
+     assert snapshot() == before
+@@ -685,5 +687,5 @@
+     with indexing["admin"].connect() as connection:
+         assert (
+             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+-            == "0041"
+-        )
++            == SCHEMA_REVISION
++        )

@@ -1,0 +1,79 @@
+--- inherited/src/search_platform/indexing/validation.py
++++ final/src/search_platform/indexing/validation.py
+@@ -507,8 +507,10 @@
+                     OR p.incarnation<>b.required_incarnation
+                     OR p.materialization_hash<>b.required_materialization_hash))) AS incomplete
+               FROM platform.generation_rebuild_item b
+-              LEFT JOIN platform.index_progress p
+-                USING (placement_bucket,tenant_id,generation_id,item_id)
++              LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
++                WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
++                  (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
++                LIMIT 1) p ON true
+               WHERE b.tenant_id=:tenant AND b.generation_id=:generation"""),
+                 {"tenant": context.tenant_id, "generation": generation["generation_id"]},
+             )
+@@ -828,7 +830,7 @@
+ def _expected_page(connection: Connection, job: RowMapping) -> list[RowMapping]:
+     return list(
+         connection.execute(
+-            text("""SELECT c.item_id,c.incarnation,c.head_revision,c.lifecycle,c.projection_revision,
++            text("""SELECT c.item_id,c.source_id,c.incarnation,c.head_revision,c.lifecycle,c.projection_revision,
+               m.document,m.content_hash FROM platform.canonical_item c
+               JOIN platform.item_materialization m USING (placement_bucket,tenant_id,item_id)
+               WHERE c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
+@@ -956,6 +958,13 @@
+     rows: list[RowMapping],
+ ) -> str:
+     started = time.perf_counter()
++    from search_platform.indexing.document import generation_catalog_schema, generation_grouping
++
++    with worker_transaction(engine, str(job["tenant_id"])) as connection:
++        grouping = generation_grouping(connection, str(job["tenant_id"]), job["generation_id"])
++        catalog_schema = generation_catalog_schema(
++            connection, str(job["tenant_id"]), job["generation_id"]
++        )
+     expected = [
+         (
+             str(row["item_id"]),
+@@ -967,6 +976,10 @@
+                 int(row["head_revision"]),
+                 int(row["projection_revision"]),
+                 str(row["content_hash"]),
++                source_id=str(row["source_id"]),
++                include_catalog=catalog_schema.startswith("catalog-index-"),
++                catalog_schema=catalog_schema,
++                grouping=grouping,
+             ),
+         )
+         for row in rows
+@@ -1054,11 +1067,15 @@
+             )
+         _record(result, mismatches={"unexpected": extra, "tenant": other_tenants})
+         return result
++    from search_platform.indexing.document import generation_catalog_schema
++
++    with worker_transaction(engine, str(job["tenant_id"])) as connection:
++        schema = generation_catalog_schema(connection, str(job["tenant_id"]), job["generation_id"])
+     exact = (
+         counts["total"] == job["expected_documents"]
+         and counts["lifecycles"] == expected_lifecycle
+         and counts["tenants"] == {job["tenant_id"]: job["expected_documents"]}
+-        and counts["schemas"] == {"title-index-v1": job["expected_documents"]}
++        and counts["schemas"] == {schema: job["expected_documents"]}
+         and counts["searchable"] == job["expected_active"]
+     )
+     with worker_transaction(engine, work["tenant_id"]) as connection:
+@@ -1250,8 +1267,10 @@
+               FROM platform.generation_catchup c
+               LEFT JOIN platform.generation_rebuild_item b
+                 USING (placement_bucket,tenant_id,generation_id)
+-              LEFT JOIN platform.index_progress p
+-                USING (placement_bucket,tenant_id,generation_id,item_id)
++              LEFT JOIN LATERAL (SELECT p.* FROM platform.index_progress p
++                WHERE (p.placement_bucket,p.tenant_id,p.generation_id,p.item_id)=
++                  (b.placement_bucket,b.tenant_id,b.generation_id,b.item_id)
++                LIMIT 1) p ON true
+               WHERE c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
+                 AND c.generation_id=:generation_id
+               GROUP BY c.status,c.target_digest,c.converged_requirement_count"""),

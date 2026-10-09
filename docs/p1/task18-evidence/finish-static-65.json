@@ -1,0 +1,27 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/edit.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "--user",
+    "1000:1000",
+    "-e",
+    "UV_CACHE_DIR=/tmp/uv",
+    "tests",
+    "sh",
+    "-c",
+    "ruff format qualification/task18/read_parity_scores.py qualification/task18/rebuild_traffic.py tests/test_generation_rollback.py && ruff check src tests migrations qualification && mypy"
+  ],
+  "exit_code": 1,
+  "command_runtime_seconds": 6.709748299967032
+}

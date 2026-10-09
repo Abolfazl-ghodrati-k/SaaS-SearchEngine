@@ -1,0 +1,9 @@
+{
+  "command": [
+    "python3",
+    "-c",
+    "import subprocess; commands=[[\"docker\",\"inspect\",\"search-platform-test-opensearch-1\",\"--format\",\"{{json .State}}\"],[\"docker\",\"exec\",\"search-platform-test-opensearch-1\",\"sh\",\"-c\",\"df -h /usr/share/opensearch/data; cat /proc/pressure/io; cat /proc/pressure/memory; cat /proc/pressure/cpu\"],[\"df\",\"-h\",\"/home/babi/Documents/Codes/SaasSearchEngine\"],[\"free\",\"-h\"],[\"lsblk\",\"-o\",\"NAME,ROTA,TYPE,SIZE,MODEL\"],[\"ps\",\"-eo\",\"comm,pcpu,pmem\",\"--sort=-pcpu\"]]; [(print(\"COMMAND\",command,flush=True),subprocess.run(command,check=True)) for command in commands]"
+  ],
+  "exit_code": 0,
+  "command_runtime_seconds": 0.3996278880003956
+}

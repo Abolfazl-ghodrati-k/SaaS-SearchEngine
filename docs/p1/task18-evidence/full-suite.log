@@ -1,0 +1,98 @@
+ Container search-platform-test-postgres-1 Running 
+ Container search-platform-test-opensearch-1 Running 
+ Container search-platform-test-migrate-1 Recreate 
+ Container search-platform-test-migrate-1 Recreated 
+ Container search-platform-test-postgres-1 Waiting 
+ Container search-platform-test-postgres-1 Healthy 
+ Container search-platform-test-migrate-1 Starting 
+ Container search-platform-test-migrate-1 Started 
+ Container search-platform-test-opensearch-1 Waiting 
+ Container search-platform-test-migrate-1 Waiting 
+ Container search-platform-test-opensearch-1 Healthy 
+ Container search-platform-test-migrate-1 Exited 
+ Container search-platform-tests-run-f9a78bdeba4d Creating 
+ Container search-platform-tests-run-f9a78bdeba4d Created 
+215 files already formatted
+All checks passed!
+Success: no issues found in 98 source files
+....................................F...F............................... [ 10%]
+........................................................................ [ 20%]
+........................................................................ [ 30%]
+........................................................................ [ 41%]
+........................................................................ [ 51%]
+........................................................................ [ 61%]
+........................................................................ [ 72%]
+........................................................................ [ 82%]
+........................................................................ [ 92%]
+....................................................                     [100%]
+=================================== FAILURES ===================================
+__ test_identical_ids_and_text_are_tenant_isolated_and_search_is_tenant_wide ___
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-0e81f20f-1b2e-413b-94ff-44dca8a12756', 'acceptance-008e958f-dfac-4efd-8163-9bbf3f7fd5d7'], ...}
+
+    def test_identical_ids_and_text_are_tenant_isolated_and_search_is_tenant_wide(indexing):
+        for index in (0, 1):
+            accept(indexing, body(payload={"title": "identical catalog"}), index)
+            assert publication(indexing, index, ["same-item"]).status_code == 202
+            project_all(indexing, indexing["tenants"][index])
+            bootstrap(indexing, index)
+            assert_results(indexing, "identical", "identical catalog", index)
+        tenant_wide = indexing["client"].get(
+            "/v1/search?q=identical", headers={"Authorization": "Bearer " + indexing["other"]}
+        )
+>       assert tenant_wide.status_code == 200 and len(tenant_wide.json()["items"]) == 1
+E       assert (200 == 200 and 0 == 1)
+E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   0 = len([])
+
+tests/test_capability_parity.py:288: AssertionError
+_ test_real_analyzer_unicode_behavior[\u0645\u06cc \u0631\u0648\u062f-\u0645\u06cc\u200c\u0631\u0648\u062f] _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-c1ff317b-e1fe-426d-b9bb-bb8aaccca813', 'acceptance-a4c4dec9-e00c-48a2-a646-b9843678efb2'], ...}
+query = 'می رود', title = 'می\u200cرود'
+
+    @pytest.mark.parametrize(
+        "query,title",
+        [("cafe\u0301", "Café"), ("كالا", "کالا"), ("۱۲۳", "123"), ("می رود", "می\u200cرود")],
+    )
+    def test_real_analyzer_unicode_behavior(indexing, query, title):
+        accept(indexing, body(payload={"title": title}))
+        assert publication(indexing, 0, ["same-item"]).status_code == 202
+        project_all(indexing, indexing["tenants"][0])
+        bootstrap(indexing)
+>       assert_results(indexing, query, title)
+
+tests/test_capability_parity.py:312: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-c1ff317b-e1fe-426d-b9bb-bb8aaccca813', 'acceptance-a4c4dec9-e00c-48a2-a646-b9843678efb2'], ...}
+query = 'می رود', title = 'می\u200cرود', index = 0
+
+    def assert_results(fixture, query, title, index=0):
+        response = get(fixture, index, query)
+        assert response.status_code == 200, response.text
+>       assert response.json() == {
+            "items": [] if title is None else [{"item_id": "same-item", "title": title}]
+        }
+E       AssertionError: assert {'items': []} == {'items': [{'...ی\u200cرود'}]}
+E         
+E         Differing items:
+E         {'items': []} != {'items': [{'item_id': 'same-item', 'title': 'می\u200cرود'}]}
+E         Use -v to get more diff
+
+tests/test_capability_parity.py:132: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_capability_parity.py::test_identical_ids_and_text_are_tenant_isolated_and_search_is_tenant_wide
+FAILED tests/test_capability_parity.py::test_real_analyzer_unicode_behavior[\u0645\u06cc \u0631\u0648\u062f-\u0645\u06cc\u200c\u0631\u0648\u062f]
+2 failed, 698 passed, 2 warnings in 1087.90s (0:18:07)
+

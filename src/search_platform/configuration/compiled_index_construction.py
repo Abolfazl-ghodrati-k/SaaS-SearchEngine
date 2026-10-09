@@ -13,6 +13,7 @@ from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.lexical_registry import CompiledLexicalRegistry
 from search_platform.indexing.compiled_index import construction_body, contract_digest
 from search_platform.indexing.generations import audit
+from search_platform.indexing.store import lock_resource, lock_tenant
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
 from search_platform.projection.store import LeaseLost, worker_transaction
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
@@ -58,7 +59,10 @@ def _load_artifact(
         ("artifact_schema_version", "artifact_schema_version"),
         ("compiled_semantic_digest", "compiled_semantic_digest"),
     )
-    if any(generation[left] != compilation[right] for left, right in pairs):
+    if (
+        "analyzer_version" in generation
+        and generation["analyzer_version"] != compilation["compiler_version"]
+    ) or any(generation[left] != compilation[right] for left, right in pairs):
         raise AcceptanceError(
             500,
             "INDEX_CONSTRUCTION_PROVENANCE_FAILURE",
@@ -126,6 +130,7 @@ def request(
     request_id: str,
 ) -> CompiledIndexConstructionStatus:
     with authenticated_transaction(engine, claims) as (connection, context):
+        lock_tenant(connection, context.tenant_id)
         connection.execute(
             text("SELECT pg_advisory_xact_lock(hashtextextended(:identity,0))"),
             {"identity": f"compiled-index:{context.tenant_id}:{plan_id}"},
@@ -261,50 +266,56 @@ def _ownership(generation: RowMapping | dict[str, Any], digest: str) -> dict[str
 
 def _proof(engine: Engine, work: dict[str, Any]) -> tuple[dict[str, Any], CompiledLexicalRegistry]:
     with worker_transaction(engine, work["tenant_id"]) as connection:
-        owned = connection.execute(
-            text("SELECT 1 FROM platform.generation_index_construction c WHERE " + OWNED),
+        return _proof_connection(connection, work)
+
+
+def _proof_connection(
+    connection: Connection, work: dict[str, Any]
+) -> tuple[dict[str, Any], CompiledLexicalRegistry]:
+    owned = connection.execute(
+        text("SELECT 1 FROM platform.generation_index_construction c WHERE " + OWNED),
+        work,
+    ).scalar_one_or_none()
+    generation = (
+        connection.execute(
+            text("""SELECT * FROM platform.search_generation
+              WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+                AND generation_id=:generation_id"""),
             work,
-        ).scalar_one_or_none()
-        generation = (
-            connection.execute(
-                text("""SELECT * FROM platform.search_generation
-                  WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
-                    AND generation_id=:generation_id"""),
-                work,
-            )
-            .mappings()
-            .one_or_none()
         )
-        if owned is None or generation is None:
-            raise LeaseLost()
-        if (
-            generation["state"] != "creating"
-            or generation["version"] != work["generation_version"]
-            or generation["epoch"] != work["generation_epoch"]
-            or any(
-                generation[field] != work[field]
-                for field in (
-                    "generation_plan_id",
-                    "physical_index",
-                    "compilation_id",
-                    "compiler_version",
-                    "artifact_schema_version",
-                    "compiled_semantic_digest",
-                )
+        .mappings()
+        .one_or_none()
+    )
+    if owned is None or generation is None:
+        raise LeaseLost()
+    if (
+        generation["state"] != "creating"
+        or generation["version"] != work["generation_version"]
+        or generation["epoch"] != work["generation_epoch"]
+        or any(
+            generation[field] != work[field]
+            for field in (
+                "generation_plan_id",
+                "physical_index",
+                "compilation_id",
+                "compiler_version",
+                "artifact_schema_version",
+                "compiled_semantic_digest",
             )
-        ):
-            raise AcceptanceError(
-                409, "GENERATION_FENCE_CHANGED", "Generation construction fence changed."
-            )
-        _verify_plan_binding(connection, generation)
-        artifact = _load_artifact(connection, generation)
-        if contract_digest(artifact) != work["index_contract_digest"]:
-            raise AcceptanceError(
-                500,
-                "INDEX_CONSTRUCTION_INTEGRITY_FAILURE",
-                "Stored index construction integrity failed.",
-            )
-        return dict(generation), artifact
+        )
+    ):
+        raise AcceptanceError(
+            409, "GENERATION_FENCE_CHANGED", "Generation construction fence changed."
+        )
+    _verify_plan_binding(connection, generation)
+    artifact = _load_artifact(connection, generation)
+    if contract_digest(artifact) != work["index_contract_digest"]:
+        raise AcceptanceError(
+            500,
+            "INDEX_CONSTRUCTION_INTEGRITY_FAILURE",
+            "Stored index construction integrity failed.",
+        )
+    return dict(generation), artifact
 
 
 def finish(
@@ -314,42 +325,48 @@ def finish(
     checkpoint: Callable[[str], None] | None = None,
 ) -> None:
     with worker_transaction(engine, work["tenant_id"]) as connection:
-        owned = connection.execute(
-            text("SELECT 1 FROM platform.generation_index_construction c WHERE " + OWNED),
-            work,
-        ).scalar_one_or_none()
-        if owned is None:
-            raise LeaseLost()
-        changed = connection.execute(
-            text("""UPDATE platform.search_generation SET state='building',version=version+1
-              WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
-                AND generation_id=:generation_id AND state='creating'
-                AND version=:generation_version AND epoch=:generation_epoch RETURNING 1"""),
-            work,
-        ).scalar_one_or_none()
-        if changed is None:
-            raise LeaseLost()
-        audit(
-            connection,
-            work["tenant_id"],
-            UUID(str(work["generation_id"])),
-            "compiled-indexer",
-        )
-        completed = connection.execute(
-            text(
-                """UPDATE platform.generation_index_construction c
-              SET status='completed',verified_at=clock_timestamp(),completed_at=clock_timestamp(),
-                worker_id=NULL,lease_token=NULL,lease_until=NULL,last_error_code=NULL
-              WHERE """
-                + OWNED
-                + " RETURNING 1"
-            ),
-            work,
-        ).scalar_one_or_none()
-        if completed is None:
-            raise LeaseLost()
-        if checkpoint:
-            checkpoint("before_commit")
+        _finish_connection(connection, work, checkpoint)
+
+
+def _finish_connection(
+    connection: Connection, work: dict[str, Any], checkpoint: Callable[[str], None] | None
+) -> None:
+    owned = connection.execute(
+        text("SELECT 1 FROM platform.generation_index_construction c WHERE " + OWNED),
+        work,
+    ).scalar_one_or_none()
+    if owned is None:
+        raise LeaseLost()
+    changed = connection.execute(
+        text("""UPDATE platform.search_generation SET state='building',version=version+1
+          WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id
+            AND generation_id=:generation_id AND state='creating'
+            AND version=:generation_version AND epoch=:generation_epoch RETURNING 1"""),
+        work,
+    ).scalar_one_or_none()
+    if changed is None:
+        raise LeaseLost()
+    audit(
+        connection,
+        work["tenant_id"],
+        UUID(str(work["generation_id"])),
+        "compiled-indexer",
+    )
+    completed = connection.execute(
+        text(
+            """UPDATE platform.generation_index_construction c
+          SET status='completed',verified_at=clock_timestamp(),completed_at=clock_timestamp(),
+            worker_id=NULL,lease_token=NULL,lease_until=NULL,last_error_code=NULL
+          WHERE """
+            + OWNED
+            + " RETURNING 1"
+        ),
+        work,
+    ).scalar_one_or_none()
+    if completed is None:
+        raise LeaseLost()
+    if checkpoint:
+        checkpoint("before_commit")
 
 
 def retry(engine: Engine, work: dict[str, Any], code: str, *, terminal: bool = False) -> bool:
@@ -387,15 +404,30 @@ def process(
     checkpoint: Callable[[str], None] | None = None,
 ) -> bool:
     try:
-        generation, artifact = _proof(engine, work)
-        body = construction_body(artifact, _ownership(generation, work["index_contract_digest"]))
-        adapter.create_compiled(work["physical_index"], body)
-        if after_create:
-            after_create()
-        # A distinct readback immediately before the durable transition closes the
-        # successful-create/verification race and detects external mutation.
-        adapter.verify_compiled(work["physical_index"], body)
-        finish(engine, work, checkpoint=checkpoint)
+        with worker_transaction(engine, work["tenant_id"]) as connection:
+            # Hold lifecycle and resource locks over creation, including its external
+            # call. A paused obsolete creator cannot recreate a cleaned index.
+            lock_tenant(connection, work["tenant_id"])
+            lock_resource(connection, UUID(str(work["generation_id"])))
+            owned = connection.execute(
+                text(
+                    "SELECT 1 FROM platform.generation_index_construction c WHERE "
+                    + OWNED
+                    + " FOR UPDATE"
+                ),
+                work,
+            ).scalar_one_or_none()
+            if owned is None:
+                raise LeaseLost()
+            generation, artifact = _proof_connection(connection, work)
+            body = construction_body(
+                artifact, _ownership(generation, work["index_contract_digest"])
+            )
+            adapter.create_compiled(work["physical_index"], body)
+            if after_create:
+                after_create()
+            adapter.verify_compiled(work["physical_index"], body)
+            _finish_connection(connection, work, checkpoint)
         return True
     except LeaseLost:
         return False

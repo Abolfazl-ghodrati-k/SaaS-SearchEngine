@@ -54,7 +54,20 @@ def complete_compiled_index(fixture):
     generation = setup_generation(fixture)
     assert request_index(fixture).status_code == 202
     work = take_index_build(fixture)
-    assert compiled_index_construction.process(fixture["worker"], fixture["adapter"], work)
+    succeeded = compiled_index_construction.process(fixture["worker"], fixture["adapter"], work)
+    with fixture["admin"].connect() as connection:
+        diagnostic = (
+            connection.execute(
+                text(
+                    "SELECT status, attempts, last_error_code FROM platform.generation_index_construction "
+                    "WHERE tenant_id=:tenant AND generation_id=:generation"
+                ),
+                {"tenant": fixture["tenants"][0], "generation": generation["generation_id"]},
+            )
+            .mappings()
+            .one()
+        )
+    assert succeeded, dict(diagnostic)
     return generation
 
 

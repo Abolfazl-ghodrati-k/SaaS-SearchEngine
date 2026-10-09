@@ -1,0 +1,29 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--env-file",
+    ".env.example",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "qualification/task18/measurements.compose.yaml",
+    "-f",
+    "qualification/task18/edit.compose.yaml",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "--user",
+    "1000:1000",
+    "-e",
+    "UV_CACHE_DIR=/tmp/uv",
+    "tests",
+    "sh",
+    "-ec",
+    "uv run --no-sync ruff format src/search_platform/infrastructure src/search_platform/configuration/settings.py src/search_platform/main.py src/search_platform/projection/store.py src/search_platform/projection/worker.py src/search_platform/indexing/store.py src/search_platform/indexing/visibility.py src/search_platform/indexing/worker.py src/search_platform/indexing/plan_activation.py src/search_platform/indexing/rollback.py src/search_platform/ingestion/bulk.py src/search_platform/ingestion/worker.py src/search_platform/reconciliation/worker.py src/search_platform/canonical_acceptance/api.py tests/test_trace_export.py qualification/task18\nuv run --no-sync ruff check --fix src tests qualification/task18\nuv run --no-sync mypy"
+  ],
+  "exit_code": 1,
+  "command_runtime_seconds": 20.312186199997086
+}

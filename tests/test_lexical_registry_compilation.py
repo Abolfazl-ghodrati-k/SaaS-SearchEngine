@@ -29,7 +29,7 @@ setup = setup_fixture
 
 
 def compilation(compilation_id="compilation-1", **extra):
-    value = {"compilation_id": compilation_id}
+    value = {"compilation_id": compilation_id, "compiler_version": "1.0"}
     value.update(extra)
     return value
 
@@ -417,10 +417,11 @@ def test_openapi_exposes_closed_compilation_create_read_and_artifact_contract(se
     assert not {
         "tenant_id",
         "registry_semantic_digest",
-        "compiler_version",
         "compiled_semantic_digest",
         "compiled_artifact",
     }.intersection(request["properties"])
+    assert request["properties"]["compiler_version"]["enum"] == ["1.0", "1.1"]
+    assert request["properties"]["compiler_version"]["default"] == "1.1"
     response = components["LexicalRegistryCompilationResponse"]
     assert response["additionalProperties"] is False
     assert {

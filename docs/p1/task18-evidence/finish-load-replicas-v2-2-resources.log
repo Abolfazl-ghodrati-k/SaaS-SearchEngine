@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/capture_resources.py", line 102, in <module>
+    main()
+  File "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/capture_resources.py", line 96, in main
+    output.write(json.dumps(sample()) + "\n")
+                            ^^^^^^^^
+  File "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/capture_resources.py", line 46, in sample
+    database = command(
+               ^^^^^^^^
+  File "/home/babi/Documents/Codes/SaasSearchEngine/qualification/task18/capture_resources.py", line 12, in command
+    result = subprocess.run(args, capture_output=True, text=True, timeout=15)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2116, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/usr/lib/python3.12/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '['docker', 'exec', 'search-platform-test-postgres-1', 'psql', '-U', 'search_admin', '-d', 'search_test', '-At', '-c', "SELECT json_build_object(\n      'database', (SELECT row_to_json(d) FROM (SELECT numbackends,xact_commit,xact_rollback,\n      blks_read,blks_hit,tup_returned,tup_fetched,tup_inserted,tup_updated,tup_deleted,\n      conflicts,temp_files,temp_bytes,deadlocks FROM pg_stat_database WHERE datname='search_test') d),\n      'connections', (SELECT json_agg(d) FROM (SELECT usename,state,wait_event_type,wait_event,\n      count(*) FROM pg_stat_activity WHERE datname='search_test' GROUP BY 1,2,3,4) d),\n      'wal', (SELECT row_to_json(d) FROM (SELECT wal_records,wal_fpi,wal_bytes,wal_buffers_full\n      FROM pg_stat_wal) d), 'current_wal_lsn',pg_current_wal_lsn());"]' timed out after 15 seconds

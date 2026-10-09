@@ -1,0 +1,45 @@
+--- inherited/docs/p1/LEXICAL_REGISTRY.md
++++ final/docs/p1/LEXICAL_REGISTRY.md
+@@ -1,6 +1,29 @@
+ # Configuration-driven lexical registry contract
+ 
+-The lexical registry is a tenant-scoped, source-independent declaration compiled into immutable generation artifacts and executed by `POST /v1/search`. Schema `1.0` is deliberately limited to paths already present in the generic title index document. It is not an OpenSearch mapping or query-DSL passthrough.
++## Task 18 catalog profile grammar
++
++Compiler 1.1 extends the closed field allowlist to the typed catalog paths described
++in [rich catalog](RICH_CATALOG.md). Fields select logical names and capabilities;
++callers cannot submit engine paths or DSL in search requests. Attribute fields require
++`attribute_key`; numeric attributes also require exact `attribute_unit` and
++`attribute_scale`. One key has one kind/unit/scale per registry. Different keys can
++share a typed attribute path without conflating nested values.
++
++Optional `grouping` pins `mode` (`none`, `canonical_group`, or
++`canonical_group_attributes`) and a maximum of eight distinct categorical
++`attribute_keys`. Those keys must be registered categorical fields. Missing or
++multivalued grouping values select singleton fallback. Grouping/key/type/unit/scale
++changes require an independently constructed generation. Optional `replicas` (0–2)
++pins physical index redundancy in compiler 1.1. Historical omitted configuration
++retains zero replicas; redundant generations require green required copies before
++construction/serving qualification. Source registration remains an operator decision.
++
++Historical title and catalog-index-v1 artifacts retain their byte-compatible defaults;
++new extended fields compile to catalog-index-v2. Publication never changes an active
++or retained generation's semantics. Independent rebuild and rollback use each
++artifact's own mapping, analyzer, filter/facet/sort and grouping interpretation.
++
++The lexical registry is a tenant-scoped, source-independent declaration compiled into immutable generation artifacts and executed by `POST /v1/search`. Schema `1.0` admits the closed typed catalog paths described above; historical title artifacts preserve their original field subset. It is not an OpenSearch mapping or query-DSL passthrough.
+ 
+ `POST /v1/lexical-registries/preview` authenticates the tenant, validates the complete candidate atomically, normalizes it, and returns a deterministic digest without persistence. Durable revision publication uses the identical normalization implementation. Neither preview nor publication creates a generation, index, activation, or search-behavior change.
+ 
+@@ -226,7 +249,10 @@
+ existing managed generation workflow. Retained generations/rollback keep their own
+ semantics.
+ 
+-## Task 18 compiled serving amendment — 2026-10-04
++## Historical compiled serving amendment — 2026-10-04
++
++The following section records the earlier title-only capability boundary. The catalog
++profile grammar above supersedes its missing-field and grouping statements.
+ 
+ The [compiled POST search contract](PUBLIC_SEARCH.md) now executes stored searchable
+ fields/weights, item-ID string filters, facets, configured ID ordering and opaque

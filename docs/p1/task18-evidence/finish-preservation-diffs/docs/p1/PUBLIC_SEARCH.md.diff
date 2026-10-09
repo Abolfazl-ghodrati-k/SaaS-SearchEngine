@@ -1,0 +1,88 @@
+--- inherited/docs/p1/PUBLIC_SEARCH.md
++++ final/docs/p1/PUBLIC_SEARCH.md
+@@ -1,4 +1,38 @@
+ # P1 Task 5 public lexical search
++
++## Task 18 rich profile extension
++
++POST search uses only the active generation's immutable compiled artifact. Configured
++fields include brands/models/categories/taxonomies/groups, explicit source priority,
++typed attributes, identifiers, ranking/time signals and correlated offer/inventory
++fields. Typed equals/in/exists/range clauses validate field kinds, numeric units and
++scales, enums and range bounds. Numeric money queries require currency and scale.
++One nested offer predicate governs filtering, sorting, selected offer and offer
++facets, including freshness, availability and fulfillment in extended profiles.
++
++Facets count distinct canonically verified eligible items before presentation grouping;
++arrays are deduplicated per item. Category ancestor and direct membership use distinct
++configured fields. Bucket-window completeness is explicit. Sorts support asc/desc,
++missing last and final item-ID tie-breaking. The selected offer follows min/max of
++the same qualifying offer set, with offer-ID ties.
++
++Grouped requests use the generation's recipe and deterministic representatives. The
++complete admitted PIT universe remains bounded to 1,000 candidates; larger matches
++return an explicit admission error. Opaque durable pages bind generation, profile,
++filters, sorting, grouping, tenant/source, credentials and PIT evaluation time. Each
++replay rechecks canonical item/dependency/offer-set proofs; stale evidence fails closed.
++Cursor lifetime is 120 seconds and each session is at most 2 MiB.
++`SEARCH_CURSOR_LIMIT` defaults to 16 live sessions per source and admits 1–128.
++The source lock enforces this limit atomically. Raising it requires an explicit
++database storage/concurrency budget: the maximum is 256 MiB of session payload
++per source before expiry. Local 100-source pagination load uses 128; ordinary
++deployments retain 16 unless their measured campaign justifies an increase.
++The preserved GET endpoint retains its fixed 20-candidate contract below.
++
++Operator `source_search_policy` controls source admission without changing serving
++ownership. A denied source receives 403 `TRAFFIC_NOT_ADMITTED`; other sources and
++ordinary canonical authority remain independent. This is a local canary control;
++production traffic admission requires the regional deployment qualification.
+ 
+ `GET /v1/search?q=<query>` is the first public search endpoint. It uses the existing bearer credential. Tenant, generation, and physical-index selection are server-owned; they are not accepted as request parameters.
+ 
+@@ -59,7 +93,11 @@
+ The following Task 18 continuation adds a separate compiled request to the same
+ search resource. The GET contract above retains its fixed title semantics.
+ 
+-## Task 18 compiled profile execution — 2026-10-04
++## Historical title-profile execution — 2026-10-04
++
++This section records the inherited title/identifier slice. The current rich profile
++extension above supersedes its statements about missing catalog capabilities;
++its retained title artifact and cursor semantics remain supported.
+ 
+ `POST /v1/search` executes the immutable artifact of the server-selected active
+ managed generation. An unmanaged generation returns `409 COMPILED_PROFILE_REQUIRED`.
+@@ -138,3 +176,33 @@
+ The finite admitted ungrouped profile is explicit. Required richer catalog,
+ same-offer correlation, grouped/offset profiles and complete richer-profile parity
+ remain P1 blockers in the [Task 18 matrix](SEARCH_CATALOG_INGESTION_CAPABILITY_PARITY.md).
++
++## Shared admission budgets (schema 0057)
++
++GET and POST reserve the same database-fenced tenant/global search budget across
++all API replicas. Operator-only `search_budget_policy` defaults to 100 requests/s
++per tenant and 1,000 globally, with one second of token-bucket burst, 16 simultaneous
++tenant reservations and 256 globally. All sources of a tenant share its allowance.
++Runtime roles cannot inspect leases or alter policy; only narrow authenticated
++acquire/release functions are executable by the app. Capacity/rate exhaustion
++returns retryable `429 SEARCH_RATE_OR_CONCURRENCY_LIMIT`; source canary exclusion
++still returns 403 before reservation. Database unavailability closes admission.
++
++A completed or failed request releases its source-private reservation. Abrupt process
++loss retains it conservatively until the five-minute database-clock expiry; the next
++acquisition purges expired reservations under the global fence. Token consumption
++persists after completion, so adding replicas does not increase a tenant's rate.
++A cooperative 30-second request deadline is checked between bounded engine calls and
++canonical proof pages and before returning; an in-flight dependency call may run to
++its own five-second timeout before the deadline is observed. Deployment resource,
++pool and dependency bounds remain necessary. Policies can be reduced for a pilot;
++raising them requires a measured provider capacity/fairness campaign.
++
++Each admitted API search now retains one bounded pooled connection through its
++admission, canonical/PIT/cursor work and release. Admission still commits before
++engine I/O; presentation/cursor storage and release use separate source-fenced
++transactions. Holding the pool slot prevents new admissions from starving searches
++that already own durable reservations, and avoids repeated pool checkout/ping work.
++Canonical mutations retain the existing explicit shared-transaction rule. One-slot
++concurrency, committed acquisition, fresh transaction context, cursor fences and
++lease release are verified together with the richer query regressions.

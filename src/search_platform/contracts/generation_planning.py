@@ -25,7 +25,7 @@ class GenerationPlanResponse(GenerationPlanRequest):
     target_revision: PositiveRevision
     target_semantic_digest: Digest
     compilation_id: str
-    compiler_version: Literal["1.0"]
+    compiler_version: Literal["1.0", "1.1"]
     artifact_schema_version: Literal["1.0"]
     compiled_semantic_digest: Digest
     compatibility_algorithm_version: Literal["serving-1.0"]
@@ -61,14 +61,14 @@ class GenerationConstructionResponse(Contract):
     target_registry_revision: PositiveRevision
     target_registry_semantic_digest: Digest
     compilation_id: str
-    compiler_version: Literal["1.0"]
+    compiler_version: Literal["1.0", "1.1"]
     artifact_schema_version: Literal["1.0"]
     compiled_semantic_digest: Digest
     planning_policy_version: Literal["generation-planning/1.0"]
     planned_transition: Literal["construct_generation"]
     physical_index: str
     schema_version: Literal["title-index-v1"]
-    state: Literal["creating", "building", "active", "retained", "retired"]
+    state: Literal["creating", "building", "active", "retained", "retired", "abandoned"]
     version: PositiveRevision
     epoch: PositiveRevision
     principal_id: str

@@ -1,4 +1,4 @@
-# Bootstrap verification — 2026-09-13
+# Bootstrap verification â€” 2026-09-13
 
 Executed on Windows Docker Desktop 4.77.0, Linux engine 29.5.3, Compose 5.1.4.
 

@@ -1,0 +1,45 @@
+--- inherited/src/search_platform/configuration/lexical_registry_compilation_store.py
++++ final/src/search_platform/configuration/lexical_registry_compilation_store.py
+@@ -1,6 +1,8 @@
+ """Transactional persistence for deterministic lexical registry compilations."""
+ 
++import json
+ from datetime import datetime
++from functools import lru_cache
+ from typing import Any
+ 
+ from sqlalchemy import Connection, Engine, RowMapping, text
+@@ -22,6 +24,16 @@
+ from search_platform.tenancy.authentication import Claims, authenticated_transaction
+ 
+ 
++@lru_cache(maxsize=128)
++def _compiled_registry_digest(configuration: str, compiler: str) -> str:
++    from search_platform.contracts.lexical_registry import NormalizedLexicalRegistry
++
++    # Only pure compilation is cached. Every request still reads and hashes the
++    # exact stored registry/artifact and checks all generation/credential fences.
++    normalized = NormalizedLexicalRegistry.model_validate_json(configuration)
++    return compiled_digest(compile_registry(normalized, compiler))
++
++
+ def _verify_registry(connection: Connection, compilation: RowMapping) -> None:
+     registry = (
+         connection.execute(
+@@ -47,7 +59,15 @@
+     normalized = reconstruct_normalized(registry)
+     if (
+         compilation["compiler_version"] in ("1.0", "1.1")
+-        and compiled_digest(compile_registry(normalized, compilation["compiler_version"]))
++        and _compiled_registry_digest(
++            json.dumps(
++                normalized.model_dump(mode="json"),
++                sort_keys=True,
++                ensure_ascii=False,
++                separators=(",", ":"),
++            ),
++            compilation["compiler_version"],
++        )
+         != compilation["compiled_semantic_digest"]
+     ):
+         raise AcceptanceError(

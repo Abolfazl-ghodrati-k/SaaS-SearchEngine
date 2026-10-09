@@ -1,0 +1,118 @@
+# Render a pinned image and approved endpoint CIDRs before deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-api
+  namespace: search-platform
+spec:
+  replicas: 3
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: search-api
+  template:
+    metadata:
+      labels:
+        app: search-api
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: search-api
+      containers:
+      - name: api
+        image: search-platform-dev:local
+        args:
+        - uvicorn
+        - search_platform.main:app
+        - --host
+        - 0.0.0.0
+        - --port
+        - '8000'
+        - --workers
+        - '8'
+        - --limit-concurrency
+        - '64'
+        - --backlog
+        - '128'
+        - --timeout-graceful-shutdown
+        - '20'
+        envFrom:
+        - secretRef:
+            name: search-runtime
+        env:
+        - name: DATABASE_POOL_SIZE
+          value: '1'
+        - name: OPENSEARCH_VERIFY_CERTS
+          value: 'true'
+        - name: API_ROLE
+          value: search
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            cpu: '4'
+            memory: 1Gi
+          limits:
+            cpu: '4'
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 8000
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 8000
+          periodSeconds: 10
+        volumeMounts:
+        - name: temporary
+          mountPath: /tmp
+      volumes:
+      - name: temporary
+        emptyDir:
+          sizeLimit: 128Mi
+      serviceAccountName: search-platform
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: search-api
+  namespace: search-platform
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: search-api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-api
+  namespace: search-platform
+spec:
+  selector:
+    app: search-api
+  ports:
+  - port: 8000
+    targetPort: 8000

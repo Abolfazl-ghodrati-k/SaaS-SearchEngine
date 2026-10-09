@@ -1,0 +1,99 @@
+{
+  "status": "BLOCKED",
+  "upgrade_installed": false,
+  "user_authorized_upgrade": true,
+  "user_requested_agent_installation": true,
+  "blockers": [
+    {
+      "kind": "administrator-authentication",
+      "command": "sudo -n true",
+      "exit_code": 1,
+      "message": "sudo: a password is required"
+    },
+    {
+      "kind": "official-download-access",
+      "urls": [
+        "https://desktop.docker.com/linux/main/amd64/docker-desktop-amd64.deb",
+        "https://desktop.docker.com/linux/main/amd64/240920/docker-desktop-amd64.deb"
+      ],
+      "http_status": 403,
+      "curl_exit_code": 22,
+      "server_message": "The Amazon CloudFront distribution is configured to block access from your country."
+    },
+    {
+      "kind": "existing-proxy-unavailable",
+      "host": "127.0.0.1",
+      "port": 8086,
+      "curl_exit_code": 7
+    }
+  ],
+  "auto_review_rejected": false,
+  "desktop_restart_performed": false,
+  "candidate": {
+    "version": "4.93.0",
+    "build": "240920",
+    "qualified": false
+  },
+  "new_qualification_runs": {
+    "historical-five": {
+      "status": "not_run",
+      "passed": null,
+      "failed": null,
+      "errors": null,
+      "skipped": null,
+      "warnings": null,
+      "exit_code": null,
+      "runtime_seconds": null
+    },
+    "generation-lifecycle": {
+      "status": "not_run",
+      "passed": null,
+      "failed": null,
+      "errors": null,
+      "skipped": null,
+      "warnings": null,
+      "exit_code": null,
+      "runtime_seconds": null
+    },
+    "full-suite-1": {
+      "status": "not_run",
+      "passed": null,
+      "failed": null,
+      "errors": null,
+      "skipped": null,
+      "warnings": null,
+      "exit_code": null,
+      "runtime_seconds": null
+    },
+    "full-suite-2": {
+      "status": "not_run",
+      "passed": null,
+      "failed": null,
+      "errors": null,
+      "skipped": null,
+      "warnings": null,
+      "exit_code": null,
+      "runtime_seconds": null
+    }
+  },
+  "new_environment_observations": {
+    "idle": "not_run_before_upgrade",
+    "service-only": "not_run_before_upgrade",
+    "transport-latency": "not_run_before_upgrade",
+    "post-run-idle": "not_run_before_upgrade"
+  },
+  "static": {
+    "command": "docker run --rm --entrypoint sh -v \"$PWD:/workspace:ro\" -w /workspace -e PYTHONPYCACHEPREFIX=/tmp/python-cache search-platform-dev:local -c 'ruff format --check . && ruff check . && mypy --cache-dir=/tmp/mypy-cache'",
+    "exit_code": 0,
+    "ruff_format_files": 281,
+    "ruff_check": "passed",
+    "mypy_strict_source_files": 95,
+    "mypy": "passed",
+    "git_diff_check": "passed"
+  },
+  "preservation_summary": {
+    "original-prefix-preserved": 4,
+    "byte-identical": 515
+  },
+  "handoff": "INSTALLATION_HANDOFF.md"
+}

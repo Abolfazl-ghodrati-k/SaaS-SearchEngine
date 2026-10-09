@@ -1,0 +1,96 @@
+2026-10-08 14:58:49.324 UTC [9177] ERROR:  new row violates row-level security policy for table "canonical_item"
+2026-10-08 14:58:49.324 UTC [9177] STATEMENT:  INSERT INTO platform.canonical_item
+	                (placement_bucket,tenant_id,source_id,item_id,incarnation,head_revision,domain_revision,
+	                 metadata,scope_id,authority_generation,scope_epoch,created_at)
+	                VALUES (0,$1,'source','intrusion',$2,1,1,'{}','items',1,1,now())
+2026-10-08 14:58:49.340 UTC [9177] ERROR:  permission denied for table canonical_item
+2026-10-08 14:58:49.340 UTC [9177] STATEMENT:  UPDATE platform.canonical_item SET head_revision=99 WHERE tenant_id=$1
+2026-10-08 14:58:52.713 UTC [9205] ERROR:  permission denied for table mutation_receipt
+2026-10-08 14:58:52.713 UTC [9205] STATEMENT:  DELETE FROM platform.mutation_receipt
+2026-10-08 14:58:52.721 UTC [9205] ERROR:  permission denied for table mutation_journal
+2026-10-08 14:58:52.721 UTC [9205] STATEMENT:  DELETE FROM platform.mutation_journal
+2026-10-08 14:58:52.730 UTC [9205] ERROR:  permission denied for table outbox
+2026-10-08 14:58:52.730 UTC [9205] STATEMENT:  DELETE FROM platform.outbox
+2026-10-08 14:58:52.742 UTC [9205] ERROR:  insert or update on table "canonical_item_b0" violates foreign key constraint "canonical_item_tenant_id_placement_bucket_fkey"
+2026-10-08 14:58:52.742 UTC [9205] DETAIL:  Key is not present in table "tenant".
+2026-10-08 14:58:52.742 UTC [9205] STATEMENT:  INSERT INTO platform.canonical_item
+	                (placement_bucket,tenant_id,source_id,item_id,incarnation,head_revision,domain_revision,
+	                 metadata,scope_id,authority_generation,scope_epoch,created_at)
+	                VALUES (1,$1,'source','new-item',$2,1,1,'{}','items',1,1,now())
+2026-10-08 14:58:53.046 UTC [9207] ERROR:  test commit failure
+2026-10-08 14:58:53.046 UTC [9207] CONTEXT:  PL/pgSQL function platform.reject_commit_922b06ad9aa2413e9bde7fce77b423e7() line 3 at RAISE
+2026-10-08 14:58:53.046 UTC [9207] STATEMENT:  COMMIT
+2026-10-08 14:58:59.738 UTC [9248] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 14:59:07.222 UTC [9304] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 15:00:16.428 UTC [9644] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 15:00:25.041 UTC [27] LOG:  checkpoint starting: time
+2026-10-08 15:01:05.401 UTC [9875] ERROR:  Generation analyzer provenance is immutable
+2026-10-08 15:01:05.401 UTC [9875] CONTEXT:  PL/pgSQL function platform.guard_analyzer_version() line 3 at RAISE
+2026-10-08 15:01:05.401 UTC [9875] STATEMENT:  UPDATE platform.search_generation SET analyzer_version='1.1' WHERE generation_id=$1
+2026-10-08 15:01:13.495 UTC [9918] ERROR:  Retain analyzer 1.1 provenance; downgrade refused
+2026-10-08 15:01:13.495 UTC [9918] CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
+2026-10-08 15:01:13.495 UTC [9918] STATEMENT:  DO $$ BEGIN IF EXISTS (SELECT FROM platform.search_generation WHERE analyzer_version<>'1.0')
+	      OR EXISTS (SELECT FROM platform.lexical_registry_compilation WHERE compiler_version<>'1.0')
+	      OR EXISTS (SELECT FROM platform.serving_baseline WHERE runtime_contract->>'runtime_contract_version'='fixed_catalog_runtime/1.1')
+	      THEN RAISE EXCEPTION 'Retain analyzer 1.1 provenance; downgrade refused'; END IF; END $$
+2026-10-08 15:01:18.720 UTC [27] LOG:  checkpoint complete: wrote 386 buffers (2.4%); 0 WAL file(s) added, 0 removed, 0 recycled; write=53.440 s, sync=0.202 s, total=53.680 s; sync files=299, longest=0.006 s, average=0.001 s; distance=6885 kB, estimate=25187 kB; lsn=3/96D10848, redo lsn=3/95CC3388
+2026-10-08 15:01:18.721 UTC [27] LOG:  checkpoint starting: immediate force wait
+2026-10-08 15:01:18.784 UTC [27] LOG:  checkpoint complete: wrote 308 buffers (1.9%); 0 WAL file(s) added, 1 removed, 0 recycled; write=0.011 s, sync=0.024 s, total=0.064 s; sync files=97, longest=0.014 s, average=0.001 s; distance=16693 kB, estimate=24337 kB; lsn=3/96D10918, redo lsn=3/96D108C0
+2026-10-08 15:01:25.073 UTC [27] LOG:  checkpoint starting: immediate force wait
+2026-10-08 15:01:25.130 UTC [27] LOG:  checkpoint complete: wrote 73 buffers (0.4%); 0 WAL file(s) added, 1 removed, 0 recycled; write=0.012 s, sync=0.014 s, total=0.057 s; sync files=48, longest=0.006 s, average=0.001 s; distance=12838 kB, estimate=23187 kB; lsn=3/9799A288, redo lsn=3/9799A230
+2026-10-08 15:01:46.511 UTC [10106] ERROR:  Index construction generation provenance is incoherent
+2026-10-08 15:01:46.511 UTC [10106] CONTEXT:  PL/pgSQL function platform.guard_generation_index_construction() line 36 at RAISE
+2026-10-08 15:01:46.511 UTC [10106] STATEMENT:  INSERT INTO platform.generation_index_construction
+	              (placement_bucket,tenant_id,generation_id,generation_plan_id,physical_index,
+	               generation_version,generation_epoch,compilation_id,compiler_version,
+	               artifact_schema_version,compiled_semantic_digest,index_contract_digest,
+	               requested_principal_id,requested_source_id,requested_request_id)
+	              VALUES ($1,$2,$3,$4,
+	               $5,99,$6,$7,$8,
+	               $9,$10,$11,'x','x','x')
+2026-10-08 15:01:46.518 UTC [10106] ERROR:  Retain compiled index construction evidence
+2026-10-08 15:01:46.518 UTC [10106] CONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE
+2026-10-08 15:01:46.518 UTC [10106] STATEMENT:  DO $$ BEGIN
+	      IF EXISTS (SELECT FROM platform.generation_index_construction) THEN
+	        RAISE EXCEPTION 'Retain compiled index construction evidence';
+	      END IF; END $$
+2026-10-08 15:01:48.468 UTC [10132] ERROR:  permission denied for table search_request_lease
+2026-10-08 15:01:48.468 UTC [10132] STATEMENT:  SELECT * FROM platform.search_request_lease
+2026-10-08 15:01:48.474 UTC [10132] ERROR:  permission denied for table search_budget_policy
+2026-10-08 15:01:48.474 UTC [10132] STATEMENT:  UPDATE platform.search_budget_policy SET global_capacity=1000
+2026-10-08 15:02:35.392 UTC [10334] ERROR:  permission denied for table tenant
+2026-10-08 15:02:35.392 UTC [10334] STATEMENT:  UPDATE platform.tenant SET placement_bucket = 2 WHERE tenant_id = $1
+2026-10-08 15:02:59.889 UTC [10463] ERROR:  Abandoned generation is terminal
+2026-10-08 15:02:59.889 UTC [10463] CONTEXT:  PL/pgSQL function platform.guard_abandoned_generation() line 3 at RAISE
+2026-10-08 15:02:59.889 UTC [10463] STATEMENT:  UPDATE platform.search_generation SET state='building',version=version+1 WHERE tenant_id=$1 AND generation_id=$2
+2026-10-08 15:03:01.613 UTC [10465] ERROR:  Abandoned generation is terminal
+2026-10-08 15:03:01.613 UTC [10465] CONTEXT:  PL/pgSQL function platform.guard_abandoned_generation() line 3 at RAISE
+2026-10-08 15:03:01.613 UTC [10465] STATEMENT:  UPDATE platform.search_generation SET state='building',version=version+1 WHERE tenant_id=$1 AND generation_id=$2
+2026-10-08 15:03:03.906 UTC [10476] ERROR:  Abandoned generation is terminal
+2026-10-08 15:03:03.906 UTC [10476] CONTEXT:  PL/pgSQL function platform.guard_abandoned_generation() line 3 at RAISE
+2026-10-08 15:03:03.906 UTC [10476] STATEMENT:  UPDATE platform.search_generation SET state='building',version=version+1 WHERE tenant_id=$1 AND generation_id=$2
+2026-10-08 15:03:06.197 UTC [10486] ERROR:  Abandoned generation is terminal
+2026-10-08 15:03:06.197 UTC [10486] CONTEXT:  PL/pgSQL function platform.guard_abandoned_generation() line 3 at RAISE
+2026-10-08 15:03:06.197 UTC [10486] STATEMENT:  UPDATE platform.search_generation SET state='building',version=version+1 WHERE tenant_id=$1 AND generation_id=$2
+2026-10-08 15:03:08.224 UTC [10497] ERROR:  Abandoned generation is terminal
+2026-10-08 15:03:08.224 UTC [10497] CONTEXT:  PL/pgSQL function platform.guard_abandoned_generation() line 3 at RAISE
+2026-10-08 15:03:08.224 UTC [10497] STATEMENT:  UPDATE platform.search_generation SET state='building',version=version+1 WHERE tenant_id=$1 AND generation_id=$2
+2026-10-08 15:03:09.817 UTC [10509] ERROR:  ABANDONMENT_WORKERS_AUTHORITATIVE
+2026-10-08 15:03:09.817 UTC [10509] CONTEXT:  PL/pgSQL function commit_generation_abandonment(text,text,text,text,uuid,uuid,text) line 30 at RAISE
+2026-10-08 15:03:09.817 UTC [10509] STATEMENT:  SELECT platform.commit_generation_abandonment(
+	              $1,$2,$3,$4,$5,$6,$7)
+2026-10-08 15:03:13.345 UTC [10520] ERROR:  ABANDONMENT_TRANSITION_IN_PROGRESS
+2026-10-08 15:03:13.345 UTC [10520] CONTEXT:  PL/pgSQL function commit_generation_abandonment(text,text,text,text,uuid,uuid,text) line 23 at RAISE
+2026-10-08 15:03:13.345 UTC [10520] STATEMENT:  SELECT platform.commit_generation_abandonment(
+	              $1,$2,$3,$4,$5,$6,$7)
+2026-10-08 15:03:24.301 UTC [10583] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 15:03:35.296 UTC [10635] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 15:03:38.797 UTC [10654] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 15:03:42.284 UTC [10674] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 15:03:48.853 UTC [10707] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 15:03:56.811 UTC [10742] LOG:  unexpected EOF on client connection with an open transaction
+2026-10-08 15:04:36.524 UTC [10939] ERROR:  duplicate key value violates unique constraint "one_active_generation"
+2026-10-08 15:04:36.524 UTC [10939] DETAIL:  Key (tenant_id)=(acceptance-001e6fe2-7ecf-4c5d-8102-412377918e4d) already exists.
+2026-10-08 15:04:36.524 UTC [10939] STATEMENT:  UPDATE platform.search_generation
+	                  SET state='active',version=version+1,activated_at=clock_timestamp()
+	                  WHERE tenant_id=$1 AND generation_id=$2

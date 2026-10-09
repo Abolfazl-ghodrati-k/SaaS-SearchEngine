@@ -1,0 +1,25 @@
+time="2026-10-05T09:06:44+03:30" level=warning msg="Found orphan containers (search-platform-qualification-gateway-1, search-platform-qualification-api-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container task18-rebuild-traffic-controller Creating 
+ Container task18-rebuild-traffic-controller Created 
+/app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+INFO:search_platform.requests:http_request request_id=296611d7-0606-4490-aeb0-40324717ebbc route=/v1/search method=POST status=200 duration_ms=363.946
+INFO:search_platform.requests:http_request request_id=a333fc17-e684-4923-88dc-46cf4bcf99ae route=/v1/search method=POST status=200 duration_ms=56.755
+INFO:search_platform.requests:http_request request_id=d0b88c52-acae-4b95-acef-f2156e6fa1a5 route=/v1/search method=POST status=200 duration_ms=46.460
+INFO:search_platform.requests:http_request request_id=44f841fa-31b7-4670-b835-5371ddcc94a1 route=/v1/search method=POST status=200 duration_ms=116.170
+INFO:search_platform.requests:http_request request_id=f79965f6-7ff3-4fe8-a0c2-b0f513b1bedf route=/v1/search method=POST status=200 duration_ms=94.100
+INFO:search_platform.requests:http_request request_id=233d79a0-382a-41ed-8e92-55dd1b8c2357 route=/v1/search method=POST status=200 duration_ms=47.028
+REBUILD_TRAFFIC_READY
+INFO:search_platform.requests:http_request request_id=85127aa3-9512-447c-9c7e-3214c24f0044 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation method=GET status=200 duration_ms=953.641
+INFO:search_platform.requests:http_request request_id=c1d6df50-d2bc-4810-8940-9d251d777089 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=GET status=200 duration_ms=38.920
+Traceback (most recent call last):
+  File "/app/qualification/task18/rebuild_traffic.py", line 190, in <module>
+    main()
+  File "/app/qualification/task18/rebuild_traffic.py", line 136, in main
+    target, activate = profiles.replacement_profile(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_profile_search.py", line 135, in replacement_profile
+    assert response.status_code == 200 and response.json()["status"] == "constructed", (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {"tenant_id":"task18-load-12f3e6f560dd-001","generation_id":"b8b55ab9-a89a-4ea8-9964-ec178766b2bc","generation_plan_id":"plan-2","physical_index":"sp-title-v1-b8b55ab9a89a4ea89964ec178766b2bc","generation_version":1,"generation_epoch":1,"compilation_id":"compilation-2","compiler_version":"1.1","artifact_schema_version":"1.0","compiled_semantic_digest":"sha256:aa523e440c84423b4948a8b122326d3aa88e86ec34717db7744c0fdd25e804ba","index_contract_digest":"sha256:e6c48ee082d9cf24d68042c91edad5019a03be7662321c27b54ed5cedc991dfa","status":"completed","attempts":1,"last_error_code":null,"requested_at":"2026-10-05T05:27:22.850282Z","started_at":"2026-10-05T05:27:22.898746Z","verified_at":"2026-10-05T05:27:23.548662Z","completed_at":"2026-10-05T05:27:23.548663Z","duplicate":false}
+

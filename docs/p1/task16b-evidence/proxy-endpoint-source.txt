@@ -1,0 +1,16 @@
+import os,time,json
+from pathlib import Path
+import httpx
+counts=lambda:{'time':time.time(),'daemon_fds':sum(1 for _ in os.scandir('/proc/291/fd')),'proxy_fds':sum(1 for _ in os.scandir('/proc/229/fd'))}
+rows=[]
+path='/run/guest-services/cri-dockerd-proxy.sock'
+for endpoint in ('/v1.43/info','/v1.43/images/json','/v1.43/containers/json?all=1','/v1.43/containers/json?all=1&filters=%7B%22label%22%3A%7B%22io.kubernetes.docker.type%3Dpodsandbox%22%3Atrue%7D%7D'):
+ for close in (False,):
+  before=counts();started=time.monotonic()
+  with httpx.Client(transport=httpx.HTTPTransport(uds='/proc/229/root'+path),base_url='http://docker',timeout=5,headers={'Connection':'close'} if close else {}) as client:
+   status=[]
+   for i in range(30):status.append(client.get(endpoint).status_code)
+  immediate=counts();time.sleep(2);after=counts()
+  row={'path':path,'endpoint':endpoint,'connection_close':close,'requests':30,'all_200':all(x==200 for x in status),'elapsed_seconds':time.monotonic()-started,'before':before,'immediate':immediate,'after_two_seconds':after}
+  rows.append(row);print(json.dumps(row),flush=True)
+Path('/evidence/proxy-endpoint-reproduction.json').write_text(json.dumps(rows,indent=2)+'\n')

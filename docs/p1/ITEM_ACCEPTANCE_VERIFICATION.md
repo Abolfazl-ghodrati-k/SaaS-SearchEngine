@@ -1,4 +1,4 @@
-# Item acceptance verification — 2026-09-13
+# Item acceptance verification â€” 2026-09-13
 
 Executed against the real Compose PostgreSQL 17 instance with migration `0002`, using the restricted application role for requests and administrator access only for provisioning/cleanup and test failure injection.
 

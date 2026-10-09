@@ -1,0 +1,89 @@
+{
+  "at_utc": "2026-10-09T06:10:08.748423+00:00",
+  "scope": "Reanalysis of existing failed local rollback traffic; no new capacity run",
+  "sources": [
+    {
+      "path": "docs/p1/task18-evidence/finish-rollback-continuation-traffic/requests.jsonl",
+      "sha256": "fe126b0f080290663a2c4633d1107a9cfb70ffd4a0d6b6cd78982fa3c17f7127"
+    },
+    {
+      "path": "docs/p1/task18-evidence/finish-rollback-continuation-traffic-resources.jsonl",
+      "sha256": "453351d4a70241c2d7eef270d3102e5744c170a03fd97d3389c8c0def82bf1e6"
+    },
+    {
+      "path": "docs/p1/task18-evidence/finish-rollback-continuation-traffic/summary.json",
+      "sha256": "b4d21520ce7e7ef8c9af10cdb2a159b82e288fab339bb3455a9fdda5fca9bef5"
+    }
+  ],
+  "requests": 30000,
+  "status_code_counts": {
+    "200:None": 1966,
+    "0:TimeoutError": 18980,
+    "503:LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED": 9054
+  },
+  "by_operation": {
+    "lexical": {
+      "200:None": 350,
+      "0:TimeoutError": 3113,
+      "503:LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED": 1537
+    },
+    "filtered": {
+      "200:None": 390,
+      "0:TimeoutError": 3120,
+      "503:LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED": 1490
+    },
+    "price_sort": {
+      "200:None": 354,
+      "0:TimeoutError": 3156,
+      "503:LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED": 1490
+    },
+    "faceted": {
+      "200:None": 337,
+      "0:TimeoutError": 3135,
+      "503:LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED": 1528
+    },
+    "grouped": {
+      "200:None": 338,
+      "0:TimeoutError": 3131,
+      "503:LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED": 1531
+    },
+    "pagination": {
+      "200:None": 197,
+      "0:TimeoutError": 3325,
+      "503:LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED": 1478
+    }
+  },
+  "resource_samples": 31,
+  "samples_without_task18_controller": 31,
+  "captured_cpu_percent_by_role": {
+    "search-platform-qualification-gateway-1": {
+      "samples": 31,
+      "mean": 59.207741935483874,
+      "max": 71.81
+    },
+    "search-platform-qualification-api-1": {
+      "samples": 31,
+      "mean": 252.26258064516128,
+      "max": 282.82
+    },
+    "search-platform-test-postgres-1": {
+      "samples": 31,
+      "mean": 181.93903225806451,
+      "max": 203.48
+    },
+    "search-platform-test-opensearch-1": {
+      "samples": 31,
+      "mean": 189.3241935483871,
+      "max": 290.14
+    }
+  },
+  "sum_of_captured_role_cpu_mean_percent": 682.7335483870968,
+  "interpretation": [
+    "The observed 503 codes are LOCAL_LOAD_GATEWAY_CAPACITY_EXCEEDED; status 0 records are client TimeoutError.",
+    "The controller and its four persistent consumers were absent from all 31 historical resource samples; resource envelope is incomplete.",
+    "The request outcomes show timeouts and gateway saturation; the precise causal bottleneck cannot be proved from incomplete resource data.",
+    "Historical missing controller measurements cannot be reconstructed; no regional capacity claim is made."
+  ],
+  "capacity_verdict": "FAIL_UNCHANGED",
+  "remediation": "Sampler now selects task18 controllers, records every selected role cgroup, guards empty selection and records command timeouts at unchanged 15-second deadline."
+}

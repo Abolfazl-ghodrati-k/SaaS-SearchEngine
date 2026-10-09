@@ -1,0 +1,936 @@
+ Container search-platform-tests-run-6a481646923a Creating 
+ Container search-platform-tests-run-6a481646923a Created 
+FFFFFFFFFFFFFFFFFFFFFFFFF...F..FF..............F                         [100%]
+=================================== FAILURES ===================================
+____ test_stale_validation_recovers_same_generation_with_immutable_evidence ____
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-5fc70577-f3c5-49ae-90ed-6a2588c6e4ee', 'acceptance-ef953efb-7d22-4003-aac6-cfd335ce13aa'], ...}
+
+    def test_stale_validation_recovers_same_generation_with_immutable_evidence(indexing):
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-5fc70577-f3c5-49ae-90ed-6a2588c6e4ee', 'acceptance-ef953efb-7d22-4003-aac6-cfd335ce13aa'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_____ test_mutation_during_recovery_requires_c3_and_old_d_cannot_authorize _____
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-19236c19-f3ce-490d-890a-d93af3a9e8d1', 'acceptance-c70aeb2c-eb4e-4ba1-9f6f-ca32fe367701'], ...}
+
+    def test_mutation_during_recovery_requires_c3_and_old_d_cannot_authorize(indexing):
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-19236c19-f3ce-490d-890a-d93af3a9e8d1', 'acceptance-c70aeb2c-eb4e-4ba1-9f6f-ca32fe367701'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+___________ test_new_pending_and_failed_validation_never_falls_back ____________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-ee0ce629-af22-4691-9b94-8623490084c1', 'acceptance-635802f5-a554-4799-aa2f-5b1951b026e9'], ...}
+
+    def test_new_pending_and_failed_validation_never_falls_back(indexing):
+>       _, _ = pass_validation(indexing)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-ee0ce629-af22-4691-9b94-8623490084c1', 'acceptance-635802f5-a554-4799-aa2f-5b1951b026e9'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+________ test_concurrent_creation_retry_identity_and_cross_tenant_reads ________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-6889bf5e-59be-4f0b-ab58-7883f7689f17', 'acceptance-ca91c576-f323-4d56-8da4-b6beb934bf3b'], ...}
+
+    def test_concurrent_creation_retry_identity_and_cross_tenant_reads(indexing):
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-6889bf5e-59be-4f0b-ab58-7883f7689f17', 'acceptance-ca91c576-f323-4d56-8da4-b6beb934bf3b'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_____________ test_terminal_plan_drift_refuses_recovery[authority] _____________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-4727b8eb-9005-4eb7-b528-50c8a052f073', 'acceptance-7861779e-8971-43a2-92b2-cf854dcae591'], ...}
+change = 'authority'
+
+    @pytest.mark.parametrize("change", ["authority", "scope", "placement", "topology", "serving"])
+    def test_terminal_plan_drift_refuses_recovery(indexing, change):
+        if change == "topology":
+            from test_plan_generation_catchup import complete_plan_rebuild, request_catchup
+    
+            complete_plan_rebuild(indexing)
+            assert request_catchup(indexing).status_code == 202
+            assert finish_catchup(indexing) == "caught_up"
+        else:
+>           pass_validation(indexing)
+
+tests/test_generation_recovery.py:234: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-4727b8eb-9005-4eb7-b528-50c8a052f073', 'acceptance-7861779e-8971-43a2-92b2-cf854dcae591'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_______________ test_terminal_plan_drift_refuses_recovery[scope] _______________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-43d45ed5-dd60-4348-8a3a-13a8eb6ba9dc', 'acceptance-eaa84968-a18b-46c1-a6c0-bbb41652f0bb'], ...}
+change = 'scope'
+
+    @pytest.mark.parametrize("change", ["authority", "scope", "placement", "topology", "serving"])
+    def test_terminal_plan_drift_refuses_recovery(indexing, change):
+        if change == "topology":
+            from test_plan_generation_catchup import complete_plan_rebuild, request_catchup
+    
+            complete_plan_rebuild(indexing)
+            assert request_catchup(indexing).status_code == 202
+            assert finish_catchup(indexing) == "caught_up"
+        else:
+>           pass_validation(indexing)
+
+tests/test_generation_recovery.py:234: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-43d45ed5-dd60-4348-8a3a-13a8eb6ba9dc', 'acceptance-eaa84968-a18b-46c1-a6c0-bbb41652f0bb'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_____________ test_terminal_plan_drift_refuses_recovery[placement] _____________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a160d08b-39dc-4c48-8384-b46dc483d33c', 'acceptance-eb0a43d6-6040-4ef1-b55a-81fd448e0587'], ...}
+change = 'placement'
+
+    @pytest.mark.parametrize("change", ["authority", "scope", "placement", "topology", "serving"])
+    def test_terminal_plan_drift_refuses_recovery(indexing, change):
+        if change == "topology":
+            from test_plan_generation_catchup import complete_plan_rebuild, request_catchup
+    
+            complete_plan_rebuild(indexing)
+            assert request_catchup(indexing).status_code == 202
+            assert finish_catchup(indexing) == "caught_up"
+        else:
+>           pass_validation(indexing)
+
+tests/test_generation_recovery.py:234: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a160d08b-39dc-4c48-8384-b46dc483d33c', 'acceptance-eb0a43d6-6040-4ef1-b55a-81fd448e0587'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_____________ test_terminal_plan_drift_refuses_recovery[topology] ______________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-f1593d0b-d1b0-43b4-958d-2ccb89404735', 'acceptance-3d2259a1-240f-480f-9dd9-f07216bc547b'], ...}
+change = 'topology'
+
+    @pytest.mark.parametrize("change", ["authority", "scope", "placement", "topology", "serving"])
+    def test_terminal_plan_drift_refuses_recovery(indexing, change):
+        if change == "topology":
+            from test_plan_generation_catchup import complete_plan_rebuild, request_catchup
+    
+            complete_plan_rebuild(indexing)
+            assert request_catchup(indexing).status_code == 202
+>           assert finish_catchup(indexing) == "caught_up"
+E           AssertionError: assert 'failed' == 'caught_up'
+E             
+E             - caught_up
+E             + failed
+
+tests/test_generation_recovery.py:232: AssertionError
+______________ test_terminal_plan_drift_refuses_recovery[serving] ______________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-8fb97bfe-c440-4321-ad0c-c036dd063497', 'acceptance-18de98ee-fbe5-4137-a85e-b11eb537ac31'], ...}
+change = 'serving'
+
+    @pytest.mark.parametrize("change", ["authority", "scope", "placement", "topology", "serving"])
+    def test_terminal_plan_drift_refuses_recovery(indexing, change):
+        if change == "topology":
+            from test_plan_generation_catchup import complete_plan_rebuild, request_catchup
+    
+            complete_plan_rebuild(indexing)
+            assert request_catchup(indexing).status_code == 202
+            assert finish_catchup(indexing) == "caught_up"
+        else:
+>           pass_validation(indexing)
+
+tests/test_generation_recovery.py:234: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-8fb97bfe-c440-4321-ad0c-c036dd063497', 'acceptance-18de98ee-fbe5-4137-a85e-b11eb537ac31'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+________________ test_recovery_stale_worker_and_lease_takeover _________________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-65e9ec6a-317c-4e19-8254-614acfe79914', 'acceptance-05eac179-f9ea-42a7-960d-7713e7ba6eb5'], ...}
+
+    def test_recovery_stale_worker_and_lease_takeover(indexing):
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:272: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-65e9ec6a-317c-4e19-8254-614acfe79914', 'acceptance-05eac179-f9ea-42a7-960d-7713e7ba6eb5'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_________ test_closed_attempt_schemas_and_mismatching_idempotency_key __________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a1defdb6-4ad1-4483-bead-5a01debbffd9', 'acceptance-5d7a814d-ed20-43c4-9fce-8d96d51957bc'], ...}
+
+    def test_closed_attempt_schemas_and_mismatching_idempotency_key(indexing):
+>       pass_validation(indexing)
+
+tests/test_generation_recovery.py:302: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a1defdb6-4ad1-4483-bead-5a01debbffd9', 'acceptance-5d7a814d-ed20-43c4-9fce-8d96d51957bc'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_ test_mutation_after_activation_request_recovers_with_new_activation_evidence _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-0a0a1884-0031-4bab-9cfa-96546c2427e4', 'acceptance-69923fd1-2695-4543-a893-392789c11f60'], ...}
+
+    def test_mutation_after_activation_request_recovers_with_new_activation_evidence(indexing):
+        from test_plan_generation_activation import get_activation
+    
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:330: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-0a0a1884-0031-4bab-9cfa-96546c2427e4', 'acceptance-69923fd1-2695-4543-a893-392789c11f60'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_ test_real_attempt_creation_crashes_preserve_history_and_retry_identity[before_commit-catchup] _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a60c9e4e-0a0b-4cde-b734-1c79fb10d4e7', 'acceptance-96a5c341-89ab-47a8-9e9c-f692d5b74a17'], ...}
+kind = 'catchup', stage = 'before_commit'
+
+    @pytest.mark.parametrize("kind", ["catchup", "validation"])
+    @pytest.mark.parametrize("stage", ["before_commit", "after_commit"])
+    def test_real_attempt_creation_crashes_preserve_history_and_retry_identity(indexing, kind, stage):
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a60c9e4e-0a0b-4cde-b734-1c79fb10d4e7', 'acceptance-96a5c341-89ab-47a8-9e9c-f692d5b74a17'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_ test_real_attempt_creation_crashes_preserve_history_and_retry_identity[before_commit-validation] _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-0c6c392c-c717-4aad-8de5-3e97d987b20a', 'acceptance-46658c82-27e6-46c8-b5ff-1d8f8c853928'], ...}
+kind = 'validation', stage = 'before_commit'
+
+    @pytest.mark.parametrize("kind", ["catchup", "validation"])
+    @pytest.mark.parametrize("stage", ["before_commit", "after_commit"])
+    def test_real_attempt_creation_crashes_preserve_history_and_retry_identity(indexing, kind, stage):
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-0c6c392c-c717-4aad-8de5-3e97d987b20a', 'acceptance-46658c82-27e6-46c8-b5ff-1d8f8c853928'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_ test_real_attempt_creation_crashes_preserve_history_and_retry_identity[after_commit-catchup] _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-449b9b46-035e-4268-b114-7a1792564806', 'acceptance-f1975dce-d86a-46df-89dd-7a034ca949cd'], ...}
+kind = 'catchup', stage = 'after_commit'
+
+    @pytest.mark.parametrize("kind", ["catchup", "validation"])
+    @pytest.mark.parametrize("stage", ["before_commit", "after_commit"])
+    def test_real_attempt_creation_crashes_preserve_history_and_retry_identity(indexing, kind, stage):
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-449b9b46-035e-4268-b114-7a1792564806', 'acceptance-f1975dce-d86a-46df-89dd-7a034ca949cd'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_ test_real_attempt_creation_crashes_preserve_history_and_retry_identity[after_commit-validation] _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-70986471-79e8-4ead-8646-a85c29c0b1e7', 'acceptance-c4c2ef0c-c33f-41eb-bfcb-1dc47da2d2ec'], ...}
+kind = 'validation', stage = 'after_commit'
+
+    @pytest.mark.parametrize("kind", ["catchup", "validation"])
+    @pytest.mark.parametrize("stage", ["before_commit", "after_commit"])
+    def test_real_attempt_creation_crashes_preserve_history_and_retry_identity(indexing, kind, stage):
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-70986471-79e8-4ead-8646-a85c29c0b1e7', 'acceptance-c4c2ef0c-c33f-41eb-bfcb-1dc47da2d2ec'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+____ test_real_catchup_crash_lease_takeover_and_atomic_completion[enqueue] _____
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-31bd86c6-95ff-4896-90e5-1ca8f388c017', 'acceptance-9ee6be10-3b89-4b9a-8977-c09f6f52fc23'], ...}
+stage = 'enqueue'
+
+    @pytest.mark.parametrize("stage", ["enqueue", "completion"])
+    def test_real_catchup_crash_lease_takeover_and_atomic_completion(indexing, stage):
+        from test_plan_generation_catchup import make_catchup_due
+    
+        from search_platform.indexing.store import claim as claim_index
+        from search_platform.indexing.store import process as process_index
+    
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:435: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-31bd86c6-95ff-4896-90e5-1ca8f388c017', 'acceptance-9ee6be10-3b89-4b9a-8977-c09f6f52fc23'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+___ test_real_catchup_crash_lease_takeover_and_atomic_completion[completion] ___
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-155e2a09-a004-4a22-acee-30dcb46cb5d6', 'acceptance-16581a18-4cbf-4dce-bd29-a17e69fc26f1'], ...}
+stage = 'completion'
+
+    @pytest.mark.parametrize("stage", ["enqueue", "completion"])
+    def test_real_catchup_crash_lease_takeover_and_atomic_completion(indexing, stage):
+        from test_plan_generation_catchup import make_catchup_due
+    
+        from search_platform.indexing.store import claim as claim_index
+        from search_platform.indexing.store import process as process_index
+    
+>       generation, created = pass_validation(indexing)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:435: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-155e2a09-a004-4a22-acee-30dcb46cb5d6', 'acceptance-16581a18-4cbf-4dce-bd29-a17e69fc26f1'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_ test_real_validation_completion_crash_keeps_result_unpublished_until_takeover _
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-af983d35-85c9-4b8e-8781-888e035cfb48', 'acceptance-0c642cee-61eb-4650-b594-56b3c6a14937'], ...}
+
+    def test_real_validation_completion_crash_keeps_result_unpublished_until_takeover(indexing):
+        from test_plan_generation_validation import step_validation
+    
+>       pass_validation(indexing)
+
+tests/test_generation_recovery.py:467: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-af983d35-85c9-4b8e-8781-888e035cfb48', 'acceptance-0c642cee-61eb-4650-b594-56b3c6a14937'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_____ test_same_boundary_new_attempt_cannot_reuse_old_validation_or_worker _____
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a0ea5c66-baf8-4afb-b7e2-a66a504ac767', 'acceptance-d1ae9430-5455-45d8-8e73-63ae2628a247'], ...}
+
+    def test_same_boundary_new_attempt_cannot_reuse_old_validation_or_worker(indexing):
+        from test_plan_generation_validation import ready_generation, request_validation
+    
+>       generation, _ = ready_generation(indexing)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:492: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a0ea5c66-baf8-4afb-b7e2-a66a504ac767', 'acceptance-d1ae9430-5455-45d8-8e73-63ae2628a247'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_____________ test_concurrent_distinct_successors_have_one_winner ______________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-66badcac-ffbf-4983-96bd-124879e1dd19', 'acceptance-0e8451a4-460e-4557-a5a7-9e7063fd2d12'], ...}
+
+    def test_concurrent_distinct_successors_have_one_winner(indexing):
+>       pass_validation(indexing)
+
+tests/test_generation_recovery.py:527: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-66badcac-ffbf-4983-96bd-124879e1dd19', 'acceptance-0e8451a4-460e-4557-a5a7-9e7063fd2d12'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+________ test_recovering_candidate_preserves_existing_serving_authority ________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-50d10245-0e77-4ecb-b338-536489657ed6', 'acceptance-ff0f3438-f88f-4122-951c-40f188fb850f'], ...}
+
+    def test_recovering_candidate_preserves_existing_serving_authority(indexing):
+        from test_mutation_lifecycle import canonical
+        from test_plan_generation_activation import pass_legacy_replacement_validation
+    
+        from search_platform.indexing.store import claim as claim_index
+        from search_platform.indexing.store import process as process_index
+        from search_platform.search.service import resolve_active_generation
+    
+>       previous, generation = pass_legacy_replacement_validation(indexing)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery.py:546: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-50d10245-0e77-4ecb-b338-536489657ed6', 'acceptance-ff0f3438-f88f-4122-951c-40f188fb850f'], ...}
+
+    def pass_legacy_replacement_validation(fixture):
+        previous, _ = legacy_inputs(fixture)
+        mutate_and_project(fixture, None)
+        while work := claim_index(fixture["worker"], fixture["tenants"][0], "legacy-index"):
+            assert process_index(fixture["worker"], fixture["adapter"], work)
+        assert create_plan(fixture).status_code == 201
+        generation = construct(fixture).json()
+        assert request_index(fixture).status_code == 202
+        assert compiled_index_construction.process(
+            fixture["worker"], fixture["adapter"], take_index(fixture)
+        )
+        assert request_rebuild(fixture).status_code == 202
+        for _ in range(8):
+            state = rebuild.process(
+                fixture["worker"], take_rebuild(fixture), adapter=fixture["adapter"]
+            )
+            while work := claim_index(fixture["worker"], fixture["tenants"][0], "rebuild-index"):
+                assert process_index(fixture["worker"], fixture["adapter"], work)
+            if state == "rebuilt":
+                break
+            make_rebuild_due(fixture)
+        assert state == "rebuilt"
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_activation.py:93: AssertionError
+___ test_revoked_controller_cannot_complete_recovery_or_activation[catchup] ____
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-7c14aa3c-fde1-4581-93f6-6f1b66e7616a', 'acceptance-70cb281d-26e3-461b-b658-7f088f7cc0fe'], ...}
+phase = 'catchup'
+
+    @pytest.mark.parametrize("phase", ["catchup", "validation", "activation"])
+    def test_revoked_controller_cannot_complete_recovery_or_activation(indexing, phase):
+>       pass_validation(indexing)
+
+tests/test_generation_recovery.py:584: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-7c14aa3c-fde1-4581-93f6-6f1b66e7616a', 'acceptance-70cb281d-26e3-461b-b658-7f088f7cc0fe'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+__ test_revoked_controller_cannot_complete_recovery_or_activation[validation] __
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-68c4cf45-c1a2-49f0-92e2-3d0f76585894', 'acceptance-0290ebab-ea25-4abb-ac70-8ef37d17159c'], ...}
+phase = 'validation'
+
+    @pytest.mark.parametrize("phase", ["catchup", "validation", "activation"])
+    def test_revoked_controller_cannot_complete_recovery_or_activation(indexing, phase):
+>       pass_validation(indexing)
+
+tests/test_generation_recovery.py:584: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-68c4cf45-c1a2-49f0-92e2-3d0f76585894', 'acceptance-0290ebab-ea25-4abb-ac70-8ef37d17159c'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+__ test_revoked_controller_cannot_complete_recovery_or_activation[activation] __
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-cbbbd10e-80be-4e96-8739-6e9d65cc6393', 'acceptance-eca48ecc-3dbb-4945-9655-b72e9d4d5469'], ...}
+phase = 'activation'
+
+    @pytest.mark.parametrize("phase", ["catchup", "validation", "activation"])
+    def test_revoked_controller_cannot_complete_recovery_or_activation(indexing, phase):
+>       pass_validation(indexing)
+
+tests/test_generation_recovery.py:584: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-cbbbd10e-80be-4e96-8739-6e9d65cc6393', 'acceptance-eca48ecc-3dbb-4945-9655-b72e9d4d5469'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_________ test_never_served_abandonment_and_managed_cleanup[caught_up] _________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-a624080a-a2ac-4c67-8136-e761390937c5', 'acceptance-6b3c2e1e-2ae1-420f-90bf-096435472332'], ...}
+phase = 'caught_up'
+
+    @pytest.mark.parametrize(
+        "phase", ["constructed", "prepared", "rebuilt", "caught_up", "failed_recovery"]
+    )
+    def test_never_served_abandonment_and_managed_cleanup(indexing, phase):
+        if phase == "constructed":
+            target = setup_generation(indexing)
+        elif phase == "prepared":
+            target = complete_compiled_index(indexing)
+        else:
+            target = complete_plan_rebuild(indexing)
+            if phase in ("caught_up", "failed_recovery"):
+                assert request_catchup(indexing).status_code == 202
+                if phase == "caught_up":
+>                   assert finish_catchup(indexing) == "caught_up"
+E                   AssertionError: assert 'failed' == 'caught_up'
+E                     
+E                     - caught_up
+E                     + failed
+
+tests/test_generation_abandonment.py:56: AssertionError
+_______ test_abandonment_rejects_activating_active_and_rollback_relevant _______
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-5242ec6a-d13d-4669-b1e1-5e12212924dc', 'acceptance-7a1f4e44-45fa-4401-a66e-c67c92fb5743'], ...}
+
+    def test_abandonment_rejects_activating_active_and_rollback_relevant(indexing):
+>       target, _ = pass_validation(indexing)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_abandonment.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-5242ec6a-d13d-4669-b1e1-5e12212924dc', 'acceptance-7a1f4e44-45fa-4401-a66e-c67c92fb5743'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+_______ test_retained_generation_uses_retirement_and_cannot_be_abandoned _______
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-c92939c8-be84-4bde-80c4-78fba6390a9a', 'acceptance-8b35acfc-fa93-4554-bf1e-da95c1c1b9bd'], ...}
+
+    def test_retained_generation_uses_retirement_and_cannot_be_abandoned(indexing):
+>       target, _, _ = retained_target(indexing)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_abandonment.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_generation_rollback.py:39: in retained_target
+    target, created = pass_validation(fixture)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-c92939c8-be84-4bde-80c4-78fba6390a9a', 'acceptance-8b35acfc-fa93-4554-bf1e-da95c1c1b9bd'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+___________ test_downgrade_refuses_recovery_and_abandonment_history ____________
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-33273fb1-1327-4fb1-b6b8-118a82c7bea1', 'acceptance-eafa1e89-4ae0-47ef-b2c2-d8d3b491e1e9'], ...}
+
+    def test_downgrade_refuses_recovery_and_abandonment_history(indexing):
+        from test_generation_abandonment import abandon
+        from test_generation_recovery import converge, create_c
+        from test_plan_generation_activation import pass_validation
+        from test_plan_generation_catchup import get_catchup
+    
+>       target, _ = pass_validation(indexing)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_generation_recovery_migrations.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_plan_generation_activation.py:64: in pass_validation
+    generation, created = ready_generation(fixture)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-33273fb1-1327-4fb1-b6b8-118a82c7bea1', 'acceptance-eafa1e89-4ae0-47ef-b2c2-d8d3b491e1e9'], ...}
+
+    def ready_generation(fixture):
+        created = mutate_and_project(fixture, None)
+        generation = complete_plan_rebuild(fixture)
+        assert request_catchup(fixture).status_code == 202
+>       assert finish_catchup(fixture) == "caught_up"
+E       AssertionError: assert 'failed' == 'caught_up'
+E         
+E         - caught_up
+E         + failed
+
+tests/test_plan_generation_validation.py:90: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_generation_recovery.py::test_stale_validation_recovers_same_generation_with_immutable_evidence
+FAILED tests/test_generation_recovery.py::test_mutation_during_recovery_requires_c3_and_old_d_cannot_authorize
+FAILED tests/test_generation_recovery.py::test_new_pending_and_failed_validation_never_falls_back
+FAILED tests/test_generation_recovery.py::test_concurrent_creation_retry_identity_and_cross_tenant_reads
+FAILED tests/test_generation_recovery.py::test_terminal_plan_drift_refuses_recovery[authority]
+FAILED tests/test_generation_recovery.py::test_terminal_plan_drift_refuses_recovery[scope]
+FAILED tests/test_generation_recovery.py::test_terminal_plan_drift_refuses_recovery[placement]
+FAILED tests/test_generation_recovery.py::test_terminal_plan_drift_refuses_recovery[topology]
+FAILED tests/test_generation_recovery.py::test_terminal_plan_drift_refuses_recovery[serving]
+FAILED tests/test_generation_recovery.py::test_recovery_stale_worker_and_lease_takeover
+FAILED tests/test_generation_recovery.py::test_closed_attempt_schemas_and_mismatching_idempotency_key
+FAILED tests/test_generation_recovery.py::test_mutation_after_activation_request_recovers_with_new_activation_evidence
+FAILED tests/test_generation_recovery.py::test_real_attempt_creation_crashes_preserve_history_and_retry_identity[before_commit-catchup]
+FAILED tests/test_generation_recovery.py::test_real_attempt_creation_crashes_preserve_history_and_retry_identity[before_commit-validation]
+FAILED tests/test_generation_recovery.py::test_real_attempt_creation_crashes_preserve_history_and_retry_identity[after_commit-catchup]
+FAILED tests/test_generation_recovery.py::test_real_attempt_creation_crashes_preserve_history_and_retry_identity[after_commit-validation]
+FAILED tests/test_generation_recovery.py::test_real_catchup_crash_lease_takeover_and_atomic_completion[enqueue]
+FAILED tests/test_generation_recovery.py::test_real_catchup_crash_lease_takeover_and_atomic_completion[completion]
+FAILED tests/test_generation_recovery.py::test_real_validation_completion_crash_keeps_result_unpublished_until_takeover
+FAILED tests/test_generation_recovery.py::test_same_boundary_new_attempt_cannot_reuse_old_validation_or_worker
+FAILED tests/test_generation_recovery.py::test_concurrent_distinct_successors_have_one_winner
+FAILED tests/test_generation_recovery.py::test_recovering_candidate_preserves_existing_serving_authority
+FAILED tests/test_generation_recovery.py::test_revoked_controller_cannot_complete_recovery_or_activation[catchup]
+FAILED tests/test_generation_recovery.py::test_revoked_controller_cannot_complete_recovery_or_activation[validation]
+FAILED tests/test_generation_recovery.py::test_revoked_controller_cannot_complete_recovery_or_activation[activation]
+FAILED tests/test_generation_abandonment.py::test_never_served_abandonment_and_managed_cleanup[caught_up]
+FAILED tests/test_generation_abandonment.py::test_abandonment_rejects_activating_active_and_rollback_relevant
+FAILED tests/test_generation_abandonment.py::test_retained_generation_uses_retirement_and_cannot_be_abandoned
+FAILED tests/test_generation_recovery_migrations.py::test_downgrade_refuses_recovery_and_abandonment_history
+29 failed, 19 passed, 2 warnings in 99.80s (0:01:39)
+
