@@ -5,12 +5,13 @@ import sys
 import time
 
 import httpx
+from generation_test_support import prepare_legacy_fixture as prepare
 from pydantic import SecretStr
 from sqlalchemy import create_engine, text
 from test_acceptance import body
 
 from search_platform.configuration.settings import Settings
-from search_platform.indexing.generations import create, prepare, seed
+from search_platform.indexing.generations import create, seed
 from search_platform.indexing.store import claim, process
 from search_platform.infrastructure.database import build_engine
 from search_platform.infrastructure.local_provision import issue_token, provision

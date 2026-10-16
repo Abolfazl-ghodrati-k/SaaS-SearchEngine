@@ -14,6 +14,7 @@ from test_compiled_index_construction import setup_generation
 from test_generation_cleanup import expire, owned_body, request_cleanup, row, take
 from test_generation_retirement import claims, states
 from test_generation_rollback import retained_target
+from test_indexing import create_fixture_index, delete_fixture_indexes
 from test_indexing import indexing as indexing
 from test_lexical_registry import headers
 from test_plan_generation_activation import pass_validation, request_activation, take_activation
@@ -144,8 +145,8 @@ def test_abandoned_cleanup_rejects_replacement_index_and_keeps_evidence(indexing
 
     assert not cleanup.process(indexing["worker"], indexing["adapter"], work, checkpoint=stop)
     assert row(indexing)["index_uuid"]
-    indexing["adapter"].request("DELETE", f"/{target['physical_index']}").raise_for_status()
-    indexing["adapter"].request("PUT", f"/{target['physical_index']}", json=body).raise_for_status()
+    delete_fixture_indexes(indexing["adapter"], [UUID(target["generation_id"])])
+    create_fixture_index(indexing["adapter"], target["physical_index"], body)
     expire(indexing)
     assert not cleanup.process(indexing["worker"], indexing["adapter"], take(indexing))
     assert row(indexing)["status"] == "failed"

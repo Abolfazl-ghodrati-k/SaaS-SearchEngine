@@ -1,0 +1,66 @@
+{
+  "input": "docs/p1/pilot-evidence/20261009-pilot/remediation/catalog-fields-s5000-v25b-s3-preparation.json",
+  "input_sha256": "6513f1377624f543a554fed32c9a419bd27d780ce59bac407f5172366e1110f0",
+  "typed_equivalence": true,
+  "timed_comparisons": 180,
+  "rows_per_comparison": 5000,
+  "controlled_equivalence_cases": 30,
+  "scope": "Codec-independent field assembly microbenchmark, first5000 current active products per tenant; concurrent S3 preparation; not HTTP/load qualification",
+  "medians": [
+    {
+      "tenant": "pilot-20261009-pilot-pars",
+      "grouping": null,
+      "median_ms": {
+        "before": 77.62523199198768,
+        "candidate": 45.30027901637368
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-pars",
+      "grouping": {
+        "mode": "none"
+      },
+      "median_ms": {
+        "before": 112.71628300892189,
+        "candidate": 80.02350199967623
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-aria",
+      "grouping": null,
+      "median_ms": {
+        "before": 74.36828600475565,
+        "candidate": 43.13703899970278
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-aria",
+      "grouping": {
+        "mode": "none"
+      },
+      "median_ms": {
+        "before": 104.92772600264288,
+        "candidate": 72.15967899537645
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-khaneh",
+      "grouping": null,
+      "median_ms": {
+        "before": 78.82801699452102,
+        "candidate": 47.235108009772375
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-khaneh",
+      "grouping": {
+        "mode": "none"
+      },
+      "median_ms": {
+        "before": 95.63809001701884,
+        "candidate": 74.2660679970868
+      }
+    }
+  ],
+  "decision": "Prepare lazy default identity hashing, same returned fields and grouping semantics. Existing canonical JSON/hash encoding unchanged. Real-dependency image tests pending; no running API rollout or HTTP speedup claim."
+}

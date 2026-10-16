@@ -34,6 +34,7 @@ from search_platform.infrastructure.local_provision import provision
         ("0055", "Retain independent source scope history"),
         ("0056", "Retain offer fulfillment history"),
         ("0057", "Retain active search leases or operator admission policy"),
+        ("0068", "Retain live long-lived snapshots or operator lifetime policy"),
     ],
 )
 def test_populated_downgrade_is_atomic_and_refuses_history_loss(monkeypatch, revision, reason):
@@ -59,7 +60,16 @@ def test_populated_downgrade_is_atomic_and_refuses_history_loss(monkeypatch, rev
 
             stack.enter_context(contextmanager(snapshot_setup.__wrapped__)(f))
             tenant = f["tenants"][0]
-            if revision == "0042":
+            if revision == "0068":
+                from search_platform.search.exact_snapshot import reserve
+                from search_platform.tenancy.authentication import verify_bearer
+
+                configured = f["settings"].model_copy(
+                    update={"search_snapshot_bytes": 2097152, "search_cursor_seconds": 600}
+                )
+                own = verify_bearer("Bearer " + f["tokens"][0], configured)
+                reserve(f["runtime"], configured, own, "a" * 64)
+            elif revision == "0042":
                 ready(f, [])
                 assert commit(f).status_code == 200
             elif revision == "0043":
@@ -142,6 +152,27 @@ def test_populated_downgrade_is_atomic_and_refuses_history_loss(monkeypatch, rev
                     == SCHEMA_REVISION
                 )
                 assert schema_inventory(c) == before
+            if revision == "0068":
+                # A tighter operator policy also blocks downgrade independently
+                # of live issued cursors, preserving its authoritative bound.
+                with isolated.begin() as c:
+                    c.execute(text("DELETE FROM platform.exact_search_snapshot"))
+                    c.execute(
+                        text("UPDATE platform.exact_snapshot_policy SET max_cursor_seconds=120")
+                    )
+                with pytest.raises(DBAPIError, match=reason):
+                    command.downgrade(config, "0067")
+                with isolated.connect() as c:
+                    assert (
+                        c.execute(
+                            text("SELECT max_cursor_seconds FROM platform.exact_snapshot_policy")
+                        ).scalar_one()
+                        == 120
+                    )
+                    assert (
+                        c.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                        == SCHEMA_REVISION
+                    )
     finally:
         isolated.dispose()
         with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:

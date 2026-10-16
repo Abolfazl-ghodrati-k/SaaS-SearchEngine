@@ -66,13 +66,28 @@ def make_due(fixture):
         )
 
 
-def test_compiled_index_happy_path_is_verified_empty_and_only_building(indexing):
+def test_compiled_index_happy_path_is_verified_empty_and_only_building(indexing, monkeypatch):
     generation = setup_generation(indexing)
     requested = request_index(indexing)
     assert requested.status_code == 202, requested.text
     assert requested.json()["status"] == "pending"
     work = take(indexing)
+    requests = []
+    original = indexing["adapter"].request
+
+    def capture(method, path, **kwargs):
+        requests.append((method, path))
+        return original(method, path, **kwargs)
+
+    monkeypatch.setattr(indexing["adapter"], "request", capture)
     assert compiled_index_construction.process(indexing["worker"], indexing["adapter"], work)
+    name = generation["physical_index"]
+    assert [
+        path
+        for method, path in requests
+        if method == "GET"
+        and path in (f"/{name}", f"/{name}/_mapping", f"/{name}/_settings", f"/{name}/_alias")
+    ] == [f"/{name}", f"/{name}"]
 
     result = recover_index(indexing)
     assert result.status_code == 200
@@ -174,6 +189,7 @@ def test_lost_response_after_create_recovers_exact_existing_index(indexing):
         ("compilation", "GENERATION_MAPPING_MISMATCH"),
         ("digest", "GENERATION_MAPPING_MISMATCH"),
         ("mapping", "GENERATION_MAPPING_MISMATCH"),
+        ("keyword_limit", "GENERATION_MAPPING_MISMATCH"),
         ("analyzer", "GENERATION_SETTINGS_MISMATCH"),
         ("settings", "GENERATION_SETTINGS_MISMATCH"),
     ],
@@ -198,6 +214,8 @@ def test_existing_wrong_ownership_or_structure_fails_closed(indexing, mismatch, 
         incompatible["mappings"]["_meta"]["compiled_semantic_digest"] = "sha256:" + "0" * 64
     elif mismatch == "mapping":
         incompatible["mappings"]["properties"]["item_id"]["index"] = False
+    elif mismatch == "keyword_limit":
+        incompatible["mappings"]["properties"]["item_id"]["ignore_above"] = 1
     elif mismatch == "analyzer":
         incompatible["settings"]["analysis"]["analyzer"]["catalog_text_v1"]["filter"] = [
             "decimal_digit",

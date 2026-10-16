@@ -1,5 +1,6 @@
 """Bounded per-process HTTP metrics and safe request tracing attributes."""
 
+import json
 import logging
 import os
 import resource
@@ -14,6 +15,7 @@ from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapProp
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from search_platform.infrastructure.performance import measuring
 from search_platform.infrastructure.tracing import using
 
 BOUNDS = (5, 10, 25, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 30000)
@@ -95,6 +97,7 @@ class RequestTelemetry:
         )
         parent_context = TraceContextTextMapPropagator().extract({"traceparent": parent})
         with (
+            measuring(scope["app"].state.settings.performance_diagnostics) as phases,
             using(runtime),
             request_tracer.start_as_current_span(
                 "http.request",
@@ -134,6 +137,19 @@ class RequestTelemetry:
                     status,
                     elapsed,
                 )
+                if phases is not None and route in ("/v1/search", "/v1/search/cursors/release"):
+                    logger.info(
+                        "search_phases %s",
+                        json.dumps(
+                            {
+                                "request_id": request_id,
+                                "route": route,
+                                "status": status,
+                                "http_ms": elapsed,
+                                **phases,
+                            }
+                        ),
+                    )
 
 
 @router.get("/metrics", include_in_schema=False)

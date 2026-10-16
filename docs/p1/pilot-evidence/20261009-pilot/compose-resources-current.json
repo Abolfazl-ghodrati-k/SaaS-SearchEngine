@@ -1,0 +1,257 @@
+{
+  "api": {
+    "cap_drop": [
+      "ALL"
+    ],
+    "cpus": 2,
+    "command": [
+      "uvicorn",
+      "search_platform.main:app",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8000",
+      "--workers",
+      "1",
+      "--limit-concurrency",
+      "64",
+      "--backlog",
+      "128",
+      "--no-access-log"
+    ],
+    "logging": {
+      "driver": "json-file",
+      "options": {
+        "max-file": "3",
+        "max-size": "10m"
+      }
+    },
+    "mem_limit": "805306368",
+    "mem_reservation": "134217728",
+    "networks": {
+      "default": null,
+      "pilot-edge": null
+    },
+    "ports": [
+      {
+        "mode": "ingress",
+        "host_ip": "127.0.0.1",
+        "target": 8000,
+        "published": "18009",
+        "protocol": "tcp"
+      }
+    ],
+    "restart": "unless-stopped",
+    "security_opt": [
+      "no-new-privileges:true"
+    ],
+    "runtime_settings": {
+      "DATABASE_POOL_SIZE": "5"
+    }
+  },
+  "catalog-object-init": {
+    "cpus": 0.25,
+    "command": null,
+    "mem_limit": "134217728",
+    "networks": {
+      "default": null
+    },
+    "user": "0:0",
+    "runtime_settings": {}
+  },
+  "indexer": {
+    "cap_drop": [
+      "ALL"
+    ],
+    "cpus": 0.5,
+    "command": [
+      "python",
+      "-m",
+      "search_platform.indexing.worker"
+    ],
+    "deploy": {
+      "replicas": 2,
+      "resources": {},
+      "placement": {}
+    },
+    "logging": {
+      "driver": "json-file",
+      "options": {
+        "max-file": "3",
+        "max-size": "10m"
+      }
+    },
+    "mem_limit": "268435456",
+    "mem_reservation": "67108864",
+    "networks": {
+      "default": null
+    },
+    "restart": "unless-stopped",
+    "security_opt": [
+      "no-new-privileges:true"
+    ],
+    "runtime_settings": {
+      "DATABASE_POOL_SIZE": "2",
+      "WORKER_POLL_SECONDS": "1.0"
+    }
+  },
+  "migrate": {
+    "cpus": 0.5,
+    "command": [
+      "alembic",
+      "upgrade",
+      "head"
+    ],
+    "mem_limit": "536870912",
+    "networks": {
+      "default": null
+    },
+    "restart": "no",
+    "runtime_settings": {}
+  },
+  "opensearch": {
+    "cpus": 2,
+    "command": null,
+    "logging": {
+      "driver": "json-file",
+      "options": {
+        "max-file": "3",
+        "max-size": "10m"
+      }
+    },
+    "mem_limit": "3221225472",
+    "mem_reservation": "1610612736",
+    "networks": {
+      "default": null
+    },
+    "restart": "unless-stopped",
+    "runtime_settings": {
+      "OPENSEARCH_JAVA_OPTS": "-Xms1g -Xmx1g"
+    }
+  },
+  "postgres": {
+    "cpus": 1.5,
+    "command": [
+      "postgres",
+      "-c",
+      "max_connections=64",
+      "-c",
+      "shared_buffers=128MB",
+      "-c",
+      "work_mem=8MB",
+      "-c",
+      "maintenance_work_mem=64MB",
+      "-c",
+      "effective_cache_size=512MB",
+      "-c",
+      "log_min_duration_statement=500"
+    ],
+    "logging": {
+      "driver": "json-file",
+      "options": {
+        "max-file": "3",
+        "max-size": "10m"
+      }
+    },
+    "mem_limit": "1073741824",
+    "mem_reservation": "268435456",
+    "networks": {
+      "default": null
+    },
+    "restart": "unless-stopped",
+    "runtime_settings": {}
+  },
+  "reconciler": {
+    "cap_drop": [
+      "ALL"
+    ],
+    "cpus": 0.25,
+    "command": [
+      "python",
+      "-m",
+      "search_platform.reconciliation.worker"
+    ],
+    "logging": {
+      "driver": "json-file",
+      "options": {
+        "max-file": "3",
+        "max-size": "10m"
+      }
+    },
+    "mem_limit": "268435456",
+    "mem_reservation": "67108864",
+    "networks": {
+      "default": null
+    },
+    "restart": "unless-stopped",
+    "security_opt": [
+      "no-new-privileges:true"
+    ],
+    "runtime_settings": {
+      "DATABASE_POOL_SIZE": "1"
+    }
+  },
+  "snapshot-applier": {
+    "cap_drop": [
+      "ALL"
+    ],
+    "cpus": 0.25,
+    "command": [
+      "python",
+      "-m",
+      "search_platform.snapshot.worker"
+    ],
+    "logging": {
+      "driver": "json-file",
+      "options": {
+        "max-file": "3",
+        "max-size": "10m"
+      }
+    },
+    "mem_limit": "268435456",
+    "mem_reservation": "67108864",
+    "networks": {
+      "default": null
+    },
+    "restart": "unless-stopped",
+    "security_opt": [
+      "no-new-privileges:true"
+    ],
+    "runtime_settings": {
+      "DATABASE_POOL_SIZE": "1",
+      "WORKER_POLL_SECONDS": "1"
+    }
+  },
+  "worker": {
+    "cap_drop": [
+      "ALL"
+    ],
+    "cpus": 1,
+    "command": [
+      "python",
+      "-m",
+      "search_platform.projection.worker"
+    ],
+    "logging": {
+      "driver": "json-file",
+      "options": {
+        "max-file": "3",
+        "max-size": "10m"
+      }
+    },
+    "mem_limit": "268435456",
+    "mem_reservation": "67108864",
+    "networks": {
+      "default": null
+    },
+    "restart": "unless-stopped",
+    "security_opt": [
+      "no-new-privileges:true"
+    ],
+    "runtime_settings": {
+      "DATABASE_POOL_SIZE": "2",
+      "WORKER_POLL_SECONDS": "0.1",
+      "WORKER_PROJECTION_BATCH_SIZE": "8"
+    }
+  }
+}

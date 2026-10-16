@@ -16,6 +16,7 @@ from test_compiled_index_construction import (
 from test_compiled_index_construction import (
     take as take_index_build,
 )
+from test_indexing import finish_fixture_construction
 from test_indexing import indexing as indexing
 from test_lexical_registry import headers
 from test_projection import claim as projection_claim
@@ -54,7 +55,7 @@ def complete_compiled_index(fixture):
     generation = setup_generation(fixture)
     assert request_index(fixture).status_code == 202
     work = take_index_build(fixture)
-    succeeded = compiled_index_construction.process(fixture["worker"], fixture["adapter"], work)
+    succeeded = finish_fixture_construction(fixture, work)
     with fixture["admin"].connect() as connection:
         diagnostic = (
             connection.execute(

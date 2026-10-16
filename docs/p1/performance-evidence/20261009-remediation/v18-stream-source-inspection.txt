@@ -1,0 +1,10 @@
+
+                            "SELECT proof FROM platform.exact_search_snapshot_item WHERE token_hash=:token ORDER BY ordinal"
+                        ).execution_options(yield_per=settings.search_verification_batch_size)
+                        with connection.execute(statement, {"token": token_hash}).yield_per(
+                            settings.search_verification_batch_size
+                        ) as rows:
+                            for partition in rows.partitions(
+                                settings.search_verification_batch_size
+                            ):
+                                

@@ -1,7 +1,6 @@
 """Execute one verified immutable compiled profile; admit only complete bounded results."""
 
 import base64
-import copy
 import hashlib
 import hmac
 import math
@@ -12,7 +11,6 @@ from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
-import httpx
 from sqlalchemy import Connection, Engine, text
 
 from search_platform.configuration import compiled_index_construction
@@ -29,8 +27,9 @@ from search_platform.contracts.search import SearchItem
 from search_platform.indexing.document import canonical_json
 from search_platform.indexing.store import lock_resource
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+from search_platform.infrastructure.performance import current, timed
 from search_platform.search.admission import check_deadline
-from search_platform.search.service import _visible_items
+from search_platform.search.service import _matches_candidate
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 
@@ -38,6 +37,7 @@ def invalid(code: str = "INVALID_SEARCH_REQUEST") -> AcceptanceError:
     return AcceptanceError(400, code, "Search request does not match its compiled profile.")
 
 
+@timed("query_construction")
 def compile_query(
     artifact: CompiledLexicalRegistry, request: ProfileSearchRequest, tenant: str
 ) -> tuple[dict[str, Any], int, str]:
@@ -199,6 +199,32 @@ def _decode(token: str, settings: Settings) -> tuple[str, int, str]:
     return hashlib.sha256(nonce.encode()).hexdigest(), position, nonce
 
 
+def release_cursor(engine: Engine, settings: Settings, claims: Claims, cursor: str) -> None:
+    """Explicitly end a private snapshot without changing pagination replay semantics."""
+    if cursor.startswith("v2."):
+        from search_platform.search.exact_snapshot import decode, release
+
+        token_hash, _, _ = decode(cursor, settings)
+        if not release(engine, claims, token_hash):
+            raise AcceptanceError(404, "SEARCH_CURSOR_NOT_FOUND", "Search cursor not found.")
+        return
+    token_hash, _, _ = _decode(cursor, settings)
+    with authenticated_transaction(engine, claims, compact=True) as (connection, _):
+        connection.execute(
+            text("SELECT set_config('app.release_cursor_hash',:token,true)"),
+            {"token": token_hash},
+        )
+        deleted = connection.execute(
+            text("""DELETE FROM platform.search_cursor
+              WHERE token_hash=:token AND principal_id=:principal
+                AND credential_version=:credential RETURNING token_hash"""),
+            {"token": token_hash, "principal": claims.sub, "credential": claims.credential_version},
+        ).scalar_one_or_none()
+        if deleted is None:
+            raise AcceptanceError(404, "SEARCH_CURSOR_NOT_FOUND", "Search cursor not found.")
+
+
+@timed("candidate_scan")
 def _scan(
     adapter: OpenSearch, name: str, body: dict[str, Any], tenant: str, *, rich: bool = False
 ) -> list[dict[str, Any]]:
@@ -219,7 +245,6 @@ def _scan(
     if not isinstance(pit, str) or not 1 <= len(pit) <= 16384:
         raise EngineFailure("ENGINE_PIT_INVALID")
     results: list[dict[str, Any]] = []
-    after: list[Any] | None = None
     try:
         shards = payload.get("_shards")
         if (
@@ -232,105 +257,55 @@ def _scan(
             or shards.get("successful") != shards["total"]
         ):
             raise EngineFailure("ENGINE_PIT_INCOMPLETE")
-        for _ in range(11):
-            check_deadline()
-            request = {
-                **body,
-                "size": 100,
-                "pit": {"id": pit},
-                "_source": [
-                    "tenant_id",
-                    "item_id",
-                    "incarnation",
-                    "canonical_revision",
-                    "projection_revision",
-                    "projection_hash",
-                    "title",
-                ],
-            }
-            if rich:
-                from search_platform.catalog.projection import ROOT_TYPES
+        # Fetch one bounded snapshot, including one overflow sentinel. A short
+        # result proves completeness without repeated 100-hit engine requests.
+        check_deadline()
+        request = {
+            **body,
+            "size": 1001,
+            "pit": {"id": pit},
+            "_source": [
+                "tenant_id",
+                "item_id",
+                "incarnation",
+                "canonical_revision",
+                "projection_revision",
+                "projection_hash",
+                "title",
+            ],
+        }
+        if rich:
+            from search_platform.catalog.projection import ROOT_TYPES
 
-                request["_source"] += list(ROOT_TYPES) + [
-                    "offers",
-                    "attributes",
-                    "catalog_dependencies",
-                ]
-            if after is not None:
-                request["search_after"] = after
-            response = adapter.request("POST", "/_search", json=request)
-            if response.status_code != 200:
-                raise EngineFailure("ENGINE_SEARCH_FAILED")
+            request["_source"] += list(ROOT_TYPES) + [
+                "offers",
+                "attributes",
+                "catalog_dependencies",
+            ]
+        response = adapter.request("POST", "/_search", json=request)
+        if response.status_code != 200:
+            raise EngineFailure("ENGINE_SEARCH_FAILED")
+        try:
             payload = response.json()
-            if rich:
-                from search_platform.catalog.projection import ROOT_TYPES
-
-                extras = []
-                sanitized = copy.deepcopy(payload)
-                base = {
-                    "tenant_id",
-                    "item_id",
-                    "incarnation",
-                    "canonical_revision",
-                    "projection_revision",
-                    "projection_hash",
-                    "title",
-                }
-                for raw in sanitized["hits"]["hits"]:
-                    source = raw["_source"]
-                    if not set(source) <= base | set(ROOT_TYPES) | {
-                        "offers",
-                        "attributes",
-                        "catalog_dependencies",
-                    }:
-                        raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
-                    extras.append({k: v for k, v in source.items() if k not in base})
-                    raw["_source"] = {k: v for k, v in source.items() if k in base}
-                hits = adapter.parse_search_candidates(
-                    httpx.Response(response.status_code, json=sanitized), 100, tenant
-                )
-                for hit, extra in zip(hits, extras, strict=True):
-                    hit.update(extra)
-            else:
-                hits = adapter.parse_search_candidates(response, 100, tenant)
-            shards = payload["_shards"]
-            if (
-                type(shards.get("total")) is not int
-                or shards["total"] < 1
-                or type(shards.get("successful")) is not int
-                or shards["successful"] != shards["total"]
-            ):
-                raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
-            raw_hits = payload["hits"]["hits"]
-            for hit, raw in zip(hits, raw_hits, strict=True):
-                order = raw.get("sort")
-                if (
-                    not isinstance(order, list)
-                    or len(order) != len(body["sort"])
-                    or order[-1] != hit["item_id"]
-                    or any(
-                        value is not None
-                        and type(value) not in (str, int, float)
-                        or (type(value) is float and not math.isfinite(value))
-                        for value in order
-                    )
-                ):
-                    raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
-                hit["order"] = order
-            if after is not None and hits and hits[-1]["order"] == after:
-                raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
-            results.extend(hits)
-            if len(results) > 1000:
-                raise AcceptanceError(
-                    429,
-                    "SEARCH_ADMISSION_LIMIT",
-                    "Exact search exceeds the admitted 1000-candidate bound.",
-                )
-            if len(hits) < 100:
-                break
-            after = hits[-1]["order"]
+        except ValueError as exc:
+            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID") from exc
+        if not isinstance(payload, dict):
+            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+        hits = _parse_page(adapter, payload, body, tenant, 1001, rich=rich)
+        results.extend(hits)
+        if len(results) > 1000:
+            raise AcceptanceError(
+                429,
+                "SEARCH_ADMISSION_LIMIT",
+                "Exact search exceeds the admitted 1000-candidate bound.",
+            )
         if len({hit["item_id"] for hit in results}) != len(results):
             raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+        phases = current.get()
+        if phases is not None:
+            phases["candidate_count"] = len(results)
+            if type(payload.get("took")) is int:
+                phases["opensearch_took_ms"] = payload["took"]
         return results
     finally:
         try:
@@ -340,6 +315,240 @@ def _scan(
             pass
 
 
+def _parse_page(
+    adapter: OpenSearch,
+    payload: dict[str, Any],
+    body: dict[str, Any],
+    tenant: str,
+    size: int,
+    *,
+    rich: bool,
+) -> list[dict[str, Any]]:
+    if rich:
+        from search_platform.catalog.projection import ROOT_TYPES
+
+        extras = []
+        raw_results = payload.get("hits")
+        if not isinstance(raw_results, dict) or not isinstance(raw_results.get("hits"), list):
+            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+        sanitized = {**payload, "hits": {**raw_results, "hits": []}}
+        base = {
+            "tenant_id",
+            "item_id",
+            "incarnation",
+            "canonical_revision",
+            "projection_revision",
+            "projection_hash",
+            "title",
+        }
+        for raw in raw_results["hits"]:
+            if not isinstance(raw, dict) or not isinstance(raw.get("_source"), dict):
+                raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+            source = raw["_source"]
+            if not set(source) <= base | set(ROOT_TYPES) | {
+                "offers",
+                "attributes",
+                "catalog_dependencies",
+            }:
+                raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+            extras.append({k: v for k, v in source.items() if k not in base})
+            # Candidate validation needs only the small identity envelope.
+            # Rich extras remain read-only and must still match canonical
+            # dependency proofs in _verified; do not clone the entire tree.
+            sanitized["hits"]["hits"].append(
+                {**raw, "_source": {k: v for k, v in source.items() if k in base}}
+            )
+        hits = adapter.parse_candidate_payload(sanitized, size, tenant)
+        for hit, extra in zip(hits, extras, strict=True):
+            hit.update(extra)
+    else:
+        hits = adapter.parse_candidate_payload(payload, size, tenant)
+    shards = payload["_shards"]
+    if (
+        type(shards.get("total")) is not int
+        or shards["total"] < 1
+        or type(shards.get("successful")) is not int
+        or shards["successful"] != shards["total"]
+    ):
+        raise EngineFailure("ENGINE_SEARCH_INCOMPLETE")
+    raw_hits = payload["hits"]["hits"]
+    for hit, raw in zip(hits, raw_hits, strict=True):
+        order = raw.get("sort")
+        if (
+            not isinstance(order, list)
+            or len(order) != len(body["sort"])
+            or order[-1] != hit["item_id"]
+            or any(
+                value is not None
+                and type(value) not in (str, int, float)
+                or (type(value) is float and not math.isfinite(value))
+                for value in order
+            )
+        ):
+            raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
+        hit["order"] = order
+    return hits
+
+
+def _candidate_proofs(
+    connection: Connection,
+    tenant: str,
+    generation: Any,
+    hits: list[dict[str, Any]],
+    batch_size: int = 100,
+    *,
+    max_payload_bytes: int | None = None,
+    catalog_digest_only: bool = False,
+    include_catalog_digest: bool = False,
+) -> dict[str, Any]:
+    evidence: dict[str, Any] = {}
+    if not 1 <= batch_size <= 100:
+        raise ValueError("Canonical proof batch must be between 1 and 100")
+    if max_payload_bytes is not None and (
+        type(max_payload_bytes) is not int or max_payload_bytes < 1
+    ):
+        raise ValueError("Canonical payload byte budget must be positive")
+    if not hits:
+        return evidence
+    batches = []
+    for offset in range(0, len(hits), batch_size):
+        batch = hits[offset : offset + batch_size]
+        batches.append(
+            {
+                "items": [hit["item_id"] for hit in batch],
+                "rich": [
+                    hit["item_id"]
+                    for hit in batch
+                    if "catalog_dependencies" in hit or "rich_digest" in hit
+                ],
+            }
+        )
+    # Each existing authority function still receives at most batch_size IDs.
+    # Execute these bounded groups in one statement, avoiding a client round trip
+    # for each group in an already bounded candidate page.
+    prefix = """WITH batches AS MATERIALIZED (
+      SELECT ARRAY(SELECT jsonb_array_elements_text(b->'items')) AS items,
+        ARRAY(SELECT jsonb_array_elements_text(b->'rich')) AS rich
+      FROM jsonb_array_elements(CAST(:batches AS jsonb)) b)
+      """
+    statement = (
+        prefix
+        + """SELECT v.* FROM batches b CROSS JOIN LATERAL
+      platform.search_candidate_proofs(:tenant,:generation,b.items) v"""
+    )
+    if any(batch["rich"] for batch in batches):
+        statement = (
+            prefix
+            + """SELECT r.* FROM batches b CROSS JOIN LATERAL (
+          WITH visible AS MATERIALIZED (
+            SELECT * FROM platform.search_candidate_proofs(:tenant,:generation,b.items)),
+          catalog AS MATERIALIZED (
+            SELECT * FROM platform.catalog_candidate_payloads(:tenant,b.rich)
+            WHERE cardinality(b.rich)>0)
+          SELECT v.*,p.source_id,p.catalog,p.dependencies_current FROM visible v
+            LEFT JOIN catalog p USING(item_id)) r"""
+        )
+        if catalog_digest_only:
+            statement = (
+                prefix
+                + ", evidence AS MATERIALIZED ("
+                + statement[len(prefix) :]
+                + """ ), usage AS MATERIALIZED (
+                  SELECT COALESCE(sum(octet_length(catalog::text)),0) AS bytes FROM evidence)
+                SELECT item_id,projection_revision,canonical_revision,incarnation,
+                materialization_hash,title,source_id,dependencies_current,
+                encode(sha256(convert_to(catalog::text,'UTF8')),'hex') AS catalog_digest,
+                (CAST(:payload_bytes AS bigint) IS NOT NULL
+                  AND u.bytes>CAST(:payload_bytes AS bigint)) AS payload_budget_exceeded
+                FROM evidence CROSS JOIN usage u"""
+            )
+        elif max_payload_bytes is not None:
+            # Check canonical JSONB size on the server before Psycopg decodes
+            # any catalog payload. Compact cursor rows alone cannot bound the
+            # much larger canonical bodies reconstructed during continuation.
+            statement = (
+                prefix
+                + ", evidence AS MATERIALIZED ("
+                + statement[len(prefix) :]
+                + """), usage AS MATERIALIZED (
+              SELECT COALESCE(sum(octet_length(catalog::text)),0) AS bytes FROM evidence)
+              SELECT e.item_id,e.projection_revision,e.canonical_revision,e.incarnation,
+                e.materialization_hash,e.title,e.source_id,e.dependencies_current,
+                """
+                + (
+                    "encode(sha256(convert_to(e.catalog::text,'UTF8')),'hex') AS catalog_digest,"
+                    if include_catalog_digest
+                    else ""
+                )
+                + """
+                CASE WHEN u.bytes<=:payload_bytes THEN e.catalog END AS catalog,
+                u.bytes>:payload_bytes AS payload_budget_exceeded
+              FROM evidence e CROSS JOIN usage u"""
+            )
+        elif include_catalog_digest:
+            statement = (
+                prefix
+                + ", evidence AS MATERIALIZED ("
+                + statement[len(prefix) :]
+                + """ ) SELECT evidence.*,
+                encode(sha256(convert_to(catalog::text,'UTF8')),'hex') AS catalog_digest
+                FROM evidence"""
+            )
+    check_deadline()
+    rows = list(
+        connection.execute(
+            text(statement),
+            {
+                "tenant": tenant,
+                "generation": generation,
+                "batches": canonical_json(batches),
+                "payload_bytes": max_payload_bytes,
+            },
+        ).mappings()
+    )
+    check_deadline()
+    phases = current.get()
+    if phases is not None:
+        phases["proof_rows_returned"] = phases.get("proof_rows_returned", 0) + len(rows)
+        phases["proof_round_trips"] = phases.get("proof_round_trips", 0) + 1
+        phases["proof_input_count"] = phases.get("proof_input_count", 0) + len(hits)
+        phases["proof_attempt_batches"] = phases.get("proof_attempt_batches", 0) + len(batches)
+    if any(row.get("payload_budget_exceeded") for row in rows):
+        raise AcceptanceError(
+            429, "SEARCH_MEMORY_LIMIT", "Canonical verification payload byte budget exhausted."
+        )
+    evidence.update({row["item_id"]: row for row in rows})
+    return evidence
+
+
+def _same_json(left: Any, right: Any) -> bool:
+    """Compare canonical JSON evidence without Python's bool/int/float aliases."""
+    pending = [(left, right)]
+    while pending:
+        actual, expected = pending.pop()
+        if type(actual) is not type(expected):
+            return False
+        if type(actual) is dict:
+            if actual.keys() != expected.keys():
+                return False
+            pending.extend((actual[key], expected[key]) for key in actual)
+        elif type(actual) is list:
+            if len(actual) != len(expected):
+                return False
+            pending.extend(zip(actual, expected, strict=True))
+        elif type(actual) is float:
+            # Canonical JSON distinguishes signed zero and rejects nonfinite numbers.
+            if not math.isfinite(actual) or actual.hex() != expected.hex():
+                return False
+        elif type(actual) in (str, int, bool, type(None)):
+            if actual != expected:
+                return False
+        else:
+            return False
+    return True
+
+
+@timed("canonical_verification")
 def _verified(
     connection: Connection,
     tenant: str,
@@ -347,34 +556,13 @@ def _verified(
     hits: list[dict[str, Any]],
     schema: str = "catalog-index-v1",
     grouping: dict[str, Any] | None = None,
+    *,
+    batch_size: int = 100,
+    max_payload_bytes: int | None = None,
+    retain_catalog_witness: bool = False,
 ) -> list[dict[str, Any]]:
-    accepted: set[str] = set()
-    for offset in range(0, len(hits), 100):
-        check_deadline()
-        accepted.update(
-            item.item_id
-            for item in _visible_items(connection, tenant, generation, hits[offset : offset + 100])
-        )
     from search_platform.indexing.document import catalog_index_fields
 
-    evidence: dict[str, Any] = {}
-    rich_hits = [hit for hit in hits if "catalog_dependencies" in hit]
-    for offset in range(0, len(rich_hits), 100):
-        check_deadline()
-        evidence.update(
-            {
-                row["item_id"]: row
-                for row in connection.execute(
-                    text(
-                        "SELECT * FROM platform.catalog_candidate_payloads(:tenant,CAST(:items AS text[]))"
-                    ),
-                    {
-                        "tenant": tenant,
-                        "items": [hit["item_id"] for hit in rich_hits[offset : offset + 100]],
-                    },
-                ).mappings()
-            }
-        )
     base = {
         "tenant_id",
         "item_id",
@@ -385,23 +573,71 @@ def _verified(
         "title",
         "order",
     }
-    results = []
-    for hit in hits:
-        if hit["item_id"] not in accepted:
-            continue
-        if "catalog_dependencies" in hit:
+
+    def verify_batch(batch: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        evidence = _candidate_proofs(
+            connection,
+            tenant,
+            generation,
+            batch,
+            batch_size,
+            max_payload_bytes=max_payload_bytes,
+            include_catalog_digest=retain_catalog_witness,
+        )
+        verified = []
+        for hit in batch:
+            if schema.startswith("catalog-index-") and "catalog_dependencies" not in hit:
+                continue
             proof = evidence.get(hit["item_id"])
-            if proof is None or not proof["dependencies_current"]:
+            if proof is None or not _matches_candidate(proof, hit):
                 continue
-            expected = catalog_index_fields(
-                proof["catalog"], tenant, hit["item_id"], proof["source_id"], schema, grouping
-            )
-            if {key: value for key, value in hit.items() if key not in base} != expected:
-                continue
-        results.append(hit)
+            if "catalog_dependencies" in hit:
+                if proof["source_id"] is None or not proof["dependencies_current"]:
+                    continue
+                expected = catalog_index_fields(
+                    proof["catalog"], tenant, hit["item_id"], proof["source_id"], schema, grouping
+                )
+                if not _same_json(
+                    {key: value for key, value in hit.items() if key not in base}, expected
+                ):
+                    continue
+                if retain_catalog_witness:
+                    hit = {
+                        **hit,
+                        "_catalog_witness": {
+                            "digest": proof["catalog_digest"],
+                            "source": proof["source_id"],
+                        },
+                    }
+            verified.append(hit)
+        return verified
+
+    results = []
+    pending = [hits]
+    while pending:
+        batch = pending.pop()
+        try:
+            results.extend(verify_batch(batch))
+        except AcceptanceError as exc:
+            if exc.error.code != "SEARCH_MEMORY_LIMIT" or len(batch) <= 1:
+                raise
+            # Retry smaller proof groups in the same PostgreSQL snapshot. No
+            # catalog from the rejected group was decoded, and processing left
+            # before right preserves the engine's deterministic order.
+            middle = len(batch) // 2
+            pending.extend((batch[middle:], batch[:middle]))
+            phases = current.get()
+            if phases is not None:
+                phases["proof_byte_retries"] = phases.get("proof_byte_retries", 0) + 1
+    phases = current.get()
+    if phases is not None:
+        phases["verified_count"] = phases.get("verified_count", 0) + len(results)
+        phases["verification_input_count"] = phases.get("verification_input_count", 0) + len(hits)
+        phases["proof_batches"] = phases.get("proof_batches", 0) + math.ceil(len(hits) / batch_size)
     return results
 
 
+@timed("search_execution")
 def execute(
     engine: Engine | Connection,
     adapter: OpenSearch,
@@ -411,6 +647,12 @@ def execute(
     *,
     checkpoint: Callable[[str], None] | None = None,
 ) -> ProfileSearchResponse:
+    if (request.cursor is None and settings.search_scalable_enabled) or (
+        request.cursor is not None and request.cursor.startswith("v2.")
+    ):
+        from search_platform.search.scalable import run
+
+        return run(engine, adapter, settings, claims, request, checkpoint=checkpoint)
     session: dict[str, Any] | None = None
     cursor_data = _decode(request.cursor, settings) if request.cursor is not None else None
     with authenticated_transaction(
@@ -549,14 +791,7 @@ def execute(
             next_cursor = _token(nonce, position + size, settings)
             if request.cursor is None:
                 encoded_hits = canonical_json(hits)
-                if (
-                    len(encoded_hits.encode()) > 2097152
-                    or connection.execute(
-                        text("SELECT octet_length(CAST(CAST(:results AS jsonb) AS text))"),
-                        {"results": encoded_hits},
-                    ).scalar_one()
-                    > 2097152
-                ):
+                if len(encoded_hits.encode()) > 2097152:
                     raise AcceptanceError(
                         429, "SEARCH_ADMISSION_LIMIT", "Search snapshot exceeds its byte budget."
                     )
@@ -644,7 +879,13 @@ def execute(
             generation_id=str(generation["generation_id"]),
         )
     if session is not None:
-        with authenticated_transaction(engine, claims, compact=True) as (connection, _):
+        # A budget-held Connection retains the read phase's isolation level.
+        # Start the serialized quota/write phase with current committed rows;
+        # a snapshot taken before its advisory lock can see already-deleted
+        # expired cursors and abort on a concurrent cleanup.
+        with authenticated_transaction(
+            engine.execution_options(isolation_level="READ COMMITTED"), claims, compact=True
+        ) as (connection, _):
             lock_resource(connection, session["generation"], shared=True)
             if not connection.execute(
                 text("""SELECT 1 FROM platform.search_generation WHERE tenant_id=:tenant
@@ -656,29 +897,33 @@ def execute(
                 text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"),
                 {"key": "search-cursor:" + session["tenant"] + ":" + session["source"]},
             )
-            connection.execute(
-                text("DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()")
-            )
-            count = connection.execute(
-                text(
-                    "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()"
-                )
-            ).scalar_one()
+            count, live = connection.execute(
+                text("""WITH expired AS (
+                  DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()
+                ) SELECT count(*)+(SELECT count(*) FROM platform.exact_search_snapshot
+                  WHERE expires_at>clock_timestamp()),:expiry>clock_timestamp() FROM platform.search_cursor
+                  WHERE expires_at>clock_timestamp()"""),
+                session,
+            ).one()
             if count >= settings.search_cursor_limit:
                 raise AcceptanceError(429, "SEARCH_CURSOR_LIMIT", "Too many active source cursors.")
-            if not connection.execute(
-                text("SELECT :expiry>clock_timestamp()"), session
-            ).scalar_one():
+            if not live:
                 raise AcceptanceError(429, "SEARCH_DEADLINE", "Search snapshot deadline exceeded.")
-            connection.execute(
-                text("""INSERT INTO platform.search_cursor
+            stored = connection.execute(
+                text("""WITH snapshot AS MATERIALIZED (SELECT CAST(:results AS jsonb) AS results)
+              INSERT INTO platform.search_cursor
               (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,
                generation_id,generation_version,generation_epoch,compiled_semantic_digest,
                request_hash,results,position,expires_at)
-              VALUES (:bucket,:tenant,:source,:token,:principal,:credential,:generation,:version,:epoch,
-                      :digest,:request,CAST(:results AS jsonb),:position,:expiry)"""),
+              SELECT :bucket,:tenant,:source,:token,:principal,:credential,:generation,:version,:epoch,
+                      :digest,:request,results,:position,:expiry FROM snapshot
+              WHERE octet_length(results::text)<=2097152 RETURNING token_hash"""),
                 session,
-            )
+            ).scalar_one_or_none()
+            if stored is None:
+                raise AcceptanceError(
+                    429, "SEARCH_ADMISSION_LIMIT", "Search snapshot exceeds its byte budget."
+                )
             if checkpoint:
                 checkpoint("before_session_commit")
     if checkpoint:

@@ -225,33 +225,33 @@ def process(
     try:
         compiled_target: tuple[str, dict[str, Any]] | None = None
         with worker_transaction(engine, work["tenant_id"]) as connection:
-            owned = connection.execute(
-                text("SELECT 1 FROM platform.index_work WHERE " + OWNED), work
-            ).scalar_one_or_none()
             generation = (
                 connection.execute(
-                    text("""SELECT * FROM platform.search_generation WHERE tenant_id=:tenant_id
-                    AND placement_bucket=:placement_bucket AND generation_id=:generation_id
-                    AND epoch=:generation_epoch AND (state IN ('building','active') OR
-                      (state='retained' AND EXISTS (SELECT FROM platform.generation_rollback r
+                    text(
+                        """SELECT g.*,c.source_id AS item_source_id
+                    FROM platform.search_generation g JOIN platform.canonical_item c
+                      ON c.tenant_id=g.tenant_id AND c.item_id=:item_id
+                    WHERE g.tenant_id=:tenant_id AND g.placement_bucket=:placement_bucket
+                    AND g.generation_id=:generation_id AND g.epoch=:generation_epoch
+                    AND (g.state IN ('building','active') OR
+                      (g.state='retained' AND EXISTS (SELECT FROM platform.generation_rollback r
                         WHERE r.tenant_id=:tenant_id
                           AND r.target_generation_id=:generation_id
-                          AND r.target_generation_version=platform.search_generation.version
-                          AND r.target_generation_epoch=platform.search_generation.epoch
-                          AND r.status IN ('pending','rolling_back','retry_wait'))))"""),
+                          AND r.target_generation_version=g.version
+                          AND r.target_generation_epoch=g.epoch
+                          AND r.status IN ('pending','rolling_back','retry_wait'))))
+                    AND EXISTS(SELECT FROM platform.index_work WHERE """
+                        + OWNED
+                        + ")"
+                    ),
                     work,
                 )
                 .mappings()
                 .one_or_none()
             )
-            source_id = connection.execute(
-                text(
-                    "SELECT source_id FROM platform.canonical_item WHERE tenant_id=:tenant AND item_id=:item"
-                ),
-                {"tenant": work["tenant_id"], "item": work["item_id"]},
-            ).scalar_one()
-            if owned is None or generation is None:
+            if generation is None:
                 raise LeaseLost()
+            source_id = generation["item_source_id"]
             if generation["generation_plan_id"] is not None:
                 # Lazy import preserves the foundational store/generation module boundary.
                 from search_platform.configuration import compiled_index_construction
@@ -306,7 +306,6 @@ def process(
                     or (generation["state"] == "retained" and rollback is None)
                 ):
                     raise EngineFailure("GENERATION_REBUILD_PROVENANCE_FAILURE", True)
-                compiled_index_construction._verify_plan_binding(connection, generation)
                 if generation["state"] == "active":
                     from search_platform.indexing.rollback import _prior_activation, _provenance
 
@@ -318,6 +317,7 @@ def process(
                     ):
                         raise EngineFailure("GENERATION_REBUILD_PROVENANCE_FAILURE", True)
                 else:
+                    compiled_index_construction._verify_plan_binding(connection, generation)
                     artifact = compiled_index_construction._load_artifact(connection, generation)
                     digest = contract_digest(artifact)
                 if (

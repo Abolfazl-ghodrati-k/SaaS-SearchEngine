@@ -11,7 +11,7 @@ from alembic.operations import Operations
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from test_acceptance import setup as setup
-from test_indexing import generation
+from test_indexing import create_fixture_index, delete_fixture_indexes, generation
 from test_indexing import indexing as indexing
 from test_lexical_registry import headers
 from test_mutation_lifecycle import mutation
@@ -318,8 +318,6 @@ def test_physical_index_identity_and_structure_fail_closed(indexing, corruption,
     target, _, source = retained_target(indexing)
     response, rollback_id = request_rollback(indexing, target["generation_id"])
     assert response.status_code == 202
-    work = rollback.claim(indexing["worker"], indexing["tenants"][0], "rollback", 30)
-    assert work is not None
     name = target["physical_index"]
     if corruption == "alias":
         alias = indexing["adapter"].request("PUT", f"/{name}/_alias/forbidden-rollback")
@@ -343,10 +341,12 @@ def test_physical_index_identity_and_structure_fail_closed(indexing, corruption,
             body["settings"]["analysis"]["analyzer"]["catalog_text_v1"]["filter"] = ["lowercase"]
         elif corruption == "settings":
             body["settings"]["number_of_replicas"] = 1
-        deleted = indexing["adapter"].request("DELETE", f"/{name}")
-        assert deleted.status_code == 200
-        replaced = indexing["adapter"].request("PUT", f"/{name}", json=body)
-        assert replaced.status_code in (200, 201), replaced.text
+        delete_fixture_indexes(indexing["adapter"], [UUID(target["generation_id"])])
+        create_fixture_index(indexing["adapter"], name, body)
+    # Establish the deliberately corrupted physical state before leasing the
+    # worker attempt; asynchronous fixture setup must not consume its lease.
+    work = rollback.claim(indexing["worker"], indexing["tenants"][0], "rollback", 30)
+    assert work is not None
     with pytest.raises(EngineFailure) as failure:
         rollback.process(indexing["worker"], indexing["adapter"], work)
     assert failure.value.code == expected_code
@@ -458,8 +458,7 @@ def test_missing_index_is_terminal_and_lease_takeover_is_fenced(indexing):
     with pytest.raises(LeaseLost):
         rollback.process(indexing["worker"], indexing["adapter"], stale)
 
-    deleted = indexing["adapter"].request("DELETE", f"/{target['physical_index']}")
-    assert deleted.status_code == 200
+    delete_fixture_indexes(indexing["adapter"], [UUID(target["generation_id"])])
     with pytest.raises(EngineFailure) as failure:
         rollback.process(indexing["worker"], indexing["adapter"], current)
     assert failure.value.code == "GENERATION_INDEX_MISSING"

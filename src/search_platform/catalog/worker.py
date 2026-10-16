@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from sqlalchemy import Engine, text
 
-from search_platform.catalog.service import enqueue
+from search_platform.indexing.document import canonical_json
 from search_platform.projection.store import LeaseLost, worker_transaction
 
 
@@ -17,7 +17,8 @@ def claim(engine: Engine, tenant: str, lease_seconds: int = 30) -> dict[str, Any
         row = (
             connection.execute(
                 text("""WITH candidate AS (SELECT work_id FROM platform.catalog_fanout
-          WHERE tenant_id=:tenant AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))
+          WHERE tenant_id=:tenant AND state IN ('pending','processing')
+          AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))
           ORDER BY work_id FOR UPDATE SKIP LOCKED LIMIT 1)
           UPDATE platform.catalog_fanout w SET state='processing',token=:token,
           lease_until=clock_timestamp()+:lease*interval '1 second',attempts=attempts+1 FROM candidate c
@@ -82,14 +83,29 @@ def process(
             .mappings()
             .all()
         )
-        for child in children:
-            enqueue(
-                connection,
-                work["tenant_id"],
-                child["source_id"],
-                child["child_type"],
-                child["child_id"],
-                work["root_work"],
+        if children:
+            connection.execute(
+                text("""INSERT INTO platform.catalog_fanout
+                  (tenant_id,source_id,work_id,root_work,entity_type,entity_id)
+                  SELECT :tenant,r.source_id,r.work_id,:root,r.kind,r.id
+                  FROM jsonb_to_recordset(CAST(:children AS jsonb))
+                    AS r(work_id uuid,source_id text,kind text,id text)
+                  ON CONFLICT DO NOTHING"""),
+                {
+                    "tenant": work["tenant_id"],
+                    "root": work["root_work"],
+                    "children": canonical_json(
+                        [
+                            {
+                                "work_id": str(uuid4()),
+                                "source_id": child["source_id"],
+                                "kind": child["child_type"],
+                                "id": child["child_id"],
+                            }
+                            for child in children
+                        ]
+                    ),
+                },
             )
         if checkpoint:
             checkpoint("fanout_enqueued")

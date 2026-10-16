@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import pytest
 from generation_test_support import activate_legacy_fixture
+from generation_test_support import prepare_legacy_fixture as prepare
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from test_acceptance import setup as setup_fixture
@@ -25,7 +26,7 @@ from search_platform.indexing.activation import activate
 from search_platform.indexing.catchup import claim as claim_catchup
 from search_platform.indexing.catchup import process as process_catchup
 from search_platform.indexing.document import index_name
-from search_platform.indexing.generations import create, prepare
+from search_platform.indexing.generations import create
 from search_platform.indexing.rebuild import process as process_rebuild
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index

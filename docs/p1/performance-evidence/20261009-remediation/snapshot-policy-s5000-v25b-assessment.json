@@ -1,0 +1,34 @@
+{
+  "input": "docs/p1/pilot-evidence/20261009-pilot/remediation/snapshot-policy-s5000-v25b-before-s3.json",
+  "scope": "Isolated read-policy diagnostic; DDL and reads share one rolled-back transaction; no public performance gate claim",
+  "runs": 24,
+  "typed_proof_equivalence_all_tenants": true,
+  "policy_rollback_verified_all_tenants": true,
+  "medians": [
+    {
+      "tenant": "pilot-20261009-pilot-pars",
+      "rows": 5000,
+      "median_execution_ms": {
+        "before": 13.385,
+        "candidate": 12.531500000000001
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-aria",
+      "rows": 5000,
+      "median_execution_ms": {
+        "before": 12.3355,
+        "candidate": 9.9445
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-khaneh",
+      "rows": 5000,
+      "median_execution_ms": {
+        "before": 16.0175,
+        "candidate": 9.8775
+      }
+    }
+  ],
+  "decision": "Not adopted: sampled read-only SQL saving is 0.85/2.39/6.14ms, far below seconds of canonical reconstruction. Positive proof equivalence alone does not qualify every negative authorization case. Existing forced-RLS policy retained; no migration or persistent DDL change."
+}

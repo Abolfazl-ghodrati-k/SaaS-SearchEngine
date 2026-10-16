@@ -116,6 +116,18 @@ def validate_item(
     sync_edges(connection, tenant, source, "item", entity, refs)
 
 
+def body_from_row(kind: str, row: Any) -> dict[str, Any]:
+    if kind not in MODELS:
+        raise ValueError("Unsupported catalog family")
+    return (
+        MODELS[kind]
+        .model_validate(
+            {"type": kind, **{k: row[k] for k in MODELS[kind].model_fields if k != "type"}}
+        )
+        .model_dump(mode="json")
+    )
+
+
 def read_body(connection: Connection, tenant: str, kind: str, entity: str) -> dict[str, Any]:
     if kind not in MODELS:
         raise ValueError("Unsupported catalog family")
@@ -129,13 +141,7 @@ def read_body(connection: Connection, tenant: str, kind: str, entity: str) -> di
         .mappings()
         .one()
     )
-    return (
-        MODELS[kind]
-        .model_validate(
-            {"type": kind, **{k: row[k] for k in MODELS[kind].model_fields if k != "type"}}
-        )
-        .model_dump(mode="json")
-    )
+    return body_from_row(kind, row)
 
 
 def read(engine: Engine, claims: Claims, kind: str, entity: str) -> dict[str, Any]:
@@ -446,7 +452,7 @@ def accept(
             if request.entity_type == "offer":
                 count = connection.execute(
                     text("""SELECT count(*) FROM platform.catalog_offer WHERE tenant_id=:tenant AND source_id=:source
-                  AND item->>'id'=:item AND item->>'incarnation'=:item_inc AND entity_id<>:id"""),
+                  AND item_id_lookup=:item AND item_incarnation_lookup=:item_inc AND entity_id<>:id"""),
                     {**params, "item": body["item"]["id"], "item_inc": body["item"]["incarnation"]},
                 ).scalar_one()
                 if count >= 64:

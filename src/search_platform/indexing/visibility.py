@@ -65,34 +65,34 @@ def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str
 
 def expected_document(engine: Engine, work: dict[str, Any]) -> dict[str, Any]:
     with worker_transaction(engine, work["tenant_id"]) as connection:
-        materialization = connection.execute(
-            text("SELECT materialization FROM platform.index_work WHERE " + KEY), work
-        ).scalar_one()
-        source_id = connection.execute(
-            text(
-                "SELECT source_id FROM platform.canonical_item WHERE tenant_id=:tenant AND item_id=:item"
-            ),
-            {"tenant": work["tenant_id"], "item": work["item_id"]},
-        ).scalar_one()
         schema = (
             connection.execute(
-                text(
-                    "SELECT compiled_artifact FROM platform.search_generation g LEFT JOIN platform.lexical_registry_compilation c ON c.tenant_id=g.tenant_id AND c.registry_id=g.registry_id AND c.compilation_id=g.compilation_id WHERE g.tenant_id=:tenant AND g.generation_id=:generation"
-                ),
-                {"tenant": work["tenant_id"], "generation": work["generation_id"]},
+                text("""SELECT w.materialization,i.source_id,c.compiled_artifact
+                  FROM platform.index_work w JOIN platform.canonical_item i
+                    ON i.tenant_id=w.tenant_id AND i.item_id=w.item_id
+                  JOIN platform.search_generation g
+                    ON g.placement_bucket=w.placement_bucket AND g.tenant_id=w.tenant_id
+                      AND g.generation_id=w.generation_id
+                  LEFT JOIN platform.lexical_registry_compilation c
+                    ON c.tenant_id=g.tenant_id AND c.registry_id=g.registry_id
+                      AND c.compilation_id=g.compilation_id
+                  WHERE w.placement_bucket=:placement_bucket AND w.tenant_id=:tenant_id
+                    AND w.generation_id=:generation_id AND w.item_id=:item_id
+                    AND w.projection_revision=:projection_revision"""),
+                work,
             )
             .mappings()
             .one()
         )
     document = convert(
-        materialization,
+        schema["materialization"],
         work["tenant_id"],
         work["item_id"],
         work["incarnation"],
         work["canonical_revision"],
         work["projection_revision"],
         work["materialization_hash"],
-        source_id=source_id,
+        source_id=schema["source_id"],
         grouping=schema["compiled_artifact"].get("grouping")
         if schema["compiled_artifact"] is not None
         else None,
@@ -176,6 +176,36 @@ def retry(engine: Engine, work: dict[str, Any], code: str, terminal: bool = Fals
             transition(connection, work, state, code[:64])
 
 
+def _cancel_superseded(engine: Engine, work: dict[str, Any]) -> bool:
+    """A newer durable search proof makes an older intent permanently obsolete.
+
+    An index acknowledgement alone is insufficient. Do not advance visibility,
+    claim that the older document was searched, or revoke another worker's lease.
+    """
+    with worker_transaction(engine, work["tenant_id"]) as connection:
+        changed = connection.execute(
+            text(
+                """UPDATE platform.visibility_work SET state='cancelled',worker_id=NULL,
+              lease_token=NULL,lease_until=NULL,last_error_code='SUPERSEDED_VISIBILITY_PROOF'
+              WHERE """
+                + OWNED
+                + """ AND EXISTS (
+                SELECT FROM platform.visibility_progress p JOIN platform.search_generation g
+                  USING(placement_bucket,tenant_id,generation_id)
+                WHERE p.placement_bucket=:placement_bucket AND p.tenant_id=:tenant_id
+                  AND p.generation_id=:generation_id AND p.item_id=:item_id
+                  AND p.projection_revision>:projection_revision
+                  AND g.epoch=:generation_epoch AND g.state IN ('building','active'))
+              RETURNING 1"""
+            ),
+            work,
+        ).scalar_one_or_none()
+        if changed is not None:
+            transition(connection, work, "cancelled", "newer_search_visibility_proven")
+            return True
+    return False
+
+
 @workflow("visibility.process")
 def process(
     engine: Engine,
@@ -185,6 +215,8 @@ def process(
 ) -> bool:
     try:
         document = expected_document(engine, work)
+        if work["attempts"] > 1 and _cancel_superseded(engine, work):
+            return True
         adapter.ready()
         with worker_transaction(engine, work["tenant_id"]) as connection:
             generation = (
@@ -237,6 +269,8 @@ def process(
             )
         )
         if not visible:
+            if _cancel_superseded(engine, work):
+                return True
             retry(engine, work, "SEARCH_VISIBILITY_PENDING")
             return False
         if after_search:

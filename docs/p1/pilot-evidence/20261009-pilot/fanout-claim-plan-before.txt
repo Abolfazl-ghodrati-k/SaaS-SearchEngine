@@ -1,0 +1,23 @@
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.41..9.49 rows=1 width=22) (actual time=21.251..21.255 rows=0 loops=1)
+   Buffers: shared hit=7930
+   ->  LockRows  (cost=0.41..2432.90 rows=268 width=22) (actual time=21.249..21.252 rows=0 loops=1)
+         Buffers: shared hit=7930
+         ->  Index Scan using catalog_fanout_pkey on catalog_fanout  (cost=0.41..2430.22 rows=268 width=22) (actual time=21.247..21.248 rows=0 loops=1)
+               Index Cond: (tenant_id = 'pilot-20261009-pilot-pars'::text)
+               Filter: ((state = 'pending'::text) OR ((state = 'processing'::text) AND (lease_until <= clock_timestamp())))
+               Rows Removed by Filter: 8029
+               Buffers: shared hit=7930
+ Planning:
+   Buffers: shared hit=121
+ Planning Time: 1.718 ms
+ Execution Time: 21.312 ms
+(13 rows)
+
+                          indexname                           |                                                                                indexdef                                                                                
+--------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ catalog_fanout_pkey                                          | CREATE UNIQUE INDEX catalog_fanout_pkey ON platform.catalog_fanout USING btree (tenant_id, work_id)
+ catalog_fanout_tenant_id_root_work_entity_type_entity_id_key | CREATE UNIQUE INDEX catalog_fanout_tenant_id_root_work_entity_type_entity_id_key ON platform.catalog_fanout USING btree (tenant_id, root_work, entity_type, entity_id)
+(2 rows)
+

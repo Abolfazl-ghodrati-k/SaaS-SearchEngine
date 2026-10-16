@@ -190,9 +190,11 @@ def catalog_index_fields(
         result.setdefault("source_id", source)
     result.setdefault("source_priority", 0)
     result.setdefault("catalog_offer_set_revision", 0)
-    result.setdefault("group_key", "item:" + identity(tenant, item))
     if grouping is not None:
         result["group_key"] = grouping_key(result, tenant, item, grouping)
+    elif "group_key" not in result:
+        # Avoid hashing an unused default for an existing canonical group key.
+        result["group_key"] = "item:" + identity(tenant, item)
     return result
 
 

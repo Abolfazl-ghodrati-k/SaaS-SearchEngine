@@ -21,6 +21,20 @@ class HttpBoundary:
             return
         request_id = str(uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
+
+        async def correlated_send(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                message = {
+                    **message,
+                    "headers": [
+                        (key, value)
+                        for key, value in message.get("headers", [])
+                        if key.lower() != b"x-request-id"
+                    ]
+                    + [(b"x-request-id", request_id.encode("ascii"))],
+                }
+            await send(message)
+
         is_chunk = scope["path"].startswith("/v1/snapshots/") and "/chunks/" in scope["path"]
         is_bulk_records = (
             scope["path"].startswith("/v1/canonical/bulk-operations/")
@@ -48,7 +62,7 @@ class HttpBoundary:
                         ),
                     )
                     await JSONResponse(error.model_dump(mode="json"), status_code=413)(
-                        scope, receive, send
+                        scope, receive, correlated_send
                     )
                     return
                 if not message.get("more_body", False):
@@ -62,6 +76,6 @@ class HttpBoundary:
                     return {"type": "http.request", "body": bytes(body), "more_body": False}
                 return await receive()
 
-            await self.app(scope, buffered_receive, send)
+            await self.app(scope, buffered_receive, correlated_send)
         else:
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, correlated_send)

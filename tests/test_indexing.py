@@ -1,3 +1,4 @@
+import logging
 import multiprocessing
 import os
 import time
@@ -5,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from generation_test_support import activate_legacy_fixture as activate
+from generation_test_support import observe_fixture_primary_reads
 from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
@@ -16,7 +18,7 @@ from test_projection import projection as projection
 
 from search_platform.configuration.settings import Settings
 from search_platform.indexing.document import convert, index_name
-from search_platform.indexing.generations import create, prepare, retire, seed
+from search_platform.indexing.generations import create, retire, seed
 from search_platform.indexing.store import claim, process
 from search_platform.infrastructure.database import build_engine
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
@@ -143,10 +145,61 @@ def delete_fixture_indexes(adapter, generations):
     for generation in set(generations):
         name = index_name(generation)
         try:
-            response = adapter.request("DELETE", "/" + name)
-            assert response.status_code in (200, 404), (name, response.status_code)
-            if response.status_code == 200:
-                assert response.json().get("acknowledged") is True, name
+            resource = adapter.request("GET", "/" + name)
+            assert resource.status_code in (200, 404), (name, resource.status_code)
+            expected_uuid = None
+            if resource.status_code == 200:
+                payload = resource.json()
+                assert set(payload) == {name}
+                expected_uuid = payload[name]["settings"]["index"]["uuid"]
+                assert isinstance(expected_uuid, str) and expected_uuid
+            for attempt in range(3):
+                if attempt:
+                    # An uncertain deletion can be resubmitted only after proving
+                    # this concrete incarnation again before another DELETE.
+                    resource = adapter.request("GET", "/" + name)
+                    if resource.status_code == 404:
+                        break
+                    assert resource.status_code == 200 and expected_uuid is not None
+                    assert set(resource.json()) == {name}
+                    assert resource.json()[name]["settings"]["index"]["uuid"] == expected_uuid
+                pending = None
+                try:
+                    response = adapter.request("DELETE", "/" + name)
+                except EngineFailure as failure:
+                    if failure.code != "ENGINE_UNAVAILABLE" or failure.terminal:
+                        raise
+                    pending = failure
+                else:
+                    queued_timeout = (
+                        response.status_code == 503
+                        and response.json().get("error", {}).get("type")
+                        == "process_cluster_event_timeout_exception"
+                    )
+                    assert queued_timeout or response.status_code in (200, 404), (
+                        name,
+                        response.status_code,
+                    )
+                    if queued_timeout or (
+                        response.status_code == 200
+                        and response.json().get("acknowledged") is not True
+                    ):
+                        pending = EngineFailure("ENGINE_UNAVAILABLE")
+                if pending is None:
+                    break
+                logging.getLogger(__name__).warning(
+                    "fixture_delete_uncertain index=%s uuid=%s attempt=%s",
+                    name,
+                    expected_uuid,
+                    attempt + 1,
+                )
+                if fixture_index_absent(adapter, name):
+                    break
+                if attempt == 2:
+                    raise pending
+                # A new attempt is permitted only after proving the original
+                # physical incarnation again at the top of the loop.
+                time.sleep(2**attempt)
             assert adapter.request("HEAD", "/" + name).status_code == 404, name
         except Exception as exc:
             exc.add_note("Fixture index: " + name)
@@ -155,10 +208,158 @@ def delete_fixture_indexes(adapter, generations):
         raise ExceptionGroup("Fixture index cleanup failed", errors)
 
 
+def create_fixture_index(adapter, name, body, *, allow_aliases=False):
+    """Prove intended structure; retry only an absent, rejected cluster task."""
+    for attempt in range(3):
+        queued_timeout = False
+        try:
+            response = adapter.request("PUT", f"/{name}", json=body)
+        except EngineFailure as failure:
+            if failure.code != "ENGINE_UNAVAILABLE" or failure.terminal:
+                raise
+        else:
+            queued_timeout = (
+                response.status_code == 503
+                and response.json().get("error", {}).get("type")
+                == "process_cluster_event_timeout_exception"
+            )
+            existing = (
+                response.status_code == 400
+                and response.json().get("error", {}).get("type")
+                == "resource_already_exists_exception"
+            )
+            assert queued_timeout or existing or response.status_code in (200, 201), response.text
+        if queued_timeout:
+            resource = adapter.request("GET", "/" + name)
+            assert resource.status_code in (200, 404), (name, resource.status_code)
+            if resource.status_code == 404:
+                error = resource.json().get("error", {})
+                assert (
+                    error.get("type") == "index_not_found_exception" and error.get("index") == name
+                )
+            if resource.status_code == 404 and attempt < 2:
+                logging.getLogger(__name__).warning(
+                    "fixture_create_queue_timeout index=%s attempt=%s", name, attempt + 1
+                )
+                time.sleep(2**attempt)
+                continue
+        # Existing or possibly committed requests are read back, never blindly
+        # replaced. Metadata and primary readiness each keep their own budget.
+        observe_fixture_index(adapter, name, body, allow_aliases=allow_aliases)
+        return
+
+
+def observe_fixture_index(adapter, name, body, *, allow_aliases=False):
+    """Prove one test-owned resource has the intended exact preparation state."""
+
+    def verify():
+        try:
+            adapter.verify_compiled(name, body, require_empty=False)
+        except EngineFailure as failure:
+            if failure.code == "GENERATION_ALIAS_EXPOSURE" and allow_aliases:
+                aliases = adapter.request("GET", f"/{name}/_alias")
+                assert aliases.status_code == 200
+                assert aliases.json()[name]["aliases"] == body["aliases"]
+                return
+            # A replica-count corruption fixture deliberately creates an
+            # unassigned replica on one node. Ownership/mapping/settings were
+            # proved before the health check; replica readiness is tested below.
+            if failure.code != "GENERATION_REPLICAS_UNAVAILABLE" or not int(
+                body["settings"].get("number_of_replicas", 0)
+            ):
+                raise
+
+    # This is asynchronous fixture preparation, not an assertion about one
+    # worker attempt or acknowledgement latency. This phase sends no PUT and
+    # retry only exact read-back readiness, with bounded normal backoff. Keep
+    # terminal drift fatal and preserve every transient preparation observation.
+    for attempt in range(3):
+        try:
+            adapter._verify_uncertain_create(name, EngineFailure("ENGINE_UNAVAILABLE"), verify)
+            break
+        except EngineFailure as failure:
+            print(
+                "Fixture index readiness",
+                {
+                    "index": name,
+                    "attempt": attempt + 1,
+                    "code": failure.code,
+                    "terminal": failure.terminal,
+                },
+                flush=True,
+            )
+            if failure.code != "ENGINE_UNAVAILABLE" or failure.terminal or attempt == 2:
+                raise
+            time.sleep(2**attempt)
+    observe_fixture_primary_reads(adapter, name)
+
+
+def finish_fixture_construction(fixture, work):
+    """Drive normal leased retries for asynchronous fixture preparation only."""
+    from search_platform.configuration import compiled_index_construction as construction
+
+    for attempt in range(3):
+        if construction.process(fixture["worker"], fixture["adapter"], work):
+            return True
+        with fixture["admin"].connect() as connection:
+            state = dict(
+                connection.execute(
+                    text("""SELECT status,last_error_code,
+                  GREATEST(0,extract(epoch FROM next_attempt_at-clock_timestamp())) AS wait
+                  FROM platform.generation_index_construction
+                  WHERE tenant_id=:tenant_id AND generation_id=:generation_id"""),
+                    work,
+                )
+                .mappings()
+                .one()
+            )
+        print(
+            "Fixture construction retry",
+            {"generation": str(work["generation_id"]), "attempt": attempt + 1, **state},
+            flush=True,
+        )
+        if (
+            state["status"] != "retry_wait"
+            or state["last_error_code"] != "ENGINE_UNAVAILABLE"
+            or attempt == 2
+        ):
+            return False
+        time.sleep(float(state["wait"]))
+        claimed = construction.claim(
+            fixture["worker"], fixture["tenants"][0], "fixture-constructor"
+        )
+        if claimed is None or claimed["generation_id"] != work["generation_id"]:
+            return False
+        work = claimed
+    return False
+
+
+def fixture_index_absent(adapter, name):
+    # A timed-out DELETE may still be committing when its first HEAD arrives.
+    # Re-read only; never submit another deletion or accept a surviving index.
+    for readiness in range(3):
+        for attempt in range(3):
+            status = adapter.request("HEAD", "/" + name).status_code
+            if status == 404:
+                return True
+            if status != 200:
+                return False
+            if attempt < 2:
+                time.sleep(0.1 * (attempt + 1))
+        logging.getLogger(__name__).warning(
+            "fixture_delete_pending index=%s readiness_pass=%s", name, readiness + 1
+        )
+        if readiness < 2:
+            time.sleep(2**readiness)
+    return False
+
+
 def generation(f, tenant=None, identifier=None):
+    from generation_test_support import prepare_legacy_fixture
+
     tenant = tenant or f["tenants"][0]
     identifier = create(f["admin"], tenant, identifier)
-    prepare(f["worker"], f["adapter"], tenant, identifier)
+    prepare_legacy_fixture(f["worker"], f["adapter"], tenant, identifier)
     seed(f["worker"], tenant, identifier)
     return identifier
 
@@ -387,7 +588,7 @@ def test_missing_index_quarantined_without_false_progress(indexing):
     f = indexing
     gen = generation(f)
     materialize(f)
-    f["adapter"].request("DELETE", "/" + index_name(gen))
+    delete_fixture_indexes(f["adapter"], [gen])
     assert not process(f["worker"], f["adapter"], take(f))
     work = rows(f, "index_work")[0]
     assert work["state"] == "quarantined" and work["last_error_code"] == "GENERATION_INDEX_MISSING"

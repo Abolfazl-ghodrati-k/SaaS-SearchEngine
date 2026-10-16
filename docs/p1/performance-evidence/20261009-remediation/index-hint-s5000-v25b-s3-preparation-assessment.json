@@ -1,0 +1,56 @@
+{
+  "scope": "EXPLAIN ANALYZE diagnostic under forced-RLS search_worker; concurrent S3 preparation. Uses existing indexes, no DDL/claims/writes; not load qualification. Clock and live work may change between executions.",
+  "explain_samples": 60,
+  "medians": [
+    {
+      "tenant": "pilot-20261009-pilot-pars",
+      "table": "index_work",
+      "median_execution_ms": {
+        "before": 0.184,
+        "candidate": 0.297
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-pars",
+      "table": "visibility_work",
+      "median_execution_ms": {
+        "before": 0.417,
+        "candidate": 0.599
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-aria",
+      "table": "index_work",
+      "median_execution_ms": {
+        "before": 99.547,
+        "candidate": 0.372
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-aria",
+      "table": "visibility_work",
+      "median_execution_ms": {
+        "before": 0.339,
+        "candidate": 0.326
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-khaneh",
+      "table": "index_work",
+      "median_execution_ms": {
+        "before": 81.062,
+        "candidate": 0.59
+      }
+    },
+    {
+      "tenant": "pilot-20261009-pilot-khaneh",
+      "table": "visibility_work",
+      "median_execution_ms": {
+        "before": 0.327,
+        "candidate": 0.48
+      }
+    }
+  ],
+  "decision": "Prepare separate due/expired EXISTS probes for index/visibility hints using existing partial indexes. Durable claims, tenant scope, clock deadlines, lifecycle hints and forced RLS stay unchanged. Source/test/static qualified later, no serving performance claim.",
+  "evidence": "Aria/Khaneh first before plans scan 48226 removed rows, four sequential partition scans/no index; candidate uses due/expired partial indices with no sequential scans. Active Pars and visibility costs were already below1ms and change does not demonstrate gains there."
+}

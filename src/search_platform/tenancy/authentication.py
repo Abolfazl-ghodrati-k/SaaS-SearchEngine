@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
+from time import perf_counter
 from typing import Annotated, ContextManager
 
 import jwt
@@ -11,6 +12,7 @@ from sqlalchemy import Connection, Engine, text
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import OpaqueId
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.infrastructure.performance import measured_connect, record, timed
 from search_platform.tenancy.context import TenantContext
 
 
@@ -24,6 +26,7 @@ class Claims(BaseModel):
     nbf: Annotated[int, Field(strict=True)]
 
 
+@timed("jwt")
 def verify_bearer(authorization: str | None, settings: Settings) -> Claims:
     try:
         if authorization is None or len(authorization) > 4096:
@@ -68,6 +71,12 @@ def _connection_transaction(connection: Connection) -> Iterator[Connection]:
 
 
 @contextmanager
+def _engine_transaction(engine: Engine) -> Iterator[Connection]:
+    with measured_connect(engine) as connection, connection.begin():
+        yield connection
+
+
+@contextmanager
 def authenticated_transaction(
     engine: Engine | Connection, claims: Claims, *, compact: bool = False
 ) -> Iterator[tuple[Connection, TenantContext]]:
@@ -81,8 +90,10 @@ def authenticated_transaction(
         else:
             transaction = nullcontext(engine)
     else:
-        transaction = engine.begin()
+        transaction = _engine_transaction(engine)
+    started = perf_counter()
     with transaction as connection:
+        record("pool_checkout" if isinstance(engine, Engine) else "transaction_begin", started)
         parameters = {
             "tenant": context.tenant_id,
             "source": context.source_id,
@@ -127,4 +138,8 @@ def authenticated_transaction(
             raise AcceptanceError(
                 401, "AUTHENTICATION_FAILED", "Valid bearer credentials required."
             )
-        yield connection, context
+        transaction_started = perf_counter()
+        try:
+            yield connection, context
+        finally:
+            record("transaction_body", transaction_started)

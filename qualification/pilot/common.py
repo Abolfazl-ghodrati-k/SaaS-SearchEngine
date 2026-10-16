@@ -13,7 +13,7 @@ from sqlalchemy import create_engine
 from search_platform.configuration.settings import Settings
 from search_platform.infrastructure.local_provision import issue_token
 
-ROOT = Path("/evidence")
+ROOT = Path(os.environ.get("PILOT_EVIDENCE_ROOT", "/evidence"))
 LOCK = threading.Lock()
 
 
@@ -33,7 +33,13 @@ def admin_engine():
 
 
 def token(customer: dict) -> str:
-    return issue_token(Settings(), customer["tenant"], customer["source"], customer["principal"], customer["credential_version"])
+    return issue_token(
+        Settings(),
+        customer["tenant"],
+        customer["source"],
+        customer["principal"],
+        customer["credential_version"],
+    )
 
 
 def transcript(record: dict) -> None:
@@ -45,16 +51,50 @@ def transcript(record: dict) -> None:
 class API:
     def __init__(self, customer: dict):
         self.customer = customer
-        self.client = httpx.Client(base_url=os.environ.get("PILOT_BASE_URL", "http://api:8000"), timeout=15, trust_env=False)
+        self.client = httpx.Client(
+            base_url=os.environ.get("PILOT_BASE_URL", "http://api:8000"),
+            timeout=15,
+            trust_env=False,
+        )
 
     def request(self, method: str, path: str, body=None, *, statuses=(200,), bearer=None, key=None):
-        headers = {"Authorization": "Bearer " + (token(self.customer) if bearer is None else bearer)}
+        headers = {
+            "Authorization": "Bearer " + (token(self.customer) if bearer is None else bearer)
+        }
         if key:
             headers["Idempotency-Key"] = key
         start = time.perf_counter()
-        response = self.client.request(method, path, json=body, headers=headers)
-        value = response.json()
-        transcript({"tenant": self.customer["tenant"], "method": method, "path": path, "body": body, "status": response.status_code, "latency_ms": (time.perf_counter() - start) * 1000, "response": value})
+        # A lost response may follow a committed mutation: replay the exact body
+        # and identity, never synthesize a new event. Retain transport failures.
+        for attempt in range(4):
+            try:
+                response = self.client.request(method, path, json=body, headers=headers)
+                break
+            except (httpx.ConnectError, httpx.ReadError) as exc:
+                transcript(
+                    {
+                        "tenant": self.customer["tenant"],
+                        "method": method,
+                        "path": path,
+                        "transport_error": type(exc).__name__,
+                        "retry": attempt,
+                    }
+                )
+                if attempt == 3:
+                    raise
+                time.sleep(2**attempt)
+        value = response.json() if response.content else {}
+        transcript(
+            {
+                "tenant": self.customer["tenant"],
+                "method": method,
+                "path": path,
+                "body": body,
+                "status": response.status_code,
+                "latency_ms": (time.perf_counter() - start) * 1000,
+                "response": value,
+            }
+        )
         if response.status_code not in statuses:
             raise AssertionError(f"{method} {path}: {response.status_code} {value}")
         return value
@@ -65,7 +105,7 @@ class API:
     def get(self, path):
         return self.request("GET", path)
 
-    def poll(self, path, status, *, deadline=480):
+    def poll(self, path, status, *, deadline=1200):
         until = time.monotonic() + deadline
         while time.monotonic() < until:
             value = self.get(path)
@@ -73,7 +113,7 @@ class API:
                 return value
             if value["status"] in ("failed", "invalidated", "cancelled"):
                 raise AssertionError(value)
-            time.sleep(0.5)
+            time.sleep(2)
         raise TimeoutError(f"Readiness deadline: {path}: {value}")
 
     def search(self, query):

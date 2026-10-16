@@ -21,6 +21,8 @@ from search_platform.ingestion.objects import ObjectStore
 from search_platform.projection.store import LeaseLost
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
+_ITEM_ADAPTER: TypeAdapter[ItemMutation] = TypeAdapter(ItemMutation)
+
 
 def create(engine: Engine, claims: Claims, request: BulkCreate) -> dict[str, Any]:
     digest = hashlib.sha256(canonical_json(request.model_dump(mode="json")).encode()).hexdigest()
@@ -162,7 +164,8 @@ def transition(
         job = (
             connection.execute(
                 text(
-                    "SELECT * FROM platform.bulk_operation WHERE tenant_id=:tenant AND source_id=:source AND operation_id=:id FOR UPDATE"
+                    "SELECT * FROM platform.bulk_operation WHERE tenant_id=:tenant AND source_id=:source AND operation_id=:id"
+                    + ("" if action == "status" else " FOR UPDATE")
                 ),
                 params,
             )
@@ -300,7 +303,7 @@ def process(
                             result = accept_item(
                                 connection,
                                 claims,
-                                TypeAdapter(ItemMutation).validate_python(value),
+                                _ITEM_ADAPTER.validate_python(value),
                                 "bulk:" + work["operation_id"],
                             ).model_dump(mode="json")
                     outcome = {

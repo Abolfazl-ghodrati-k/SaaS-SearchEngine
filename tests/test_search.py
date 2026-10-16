@@ -3,6 +3,7 @@ import os
 import httpx
 import pytest
 from generation_test_support import activate_legacy_fixture as activate
+from generation_test_support import prepare_legacy_fixture as prepare
 from pydantic import SecretStr
 from sqlalchemy import text
 from test_acceptance import body, post
@@ -11,7 +12,7 @@ from test_indexing import indexing as indexing_fixture
 from test_projection import projection as projection_fixture
 
 from search_platform.configuration.settings import Settings
-from search_platform.indexing.generations import create, prepare, seed
+from search_platform.indexing.generations import create, seed
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index
 from search_platform.indexing.visibility import claim as claim_visibility

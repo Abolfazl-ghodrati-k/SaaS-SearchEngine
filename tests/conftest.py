@@ -20,6 +20,9 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
             file=sys.stderr,
             flush=True,
         )
+        for name, content in report.sections:
+            if name.startswith("Captured log"):
+                print(f"{name}\n{content}", file=sys.stderr, flush=True)
 
 
 def dependency_inventory():

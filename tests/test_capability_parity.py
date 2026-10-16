@@ -41,7 +41,7 @@ from search_platform.configuration import compiled_index_construction
 from search_platform.indexing import plan_activation, rebuild
 from search_platform.indexing.document import identity, index_name
 from search_platform.indexing.generations import create as create_generation
-from search_platform.indexing.generations import prepare, seed
+from search_platform.indexing.generations import seed
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index
 from search_platform.indexing.visibility import (
@@ -114,9 +114,11 @@ def converge_item(fixture, generation, index=0):
 
 
 def bootstrap(fixture, index=0):
+    from generation_test_support import prepare_legacy_fixture
+
     tenant = fixture["tenants"][index]
     generation = create_generation(fixture["admin"], tenant)
-    prepare(fixture["worker"], fixture["adapter"], tenant, generation)
+    prepare_legacy_fixture(fixture["worker"], fixture["adapter"], tenant, generation)
     seed(fixture["worker"], tenant, generation)
     converge_item(fixture, generation, index)
     # Only bootstrap serving uses the existing privileged legacy test helper.

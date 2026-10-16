@@ -49,19 +49,35 @@ def main() -> None:
                     continue
                 for tenant in tenants:
                     cursor = tenant
-                    with worker_transaction(engine, tenant) as connection:
-                        sources = list(
-                            connection.execute(
-                                text("""SELECT source_id FROM platform.source_registration
-                                WHERE tenant_id=:tenant AND active=true ORDER BY source_id LIMIT 8"""),
-                                {"tenant": tenant},
-                            ).scalars()
-                        )
-                    for source in sources:
-                        discover_batch(engine, tenant, source, 100)
-                    work = claim(engine, tenant, worker, settings.worker_lease_seconds)
-                    if work is not None:
+                    drained = False
+                    for _ in range(settings.worker_reconciliation_batch_size):
+                        if stop.is_set():
+                            break
+                        work = claim(engine, tenant, worker, settings.worker_lease_seconds)
+                        if work is None:
+                            drained = True
+                            break
                         evaluate(engine, adapter, work)
+                        HEARTBEAT.touch()
+                    if drained:
+                        # Discovery must not repeatedly reopen healthy rows while
+                        # previously discovered, due work is still waiting.
+                        with worker_transaction(engine, tenant) as connection:
+                            sources = list(
+                                connection.execute(
+                                    text("""SELECT source_id FROM platform.source_registration
+                                    WHERE tenant_id=:tenant AND active=true ORDER BY source_id LIMIT 8"""),
+                                    {"tenant": tenant},
+                                ).scalars()
+                            )
+                        for source in sources:
+                            discover_batch(
+                                engine,
+                                tenant,
+                                source,
+                                100,
+                                minimum_interval=settings.worker_reconciliation_scan_seconds,
+                            )
                     HEARTBEAT.touch()
             except Exception:
                 HEARTBEAT.unlink(missing_ok=True)

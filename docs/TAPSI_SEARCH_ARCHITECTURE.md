@@ -1,5 +1,7 @@
 # Tapsi Shop Search Platform — Production Architecture
 
+> Baseline design retained for review. Architecture changes are planned as of 2026-10-16; this document describes the previous design direction. Start with the [architecture overview](ARCHITECTURE.md) and [project status](STATUS.md).
+
 Architecture V0.9 • Approved by the user as the architectural direction • Sources checked 6–7 September 2026 • P0 in progress; no search engine implementation authorized or included.
 
 Approval establishes the architectural direction, not validation of the numerical assumptions. Hardware, shards, candidate counts, models, offer projection, caching, freshness, and inference capacity remain subject to evidence collected during P0. No architectural decisions were changed when recording this approval.

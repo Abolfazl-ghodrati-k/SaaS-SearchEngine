@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Connection, Engine, text
+from sqlalchemy import Connection, Engine, RowMapping, text
 
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.search import SearchItem, SearchResponse
@@ -58,6 +58,16 @@ def visible_items(
         return _visible_items(connection, context.tenant_id, generation, hits)
 
 
+def _matches_candidate(proof: RowMapping | dict[str, Any], hit: dict[str, Any]) -> bool:
+    return bool(
+        proof["projection_revision"] == hit["projection_revision"]
+        and proof["canonical_revision"] == hit["canonical_revision"]
+        and str(proof["incarnation"]) == hit["incarnation"]
+        and proof["materialization_hash"] == hit["projection_hash"]
+        and proof["title"] == hit["title"]
+    )
+
+
 def _visible_items(
     connection: Connection,
     tenant: str,
@@ -81,13 +91,7 @@ def _visible_items(
         proof = evidence.get(hit["item_id"])
         if proof is None:
             continue
-        if (
-            proof["projection_revision"] != hit["projection_revision"]
-            or proof["canonical_revision"] != hit["canonical_revision"]
-            or str(proof["incarnation"]) != hit["incarnation"]
-            or proof["materialization_hash"] != hit["projection_hash"]
-            or proof["title"] != hit["title"]
-        ):
+        if not _matches_candidate(proof, hit):
             continue
         results.append(SearchItem(item_id=hit["item_id"], title=hit["title"]))
     return results

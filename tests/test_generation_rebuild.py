@@ -1,6 +1,7 @@
 from uuid import UUID, uuid4
 
 import pytest
+from generation_test_support import prepare_legacy_fixture as prepare
 from sqlalchemy import text
 from test_acceptance import body, post
 from test_acceptance import setup as setup_fixture
@@ -10,7 +11,7 @@ from test_projection import claim as projection_claim
 from test_projection import finish, revision_two
 from test_projection import projection as projection_fixture
 
-from search_platform.indexing.generations import create, prepare, retire, seed
+from search_platform.indexing.generations import create, retire, seed
 from search_platform.indexing.rebuild import claim as claim_rebuild
 from search_platform.indexing.rebuild import process as process_rebuild
 from search_platform.indexing.rebuild import retry as retry_rebuild

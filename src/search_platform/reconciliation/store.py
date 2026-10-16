@@ -28,73 +28,95 @@ def request_items(
 ) -> int:
     if not 1 <= len(item_ids) <= 100 or len(set(item_ids)) != len(item_ids):
         raise ValueError("Request between 1 and 100 unique item IDs")
-    created = 0
     with worker_transaction(engine, tenant) as connection:
-        for item in item_ids:
-            canonical = (
-                connection.execute(
-                    text("""SELECT c.*,t.placement_epoch FROM platform.canonical_item c
-                    JOIN platform.tenant t USING (tenant_id,placement_bucket)
-                    WHERE c.tenant_id=:tenant AND c.source_id=:source AND c.item_id=:item"""),
-                    {"tenant": tenant, "source": source, "item": item},
-                )
-                .mappings()
-                .one_or_none()
+        canonical_rows = (
+            connection.execute(
+                text("""SELECT c.* FROM platform.canonical_item c
+            JOIN platform.tenant t USING (tenant_id,placement_bucket)
+            WHERE c.tenant_id=:tenant AND c.source_id=:source
+              AND c.item_id=ANY(CAST(:items AS text[])) ORDER BY c.item_id"""),
+                {"tenant": tenant, "source": source, "items": item_ids},
             )
-            if canonical is None:
-                continue
-            generation_rows = connection.execute(
+            .mappings()
+            .all()
+        )
+        generations: list[tuple[UUID | None, int | None]] = [
+            (row[0], row[1])
+            for row in connection.execute(
                 text("""SELECT generation_id,epoch FROM platform.search_generation
                 WHERE tenant_id=:tenant AND state IN ('building','active') ORDER BY generation_id"""),
                 {"tenant": tenant},
             ).all()
-            generations: list[tuple[UUID | None, int | None]] = [
-                (row[0], row[1]) for row in generation_rows
-            ] or [(None, None)]
-            for generation, epoch in generations:
-                work_id = stable_id(
-                    tenant, item, canonical["incarnation"], canonical["head_revision"], generation
-                )
-                inserted = connection.execute(
-                    text("""INSERT INTO platform.reconciliation_work
-                    (placement_bucket,tenant_id,source_id,work_id,item_id,incarnation,
-                     canonical_head_revision,desired_lifecycle,generation_id,generation_epoch,reason)
-                    VALUES (:placement_bucket,:tenant,:source,:work,:item,:incarnation,:head,
-                      :lifecycle,:generation,:epoch,:reason) ON CONFLICT DO NOTHING RETURNING 1"""),
-                    {
-                        **dict(canonical),
-                        "tenant": tenant,
-                        "source": source,
-                        "work": work_id,
-                        "item": item,
-                        "head": canonical["head_revision"],
-                        "lifecycle": canonical["lifecycle"],
-                        "generation": generation,
-                        "epoch": epoch,
-                        "reason": reason[:128],
-                    },
-                ).scalar_one_or_none()
-                created += int(inserted is not None)
-                if inserted is None:
-                    # Reuse the deterministic row on a later pass so divergence that
-                    # appears after an earlier healthy/repair result is detectable.
-                    reopened = connection.execute(
-                        text("""UPDATE platform.reconciliation_work SET state='pending',
-                        completed_at=NULL,next_attempt_at=clock_timestamp(),reason=:reason,
-                        observed_state='{}'::jsonb,repair_action='{}'::jsonb
-                        WHERE tenant_id=:tenant AND work_id=:work
-                          AND state IN ('healthy','repair_enqueued') RETURNING 1"""),
-                        {
-                            "tenant": tenant,
-                            "work": work_id,
-                            "reason": reason[:128],
-                        },
-                    ).scalar_one_or_none()
-                    created += int(reopened is not None)
-    return created
+        ] or [(None, None)]
+        records = [
+            {
+                "placement_bucket": canonical["placement_bucket"],
+                "work_id": str(
+                    stable_id(
+                        tenant,
+                        canonical["item_id"],
+                        canonical["incarnation"],
+                        canonical["head_revision"],
+                        generation,
+                    )
+                ),
+                "item_id": canonical["item_id"],
+                "incarnation": str(canonical["incarnation"]),
+                "canonical_head_revision": canonical["head_revision"],
+                "desired_lifecycle": canonical["lifecycle"],
+                "generation_id": None if generation is None else str(generation),
+                "generation_epoch": epoch,
+            }
+            for canonical in canonical_rows
+            for generation, epoch in generations
+        ]
+        if not records:
+            return 0
+        params = {
+            "tenant": tenant,
+            "source": source,
+            "reason": reason[:128],
+            "records": canonical_json(records),
+            "ids": [r["work_id"] for r in records],
+        }
+        inserted = (
+            connection.execute(
+                text("""INSERT INTO platform.reconciliation_work
+            (placement_bucket,tenant_id,source_id,work_id,item_id,incarnation,
+             canonical_head_revision,desired_lifecycle,generation_id,generation_epoch,reason)
+            SELECT r.placement_bucket,:tenant,:source,r.work_id,r.item_id,r.incarnation,
+              r.canonical_head_revision,r.desired_lifecycle,r.generation_id,r.generation_epoch,:reason
+            FROM jsonb_to_recordset(CAST(:records AS jsonb)) AS r(
+              placement_bucket smallint,work_id uuid,item_id text,incarnation uuid,
+              canonical_head_revision bigint,desired_lifecycle text,generation_id uuid,
+              generation_epoch bigint)
+            ON CONFLICT DO NOTHING RETURNING work_id"""),
+                params,
+            )
+            .scalars()
+            .all()
+        )
+        # Deterministic rows are reopened only after a prior completed evaluation.
+        # A runnable or leased row remains unchanged, including its retry/lease fences.
+        reopened = (
+            connection.execute(
+                text("""UPDATE platform.reconciliation_work SET state='pending',
+            completed_at=NULL,next_attempt_at=clock_timestamp(),reason=:reason,
+            observed_state='{}'::jsonb,repair_action='{}'::jsonb
+            WHERE tenant_id=:tenant AND source_id=:source
+              AND work_id=ANY(CAST(:ids AS uuid[]))
+              AND state IN ('healthy','repair_enqueued') RETURNING work_id"""),
+                params,
+            )
+            .scalars()
+            .all()
+        )
+    return len(inserted) + len(reopened)
 
 
-def discover_batch(engine: Engine, tenant: str, source: str, limit: int = 100) -> int:
+def discover_batch(
+    engine: Engine, tenant: str, source: str, limit: int = 100, *, minimum_interval: float = 0
+) -> int:
     if not 1 <= limit <= 1000:
         raise ValueError("Invalid discovery batch")
     with worker_transaction(engine, tenant) as connection:
@@ -111,9 +133,13 @@ def discover_batch(engine: Engine, tenant: str, source: str, limit: int = 100) -
         if cursor is None:
             cursor = connection.execute(
                 text("""SELECT last_item_id FROM platform.reconciliation_cursor
-                WHERE tenant_id=:tenant AND source_id=:source FOR UPDATE"""),
-                {"tenant": tenant, "source": source},
-            ).scalar_one()
+                WHERE tenant_id=:tenant AND source_id=:source
+                  AND updated_at<=clock_timestamp()-:interval*interval '1 second'
+                FOR UPDATE SKIP LOCKED"""),
+                {"tenant": tenant, "source": source, "interval": minimum_interval},
+            ).scalar_one_or_none()
+            if cursor is None:
+                return 0
         items = list(
             connection.execute(
                 text("""SELECT item_id FROM platform.canonical_item
@@ -134,7 +160,10 @@ def discover_batch(engine: Engine, tenant: str, source: str, limit: int = 100) -
                 "cycle": int(not items),
             },
         )
-    return request_items(engine, tenant, source, items, "bounded_scan") if items else 0
+    return sum(
+        request_items(engine, tenant, source, items[offset : offset + 100], "bounded_scan")
+        for offset in range(0, len(items), 100)
+    )
 
 
 def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str, Any] | None:
@@ -143,7 +172,8 @@ def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str
             connection.execute(
                 text("""WITH candidate AS (
                 SELECT placement_bucket,tenant_id,work_id FROM platform.reconciliation_work
-                WHERE tenant_id=:tenant AND ((state IN ('pending','retry_wait','waiting')
+                WHERE tenant_id=:tenant AND state IN ('pending','retry_wait','waiting','processing')
+                  AND ((state IN ('pending','retry_wait','waiting')
                   AND next_attempt_at<=clock_timestamp()) OR
                   (state='processing' AND lease_until<=clock_timestamp()))
                 ORDER BY next_attempt_at,item_id,work_id FOR UPDATE SKIP LOCKED LIMIT 1)
@@ -171,7 +201,9 @@ def _finish(connection: Any, work: dict[str, Any], state: str, observed: Any, re
             text(
                 """UPDATE platform.reconciliation_work SET state=:result,
             observed_state=CAST(:observed AS jsonb),repair_action=CAST(:repair AS jsonb),
-            completed_at=clock_timestamp(),worker_id=NULL,lease_token=NULL,lease_until=NULL
+            completed_at=clock_timestamp(),worker_id=NULL,lease_token=NULL,lease_until=NULL,
+            consecutive_failures=CASE WHEN :result IN ('healthy','repair_enqueued')
+              THEN 0 ELSE consecutive_failures END
             WHERE """
                 + OWNED
                 + " RETURNING 1"
@@ -193,27 +225,33 @@ def finish(engine: Engine, work: dict[str, Any], state: str, observed: Any, repa
 
 
 def retry(engine: Engine, work: dict[str, Any], code: str, maximum: int = 8) -> bool:
-    quarantine = int(work["attempts"]) >= maximum
-    delay = min(300, 2 ** min(int(work["attempts"]), 8))
+    if maximum < 1:
+        raise ValueError("Retry maximum must be positive")
+    # Lifetime claims include successful rediscovery and crashed leases. Only
+    # failures committed by the current lease count towards this retry budget.
     with worker_transaction(engine, work["tenant_id"]) as connection:
         return (
             connection.execute(
                 text(
-                    """UPDATE platform.reconciliation_work SET state=:state,
-            next_attempt_at=clock_timestamp()+:delay*interval '1 second',last_error_code=:code,
+                    """UPDATE platform.reconciliation_work SET
+            state=CASE WHEN consecutive_failures+1>=:maximum
+              THEN 'quarantined' ELSE 'retry_wait' END,
+            consecutive_failures=consecutive_failures+1,
+            next_attempt_at=clock_timestamp()+
+              LEAST(300,power(2,LEAST(consecutive_failures+1,8))) * interval '1 second',
+            last_error_code=:code,
             first_failure_at=COALESCE(first_failure_at,clock_timestamp()),
             last_failure_at=clock_timestamp(),
-            completed_at=CASE WHEN :quarantine THEN clock_timestamp() ELSE NULL END,
+            completed_at=CASE WHEN consecutive_failures+1>=:maximum
+              THEN clock_timestamp() ELSE NULL END,
             worker_id=NULL,lease_token=NULL,lease_until=NULL WHERE """
                     + OWNED
                     + " RETURNING 1"
                 ),
                 {
                     **work,
-                    "state": "quarantined" if quarantine else "retry_wait",
-                    "delay": delay,
                     "code": code[:64],
-                    "quarantine": quarantine,
+                    "maximum": maximum,
                 },
             ).scalar_one_or_none()
             is not None
@@ -226,7 +264,7 @@ def _projection_repair(connection: Any, work: dict[str, Any], canonical: Any) ->
             text("""UPDATE platform.outbox SET state='pending',completed_at=NULL,
         projected_revision=NULL,projected_head_revision=NULL,next_attempt_at=clock_timestamp(),
         last_error_code=NULL,last_error_at=NULL,worker_id=NULL,lease_token=NULL,lease_until=NULL
-        WHERE tenant_id=:tenant_id AND item_id=:item_id AND incarnation=:incarnation
+        WHERE placement_bucket=:placement_bucket AND tenant_id=:tenant_id AND item_id=:item_id AND incarnation=:incarnation
           AND target_head_revision>=:canonical_head_revision AND state IN ('completed','superseded')
         RETURNING 1"""),
             work,
@@ -243,7 +281,7 @@ def _projection_repair(connection: Any, work: dict[str, Any], canonical: Any) ->
         SELECT :placement_bucket,:tenant_id,:source_id,:new_work,:work_id,
           'item_projection_requested',:item_id,:incarnation,:canonical_head_revision,
           t.placement_epoch,clock_timestamp() FROM platform.tenant t WHERE t.tenant_id=:tenant_id
-          AND NOT EXISTS (SELECT 1 FROM platform.outbox o WHERE o.tenant_id=:tenant_id
+          AND NOT EXISTS (SELECT 1 FROM platform.outbox o WHERE o.placement_bucket=:placement_bucket AND o.tenant_id=:tenant_id
             AND o.item_id=:item_id AND o.incarnation=:incarnation
             AND o.target_head_revision>=:canonical_head_revision
             AND o.state IN ('pending','processing','retry_wait','completed'))

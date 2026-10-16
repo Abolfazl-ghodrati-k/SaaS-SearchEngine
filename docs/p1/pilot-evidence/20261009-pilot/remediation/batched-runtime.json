@@ -1,0 +1,2976 @@
+{
+  "versions": {
+    "fastapi": "0.141.1",
+    "starlette": "1.6.0",
+    "sqlalchemy": "2.0.52",
+    "psycopg": "3.3.5",
+    "httpx": "0.28.1",
+    "pytest": "9.1.1"
+  },
+  "records": [
+    {
+      "query": "exact",
+      "repetition": 0,
+      "http_ms": 184.02853900624905,
+      "scan_ms": 44.393889998900704,
+      "candidates": 1,
+      "verification_ms": 31.242729994119145,
+      "verified": 1,
+      "operation_ms": 195.77616499736905,
+      "serialization_ms": 0.06098000449128449,
+      "sql_ms": 59.35374696855433,
+      "sql_count": 13,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 4.242323993821628,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 11.476326995762065,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.2958819899940863,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 2.2454879945144057,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.9736159991007298,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.7558019899297506,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 2.0107370073674247,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.662194001255557,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 15.425816003698856,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 13.2420949958032,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 0.8695699943928048,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.1809900063090026,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 0.9729059966048226,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 21.221706992946565,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 12.170396003057249,
+          "status": 200,
+          "engine_took_ms": 5
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 8.831882994854823,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "exact",
+      "repetition": 1,
+      "http_ms": 84.26698901166674,
+      "scan_ms": 35.86179300327785,
+      "candidates": 1,
+      "verification_ms": 19.402442005230114,
+      "verified": 1,
+      "operation_ms": 117.77974999858998,
+      "serialization_ms": 0.07327499042730778,
+      "sql_ms": 50.02272497222293,
+      "sql_count": 13,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.083348997985013,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 3.740224987268448,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 11.375521004083566,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 2.106949992594309,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.909192007384263,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 2.6006980042438954,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.6487109969602898,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.849573993240483,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 7.8482079989044,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 8.983314997749403,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 1.4597529952879995,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.1752489992650226,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 3.2419799972558394,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 7.3793240007944405,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 19.19685601023957,
+          "status": 200,
+          "engine_took_ms": 12
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 8.235663000959903,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "exact",
+      "repetition": 2,
+      "http_ms": 119.00320099084638,
+      "scan_ms": 52.87750100251287,
+      "candidates": 1,
+      "verification_ms": 17.374537012074143,
+      "verified": 1,
+      "operation_ms": 121.1818099982338,
+      "serialization_ms": 0.07200200343504548,
+      "sql_ms": 35.775376003584825,
+      "sql_count": 13,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.6621480064932257,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 3.675586005556397,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.5413639921462163,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 1.414971993654035,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.8540370035916567,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.2112780095776543,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 3.2827289978740737,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.8940259906230494,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.215130004216917,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 10.108831993420608,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 0.9088119986699894,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.3664220023201779,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.6400400054408237,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 11.497171988594346,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 27.25895500043407,
+          "status": 200,
+          "engine_took_ms": 11
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 13.130784005625173,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "exact",
+      "repetition": 3,
+      "http_ms": 142.16370799113065,
+      "scan_ms": 55.14919200504664,
+      "candidates": 1,
+      "verification_ms": 20.073902007425204,
+      "verified": 1,
+      "operation_ms": 150.95036900311243,
+      "serialization_ms": 0.11942799028474838,
+      "sql_ms": 36.883150969515555,
+      "sql_count": 13,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.084601001115516,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 3.566161001799628,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.0883899996988475,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 1.9004749919986352,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.8672590047353879,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.3270479976199567,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.8611239938763902,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 2.173735003452748,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 7.251236995216459,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 8.221063995733857,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 1.2311219907132909,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.510049002012238,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.8008859915426,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 13.77308699011337,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 23.61696699517779,
+          "status": 200,
+          "engine_took_ms": 8
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 15.895388991339132,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "moderate",
+      "repetition": 0,
+      "http_ms": 423.7176000024192,
+      "http_release_ms": 33.132112002931535,
+      "scan_ms": 119.14258099568542,
+      "candidates": 100,
+      "verification_ms": 53.285265996237285,
+      "verified": 100,
+      "operation_ms": 340.00451100291684,
+      "serialization_ms": 0.1823639904614538,
+      "release_ms": 24.881574005121365,
+      "sql_ms": 149.0757589781424,
+      "sql_count": 25,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 3.4961079945787787,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 3.315835987450555,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.236640993738547,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 3.6275290040066466,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.8842569988919422,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.5117120055947453,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 4.033488992718048,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.7365219973726198,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 10.0388160062721,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 25.385907996678725,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 1.0614240018185228,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 18.878340008086525,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.6786390042398125,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.806398999178782,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 1.8691860022954643,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 1.070268001058139,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 3.700096989632584,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 1.4441820094361901,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 1.5308280126191676,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 42.451009998330846,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 8.839656991767697,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 4.045299996505491,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.4257849979912862,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 1.3560259976657107,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 1.6517999902134761,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 17.697364994091913,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 47.863681000308134,
+          "status": 200,
+          "engine_took_ms": 36
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 17.401627002982423,
+          "status": 200,
+          "engine_took_ms": 6
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 6.624911009566858,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "moderate",
+      "repetition": 1,
+      "http_ms": 356.90892100683413,
+      "http_release_ms": 36.63013898767531,
+      "scan_ms": 74.07167600467801,
+      "candidates": 100,
+      "verification_ms": 55.07390000275336,
+      "verified": 100,
+      "operation_ms": 233.34578900539782,
+      "serialization_ms": 0.09848599438555539,
+      "release_ms": 10.934744990663603,
+      "sql_ms": 100.51325005770195,
+      "sql_count": 25,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.5194239967968315,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 4.202017007628456,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 0.9971600084099919,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 1.2948789953952655,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.6445280014304444,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.411863006069325,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.1793490120908245,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 2.0177499973215163,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 7.946993006044067,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 25.776679001864977,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 2.77586501033511,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 16.43704200978391,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.0830499997828156,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.5720219924114645,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 1.0671850031940266,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 1.6485189989907667,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 1.5273290046025068,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 0.936170996283181,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 1.5737970097688958,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 17.19537499593571,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.7297169979428872,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.4751400012755767,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.3781570052960888,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 0.7542170060332865,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 1.3690219930140302,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 7.396195986075327,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 23.54344801278785,
+          "status": 200,
+          "engine_took_ms": 15
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 13.972188011393882,
+          "status": 200,
+          "engine_took_ms": 7
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 6.086446999688633,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "moderate",
+      "repetition": 2,
+      "http_ms": 251.14611600292847,
+      "http_release_ms": 30.574214993976057,
+      "scan_ms": 93.36279200215358,
+      "candidates": 100,
+      "verification_ms": 46.163548991899006,
+      "verified": 100,
+      "operation_ms": 241.94248398998752,
+      "serialization_ms": 0.14984699373599142,
+      "release_ms": 9.761109002283774,
+      "sql_ms": 84.87819596484769,
+      "sql_count": 25,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.6711359930923209,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 1.975072009372525,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.4315189910121262,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 1.1392160085961223,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.915565004106611,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.4485519932350144,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.3454480067593977,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.5591949922963977,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.78331999713555,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 20.036374990013428,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 0.8151600050041452,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 17.93843400082551,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.1232239921810105,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.584130990318954,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 1.1259099992457777,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 0.901084000361152,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 1.1085800069849938,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 0.9668489947216585,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 0.7308060012292117,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 16.671077988576144,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.225740008521825,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.0272759973304346,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.2719000078504905,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 0.7781129970680922,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 1.3045129890087992,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 9.236728001269512,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 42.548308992991224,
+          "status": 200,
+          "engine_took_ms": 27
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 12.676015991019085,
+          "status": 200,
+          "engine_took_ms": 5
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 5.667158999131061,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "moderate",
+      "repetition": 3,
+      "http_ms": 244.74999999802094,
+      "http_release_ms": 36.1922699958086,
+      "scan_ms": 186.21271500887815,
+      "candidates": 100,
+      "verification_ms": 100.65385300549679,
+      "verified": 100,
+      "operation_ms": 430.5791149963625,
+      "serialization_ms": 0.10311399819329381,
+      "release_ms": 13.042913997196592,
+      "sql_ms": 125.64152902632486,
+      "sql_count": 25,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.6957359912339598,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 2.472823005518876,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.9325800094520673,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 2.8500320040620863,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.3552239979617298,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.7186079930979759,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.4807840052526444,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 3.2080150122055784,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 10.15157600340899,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 41.51773800549563,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 1.0288509947713464,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 15.393854991998523,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.019462001044303,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.0459920013090596,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 3.485900000669062,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 2.0650360092986375,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 3.5130360047332942,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 2.4112169921863824,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 1.3646260049426928,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 17.744644996128045,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.5290169976651669,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.3759480061708018,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.0280640019336715,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 0.738918999559246,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 1.5138449962250888,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 17.18587099458091,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 54.40281899063848,
+          "status": 200,
+          "engine_took_ms": 22
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 33.838860006653704,
+          "status": 200,
+          "engine_took_ms": 9
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 15.869127993937582,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "broad",
+      "repetition": 0,
+      "http_ms": 914.5594610017724,
+      "http_release_ms": 32.56178699666634,
+      "scan_ms": 430.6306070066057,
+      "candidates": 495,
+      "verification_ms": 181.6888419998577,
+      "verified": 495,
+      "operation_ms": 944.8653059953358,
+      "serialization_ms": 0.12497800344135612,
+      "release_ms": 14.50395499705337,
+      "sql_ms": 346.91427600046154,
+      "sql_count": 33,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.204068994615227,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 9.094344000914134,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 5.152619996806607,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 1.4795049937674776,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.0137710050912574,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.4669149968540296,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 3.885383004671894,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.9361529994057491,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.530505004571751,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.059096001787111,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 3.573676003725268,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.8929249935317785,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 3.143916997942142,
+          "rows": 95
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 14.218359006918035,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 14.666666989796795,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 16.200426005525514,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 13.875764008844271,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 15.719603994512,
+          "rows": 95
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 0.6964780041016638,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 105.81675000139512,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 5.612701992504299,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.7169879972934723,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 1.1453710030764341,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 0.7523320091422647,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 0.8810549916233867,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 0.9074199915630743,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 0.9211130090989172,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 94.00008300144691,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.5027360059320927,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 2.3352370044449344,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 4.636298996047117,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 0.886251000338234,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 1.9897619931725785,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 13.579288002802059,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 53.76377599895932,
+          "status": 200,
+          "engine_took_ms": 33
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 66.19576399680227,
+          "status": 200,
+          "engine_took_ms": 34
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 45.886007996159606,
+          "status": 200,
+          "engine_took_ms": 33
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 42.43884499010164,
+          "status": 200,
+          "engine_took_ms": 27
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 46.03894900355954,
+          "status": 200,
+          "engine_took_ms": 34
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 7.19223300984595,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "broad",
+      "repetition": 1,
+      "http_ms": 1162.875955007621,
+      "http_release_ms": 27.747537998948246,
+      "scan_ms": 419.8210390022723,
+      "candidates": 495,
+      "verification_ms": 197.54774500324856,
+      "verified": 495,
+      "operation_ms": 836.8333169928519,
+      "serialization_ms": 0.1841080083977431,
+      "release_ms": 22.157964995130897,
+      "sql_ms": 256.00085900805425,
+      "sql_count": 33,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.2054639955749735,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 1.5212590078590438,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 0.952105998294428,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 0.8037049992708489,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.402593010221608,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.095425002858974,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.6895150038180873,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 2.036398000200279,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 3.6533189995680004,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 3.5011400032090023,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.801844992674887,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.804765994776972,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.130353991058655,
+          "rows": 95
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 17.392756999470294,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 18.098625005222857,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 20.102808994124644,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 15.23945499502588,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 13.97367900062818,
+          "rows": 95
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 0.8381299994653091,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 44.442879006965086,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 0.889275994268246,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.4958219942636788,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 1.144876005128026,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 0.9454179962631315,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 1.1466700088931248,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 1.2338140077190474,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 0.8132620132528245,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 75.41679398855194,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.5754740015836433,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.1365530081093311,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.3658969876123592,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 4.02048000250943,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 3.130299999611452,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 11.580573991523124,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 33.66154000104871,
+          "status": 200,
+          "engine_took_ms": 23
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 27.944314992055297,
+          "status": 200,
+          "engine_took_ms": 17
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 40.9632450027857,
+          "status": 200,
+          "engine_took_ms": 28
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 42.11040500376839,
+          "status": 200,
+          "engine_took_ms": 25
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 34.405671001877636,
+          "status": 200,
+          "engine_took_ms": 24
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 7.393236999632791,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "broad",
+      "repetition": 2,
+      "http_ms": 1028.7182240135735,
+      "http_release_ms": 26.299482997274026,
+      "scan_ms": 384.9399330065353,
+      "candidates": 495,
+      "verification_ms": 217.99780100991484,
+      "verified": 495,
+      "operation_ms": 827.9650530021172,
+      "serialization_ms": 0.11314399307593703,
+      "release_ms": 11.023462997400202,
+      "sql_ms": 248.40573899564333,
+      "sql_count": 33,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.6372980026062578,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 2.964338011224754,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.2972690019523725,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 0.9905729966703802,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.6295789935393259,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.0542700038058683,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.5340460086008534,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.2435880053089932,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.841010988457128,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 6.315332997473888,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.284621991449967,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.02979800128378,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.455244998098351,
+          "rows": 95
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 12.932120996993035,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 16.249099004198797,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 22.215617005713284,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 18.073785991873592,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 14.592145991628058,
+          "rows": 95
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 1.147210001363419,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 51.29336900427006,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.0647079907357693,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.6629060080740601,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 0.7981539965840057,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 0.5401170055847615,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 0.6476830021711066,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 0.6668540008831769,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 0.5899660027353093,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 65.28617998992559,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.1439049994805828,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 0.9998899913625792,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.1402390082366765,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 0.6388580077327788,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 1.4459609956247732,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 10.348668991355225,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 38.017019993276335,
+          "status": 200,
+          "engine_took_ms": 26
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 62.198839004850015,
+          "status": 200,
+          "engine_took_ms": 45
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 39.49367300083395,
+          "status": 200,
+          "engine_took_ms": 20
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 40.20621300151106,
+          "status": 200,
+          "engine_took_ms": 29
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 38.997729003313,
+          "status": 200,
+          "engine_took_ms": 28
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 6.748222993337549,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "broad",
+      "repetition": 3,
+      "http_ms": 972.1683179959655,
+      "http_release_ms": 29.982455002027564,
+      "scan_ms": 454.16665700031444,
+      "candidates": 495,
+      "verification_ms": 380.7400410005357,
+      "verified": 495,
+      "operation_ms": 1200.8130739995977,
+      "serialization_ms": 0.9467210038565099,
+      "release_ms": 23.424704995704815,
+      "sql_ms": 368.23578701296356,
+      "sql_count": 33,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 3.171231990563683,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 2.128752996213734,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.4240039890864864,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 2.342944993870333,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.7513239872641861,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 0.9170150005957112,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.2463129969546571,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 2.195103996200487,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 9.520559004158713,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 10.462542995810509,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 10.62235000426881,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 6.399545003660023,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.457872000988573,
+          "rows": 95
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 19.800110996584408,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 18.01289399736561,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 22.93735000421293,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 21.284034999553114,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 20.15782200032845,
+          "rows": 95
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 1.2270230072317645,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 61.95973200374283,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 5.662971001584083,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 2.990904002217576,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 2.815707994159311,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 1.4146989997243509,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 3.784705011639744,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 1.3497250038199127,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 2.0233519899193197,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 115.29967900423799,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 3.082826005993411,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.6462720086565241,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.272151003126055,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 1.2080050073564053,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 1.6662640118738636,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 15.5459600064205,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 43.7663789925864,
+          "status": 200,
+          "engine_took_ms": 21
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 51.49870600143913,
+          "status": 200,
+          "engine_took_ms": 25
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 40.2662499982398,
+          "status": 200,
+          "engine_took_ms": 20
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 44.394935001037084,
+          "status": 200,
+          "engine_took_ms": 25
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 28.19354999519419,
+          "status": 200,
+          "engine_took_ms": 15
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 23.38687499286607,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "filtered",
+      "repetition": 0,
+      "http_ms": 844.8120200046105,
+      "http_release_ms": 22.70656600012444,
+      "scan_ms": 305.01247399661224,
+      "candidates": 455,
+      "verification_ms": 192.80603199149482,
+      "verified": 455,
+      "operation_ms": 721.9125599949621,
+      "serialization_ms": 0.10120098886545748,
+      "release_ms": 8.747828993364237,
+      "sql_ms": 245.45061000389978,
+      "sql_count": 33,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.1958569957641885,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 1.59067299682647,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 0.9169429977191612,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 1.252464993740432,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.5730840057367459,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 0.6879770080558956,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.6746679903008044,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 0.9205149981426075,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 2.928443005657755,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 3.4869539958890527,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.427635998581536,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.404812993016094,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 2.7292100130580366,
+          "rows": 55
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 18.20874599798117,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 18.237672993564047,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 15.426925994688645,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 17.979304000618868,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 10.755233000963926,
+          "rows": 55
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 1.0604300041450188,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 44.95849000522867,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 2.17767599679064,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.4402630040422082,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 1.3637380034197122,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 0.5380210059229285,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 2.016173006268218,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 0.48843999684322625,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 1.2098400038667023,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 76.95440700626932,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.0355429985793307,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 2.062322004348971,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 0.8009839948499575,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 0.6963819905649871,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 1.2507810024544597,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 11.808612005552277,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 33.04719600419048,
+          "status": 200,
+          "engine_took_ms": 23
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 38.46338699804619,
+          "status": 200,
+          "engine_took_ms": 27
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 37.186297005973756,
+          "status": 200,
+          "engine_took_ms": 25
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 37.00146698975004,
+          "status": 200,
+          "engine_took_ms": 24
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 25.867242002277635,
+          "status": 200,
+          "engine_took_ms": 17
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 6.564947005244903,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "filtered",
+      "repetition": 1,
+      "http_ms": 788.4650490013883,
+      "http_release_ms": 25.790415005758405,
+      "scan_ms": 368.95239699515514,
+      "candidates": 455,
+      "verification_ms": 357.545360995573,
+      "verified": 455,
+      "operation_ms": 978.1900350062642,
+      "serialization_ms": 0.11579999409150332,
+      "release_ms": 15.082588986842893,
+      "sql_ms": 385.0138140114723,
+      "sql_count": 33,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.3869840040570125,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 1.8010980129474774,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.0681109997676685,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 0.6833360093878582,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.562774992431514,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 0.682590005453676,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 0.8568539924453944,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.701785993645899,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 10.69159500184469,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 9.976016997825354,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.232444003922865,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 26.433906008605845,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 9.202779008774087,
+          "rows": 55
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 38.90180499001872,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 30.298967991257086,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 36.33549599908292,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 25.85335201001726,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 18.539555007009767,
+          "rows": 55
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 1.516958000138402,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 55.74504799733404,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.175083001726307,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.5912040069233626,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 0.9889220091281459,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 1.0545920085860416,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 1.3568459980888292,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 0.8822090021567419,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 3.698955988511443,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 86.05149199138395,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 5.160490996786393,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.8773529882309958,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.530610999907367,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 0.9577549935784191,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 2.2168430004967377,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 11.034864000976086,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 29.751317997579463,
+          "status": 200,
+          "engine_took_ms": 20
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 53.309909999370575,
+          "status": 200,
+          "engine_took_ms": 36
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 50.14472600305453,
+          "status": 200,
+          "engine_took_ms": 38
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 39.22317500109784,
+          "status": 200,
+          "engine_took_ms": 26
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 34.30805999960285,
+          "status": 200,
+          "engine_took_ms": 18
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 9.15683498897124,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "filtered",
+      "repetition": 2,
+      "http_ms": 995.923562993994,
+      "http_release_ms": 38.6190230055945,
+      "scan_ms": 416.8659050046699,
+      "candidates": 455,
+      "verification_ms": 316.840460000094,
+      "verified": 455,
+      "operation_ms": 1051.9454500026768,
+      "serialization_ms": 0.12854400847572833,
+      "release_ms": 29.118027014192194,
+      "sql_ms": 342.6564319524914,
+      "sql_count": 33,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.3614380004582927,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 2.565670001786202,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.4131039934,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 1.0849009995581582,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.8511789928888902,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 0.9816870006034151,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.3644809951074421,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 1.3771459925919771,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 8.905213006073609,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.4143599952803925,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.741735003539361,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 8.195061003789306,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.441080997115932,
+          "rows": 55
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 30.69731898722239,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 16.46874300786294,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 15.430947998538613,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 19.57253999717068,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 7.631904009031132,
+          "rows": 55
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 2.5524749944452196,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 62.963353004306555,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.6240999975707382,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.7733050044625998,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 1.2349189928499982,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 4.58482900285162,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 0.8077130041783676,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 3.6930479982402176,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 0.7972409948706627,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 115.28267299581785,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 3.944124997360632,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 2.4924430035753176,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.720765998470597,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 1.1197589919902384,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 4.56717298948206,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 7.866479005315341,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 64.7034469875507,
+          "status": 200,
+          "engine_took_ms": 31
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 79.78708900918718,
+          "status": 200,
+          "engine_took_ms": 61
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 37.85007999977097,
+          "status": 200,
+          "engine_took_ms": 27
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 40.370239003095776,
+          "status": 200,
+          "engine_took_ms": 27
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 32.973662004224025,
+          "status": 200,
+          "engine_took_ms": 22
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 8.683067993842997,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    },
+    {
+      "query": "filtered",
+      "repetition": 3,
+      "http_ms": 956.8862480082316,
+      "http_release_ms": 27.230391002376564,
+      "scan_ms": 359.1553009900963,
+      "candidates": 455,
+      "verification_ms": 223.73257599247154,
+      "verified": 455,
+      "operation_ms": 807.9356279922649,
+      "serialization_ms": 0.1436340098734945,
+      "release_ms": 9.496115992078558,
+      "sql_ms": 224.70951401919592,
+      "sql_count": 33,
+      "sql": [
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.7548530013300478,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL\n                  ELSE platform.acquire_search_budget() END FROM\n                  (SELECT (SELECT admitted FROM platform.source_search_policy\n                    WHERE tenant_id=%(tenant)s AND source_id=%(source)s) AS admitted) policy",
+          "milliseconds": 2.1709499997086823,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 6.271890000789426,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT *,clock_timestamp()+interval '120 seconds' AS search_cursor_expiry FROM platform.search_generation WHERE tenant_id=%(tenant)s AND state='active'",
+          "milliseconds": 1.3358310097828507,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 1.1494770005811006,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.generation_plan\n              WHERE tenant_id=%(tenant)s AND plan_id=%(plan)s",
+          "milliseconds": 1.3548429997172207,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_compilation\n              WHERE tenant_id=%(tenant)s AND compilation_id=%(compilation)s",
+          "milliseconds": 1.9328579946886748,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.lexical_registry_revision\n              WHERE tenant_id=%(tenant)s AND registry_id=%(registry)s\n                AND revision=%(revision)s AND semantic_digest=%(digest)s",
+          "milliseconds": 3.1169110006885603,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 3.9212959964061156,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.495361998328008,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.861034005647525,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 5.6063359952531755,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.search_candidate_proofs(\n        %(tenant)s,%(generation)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 4.3174210004508495,
+          "rows": 55
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 25.38168900355231,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 12.99864899192471,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 15.479517009225674,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 22.782184998504817,
+          "rows": 100
+        },
+        {
+          "statement": "SELECT * FROM platform.catalog_candidate_payloads(%(tenant)s,CAST(%(items)s AS text[]))",
+          "milliseconds": 9.209424009895884,
+          "rows": 55
+        },
+        {
+          "statement": "SELECT clock_timestamp()",
+          "milliseconds": 0.641713006189093,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT octet_length(CAST(CAST(%(results)s AS jsonb) AS text))",
+          "milliseconds": 41.20124199835118,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 0.9191239951178432,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock_shared(hashtextextended(%(identity)s,0))",
+          "milliseconds": 0.5030280008213595,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT 1 FROM platform.search_generation WHERE tenant_id=%(tenant)s\n              AND generation_id=%(generation)s AND version=%(version)s AND epoch=%(epoch)s AND state='active'",
+          "milliseconds": 0.5841310048708692,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "milliseconds": 0.530360994162038,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor WHERE expires_at<=clock_timestamp()",
+          "milliseconds": 0.5561930011026561,
+          "rows": 0
+        },
+        {
+          "statement": "SELECT count(*) FROM platform.search_cursor WHERE expires_at>clock_timestamp()",
+          "milliseconds": 0.5488890019478276,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT %(expiry)s>clock_timestamp()",
+          "milliseconds": 0.5420689994934946,
+          "rows": 1
+        },
+        {
+          "statement": "INSERT INTO platform.search_cursor\n              (placement_bucket,tenant_id,source_id,token_hash,principal_id,credential_version,\n               generation_id,generation_version,generation_epoch,compiled_semantic_digest,\n               request_hash,results,position,expires_at)\n              VALUES (%(bucket)s,%(tenant)s,%(source)s,%(token)s,%(principal)s,%(credential)s,%(generation)s,%(version)s,%(epoch)s,\n                      %(digest)s,%(request)s,CAST(%(results)s AS jsonb),%(position)s,%(expiry)s)",
+          "milliseconds": 43.72190700087231,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.3622169935842976,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.release_search_budget(CAST(%(token)s AS uuid))",
+          "milliseconds": 1.119093009037897,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+          "milliseconds": 1.0887569951592013,
+          "rows": 1
+        },
+        {
+          "statement": "SELECT set_config('app.release_cursor_hash',%(token)s,true)",
+          "milliseconds": 0.41550099558662623,
+          "rows": 1
+        },
+        {
+          "statement": "DELETE FROM platform.search_cursor\n              WHERE token_hash=%(token)s AND principal_id=%(principal)s\n                AND credential_version=%(credential)s RETURNING token_hash",
+          "milliseconds": 0.8347630064236,
+          "rows": 1
+        }
+      ],
+      "engine": [
+        {
+          "method": "POST",
+          "path": "/sp-title-v1-b2c45669e60e4f2f829f518a21383a5a/_search/point_in_time",
+          "milliseconds": 12.767135995090939,
+          "status": 200,
+          "engine_took_ms": null
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 42.93508399860002,
+          "status": 200,
+          "engine_took_ms": 22
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 40.44832498766482,
+          "status": 200,
+          "engine_took_ms": 21
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 34.80648600088898,
+          "status": 200,
+          "engine_took_ms": 19
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 30.706924997502938,
+          "status": 200,
+          "engine_took_ms": 16
+        },
+        {
+          "method": "POST",
+          "path": "/_search",
+          "milliseconds": 21.418238000478595,
+          "status": 200,
+          "engine_took_ms": 12
+        },
+        {
+          "method": "DELETE",
+          "path": "/_search/point_in_time",
+          "milliseconds": 7.772058990667574,
+          "status": 200,
+          "engine_took_ms": null
+        }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,7 @@ import httpx
 
 from search_platform.configuration.settings import Settings
 from search_platform.indexing.document import canonical_json, identity, index_name, mapping
+from search_platform.infrastructure.performance import current, record, timed
 
 logger = logging.getLogger(__name__)
 
@@ -87,23 +88,109 @@ class OpenSearch:
         if present is None:
             return "already_absent"
         before_delete()
-        response = self.request("DELETE", f"/{name}")
+        try:
+            response = self.request("DELETE", f"/{name}")
+        except EngineFailure as transport_failure:
+            return self._reconcile_cleanup_delete(name, body, expected_uuid, transport_failure)
         if response.status_code == 404:
             if self.observe_cleanup_index(name, body, expected_uuid) is None:
                 return "already_absent"
             raise EngineFailure("CLEANUP_DELETE_UNRECONCILED")
         if response.status_code != 200:
-            raise EngineFailure("CLEANUP_DELETE_FAILED", response.status_code in (400, 401, 403))
+            failure = EngineFailure(
+                "CLEANUP_DELETE_FAILED", response.status_code in (400, 401, 403)
+            )
+            return self._reconcile_cleanup_delete(name, body, expected_uuid, failure)
         if response.json().get("acknowledged") is not True:
-            raise EngineFailure("CLEANUP_DELETE_AMBIGUOUS")
+            return self._reconcile_cleanup_delete(
+                name, body, expected_uuid, EngineFailure("CLEANUP_DELETE_AMBIGUOUS")
+            )
         if self.observe_cleanup_index(name, body, expected_uuid) is not None:
             raise EngineFailure("CLEANUP_DELETE_UNRECONCILED")
         return "deleted"
 
+    def _reconcile_cleanup_delete(
+        self,
+        name: str,
+        body: dict[str, Any],
+        expected_uuid: str | None,
+        failure: EngineFailure,
+    ) -> str:
+        """Observe uncertain completion without resubmitting a destructive call."""
+        if failure.terminal:
+            raise failure
+        for attempt in range(3):
+            if attempt:
+                time.sleep(0.1 * attempt)
+            try:
+                present = self.observe_cleanup_index(name, body, expected_uuid)
+            except EngineFailure as observation:
+                if observation.terminal:
+                    raise
+                continue
+            if present is None:
+                logger.info(
+                    "engine_delete_acknowledgement_recovered resource=%s cause=%s attempt=%s",
+                    name,
+                    failure.code,
+                    attempt + 1,
+                )
+                return "deleted"
+        raise failure
+
+    @timed("opensearch")
     def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         started = time.monotonic()
+        performance_started = time.perf_counter()
         try:
-            return self.client.request(method, path, **kwargs)
+            # Cluster-state operations otherwise keep the server's 30s default
+            # after this adapter's 5s client wait has expired. Bound server waits
+            # below the client budget; uncertain commits still require read-back.
+            if method in ("PUT", "DELETE") and re.fullmatch(r"/sp-title-v1-[0-9a-f]{32}", path):
+                kwargs["params"] = {
+                    "cluster_manager_timeout": "2s",
+                    "timeout": "2s",
+                    **kwargs.get("params", {}),
+                }
+            limit = kwargs.pop("max_response_bytes", None)
+            if limit is None:
+                response = self.client.request(method, path, **kwargs)
+                if method in ("PUT", "DELETE") and re.fullmatch(r"/sp-title-v1-[0-9a-f]{32}", path):
+                    try:
+                        payload = response.json()
+                        acknowledged = (
+                            payload.get("acknowledged") if isinstance(payload, dict) else None
+                        )
+                    except ValueError:
+                        acknowledged = None
+                    log_ack = logger.warning if acknowledged is False else logger.info
+                    log_ack(
+                        "engine_index_ack method=%s resource=%s status=%s acknowledged=%s elapsed_seconds=%.3f",
+                        method,
+                        path[1:],
+                        response.status_code,
+                        acknowledged,
+                        time.monotonic() - started,
+                    )
+                return response
+            if type(limit) is not int or limit < 1:
+                raise ValueError("Invalid engine response byte budget")
+            with self.client.stream(method, path, **kwargs) as response:
+                content = bytearray()
+                for chunk in response.iter_bytes(chunk_size=65536):
+                    if len(content) + len(chunk) > limit:
+                        raise EngineFailure("ENGINE_RESPONSE_BYTE_LIMIT")
+                    content.extend(chunk)
+                # iter_bytes has decoded content encoding; preserve only metadata
+                # needed by consumers rather than incorrectly decoding twice.
+                return httpx.Response(
+                    response.status_code,
+                    content=bytes(content),
+                    request=response.request,
+                    headers={
+                        "content-type": response.headers.get("content-type", "application/json")
+                    },
+                )
         except httpx.TransportError as exc:
             logger.warning(
                 "engine_transport_failure method=%s resource=%s kind=%s elapsed_seconds=%.3f",
@@ -113,6 +200,10 @@ class OpenSearch:
                 time.monotonic() - started,
             )
             raise EngineFailure("ENGINE_UNAVAILABLE") from exc
+        finally:
+            values = current.get()
+            if values is not None and values.get("db_connections_active", 0):
+                record("opensearch_with_connection", performance_started)
 
     def ready(self) -> None:
         response = self.request(
@@ -247,9 +338,26 @@ class OpenSearch:
 
     def create(self, generation: UUID, analyzer_version: str = "1.0") -> None:
         self.ready()
-        response = self.request(
-            "PUT", f"/{index_name(generation)}", json=mapping(generation, analyzer_version)
-        )
+        try:
+            response = self.request(
+                "PUT", f"/{index_name(generation)}", json=mapping(generation, analyzer_version)
+            )
+        except EngineFailure as failure:
+            self._verify_uncertain_create(
+                index_name(generation),
+                failure,
+                lambda: self.verify_validation_structure(generation, analyzer_version),
+            )
+            return
+        if response.status_code >= 500 or (
+            response.status_code in (200, 201) and response.json().get("acknowledged") is not True
+        ):
+            self._verify_uncertain_create(
+                index_name(generation),
+                EngineFailure("ENGINE_UNAVAILABLE"),
+                lambda: self.verify_validation_structure(generation, analyzer_version),
+            )
+            return
         if response.status_code not in (200, 201):
             if (
                 response.status_code != 400
@@ -257,28 +365,92 @@ class OpenSearch:
                 != "resource_already_exists_exception"
             ):
                 raise EngineFailure("GENERATION_CREATE_FAILED")
+            # The manager can know an asynchronously created index before the
+            # local metadata reader sees it. Existing-name acknowledgement is
+            # insufficient: prove complete structure, retaining only missing
+            # or unavailable observations as retryable.
+            self._verify_uncertain_create(
+                index_name(generation),
+                EngineFailure("ENGINE_UNAVAILABLE"),
+                lambda: self.verify_validation_structure(generation, analyzer_version),
+            )
+            return
         self.verify(generation, analyzer_version)
+
+    @staticmethod
+    def _verify_uncertain_create(
+        name: str, failure: EngineFailure, verify: Callable[[], None]
+    ) -> None:
+        """A lost create acknowledgement is success only after exact read-back proof."""
+        if failure.code != "ENGINE_UNAVAILABLE" or failure.terminal:
+            raise failure
+        for attempt in range(3):
+            try:
+                verify()
+                break
+            except EngineFailure as observation:
+                if observation.terminal and observation.code != "GENERATION_INDEX_MISSING":
+                    raise
+                if observation.code not in ("GENERATION_INDEX_MISSING", "ENGINE_UNAVAILABLE"):
+                    raise
+                if attempt == 2:
+                    # Absence before an asynchronous cluster-state commit is
+                    # retryable. Never resubmit PUT or accept partial ownership.
+                    raise failure from observation
+                time.sleep(0.1 * (attempt + 1))
+        logger.info("engine_create_acknowledgement_recovered resource=%s", name)
 
     @staticmethod
     def _property_semantics(value: dict[str, Any]) -> dict[str, Any]:
         indexed_type = value.get("type")
-        return {
+        result = {
             "type": indexed_type,
             "index": value.get("index", True),
             "doc_values": value.get("doc_values", indexed_type != "text"),
             "analyzer": value.get("analyzer"),
         }
+        handled = {"type", "index", "doc_values", "analyzer"}
+        if indexed_type == "long":
+            result["coerce"] = value.get("coerce", True)
+            handled.add("coerce")
+        if indexed_type in ("nested", "object"):
+            result.update(dynamic=value.get("dynamic", True), enabled=value.get("enabled", True))
+            properties = value.get("properties", {})
+            result["properties"] = (
+                {name: OpenSearch._property_semantics(child) for name, child in properties.items()}
+                if isinstance(properties, dict)
+                else properties
+            )
+            handled.update(("dynamic", "enabled", "properties"))
+        # Unspecified parameters such as ignore_above or norms can change
+        # membership/ranking. Bind them too, rather than accepting silent drift.
+        result["extra"] = {key: entry for key, entry in value.items() if key not in handled}
+        return result
 
     def verify_compiled(
         self, name: str, expected: dict[str, Any], *, require_empty: bool = True
     ) -> None:
         """Verify stable semantic structure, immutable ownership and no serving alias."""
-        mappings = self.request("GET", f"/{name}/_mapping")
-        if mappings.status_code == 404:
+        response = self.request("GET", f"/{name}")
+        if response.status_code == 404:
             raise EngineFailure("GENERATION_INDEX_MISSING", True)
-        if mappings.status_code != 200:
+        if response.status_code != 200:
             raise EngineFailure("ENGINE_UNAVAILABLE")
-        actual_mapping = mappings.json().get(name, {}).get("mappings", {})
+        payload = response.json()
+        if not isinstance(payload, dict) or set(payload) != {name}:
+            raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
+        resource = payload[name]
+        if (
+            not isinstance(resource, dict)
+            or not {"mappings", "settings", "aliases"} <= resource.keys()
+            or not isinstance(resource["mappings"], dict)
+            or not isinstance(resource["settings"], dict)
+            or not isinstance(resource["aliases"], dict)
+        ):
+            raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
+        # One concrete-index resource proves mapping, settings and aliases
+        # together; each write still obtains a fresh ownership proof.
+        actual_mapping = resource.get("mappings", {})
         expected_mapping = expected["mappings"]
         actual_properties = actual_mapping.get("properties", {})
         expected_properties = expected_mapping["properties"]
@@ -294,12 +466,7 @@ class OpenSearch:
         ):
             raise EngineFailure("GENERATION_MAPPING_MISMATCH", True)
 
-        settings = self.request("GET", f"/{name}/_settings")
-        if settings.status_code == 404:
-            raise EngineFailure("GENERATION_INDEX_MISSING", True)
-        if settings.status_code != 200:
-            raise EngineFailure("ENGINE_UNAVAILABLE")
-        actual_settings = settings.json().get(name, {}).get("settings", {}).get("index", {})
+        actual_settings = resource.get("settings", {}).get("index", {})
         expected_settings = expected["settings"]
         if (
             str(actual_settings.get("number_of_shards"))
@@ -311,10 +478,7 @@ class OpenSearch:
         ):
             raise EngineFailure("GENERATION_SETTINGS_MISMATCH", True)
 
-        aliases = self.request("GET", f"/{name}/_alias")
-        if aliases.status_code != 200:
-            raise EngineFailure("ENGINE_UNAVAILABLE")
-        if aliases.json().get(name, {}).get("aliases"):
+        if resource.get("aliases"):
             raise EngineFailure("GENERATION_ALIAS_EXPOSURE", True)
 
         if require_empty:
@@ -335,11 +499,27 @@ class OpenSearch:
     def create_compiled(self, name: str, body: dict[str, Any]) -> None:
         """Create or recover one deterministic index, then prove its exact semantics."""
         self.ready()
-        response = self.request("PUT", f"/{name}", json=body)
+        try:
+            response = self.request("PUT", f"/{name}", json=body)
+        except EngineFailure as failure:
+            self._verify_uncertain_create(name, failure, lambda: self.verify_compiled(name, body))
+            return
+        if response.status_code >= 500 or (
+            response.status_code in (200, 201) and response.json().get("acknowledged") is not True
+        ):
+            self._verify_uncertain_create(
+                name, EngineFailure("ENGINE_UNAVAILABLE"), lambda: self.verify_compiled(name, body)
+            )
+            return
         already_exists = (
             response.status_code == 400
             and response.json().get("error", {}).get("type") == "resource_already_exists_exception"
         )
+        if already_exists:
+            self._verify_uncertain_create(
+                name, EngineFailure("ENGINE_UNAVAILABLE"), lambda: self.verify_compiled(name, body)
+            )
+            return
         if response.status_code not in (200, 201) and not already_exists:
             raise EngineFailure(
                 "GENERATION_CREATE_FAILED",
@@ -501,6 +681,11 @@ class OpenSearch:
             payload = response.json()
         except ValueError as exc:
             raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID") from exc
+        return OpenSearch.parse_candidate_payload(payload, size, tenant)
+
+    @staticmethod
+    def parse_candidate_payload(payload: Any, size: int, tenant: str) -> list[dict[str, Any]]:
+        """Validate an already decoded response using the same identity contract."""
         if not isinstance(payload, dict):
             raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
         shards = payload.get("_shards")

@@ -1,0 +1,106 @@
+{
+  "stage": "mixeds5000-scalable-v21b-frozen",
+  "users": 15,
+  "tenants": 3,
+  "scheduled_seconds": 60,
+  "elapsed_seconds": 66.91266553901369,
+  "requests": 103,
+  "rps": 1.5393199354753766,
+  "success_fraction": 0.39805825242718446,
+  "statuses": {
+    "200": 41,
+    "503": 35,
+    "429": 17,
+    "cursor_release_503": 6,
+    "ReadTimeout": 4
+  },
+  "correctness_violations": 0,
+  "violations": [],
+  "p50_ms": 5222.335255006328,
+  "p95_ms": 18358.352044975618,
+  "p99_ms": 19177.843098004814,
+  "max_ms": 19321.22080499539,
+  "per_tenant": {
+    "pilot-20261009-pilot-pars": {
+      "requests": 35,
+      "rps": 0.5230698809867784,
+      "p50_ms": 5227.694978006184,
+      "p95_ms": 18576.094802992884,
+      "p99_ms": 18836.882999981754,
+      "errors": 21,
+      "passed": false
+    },
+    "pilot-20261009-pilot-aria": {
+      "requests": 36,
+      "rps": 0.5380147347292579,
+      "p50_ms": 5165.9866200061515,
+      "p95_ms": 18278.50255201338,
+      "p99_ms": 19177.843098004814,
+      "errors": 23,
+      "passed": false
+    },
+    "pilot-20261009-pilot-khaneh": {
+      "requests": 32,
+      "rps": 0.4782353197593403,
+      "p50_ms": 5214.079764991766,
+      "p95_ms": 18437.19397598761,
+      "p99_ms": 19321.22080499539,
+      "errors": 18,
+      "passed": false
+    }
+  },
+  "think_seconds": 1.0,
+  "denied_foreign_requests": {
+    "requests": 12,
+    "statuses": {
+      "404": 5,
+      "503": 7
+    },
+    "confirmed_denials": 5,
+    "violations": [],
+    "passed": false
+  },
+  "concurrent_mutations": 4,
+  "concurrent_mutation_attempts": 8,
+  "concurrent_mutation_failures": [
+    {
+      "attempt": 1,
+      "status": 503,
+      "response": "{\"request_id\":\"b54fd0c6-c590-4595-abbb-86c79a357d31\",\"error\":{\"code\":\"DURABILITY_UNAVAILABLE\",\"message\":\"Canonical durability is unavailable; retry the identical event and body.\",\"retryable\":true,\"retry_after_ms\":1000,\"field_errors\":[],\"details\":{},\"operation_id\":null,\"receipt_id\":null}}"
+    },
+    {
+      "attempt": 3,
+      "status": "AssertionError",
+      "error": "GET /v1/canonical/entities/item/PRD-NEW: 503 {'request_id': 'eb9f8eb4-341b-4859-b6bc-d622e3fc5c8c', 'error': {'code': 'DURABILITY_UNAVAILABLE', 'message': 'Canonical durability is unavailable; retry the identical event and body.', 'retryable': True, 'retry_after_ms': 1000, 'field_errors': [], 'details': {}, 'operation_id': None, 'receipt_id': None}}"
+    },
+    {
+      "attempt": 4,
+      "status": "AssertionError",
+      "error": "GET /v1/canonical/entities/item/PRD-NEW: 503 {'request_id': 'c0465f02-060a-4870-b49a-eb2e473749ce', 'error': {'code': 'DURABILITY_UNAVAILABLE', 'message': 'Canonical durability is unavailable; retry the identical event and body.', 'retryable': True, 'retry_after_ms': 1000, 'field_errors': [], 'details': {}, 'operation_id': None, 'receipt_id': None}}"
+    },
+    {
+      "attempt": 5,
+      "status": 503,
+      "response": "{\"request_id\":\"dc89b644-fb7f-4bfa-94cf-8dd24cbc2c8d\",\"error\":{\"code\":\"DURABILITY_UNAVAILABLE\",\"message\":\"Canonical durability is unavailable; retry the identical event and body.\",\"retryable\":true,\"retry_after_ms\":1000,\"field_errors\":[],\"details\":{},\"operation_id\":null,\"receipt_id\":null}}"
+    }
+  ],
+  "maximum_inflight_search_operations": 15,
+  "maximum_inflight_per_tenant": {
+    "pilot-20261009-pilot-aria": 5,
+    "pilot-20261009-pilot-khaneh": 5,
+    "pilot-20261009-pilot-pars": 5
+  },
+  "search_http_p50_ms": 5213.920476991916,
+  "search_http_p95_ms": 14734.18255802244,
+  "search_http_p99_ms": 15028.374275017995,
+  "cursor_release_requests": 31,
+  "cursor_release_statuses": {
+    "204": 25,
+    "503": 6
+  },
+  "complete_cursor_traversals": 0,
+  "latency_scope": "one search page plus explicit release when finishing or abandoning a snapshot",
+  "seed": 20261009,
+  "arrival_model": "closed-loop virtual users",
+  "passed": false
+}

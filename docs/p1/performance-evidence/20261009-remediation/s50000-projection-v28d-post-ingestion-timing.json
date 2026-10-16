@@ -1,0 +1,394 @@
+{
+  "scope": "Normal durably leased handlers, timer overhead, same worker CPU/memory cap, contended S3 preparation; not isolated throughput or HTTP qualification",
+  "diagnostic_lease_seconds": 300,
+  "samples": [
+    {
+      "kind": "fanout",
+      "ordinal": 0,
+      "claim_ms": 136.72177400439978,
+      "process_ms": 33.29884196864441,
+      "success": true,
+      "sql_calls": 7,
+      "sql_wall_ms": 32.515364058781415,
+      "slowest_sql": [
+        {
+          "statement": "WITH candidate AS (SELECT work_id FROM platform.catalog_fanout\n          WHERE tenant_id=%(tenant)s AND state IN ('pending','processing')\n          AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))\n          ORDER BY work_id FOR UPDATE SKIP LOCKED LIMIT 1)\n          UPDATE platform.catalog_fanout w SET state='processing',token=%(token)s,\n          lease_until=clock_timestamp()+%(lease)s*interval '1 second',attempts=attempts+1 FROM candidate c\n          WHERE w.tenant_id=%(tenant)s AND w.work_id=c.work_id RETURNING w.*",
+          "ms": 14.977524988353252
+        },
+        {
+          "statement": "INSERT INTO platform.catalog_fanout(tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n      VALUES(%(tenant)s,%(source)s,%(work)s,%(root)s,%(kind)s,%(id)s) ON CONFLICT DO NOTHING",
+          "ms": 3.916350018698722
+        },
+        {
+          "statement": "SELECT child_type,child_id,source_id FROM platform.catalog_edge\n          WHERE tenant_id=%(tenant_id)s AND parent_type=%(entity_type)s AND parent_id=%(entity_id)s\n          AND (child_type COLLATE \"C\",child_id COLLATE \"C\")>(%(cursor_type)s,%(cursor_id)s)\n          ORDER BY child_type COLLATE \"C\",child_id COLLATE \"C\" LIMIT 100",
+          "ms": 3.9064550073817372
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": true
+    },
+    {
+      "kind": "fanout",
+      "ordinal": 1,
+      "claim_ms": 24.625821970403194,
+      "process_ms": 35.68739304319024,
+      "success": true,
+      "sql_calls": 7,
+      "sql_wall_ms": 27.290188882034272,
+      "slowest_sql": [
+        {
+          "statement": "SELECT child_type,child_id,source_id FROM platform.catalog_edge\n          WHERE tenant_id=%(tenant_id)s AND parent_type=%(entity_type)s AND parent_id=%(entity_id)s\n          AND (child_type COLLATE \"C\",child_id COLLATE \"C\")>(%(cursor_type)s,%(cursor_id)s)\n          ORDER BY child_type COLLATE \"C\",child_id COLLATE \"C\" LIMIT 100",
+          "ms": 12.517481984104961
+        },
+        {
+          "statement": "INSERT INTO platform.catalog_fanout(tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n      VALUES(%(tenant)s,%(source)s,%(work)s,%(root)s,%(kind)s,%(id)s) ON CONFLICT DO NOTHING",
+          "ms": 3.6389779997989535
+        },
+        {
+          "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true)",
+          "ms": 2.7106989873573184
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "fanout",
+      "ordinal": 2,
+      "claim_ms": 24.200980027671903,
+      "process_ms": 113.77234396059066,
+      "success": true,
+      "sql_calls": 8,
+      "sql_wall_ms": 101.33778204908594,
+      "slowest_sql": [
+        {
+          "statement": "INSERT INTO platform.outbox\n              (placement_bucket,tenant_id,source_id,work_id,catalog_fanout_id,kind,item_id,incarnation,target_head_revision,placement_epoch,created_at)\n              SELECT c.placement_bucket,c.tenant_id,c.source_id,%(work)s,%(work_id)s,'item_projection_requested',c.item_id,c.incarnation,c.head_revision,t.placement_epoch,clock_timestamp()\n              FROM platform.canonical_item c JOIN platform.tenant t ON t.tenant_id=c.tenant_id\n              WHERE c.tenant_id=%(tenant_id)s AND c.item_id=%(item)s ON CONFLICT DO NOTHING",
+          "ms": 63.35839699022472
+        },
+        {
+          "statement": "SELECT item->>'id' FROM platform.catalog_offer\n              WHERE tenant_id=%(tenant_id)s AND entity_id=%(entity_id)s",
+          "ms": 11.076276015955955
+        },
+        {
+          "statement": "WITH candidate AS (SELECT work_id FROM platform.catalog_fanout\n          WHERE tenant_id=%(tenant)s AND state IN ('pending','processing')\n          AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))\n          ORDER BY work_id FOR UPDATE SKIP LOCKED LIMIT 1)\n          UPDATE platform.catalog_fanout w SET state='processing',token=%(token)s,\n          lease_until=clock_timestamp()+%(lease)s*interval '1 second',attempts=attempts+1 FROM candidate c\n          WHERE w.tenant_id=%(tenant)s AND w.work_id=c.work_id RETURNING w.*",
+          "ms": 10.688217997085303
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "fanout",
+      "ordinal": 3,
+      "claim_ms": 17.55360496463254,
+      "process_ms": 24.147206044290215,
+      "success": true,
+      "sql_calls": 7,
+      "sql_wall_ms": 17.820825160015374,
+      "slowest_sql": [
+        {
+          "statement": "WITH candidate AS (SELECT work_id FROM platform.catalog_fanout\n          WHERE tenant_id=%(tenant)s AND state IN ('pending','processing')\n          AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))\n          ORDER BY work_id FOR UPDATE SKIP LOCKED LIMIT 1)\n          UPDATE platform.catalog_fanout w SET state='processing',token=%(token)s,\n          lease_until=clock_timestamp()+%(lease)s*interval '1 second',attempts=attempts+1 FROM candidate c\n          WHERE w.tenant_id=%(tenant)s AND w.work_id=c.work_id RETURNING w.*",
+          "ms": 4.921147017739713
+        },
+        {
+          "statement": "INSERT INTO platform.catalog_fanout(tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n      VALUES(%(tenant)s,%(source)s,%(work)s,%(root)s,%(kind)s,%(id)s) ON CONFLICT DO NOTHING",
+          "ms": 4.128744010813534
+        },
+        {
+          "statement": "SELECT child_type,child_id,source_id FROM platform.catalog_edge\n          WHERE tenant_id=%(tenant_id)s AND parent_type=%(entity_type)s AND parent_id=%(entity_id)s\n          AND (child_type COLLATE \"C\",child_id COLLATE \"C\")>(%(cursor_type)s,%(cursor_id)s)\n          ORDER BY child_type COLLATE \"C\",child_id COLLATE \"C\" LIMIT 100",
+          "ms": 2.6811560383066535
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "fanout",
+      "ordinal": 4,
+      "claim_ms": 44.97258400078863,
+      "process_ms": 54.522769001778215,
+      "success": true,
+      "sql_calls": 7,
+      "sql_wall_ms": 51.36688909260556,
+      "slowest_sql": [
+        {
+          "statement": "WITH candidate AS (SELECT work_id FROM platform.catalog_fanout\n          WHERE tenant_id=%(tenant)s AND state IN ('pending','processing')\n          AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))\n          ORDER BY work_id FOR UPDATE SKIP LOCKED LIMIT 1)\n          UPDATE platform.catalog_fanout w SET state='processing',token=%(token)s,\n          lease_until=clock_timestamp()+%(lease)s*interval '1 second',attempts=attempts+1 FROM candidate c\n          WHERE w.tenant_id=%(tenant)s AND w.work_id=c.work_id RETURNING w.*",
+          "ms": 28.013194038067013
+        },
+        {
+          "statement": "SELECT child_type,child_id,source_id FROM platform.catalog_edge\n          WHERE tenant_id=%(tenant_id)s AND parent_type=%(entity_type)s AND parent_id=%(entity_id)s\n          AND (child_type COLLATE \"C\",child_id COLLATE \"C\")>(%(cursor_type)s,%(cursor_id)s)\n          ORDER BY child_type COLLATE \"C\",child_id COLLATE \"C\" LIMIT 100",
+          "ms": 8.499838004354388
+        },
+        {
+          "statement": "INSERT INTO platform.catalog_fanout(tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n      VALUES(%(tenant)s,%(source)s,%(work)s,%(root)s,%(kind)s,%(id)s) ON CONFLICT DO NOTHING",
+          "ms": 7.105227035935968
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "fanout",
+      "ordinal": 5,
+      "claim_ms": 43.25575800612569,
+      "process_ms": 46.134923002682626,
+      "success": true,
+      "sql_calls": 7,
+      "sql_wall_ms": 57.483125012367964,
+      "slowest_sql": [
+        {
+          "statement": "WITH candidate AS (SELECT work_id FROM platform.catalog_fanout\n          WHERE tenant_id=%(tenant)s AND state IN ('pending','processing')\n          AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))\n          ORDER BY work_id FOR UPDATE SKIP LOCKED LIMIT 1)\n          UPDATE platform.catalog_fanout w SET state='processing',token=%(token)s,\n          lease_until=clock_timestamp()+%(lease)s*interval '1 second',attempts=attempts+1 FROM candidate c\n          WHERE w.tenant_id=%(tenant)s AND w.work_id=c.work_id RETURNING w.*",
+          "ms": 30.842143984045833
+        },
+        {
+          "statement": "INSERT INTO platform.catalog_fanout(tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n      VALUES(%(tenant)s,%(source)s,%(work)s,%(root)s,%(kind)s,%(id)s) ON CONFLICT DO NOTHING",
+          "ms": 10.836166969966143
+        },
+        {
+          "statement": "SELECT child_type,child_id,source_id FROM platform.catalog_edge\n          WHERE tenant_id=%(tenant_id)s AND parent_type=%(entity_type)s AND parent_id=%(entity_id)s\n          AND (child_type COLLATE \"C\",child_id COLLATE \"C\")>(%(cursor_type)s,%(cursor_id)s)\n          ORDER BY child_type COLLATE \"C\",child_id COLLATE \"C\" LIMIT 100",
+          "ms": 7.461413973942399
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "fanout",
+      "ordinal": 6,
+      "claim_ms": 28.89437897829339,
+      "process_ms": 51.11955205211416,
+      "success": true,
+      "sql_calls": 8,
+      "sql_wall_ms": 50.25028303498402,
+      "slowest_sql": [
+        {
+          "statement": "INSERT INTO platform.outbox\n              (placement_bucket,tenant_id,source_id,work_id,catalog_fanout_id,kind,item_id,incarnation,target_head_revision,placement_epoch,created_at)\n              SELECT c.placement_bucket,c.tenant_id,c.source_id,%(work)s,%(work_id)s,'item_projection_requested',c.item_id,c.incarnation,c.head_revision,t.placement_epoch,clock_timestamp()\n              FROM platform.canonical_item c JOIN platform.tenant t ON t.tenant_id=c.tenant_id\n              WHERE c.tenant_id=%(tenant_id)s AND c.item_id=%(item)s ON CONFLICT DO NOTHING",
+          "ms": 13.409917999524623
+        },
+        {
+          "statement": "SELECT item->>'id' FROM platform.catalog_offer\n              WHERE tenant_id=%(tenant_id)s AND entity_id=%(entity_id)s",
+          "ms": 9.434578008949757
+        },
+        {
+          "statement": "WITH candidate AS (SELECT work_id FROM platform.catalog_fanout\n          WHERE tenant_id=%(tenant)s AND state IN ('pending','processing')\n          AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))\n          ORDER BY work_id FOR UPDATE SKIP LOCKED LIMIT 1)\n          UPDATE platform.catalog_fanout w SET state='processing',token=%(token)s,\n          lease_until=clock_timestamp()+%(lease)s*interval '1 second',attempts=attempts+1 FROM candidate c\n          WHERE w.tenant_id=%(tenant)s AND w.work_id=c.work_id RETURNING w.*",
+          "ms": 8.008981007151306
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "fanout",
+      "ordinal": 7,
+      "claim_ms": 22.059389972127974,
+      "process_ms": 63.57812904752791,
+      "success": true,
+      "sql_calls": 8,
+      "sql_wall_ms": 54.96547603979707,
+      "slowest_sql": [
+        {
+          "statement": "SELECT item->>'id' FROM platform.catalog_offer\n              WHERE tenant_id=%(tenant_id)s AND entity_id=%(entity_id)s",
+          "ms": 27.43679704144597
+        },
+        {
+          "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true)",
+          "ms": 6.302885012701154
+        },
+        {
+          "statement": "INSERT INTO platform.outbox\n              (placement_bucket,tenant_id,source_id,work_id,catalog_fanout_id,kind,item_id,incarnation,target_head_revision,placement_epoch,created_at)\n              SELECT c.placement_bucket,c.tenant_id,c.source_id,%(work)s,%(work_id)s,'item_projection_requested',c.item_id,c.incarnation,c.head_revision,t.placement_epoch,clock_timestamp()\n              FROM platform.canonical_item c JOIN platform.tenant t ON t.tenant_id=c.tenant_id\n              WHERE c.tenant_id=%(tenant_id)s AND c.item_id=%(item)s ON CONFLICT DO NOTHING",
+          "ms": 6.092171999625862
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "projection",
+      "ordinal": 0,
+      "claim_ms": 52.218357974197716,
+      "process_ms": 2248.7518879934214,
+      "success": true,
+      "sql_calls": 25,
+      "sql_wall_ms": 237.5058609759435,
+      "slowest_sql": [
+        {
+          "statement": "INSERT INTO platform.index_work\n        (placement_bucket,tenant_id,generation_id,item_id,projection_revision,generation_epoch,\n         incarnation,canonical_revision,materialization,materialization_hash)\n        SELECT m.placement_bucket,m.tenant_id,g.generation_id,m.item_id,m.projection_revision,g.epoch,\n               m.incarnation,m.source_head_revision,m.document,m.content_hash\n        FROM platform.item_materialization m JOIN platform.search_generation g\n          ON g.tenant_id=m.tenant_id AND g.placement_bucket=m.placement_bucket\n        WHERE m.tenant_id=%(tenant)s AND (CAST(%(item)s AS text) IS NULL OR m.item_id=%(item)s)\n          AND g.state IN ('building','active') ON CONFLICT DO NOTHING",
+          "ms": 61.4732260000892
+        },
+        {
+          "statement": "SELECT i.*,to_jsonb(o) AS offer_body,\n        to_jsonb(v) AS inventory_identity,to_jsonb(b) AS inventory_body\n      FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      LEFT JOIN LATERAL (SELECT v.* FROM platform.catalog_identity v\n        WHERE v.tenant_id=i.tenant_id AND v.source_id=i.source_id\n        AND v.entity_type='inventory' AND v.entity_id=o.inventory->>'id' LIMIT 1) v ON true\n      LEFT JOIN platform.catalog_inventory b ON b.tenant_id=v.tenant_id\n        AND b.source_id=v.source_id AND b.entity_type=v.entity_type AND b.entity_id=v.entity_id\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item_id_lookup=%(item)s\n      AND o.item_incarnation_lookup=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+          "ms": 32.5851560337469
+        },
+        {
+          "statement": "WITH candidate AS (\n            SELECT o.placement_bucket,o.tenant_id,o.work_id FROM platform.outbox o\n            WHERE o.tenant_id=%(tenant)s\n              AND o.placement_bucket=(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=%(tenant)s)\n              AND o.state IN ('pending','retry_wait','processing')\n              AND ((o.state IN ('pending','retry_wait') AND o.next_attempt_at<=clock_timestamp())\n                   OR (o.state='processing' AND o.lease_until<=clock_timestamp()))\n            ORDER BY o.created_at,o.work_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED\n        ) UPDATE platform.outbox o SET state='processing', worker_id=%(worker)s, lease_token=%(token)s,\n            lease_until=clock_timestamp() + %(lease)s * interval '1 second', attempts=o.attempts+1\n          FROM candidate c\n          WHERE o.placement_bucket=c.placement_bucket AND o.tenant_id=c.tenant_id AND o.work_id=c.work_id\n          RETURNING o.*",
+          "ms": 25.16576199559495
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": true
+    },
+    {
+      "kind": "projection",
+      "ordinal": 1,
+      "claim_ms": 85.53229598328471,
+      "process_ms": 209.6760620479472,
+      "success": true,
+      "sql_calls": 25,
+      "sql_wall_ms": 169.1007441841066,
+      "slowest_sql": [
+        {
+          "statement": "INSERT INTO platform.projection_transition\n        (placement_bucket,tenant_id,work_id,attempt,state,actor,reason,happened_at,projection_revision)\n        VALUES (%(bucket)s,%(tenant)s,%(work)s,%(attempt)s,%(state)s,%(worker)s,%(reason)s,clock_timestamp(),%(revision)s)",
+          "ms": 55.24051300017163
+        },
+        {
+          "statement": "INSERT INTO platform.index_work\n        (placement_bucket,tenant_id,generation_id,item_id,projection_revision,generation_epoch,\n         incarnation,canonical_revision,materialization,materialization_hash)\n        SELECT m.placement_bucket,m.tenant_id,g.generation_id,m.item_id,m.projection_revision,g.epoch,\n               m.incarnation,m.source_head_revision,m.document,m.content_hash\n        FROM platform.item_materialization m JOIN platform.search_generation g\n          ON g.tenant_id=m.tenant_id AND g.placement_bucket=m.placement_bucket\n        WHERE m.tenant_id=%(tenant)s AND (CAST(%(item)s AS text) IS NULL OR m.item_id=%(item)s)\n          AND g.state IN ('building','active') ON CONFLICT DO NOTHING",
+          "ms": 28.600939025636762
+        },
+        {
+          "statement": "WITH candidate AS (\n            SELECT o.placement_bucket,o.tenant_id,o.work_id FROM platform.outbox o\n            WHERE o.tenant_id=%(tenant)s\n              AND o.placement_bucket=(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=%(tenant)s)\n              AND o.state IN ('pending','retry_wait','processing')\n              AND ((o.state IN ('pending','retry_wait') AND o.next_attempt_at<=clock_timestamp())\n                   OR (o.state='processing' AND o.lease_until<=clock_timestamp()))\n            ORDER BY o.created_at,o.work_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED\n        ) UPDATE platform.outbox o SET state='processing', worker_id=%(worker)s, lease_token=%(token)s,\n            lease_until=clock_timestamp() + %(lease)s * interval '1 second', attempts=o.attempts+1\n          FROM candidate c\n          WHERE o.placement_bucket=c.placement_bucket AND o.tenant_id=c.tenant_id AND o.work_id=c.work_id\n          RETURNING o.*",
+          "ms": 13.156761007849127
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "projection",
+      "ordinal": 2,
+      "claim_ms": 31.678411993198097,
+      "process_ms": 254.98956302180886,
+      "success": true,
+      "sql_calls": 25,
+      "sql_wall_ms": 225.03699193475768,
+      "slowest_sql": [
+        {
+          "statement": "SELECT COALESCE((SELECT revision FROM platform.catalog_offer_set\n                  WHERE tenant_id=%(tenant)s AND item_id=%(item)s),0) AS offer_revision,\n                  COALESCE((SELECT priority FROM platform.catalog_ordering\n                  WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'),0) AS priority",
+          "ms": 47.77339397696778
+        },
+        {
+          "statement": "INSERT INTO platform.projection_transition\n        (placement_bucket,tenant_id,work_id,attempt,state,actor,reason,happened_at,projection_revision)\n        VALUES (%(bucket)s,%(tenant)s,%(work)s,%(attempt)s,%(state)s,%(worker)s,%(reason)s,clock_timestamp(),%(revision)s)",
+          "ms": 46.19719402398914
+        },
+        {
+          "statement": "SELECT i.*, t.placement_epoch FROM platform.canonical_item i\n    JOIN platform.tenant t ON t.tenant_id=i.tenant_id AND t.placement_bucket=i.placement_bucket\n    WHERE i.placement_bucket=%(bucket)s AND i.tenant_id=%(tenant)s AND i.item_id=%(item)s",
+          "ms": 44.82786200242117
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "projection",
+      "ordinal": 3,
+      "claim_ms": 42.68289799802005,
+      "process_ms": 206.42565900925547,
+      "success": true,
+      "sql_calls": 25,
+      "sql_wall_ms": 167.43188578402624,
+      "slowest_sql": [
+        {
+          "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true)",
+          "ms": 46.95970396278426
+        },
+        {
+          "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+          "ms": 37.03393298201263
+        },
+        {
+          "statement": "WITH candidate AS (\n            SELECT o.placement_bucket,o.tenant_id,o.work_id FROM platform.outbox o\n            WHERE o.tenant_id=%(tenant)s\n              AND o.placement_bucket=(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=%(tenant)s)\n              AND o.state IN ('pending','retry_wait','processing')\n              AND ((o.state IN ('pending','retry_wait') AND o.next_attempt_at<=clock_timestamp())\n                   OR (o.state='processing' AND o.lease_until<=clock_timestamp()))\n            ORDER BY o.created_at,o.work_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED\n        ) UPDATE platform.outbox o SET state='processing', worker_id=%(worker)s, lease_token=%(token)s,\n            lease_until=clock_timestamp() + %(lease)s * interval '1 second', attempts=o.attempts+1\n          FROM candidate c\n          WHERE o.placement_bucket=c.placement_bucket AND o.tenant_id=c.tenant_id AND o.work_id=c.work_id\n          RETURNING o.*",
+          "ms": 12.033445993438363
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "projection",
+      "ordinal": 4,
+      "claim_ms": 80.01739502651617,
+      "process_ms": 298.68088400689885,
+      "success": true,
+      "sql_calls": 25,
+      "sql_wall_ms": 247.20702989725396,
+      "slowest_sql": [
+        {
+          "statement": "SELECT i.*, t.placement_epoch FROM platform.canonical_item i\n    JOIN platform.tenant t ON t.tenant_id=i.tenant_id AND t.placement_bucket=i.placement_bucket\n    WHERE i.placement_bucket=%(bucket)s AND i.tenant_id=%(tenant)s AND i.item_id=%(item)s",
+          "ms": 50.18384801223874
+        },
+        {
+          "statement": "WITH candidate AS (\n            SELECT o.placement_bucket,o.tenant_id,o.work_id FROM platform.outbox o\n            WHERE o.tenant_id=%(tenant)s\n              AND o.placement_bucket=(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=%(tenant)s)\n              AND o.state IN ('pending','retry_wait','processing')\n              AND ((o.state IN ('pending','retry_wait') AND o.next_attempt_at<=clock_timestamp())\n                   OR (o.state='processing' AND o.lease_until<=clock_timestamp()))\n            ORDER BY o.created_at,o.work_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED\n        ) UPDATE platform.outbox o SET state='processing', worker_id=%(worker)s, lease_token=%(token)s,\n            lease_until=clock_timestamp() + %(lease)s * interval '1 second', attempts=o.attempts+1\n          FROM candidate c\n          WHERE o.placement_bucket=c.placement_bucket AND o.tenant_id=c.tenant_id AND o.work_id=c.work_id\n          RETURNING o.*",
+          "ms": 45.59053195407614
+        },
+        {
+          "statement": "INSERT INTO platform.index_work\n        (placement_bucket,tenant_id,generation_id,item_id,projection_revision,generation_epoch,\n         incarnation,canonical_revision,materialization,materialization_hash)\n        SELECT m.placement_bucket,m.tenant_id,g.generation_id,m.item_id,m.projection_revision,g.epoch,\n               m.incarnation,m.source_head_revision,m.document,m.content_hash\n        FROM platform.item_materialization m JOIN platform.search_generation g\n          ON g.tenant_id=m.tenant_id AND g.placement_bucket=m.placement_bucket\n        WHERE m.tenant_id=%(tenant)s AND (CAST(%(item)s AS text) IS NULL OR m.item_id=%(item)s)\n          AND g.state IN ('building','active') ON CONFLICT DO NOTHING",
+          "ms": 42.6277460064739
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "projection",
+      "ordinal": 5,
+      "claim_ms": 89.81000300263986,
+      "process_ms": 233.54929802007973,
+      "success": true,
+      "sql_calls": 25,
+      "sql_wall_ms": 238.67910512490198,
+      "slowest_sql": [
+        {
+          "statement": "SELECT i.*, t.placement_epoch FROM platform.canonical_item i\n    JOIN platform.tenant t ON t.tenant_id=i.tenant_id AND t.placement_bucket=i.placement_bucket\n    WHERE i.placement_bucket=%(bucket)s AND i.tenant_id=%(tenant)s AND i.item_id=%(item)s",
+          "ms": 60.85268297465518
+        },
+        {
+          "statement": "INSERT INTO platform.projection_transition\n        (placement_bucket,tenant_id,work_id,attempt,state,actor,reason,happened_at,projection_revision)\n        VALUES (%(bucket)s,%(tenant)s,%(work)s,%(attempt)s,%(state)s,%(worker)s,%(reason)s,clock_timestamp(),%(revision)s)",
+          "ms": 46.942293003667146
+        },
+        {
+          "statement": "SELECT work_id FROM platform.outbox WHERE placement_bucket=%(bucket)s AND tenant_id=%(tenant)s AND work_id=%(work)s\n    AND state='processing' AND worker_id=%(worker)s AND lease_token=%(token)s AND lease_until>clock_timestamp() FOR UPDATE",
+          "ms": 40.73632799554616
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "projection",
+      "ordinal": 6,
+      "claim_ms": 63.860849011689425,
+      "process_ms": 138.16757302265614,
+      "success": true,
+      "sql_calls": 25,
+      "sql_wall_ms": 153.76328508136794,
+      "slowest_sql": [
+        {
+          "statement": "SELECT pg_advisory_xact_lock(hashtextextended(%(key)s,0))",
+          "ms": 52.124467969406396
+        },
+        {
+          "statement": "WITH candidate AS (\n            SELECT o.placement_bucket,o.tenant_id,o.work_id FROM platform.outbox o\n            WHERE o.tenant_id=%(tenant)s\n              AND o.placement_bucket=(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=%(tenant)s)\n              AND o.state IN ('pending','retry_wait','processing')\n              AND ((o.state IN ('pending','retry_wait') AND o.next_attempt_at<=clock_timestamp())\n                   OR (o.state='processing' AND o.lease_until<=clock_timestamp()))\n            ORDER BY o.created_at,o.work_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED\n        ) UPDATE platform.outbox o SET state='processing', worker_id=%(worker)s, lease_token=%(token)s,\n            lease_until=clock_timestamp() + %(lease)s * interval '1 second', attempts=o.attempts+1\n          FROM candidate c\n          WHERE o.placement_bucket=c.placement_bucket AND o.tenant_id=c.tenant_id AND o.work_id=c.work_id\n          RETURNING o.*",
+          "ms": 48.127165006008
+        },
+        {
+          "statement": "SELECT i.*, t.placement_epoch FROM platform.canonical_item i\n    JOIN platform.tenant t ON t.tenant_id=i.tenant_id AND t.placement_bucket=i.placement_bucket\n    WHERE i.placement_bucket=%(bucket)s AND i.tenant_id=%(tenant)s AND i.item_id=%(item)s FOR UPDATE OF i",
+          "ms": 7.43070401949808
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    },
+    {
+      "kind": "projection",
+      "ordinal": 7,
+      "claim_ms": 71.57625199761242,
+      "process_ms": 89.67465802561492,
+      "success": true,
+      "sql_calls": 25,
+      "sql_wall_ms": 96.13608295330778,
+      "slowest_sql": [
+        {
+          "statement": "WITH candidate AS (\n            SELECT o.placement_bucket,o.tenant_id,o.work_id FROM platform.outbox o\n            WHERE o.tenant_id=%(tenant)s\n              AND o.placement_bucket=(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=%(tenant)s)\n              AND o.state IN ('pending','retry_wait','processing')\n              AND ((o.state IN ('pending','retry_wait') AND o.next_attempt_at<=clock_timestamp())\n                   OR (o.state='processing' AND o.lease_until<=clock_timestamp()))\n            ORDER BY o.created_at,o.work_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED\n        ) UPDATE platform.outbox o SET state='processing', worker_id=%(worker)s, lease_token=%(token)s,\n            lease_until=clock_timestamp() + %(lease)s * interval '1 second', attempts=o.attempts+1\n          FROM candidate c\n          WHERE o.placement_bucket=c.placement_bucket AND o.tenant_id=c.tenant_id AND o.work_id=c.work_id\n          RETURNING o.*",
+          "ms": 44.1525150090456
+        },
+        {
+          "statement": "INSERT INTO platform.item_materialization\n                (placement_bucket,tenant_id,item_id,incarnation,source_head_revision,source_domain_revision,\n                 projection_revision,schema_version,placement_epoch,document,content_hash,dependencies,materialized_at)\n                VALUES (%(bucket)s,%(tenant)s,%(item)s,%(incarnation)s,%(head)s,%(domain)s,%(revision)s,'item-title-v1',%(epoch)s,\n                        CAST(%(document)s AS jsonb),%(content_hash)s,CAST(%(dependencies)s AS jsonb),clock_timestamp())\n                ON CONFLICT (placement_bucket,tenant_id,item_id) DO UPDATE SET\n                    incarnation=excluded.incarnation,source_head_revision=excluded.source_head_revision,\n                    source_domain_revision=excluded.source_domain_revision,projection_revision=excluded.projection_revision,\n                    placement_epoch=excluded.placement_epoch,document=excluded.document,content_hash=excluded.content_hash,\n                    dependencies=excluded.dependencies,materialized_at=excluded.materialized_at,indexing_state='pending'\n                WHERE platform.item_materialization.source_head_revision <= excluded.source_head_revision\n                  AND platform.item_materialization.projection_revision < excluded.projection_revision\n                RETURNING projection_revision",
+          "ms": 17.041340994182974
+        },
+        {
+          "statement": "INSERT INTO platform.projection_transition\n        (placement_bucket,tenant_id,work_id,attempt,state,actor,reason,happened_at,projection_revision)\n        VALUES (%(bucket)s,%(tenant)s,%(work)s,%(attempt)s,%(state)s,%(worker)s,%(reason)s,clock_timestamp(),%(revision)s)",
+          "ms": 3.560209006536752
+        }
+      ],
+      "first_sample_includes_import_and_pool_overhead": false
+    }
+  ],
+  "source_sha256": {
+    "fanout": "df5beb4b2e4b2d920dce814f50ba3c5146b6c8b50645466e788841a46985c81b",
+    "projection": "ea8a5d1a37d8bf3b41bbb1ef6db7c3a67a05177ac5e11bd863551d43d613efde"
+  }
+}

@@ -17,7 +17,7 @@ from test_acceptance import setup as setup
 from test_generation_activation import _activate
 from test_generation_retirement import claims, history, request_retirement, states
 from test_generation_rollback import finish_rollback, request_rollback, retained_target
-from test_indexing import generation
+from test_indexing import create_fixture_index, delete_fixture_indexes, generation
 from test_indexing import indexing as indexing
 from test_lexical_registry import headers
 from test_plan_generation_activation import request_activation
@@ -296,7 +296,7 @@ def test_concurrent_idempotency_conflicts_and_read_is_side_effect_free(indexing)
 def test_already_absent_converges_from_durable_canonical_ownership(indexing):
     target, _, _ = retired_target(indexing)
     assert request_cleanup(indexing, target["generation_id"])[0].status_code == 202
-    assert indexing["adapter"].request("DELETE", f"/{target['physical_index']}").status_code == 200
+    delete_fixture_indexes(indexing["adapter"], [UUID(target["generation_id"])])
     assert cleanup.process(indexing["worker"], indexing["adapter"], take(indexing))
     assert row(indexing)["deletion_observation"] == "already_absent"
 
@@ -331,8 +331,8 @@ def test_unexpected_external_identity_fails_without_deleting(indexing, change):
 
         def pause(stage):
             if stage == "before_delete":
-                assert indexing["adapter"].request("DELETE", f"/{name}").status_code == 200
-                indexing["adapter"].create_compiled(name, body)
+                delete_fixture_indexes(indexing["adapter"], [UUID(target["generation_id"])])
+                create_fixture_index(indexing["adapter"], name, body)
 
         assert not cleanup.process(indexing["worker"], indexing["adapter"], work, checkpoint=pause)
         assert row(indexing)["status"] == "failed"
@@ -824,7 +824,7 @@ def test_missing_retirement_evidence_cannot_authorize_even_an_absent_index(index
 
     target, _, _ = retained_target(indexing)
     retire(indexing["admin"], indexing["tenants"][0], UUID(target["generation_id"]))
-    assert indexing["adapter"].request("DELETE", f"/{target['physical_index']}").status_code == 200
+    delete_fixture_indexes(indexing["adapter"], [UUID(target["generation_id"])])
     response, _ = request_cleanup(indexing, target["generation_id"])
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "CLEANUP_NOT_ELIGIBLE"
@@ -921,3 +921,58 @@ def test_unfinished_reconciliation_blocks_cleanup_until_superseded(indexing):
                 text("DELETE FROM platform.reconciliation_work WHERE tenant_id=:t"),
                 {"t": indexing["tenants"][0]},
             )
+
+
+@pytest.mark.parametrize("loss", ["transport", "unacknowledged", "server"])
+@pytest.mark.parametrize("effect", ["deleted", "surviving", "replacement"])
+def test_uncertain_cleanup_delete_requires_exact_readback(indexing, monkeypatch, loss, effect):
+    from test_generation_abandonment import abandon
+    from test_plan_generation_rebuild import complete_compiled_index
+
+    target = complete_compiled_index(indexing)
+    body = owned_body(indexing, target)
+    name = target["physical_index"]
+    assert abandon(indexing, target["generation_id"]).status_code == 201
+    assert request_cleanup(indexing, target["generation_id"])[0].status_code == 202
+    original = indexing["adapter"].client.request
+    deletes = []
+    delivered = []
+    preparing = False
+
+    def lose_response(method, path, **kwargs):
+        nonlocal preparing
+        if not preparing and method == "DELETE" and path == "/" + name:
+            deletes.append(path)
+            preparing = True
+            try:
+                if effect != "surviving":
+                    delete_fixture_indexes(indexing["adapter"], [UUID(target["generation_id"])])
+                if effect == "replacement":
+                    create_fixture_index(indexing["adapter"], name, body)
+            finally:
+                preparing = False
+            delivered.append(True)
+            if loss == "transport":
+                raise httpx.ReadTimeout("lost delete acknowledgement")
+            return httpx.Response(503 if loss == "server" else 200, json={"acknowledged": False})
+        return original(method, path, **kwargs)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(indexing["adapter"].client, "request", lose_response)
+        assert cleanup.process(indexing["worker"], indexing["adapter"], take(indexing)) is (
+            effect == "deleted"
+        )
+        assert deletes == ["/" + name] and delivered == [True]
+        job = row(indexing)
+        assert (
+            job["status"]
+            == {"deleted": "cleaned", "surviving": "retry_wait", "replacement": "failed"}[effect]
+        )
+        if effect == "deleted":
+            assert job["deletion_observation"] == "deleted" and job["completed_at"]
+        else:
+            assert original("GET", "/" + name).status_code == 200
+            if effect == "replacement":
+                assert job["last_error_code"] == "CLEANUP_OWNERSHIP_CONFLICT"
+            else:
+                assert cleanup.claim(indexing["worker"], indexing["tenants"][0], "early") is None

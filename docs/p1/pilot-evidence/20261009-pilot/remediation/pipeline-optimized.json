@@ -1,0 +1,829 @@
+{
+  "plans": {
+    "offers": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 121.08,
+          "Total Cost": 121.09,
+          "Plan Rows": 1,
+          "Plan Width": 149,
+          "Actual Startup Time": 1.118,
+          "Actual Total Time": 1.127,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 85,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 121.08,
+              "Total Cost": 121.09,
+              "Plan Rows": 1,
+              "Plan Width": 149,
+              "Actual Startup Time": 1.115,
+              "Actual Total Time": 1.121,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Sort Key": [
+                "i.entity_id COLLATE \"C\""
+              ],
+              "Sort Method": "quicksort",
+              "Sort Space Used": 25,
+              "Sort Space Type": "Memory",
+              "Shared Hit Blocks": 85,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Result",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 0.29,
+                  "Total Cost": 121.07,
+                  "Plan Rows": 1,
+                  "Plan Width": 149,
+                  "Actual Startup Time": 0.17,
+                  "Actual Total Time": 1.067,
+                  "Actual Rows": 1,
+                  "Actual Loops": 1,
+                  "One-Time Filter": "(current_setting('app.tenant_id'::text, true) = 'pilot-20261009-pilot-pars'::text)",
+                  "Shared Hit Blocks": 82,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Nested Loop",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Join Type": "Inner",
+                      "Startup Cost": 0.29,
+                      "Total Cost": 121.07,
+                      "Plan Rows": 1,
+                      "Plan Width": 117,
+                      "Actual Startup Time": 0.161,
+                      "Actual Total Time": 1.055,
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Inner Unique": true,
+                      "Shared Hit Blocks": 82,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Seq Scan",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Relation Name": "catalog_offer",
+                          "Alias": "o",
+                          "Startup Cost": 0.0,
+                          "Total Cost": 112.75,
+                          "Plan Rows": 1,
+                          "Plan Width": 41,
+                          "Actual Startup Time": 0.112,
+                          "Actual Total Time": 1.001,
+                          "Actual Rows": 1,
+                          "Actual Loops": 1,
+                          "Filter": "((tenant_id = 'pilot-20261009-pilot-pars'::text) AND ((item ->> 'id'::text) = 'PRD-0100'::text) AND ((item ->> 'incarnation'::text) = '7d3e58ae-ff31-42cb-afcf-d22577bec1c4'::text))",
+                          "Rows Removed by Filter": 1499,
+                          "Shared Hit Blocks": 79,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 0,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        },
+                        {
+                          "Node Type": "Index Scan",
+                          "Parent Relationship": "Inner",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Scan Direction": "Forward",
+                          "Index Name": "catalog_identity_tenant_id_source_id_entity_type_entity_id_key",
+                          "Relation Name": "catalog_identity",
+                          "Alias": "i",
+                          "Startup Cost": 0.28,
+                          "Total Cost": 8.3,
+                          "Plan Rows": 1,
+                          "Plan Width": 117,
+                          "Actual Startup Time": 0.043,
+                          "Actual Total Time": 0.044,
+                          "Actual Rows": 1,
+                          "Actual Loops": 1,
+                          "Index Cond": "((tenant_id = 'pilot-20261009-pilot-pars'::text) AND (source_id = 'catalog'::text) AND (entity_type = 'offer'::text) AND (entity_id = o.entity_id))",
+                          "Rows Removed by Index Recheck": 0,
+                          "Shared Hit Blocks": 3,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 0,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 171,
+          "Shared Read Blocks": 1,
+          "Shared Dirtied Blocks": 3,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 2.749,
+        "Triggers": [],
+        "Execution Time": 1.238
+      }
+    ],
+    "reconciliation_claim": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.69,
+          "Total Cost": 23.89,
+          "Plan Rows": 1,
+          "Plan Width": 62,
+          "Actual Startup Time": 0.095,
+          "Actual Total Time": 0.104,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 9,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Merge Append",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 0.69,
+              "Total Cost": 1091.19,
+              "Plan Rows": 47,
+              "Plan Width": 62,
+              "Actual Startup Time": 0.091,
+              "Actual Total Time": 0.098,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Sort Key": [
+                "reconciliation_work.next_attempt_at",
+                "reconciliation_work.item_id",
+                "reconciliation_work.work_id"
+              ],
+              "Shared Hit Blocks": 9,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Subplans Removed": 0,
+              "Plans": [
+                {
+                  "Node Type": "Result",
+                  "Parent Relationship": "Member",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 0.28,
+                  "Total Cost": 1065.97,
+                  "Plan Rows": 44,
+                  "Plan Width": 61,
+                  "Actual Startup Time": 0.048,
+                  "Actual Total Time": 0.049,
+                  "Actual Rows": 1,
+                  "Actual Loops": 1,
+                  "One-Time Filter": "(current_setting('app.tenant_id'::text, true) = 'pilot-20261009-pilot-pars'::text)",
+                  "Shared Hit Blocks": 3,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "reconciliation_work_b0_tenant_id_next_attempt_at_item_id_w_idx1",
+                      "Relation Name": "reconciliation_work_b0",
+                      "Alias": "reconciliation_work_1",
+                      "Startup Cost": 0.28,
+                      "Total Cost": 1065.97,
+                      "Plan Rows": 44,
+                      "Plan Width": 61,
+                      "Actual Startup Time": 0.041,
+                      "Actual Total Time": 0.042,
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Index Cond": "(tenant_id = 'pilot-20261009-pilot-pars'::text)",
+                      "Rows Removed by Index Recheck": 0,
+                      "Filter": "(((state = ANY ('{pending,retry_wait,waiting}'::text[])) AND (next_attempt_at <= clock_timestamp())) OR ((state = 'processing'::text) AND (lease_until <= clock_timestamp())))",
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 3,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                },
+                {
+                  "Node Type": "Result",
+                  "Parent Relationship": "Member",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 0.12,
+                  "Total Cost": 8.16,
+                  "Plan Rows": 1,
+                  "Plan Width": 90,
+                  "Actual Startup Time": 0.011,
+                  "Actual Total Time": 0.013,
+                  "Actual Rows": 0,
+                  "Actual Loops": 1,
+                  "One-Time Filter": "(current_setting('app.tenant_id'::text, true) = 'pilot-20261009-pilot-pars'::text)",
+                  "Shared Hit Blocks": 2,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "reconciliation_work_b1_tenant_id_next_attempt_at_item_id_w_idx1",
+                      "Relation Name": "reconciliation_work_b1",
+                      "Alias": "reconciliation_work_2",
+                      "Startup Cost": 0.12,
+                      "Total Cost": 8.16,
+                      "Plan Rows": 1,
+                      "Plan Width": 90,
+                      "Actual Startup Time": 0.009,
+                      "Actual Total Time": 0.009,
+                      "Actual Rows": 0,
+                      "Actual Loops": 1,
+                      "Index Cond": "(tenant_id = 'pilot-20261009-pilot-pars'::text)",
+                      "Rows Removed by Index Recheck": 0,
+                      "Filter": "(((state = ANY ('{pending,retry_wait,waiting}'::text[])) AND (next_attempt_at <= clock_timestamp())) OR ((state = 'processing'::text) AND (lease_until <= clock_timestamp())))",
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 2,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                },
+                {
+                  "Node Type": "Result",
+                  "Parent Relationship": "Member",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 0.12,
+                  "Total Cost": 8.16,
+                  "Plan Rows": 1,
+                  "Plan Width": 90,
+                  "Actual Startup Time": 0.019,
+                  "Actual Total Time": 0.02,
+                  "Actual Rows": 0,
+                  "Actual Loops": 1,
+                  "One-Time Filter": "(current_setting('app.tenant_id'::text, true) = 'pilot-20261009-pilot-pars'::text)",
+                  "Shared Hit Blocks": 2,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "reconciliation_work_b2_tenant_id_next_attempt_at_item_id_w_idx1",
+                      "Relation Name": "reconciliation_work_b2",
+                      "Alias": "reconciliation_work_3",
+                      "Startup Cost": 0.12,
+                      "Total Cost": 8.16,
+                      "Plan Rows": 1,
+                      "Plan Width": 90,
+                      "Actual Startup Time": 0.017,
+                      "Actual Total Time": 0.018,
+                      "Actual Rows": 0,
+                      "Actual Loops": 1,
+                      "Index Cond": "(tenant_id = 'pilot-20261009-pilot-pars'::text)",
+                      "Rows Removed by Index Recheck": 0,
+                      "Filter": "(((state = ANY ('{pending,retry_wait,waiting}'::text[])) AND (next_attempt_at <= clock_timestamp())) OR ((state = 'processing'::text) AND (lease_until <= clock_timestamp())))",
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 2,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                },
+                {
+                  "Node Type": "Result",
+                  "Parent Relationship": "Member",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 0.12,
+                  "Total Cost": 8.16,
+                  "Plan Rows": 1,
+                  "Plan Width": 90,
+                  "Actual Startup Time": 0.01,
+                  "Actual Total Time": 0.011,
+                  "Actual Rows": 0,
+                  "Actual Loops": 1,
+                  "One-Time Filter": "(current_setting('app.tenant_id'::text, true) = 'pilot-20261009-pilot-pars'::text)",
+                  "Shared Hit Blocks": 2,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "reconciliation_work_b3_tenant_id_next_attempt_at_item_id_w_idx1",
+                      "Relation Name": "reconciliation_work_b3",
+                      "Alias": "reconciliation_work_4",
+                      "Startup Cost": 0.12,
+                      "Total Cost": 8.16,
+                      "Plan Rows": 1,
+                      "Plan Width": 90,
+                      "Actual Startup Time": 0.008,
+                      "Actual Total Time": 0.008,
+                      "Actual Rows": 0,
+                      "Actual Loops": 1,
+                      "Index Cond": "(tenant_id = 'pilot-20261009-pilot-pars'::text)",
+                      "Rows Removed by Index Recheck": 0,
+                      "Filter": "(((state = ANY ('{pending,retry_wait,waiting}'::text[])) AND (next_attempt_at <= clock_timestamp())) OR ((state = 'processing'::text) AND (lease_until <= clock_timestamp())))",
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 2,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 957,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 7.86,
+        "Triggers": [],
+        "Execution Time": 0.338
+      }
+    ],
+    "role": "search_worker"
+  },
+  "assembly_10_seconds": 0.3954328079998959,
+  "sql": [
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.84483699942939
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.6120140100829303
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 3.041594012756832
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 3.4686739963945
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.405115999863483
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.2750470088794827
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 2.0114340004511178
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.8401780107524246
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.7237359900027514
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.235042004031129
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 4.454902998986654
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 4.3021160090574995
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.5145230029011145
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.143823992810212
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 2.3513699998147786
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.946847012732178
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 5.162540997844189
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 7.121616989024915
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.0826720137847587
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 4.273900005500764
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.1009060001233593
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.9996010087197646
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 1.3296740071382374
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.4842789969407022
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.9498070032568648
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.8781719991238788
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.367042994592339
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 5.497780002770014
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 3.786758999922313
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.287066003191285
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 1.7275599966524169
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 2.1998199954396114
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.426694001769647
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.816049993271008
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.194022003095597
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 2.8559679922182113
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.704292997601442
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.887471997179091
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 1.409434000379406
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.806838990887627
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.7865820011356845
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.5999960053013638
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.139584001270123
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 4.0788030019029975
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.7428990104235709
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.6534240023465827
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 1.3704390003113076
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.3135689951013774
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.45422900095582
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.4528780011460185
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.4324959920486435
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 3.1337349937530234
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.006195005378686
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.733364988467656
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 1.5651120047550648
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.2952600081916898
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.4505609908374026
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.98237799142953
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 5.029132997151464
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 8.357864004210569
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 3.8772309926571324
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.006369992159307
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 2.5882409972837195
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.7209700017701834
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.3406829966697842
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.1024639970855787
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.7916170036187395
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 3.5047829878749326
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.1458929986692965
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.8826750019798055
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 1.3718639966100454
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.1577710101846606
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_brand e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.1514029940590262
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_category e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.8433549994369969
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_taxonomy e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 1.953960003447719
+    },
+    {
+      "statement": "SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o\n      ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'\n      WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND o.item->>'id'=%(item)s\n      AND o.item->>'incarnation'=%(inc)s ORDER BY i.entity_id COLLATE \"C\" LIMIT 65",
+      "ms": 6.55374801135622
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_offer e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 2.134187991032377
+    },
+    {
+      "statement": "SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i\n          LEFT JOIN platform.catalog_inventory e USING(tenant_id,source_id,entity_type,entity_id)\n          WHERE i.tenant_id=%(tenant)s AND i.source_id=%(source)s AND i.entity_type=%(kind)s AND i.entity_id=%(id)s",
+      "ms": 3.4868919901782647
+    },
+    {
+      "statement": "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=%(tenant)s AND item_id=%(item)s",
+      "ms": 1.3741319999098778
+    },
+    {
+      "statement": "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=%(tenant)s AND source_id=%(source)s AND entity_type='item'",
+      "ms": 1.2715350021608174
+    }
+  ]
+}

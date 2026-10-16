@@ -1,5 +1,7 @@
 # P0 — Baseline, Contracts and Acceptance Agreement
 
+> Historical baseline and contract pack for the previous architecture. P0 was completed; task-by-task next steps below record earlier checkpoints. Start with [current project status](../STATUS.md) or the [architecture overview](../ARCHITECTURE.md).
+
 Source of truth: [approved Architecture V0.9](../TAPSI_SEARCH_ARCHITECTURE.md). Work proceeds interactively on decision-critical evidence. R03 accepts current traffic evidence as sufficient and defers further count/logging refinement. This is a progress note, not the completed P0 baseline or P1 readiness decision.
 
 ## Task 01 — Traffic conclusion recorded

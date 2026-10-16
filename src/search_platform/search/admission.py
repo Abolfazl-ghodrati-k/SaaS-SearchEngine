@@ -3,11 +3,12 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from time import monotonic
+from time import monotonic, perf_counter
 
 from sqlalchemy import Connection, Engine, text
 
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.infrastructure.performance import measured_connect, record
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 _deadline: ContextVar[float | None] = ContextVar("search_deadline", default=None)
@@ -25,7 +26,9 @@ def budget(engine: Engine, claims: Claims) -> Iterator[Connection]:
     # after admission lets competing admissions starve already leased executions.
     # Acquisition still commits durably before any engine I/O, and each later
     # canonical/cursor/release transaction begins with a fresh source fence.
-    with engine.connect() as connection:
+    started = perf_counter()
+    with measured_connect(engine) as connection:
+        record("pool_checkout", started)
         with authenticated_transaction(connection, claims, compact=True) as (transaction, identity):
             admitted, token = transaction.execute(
                 text("""SELECT admitted,CASE WHEN admitted IS FALSE THEN NULL
@@ -47,7 +50,9 @@ def budget(engine: Engine, claims: Claims) -> Iterator[Connection]:
                 "Search admission budget is exhausted.",
                 retryable=True,
             )
-        context = _deadline.set(monotonic() + 30)
+        previous = _deadline.get()
+        deadline = monotonic() + 30
+        context = _deadline.set(min(previous, deadline) if previous is not None else deadline)
         try:
             yield connection
             check_deadline()
@@ -74,3 +79,21 @@ def check_deadline() -> None:
         raise AcceptanceError(
             503, "SEARCH_DEADLINE_EXCEEDED", "Search request deadline exceeded.", retryable=True
         )
+
+
+def remaining_seconds() -> float:
+    deadline = _deadline.get()
+    return max(0, deadline - monotonic()) if deadline is not None else 30
+
+
+@contextmanager
+def execution_deadline(seconds: float) -> Iterator[None]:
+    """A configured sub-deadline can shorten, but never extend, admission's deadline."""
+    previous = _deadline.get()
+    deadline = monotonic() + seconds
+    context = _deadline.set(min(previous, deadline) if previous is not None else deadline)
+    try:
+        yield
+        check_deadline()
+    finally:
+        _deadline.reset(context)

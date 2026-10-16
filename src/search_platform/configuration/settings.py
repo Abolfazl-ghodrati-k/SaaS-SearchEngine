@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
     api_role: Literal["all", "search", "ingestion", "control"] = "all"
     database_pool_size: int = Field(default=5, ge=1, le=10)
+    performance_diagnostics: bool = False
     telemetry_token: SecretStr | None = Field(default=None, min_length=32)
     telemetry_endpoint: str | None = Field(default=None, max_length=2048)
     telemetry_export_token: SecretStr | None = Field(default=None, min_length=32)
@@ -48,6 +49,21 @@ class Settings(BaseSettings):
                 )
         return value
 
+    # Experimental exact path; enable only in explicitly qualified deployments.
+    search_scalable_enabled: bool = False
+    search_candidate_batch_max: int = Field(default=500, ge=1, le=1000)
+    search_verification_batch_size: int = Field(default=100, ge=1, le=100)
+    search_cursor_fetch_batch_max: int = Field(default=250, ge=1, le=1000)
+    search_candidate_limit: int = Field(default=100000, ge=1001, le=1000000)
+    search_memory_bytes: int = Field(default=134217728, ge=16777216, le=268435456)
+    search_batch_bytes: int = Field(default=8388608, ge=65536, le=33554432)
+    search_spool_bytes: int = Field(default=268435456, ge=2097152, le=1073741824)
+    search_snapshot_bytes: int = Field(default=67108864, ge=2097152, le=268435456)
+    search_source_snapshot_bytes: int = Field(default=268435456, ge=2097152, le=1073741824)
+    search_build_concurrency: int = Field(default=2, ge=1, le=16)
+    search_aggregate_bytes: int = Field(default=16777216, ge=65536, le=67108864)
+    search_execution_seconds: float = Field(default=30, gt=0, le=30)
+    search_cursor_seconds: int = Field(default=120, ge=1, le=3600)
     search_cursor_limit: int = Field(default=16, ge=1, le=128)
     database_url: SecretStr
     auth_signing_key: SecretStr = Field(min_length=32)
@@ -62,6 +78,12 @@ class Settings(BaseSettings):
     object_storage_directory: str = "/tmp/search-platform-objects"
 
     worker_poll_seconds: float = Field(default=1.0, ge=0.1, le=10)
+    worker_idle_poll_seconds: float = Field(default=1.0, ge=0.1, le=10)
+    worker_projection_batch_size: int = Field(default=1, ge=1, le=16)
+    worker_fanout_batch_size: int = Field(default=1, ge=1, le=16)
+    worker_index_batch_size: int = Field(default=1, ge=1, le=16)
+    worker_reconciliation_batch_size: int = Field(default=1, ge=1, le=16)
+    worker_reconciliation_scan_seconds: float = Field(default=30, ge=0, le=300)
     worker_lease_seconds: int = Field(default=30, ge=1, le=300)
     worker_retry_base_seconds: int = Field(default=2, ge=1, le=60)
     worker_retry_max_seconds: int = Field(default=60, ge=1, le=3600)

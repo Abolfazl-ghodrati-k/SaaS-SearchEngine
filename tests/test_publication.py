@@ -4,8 +4,9 @@ import os
 import jwt
 import pytest
 from generation_test_support import activate_legacy_fixture as activate
+from generation_test_support import prepare_legacy_fixture as prepare
 from pydantic import SecretStr
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.exc import DBAPIError
 from test_acceptance import body as item_body
 from test_acceptance import post
@@ -17,7 +18,7 @@ from test_projection import started_processes
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.publication import PublicationRequest
 from search_platform.indexing.document import index_name
-from search_platform.indexing.generations import create, prepare, seed
+from search_platform.indexing.generations import create, seed
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index
 from search_platform.indexing.visibility import claim as claim_visibility
@@ -166,6 +167,66 @@ def test_atomic_multi_item_publication_and_exact_retry(indexing):
             ).scalar_one()
             == 2
         )
+
+
+def test_publication_batches_preserve_atomicity_and_all_outbox_records(indexing):
+    tenant = indexing["tenants"][0]
+    identifiers = [f"batch-{i:03d}" for i in range(105)]
+    stage(indexing, 0, [(identifier, "Batch publication") for identifier in identifiers])
+    claims = verify_bearer(f"Bearer {indexing['tokens'][0]}", indexing["settings"])
+    request = PublicationRequest.model_validate(publication_body(identifiers))
+
+    def fail(stage_name, item_count):
+        if stage_name == "item" and item_count == 101:
+            raise RuntimeError("second publication batch crash")
+
+    with pytest.raises(RuntimeError, match="second publication batch crash"):
+        publish(indexing["runtime"], claims, request, "batch-rollback", checkpoint=fail)
+    with indexing["admin"].connect() as connection:
+        assert (
+            connection.execute(
+                text(
+                    "SELECT count(*) FROM platform.canonical_item WHERE tenant_id=:tenant AND lifecycle='active'"
+                ),
+                {"tenant": tenant},
+            ).scalar_one()
+            == 0
+        )
+        assert (
+            connection.execute(
+                text(
+                    "SELECT count(*) FROM platform.outbox WHERE tenant_id=:tenant AND publication_id IS NOT NULL"
+                ),
+                {"tenant": tenant},
+            ).scalar_one()
+            == 0
+        )
+
+    statements = []
+
+    def capture(connection, cursor, statement, parameters, context, many):
+        statements.append(statement)
+
+    event.listen(indexing["runtime"], "before_cursor_execute", capture)
+    try:
+        result = publish(indexing["runtime"], claims, request, "batch-success")
+    finally:
+        event.remove(indexing["runtime"], "before_cursor_execute", capture)
+    assert [item.item_id for item in result.items] == identifiers
+    assert all(item.head_revision == 2 and item.domain_revision == 1 for item in result.items)
+    assert sum("platform.lock_staged_item(" in sql for sql in statements) == 2
+    assert sum("platform.activate_staged_item(" in sql for sql in statements) == 2
+    with indexing["admin"].connect() as connection:
+        assert connection.execute(
+            text(
+                "SELECT count(*) FROM platform.outbox WHERE tenant_id=:tenant AND publication_id=:publication"
+            ),
+            {"tenant": tenant, "publication": request.publication_id},
+        ).scalar_one() == len(identifiers)
+    replay = publication(indexing, 0, identifiers)
+    assert replay.status_code == 200, replay.text
+    assert replay.json()["duplicate"] is True
+    assert replay.json()["items"] == result.model_dump(mode="json")["items"]
 
 
 def test_publication_rollback_has_no_partial_state(indexing):

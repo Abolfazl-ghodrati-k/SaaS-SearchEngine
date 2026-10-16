@@ -1,5 +1,6 @@
 """Leased execution of one generation's exact compiled OpenSearch contract."""
 
+import logging
 from collections.abc import Callable
 from typing import Any
 from uuid import UUID, uuid4
@@ -17,6 +18,8 @@ from search_platform.indexing.store import lock_resource, lock_tenant
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
 from search_platform.projection.store import LeaseLost, worker_transaction
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
+
+logger = logging.getLogger(__name__)
 
 OWNED = """c.placement_bucket=:placement_bucket AND c.tenant_id=:tenant_id
   AND c.generation_id=:generation_id AND c.status='constructing'
@@ -430,13 +433,37 @@ def process(
             _finish_connection(connection, work, checkpoint)
         return True
     except LeaseLost:
+        logger.warning(
+            "Index construction lease lost tenant=%s generation=%s",
+            work["tenant_id"],
+            work["generation_id"],
+        )
         return False
     except EngineFailure as exc:
+        logger.warning(
+            "Index construction engine failure tenant=%s generation=%s code=%s terminal=%s",
+            work["tenant_id"],
+            work["generation_id"],
+            exc.code,
+            exc.terminal,
+        )
         retry(engine, work, exc.code, terminal=exc.terminal)
         return False
     except AcceptanceError as exc:
+        logger.warning(
+            "Index construction contract failure tenant=%s generation=%s code=%s",
+            work["tenant_id"],
+            work["generation_id"],
+            exc.error.code,
+        )
         retry(engine, work, exc.error.code, terminal=True)
         return False
-    except Exception:
+    except Exception as exc:
+        logger.warning(
+            "Index construction failed tenant=%s generation=%s exception=%s",
+            work["tenant_id"],
+            work["generation_id"],
+            type(exc).__name__,
+        )
         retry(engine, work, "INDEX_CONSTRUCTION_FAILED")
         return False

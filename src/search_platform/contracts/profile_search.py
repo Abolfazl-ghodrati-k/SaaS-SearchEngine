@@ -91,6 +91,10 @@ class ProfileSearchRequest(Contract):
         return self
 
 
+class CursorReleaseRequest(Contract):
+    cursor: Annotated[str, Field(strict=True, min_length=1, max_length=128)]
+
+
 class FacetBucket(Contract):
     value: str
     count: int

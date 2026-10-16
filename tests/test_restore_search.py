@@ -1,8 +1,11 @@
 """Lost engine reconstruction stays closed, pinned, bounded and resumable."""
 
+from uuid import UUID
+
 import pytest
 from sqlalchemy import text
 from test_acceptance import setup as setup
+from test_indexing import delete_fixture_indexes
 from test_indexing import indexing as indexing
 from test_profile_search import search
 from test_projection import projection as projection
@@ -19,8 +22,7 @@ def test_privileged_restore_recovers_rich_active_index_and_resume_stays_closed(
     generation, _ = rich(f, monkeypatch)
     query = {"q": "shared", "size": 4, "grouping": "canonical_group", "facets": ["brand", "group"]}
     before = search(f, query).json()
-    response = f["adapter"].request("DELETE", "/" + generation["physical_index"])
-    assert response.status_code == 200
+    delete_fixture_indexes(f["adapter"], [UUID(generation["generation_id"])])
     assert search(f, query).status_code == 503
     write = f["adapter"].write_compiled
     attempts = [0]

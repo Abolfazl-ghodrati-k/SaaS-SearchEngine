@@ -1,6 +1,7 @@
 import importlib.util
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 from alembic.migration import MigrationContext
@@ -12,6 +13,7 @@ from test_compiled_index_construction import request_index
 from test_compiled_index_construction import take as take_index
 from test_generation_construction import construct
 from test_generation_planning import create_plan, legacy_inputs
+from test_indexing import delete_fixture_indexes
 from test_indexing import indexing as indexing
 from test_lexical_registry import headers
 from test_mutation_lifecycle import mutation
@@ -295,8 +297,7 @@ def test_missing_or_wrong_owned_index_fails_without_serving(indexing, corruption
     assert request_activation(indexing).status_code == 202
     work = take_activation(indexing)
     if corruption == "missing":
-        response = indexing["adapter"].request("DELETE", f"/{generation['physical_index']}")
-        assert response.status_code == 200
+        delete_fixture_indexes(indexing["adapter"], [UUID(generation["generation_id"])])
         expected = "GENERATION_INDEX_MISSING"
     else:
         mapping = (

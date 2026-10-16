@@ -1,0 +1,22 @@
+{
+  "hypothesis": "Serial engine I/O prevents the single consumer from using its budget efficiently. Two leased consumers overlap I/O within the same aggregate CPU/RAM caps.",
+  "before": {
+    "replicas": 1,
+    "cpu_each": 1,
+    "memory_mib_each": 512,
+    "pool_each": 2
+  },
+  "after": {
+    "replicas": 2,
+    "cpu_each": 0.5,
+    "memory_mib_each": 256,
+    "pool_each": 2
+  },
+  "changed_at_utc": "2026-10-09T07:41:00Z",
+  "evidence": [
+    "indexing-profile.json",
+    "indexing-profile.txt",
+    "indexer-concurrency-change.log"
+  ],
+  "qualification_note": "Initial drain wait hit the harness deadline; all accepted durable jobs retained. Compare measured drain intervals, not entire mixed-configuration generation duration."
+}

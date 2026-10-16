@@ -1,22 +1,44 @@
 """Authenticated public title search endpoint."""
 
+import logging
+from contextlib import nullcontext
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from search_platform.canonical_acceptance.api import authenticate, errors
 from search_platform.contracts.errors import AcceptanceError
-from search_platform.contracts.profile_search import ProfileSearchRequest, ProfileSearchResponse
+from search_platform.contracts.profile_search import (
+    CursorReleaseRequest,
+    ProfileSearchRequest,
+    ProfileSearchResponse,
+)
 from search_platform.contracts.search import SearchResponse
-from search_platform.search.admission import budget
-from search_platform.search.profile import execute
+from search_platform.infrastructure.performance import timed
+from search_platform.search.admission import budget, execution_deadline
+from search_platform.search.profile import execute, release_cursor
+from search_platform.search.scheduling import serving_slot
 from search_platform.search.service import search
 from search_platform.tenancy.authentication import Claims
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+@router.post("/v1/search/cursors/release", status_code=204, responses=errors)
+def close_search_cursor(
+    request: Request,
+    body: CursorReleaseRequest,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> Response:
+    if request.query_params:
+        raise AcceptanceError(400, "INVALID_SEARCH_REQUEST", "Cursor belongs in the body.")
+    release_cursor(request.app.state.engine, request.app.state.settings, claims, body.cursor)
+    return Response(status_code=204)
 
 
 @router.post("/v1/search", response_model=ProfileSearchResponse, responses=errors)
+@timed("handler")
 def profile_search(
     request: Request,
     body: ProfileSearchRequest,
@@ -26,14 +48,41 @@ def profile_search(
         raise AcceptanceError(
             400, "INVALID_SEARCH_REQUEST", "Search parameters belong in the body."
         )
-    with budget(request.app.state.engine, claims) as connection:
-        return execute(
-            connection,
-            request.app.state.search_engine,
-            request.app.state.settings,
-            claims,
-            body,
-        )
+    result = None
+    engine, settings = request.app.state.engine, request.app.state.settings
+    try:
+        with (
+            execution_deadline(settings.search_execution_seconds)
+            if settings.search_scalable_enabled
+            else nullcontext()
+        ):
+            with (
+                serving_slot(engine, claims, settings, building=body.cursor is None)
+                if settings.search_scalable_enabled
+                else nullcontext()
+            ):
+                with budget(engine, claims) as connection:
+                    result = execute(
+                        connection, request.app.state.search_engine, settings, claims, body
+                    )
+        return result
+    except Exception:
+        # Admission's final deadline/release can fail after search committed.
+        # Reclaim only a newly created cursor that was never returned. An
+        # already issued continuation must remain available for safe replay.
+        if body.cursor is None and result is not None and result.next_cursor:
+            try:
+                release_cursor(
+                    request.app.state.engine,
+                    request.app.state.settings,
+                    claims,
+                    result.next_cursor,
+                )
+            except Exception:
+                # Revocation or unavailable storage still uses bounded expiry;
+                # cleanup failure must not hide the original request failure.
+                logger.warning("search_cursor_failure_cleanup_deferred")
+        raise
 
 
 @router.get("/v1/search", response_model=SearchResponse, responses=errors)

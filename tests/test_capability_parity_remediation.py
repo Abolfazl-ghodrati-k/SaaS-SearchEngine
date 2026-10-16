@@ -11,6 +11,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
+from generation_test_support import prepare_legacy_fixture as prepare
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
 from test_acceptance import body
@@ -28,6 +29,7 @@ from test_compiled_index_construction import take as take_construction
 from test_generation_construction import construct
 from test_generation_planning import create_plan
 from test_generation_rollback import finish_rollback, request_rollback, retained_target
+from test_indexing import create_fixture_index
 from test_indexing import indexing as indexing
 from test_lexical_registry_activation import activate
 from test_lexical_registry_compilation import compilation, compile_revision, read_compilation
@@ -42,7 +44,7 @@ from test_serving_baseline import baseline_request, capture, serving_analysis
 from search_platform.configuration import compiled_index_construction
 from search_platform.indexing import rebuild
 from search_platform.indexing.document import index_name, mapping
-from search_platform.indexing.generations import create, prepare
+from search_platform.indexing.generations import create
 from search_platform.infrastructure.opensearch import EngineFailure
 from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
 
@@ -355,7 +357,7 @@ def test_new_compilation_rejects_an_old_analyzer_under_new_ownership(indexing):
         CompiledLexicalRegistry.model_validate(old.json()["compiled_artifact"]),
         compiled_index_construction._ownership(generation, contract_digest(artifact)),
     )
-    indexing["adapter"].create_compiled(target["physical_index"], wrong_body)
+    create_fixture_index(indexing["adapter"], target["physical_index"], wrong_body)
     assert request_index(indexing).status_code == 202
     assert not compiled_index_construction.process(
         indexing["worker"], indexing["adapter"], take_construction(indexing)

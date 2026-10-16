@@ -1,20 +1,24 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from time import monotonic
+from time import monotonic, perf_counter
 from typing import Any, TypeVar, cast
 
 from opentelemetry.trace import SpanKind, StatusCode
 from psycopg import Connection as DriverConnection
 from psycopg import OperationalError
 from psycopg.abc import PQGen
+from psycopg.types.json import set_json_loads
+from pydantic_core import from_json
 from sqlalchemy import Connection, Engine, create_engine, event, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.pool import QueuePool
 
 from search_platform.configuration.settings import Settings
+from search_platform.infrastructure.performance import current, record, sql_category
 from search_platform.infrastructure.tracing import active
 from search_platform.tenancy.context import TenantContext
 
-SCHEMA_REVISION = "0061"
+SCHEMA_REVISION = "0071"
 Result = TypeVar("Result")
 
 
@@ -47,18 +51,51 @@ class DeadlineConnection(DriverConnection[Any]):
 
 def build_engine(settings: Settings) -> Engine:
     conninfo = make_url(settings.database_url.get_secret_value()).set(drivername="postgresql")
+
+    def connect() -> DeadlineConnection:
+        connection = DeadlineConnection.connect(
+            conninfo.render_as_string(hide_password=False),
+            connect_timeout=5,
+            options="-c statement_timeout=5000",
+        )
+        # PostgreSQL emits complete, valid JSON. Keep adaptation local to this
+        # connection; canonical serialization and persisted hashes are unchanged.
+        set_json_loads(from_json, connection)
+        return connection
+
     engine = create_engine(
         settings.database_url.get_secret_value(),
         pool_size=settings.database_pool_size,
         max_overflow=0,
         pool_pre_ping=True,
         pool_timeout=5,
-        creator=lambda: DeadlineConnection.connect(
-            conninfo.render_as_string(hide_password=False),
-            connect_timeout=5,
-            options="-c statement_timeout=5000",
-        ),
+        creator=connect,
     )
+
+    @event.listens_for(engine, "checkout")
+    def checked_out(dbapi_connection: Any, entry: Any, proxy: Any) -> None:
+        values = current.get()
+        if values is not None:
+            entry.record_info["search_performance_hold"] = (perf_counter(), values)
+            values["db_connections_active"] = values.get("db_connections_active", 0) + 1
+            pool = cast(QueuePool, engine.pool)
+            values["pool_size"] = pool.size()
+            values["pool_overflow"] = max(0, pool.overflow())
+            values["pool_overflow_limit"] = 0
+            values["pool_checked_out_peak"] = max(
+                values.get("pool_checked_out_peak", 0), pool.checkedout()
+            )
+
+    @event.listens_for(engine, "checkin")
+    def checked_in(dbapi_connection: Any, entry: Any) -> None:
+        held = entry.record_info.pop("search_performance_hold", None)
+        if held is not None:
+            started, values = held
+            values["connection_hold_ms"] = (
+                values.get("connection_hold_ms", 0) + (perf_counter() - started) * 1000
+            )
+            values["connection_hold_count"] = values.get("connection_hold_count", 0) + 1
+            values["db_connections_active"] -= 1
 
     @event.listens_for(engine, "before_cursor_execute")
     def before_sql(
@@ -69,6 +106,8 @@ def build_engine(settings: Settings) -> Engine:
         context: Any,
         executemany: bool,
     ) -> None:
+        if current.get() is not None:
+            context.performance_sql_start = perf_counter()
         runtime = active.get()
         if runtime is not None:
             operation = (
@@ -91,6 +130,10 @@ def build_engine(settings: Settings) -> Engine:
         context: Any,
         executemany: bool,
     ) -> None:
+        started = getattr(context, "performance_sql_start", None)
+        if started is not None:
+            record("sql", started)
+            record(sql_category(statement), started)
         span = getattr(context, "search_trace_span", None)
         if span is not None:
             span.end()
@@ -98,6 +141,10 @@ def build_engine(settings: Settings) -> Engine:
 
     @event.listens_for(engine, "handle_error")
     def failed_sql(context: Any) -> None:
+        started = getattr(context.execution_context, "performance_sql_start", None)
+        if started is not None:
+            record("sql", started)
+            record("sql.failed", started)
         span = getattr(context.execution_context, "search_trace_span", None)
         if span is not None:
             span.set_status(StatusCode.ERROR)

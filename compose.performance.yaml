@@ -1,0 +1,31 @@
+# Apply after compose.pilot.yaml in the disposable pilot only. Resource changes
+# are separately labeled experiments; defaults retain the original PG cap.
+services:
+  api:
+    environment:
+      PERFORMANCE_DIAGNOSTICS: ${PERFORMANCE_DIAGNOSTICS:-false}
+      SEARCH_SCALABLE_ENABLED: ${PERFORMANCE_SCALABLE_SEARCH:-false}
+  postgres:
+    cpus: ${PERFORMANCE_POSTGRES_CPUS:-1.5}
+  indexer:
+    environment:
+      WORKER_INDEX_BATCH_SIZE: "8"
+  worker:
+    environment:
+      WORKER_FANOUT_BATCH_SIZE: "8"
+  reconciler:
+    environment:
+      WORKER_RECONCILIATION_BATCH_SIZE: "16"
+      WORKER_RECONCILIATION_SCAN_SECONDS: "30"
+  ingestion-worker:
+    cpus: 0.5
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, python, -c, "import pathlib,time; p=pathlib.Path('/tmp/search-ingestion-heartbeat'); raise SystemExit(0 if p.exists() and time.time()-p.stat().st_mtime<30 else 1)"]
+    environment:
+      DATABASE_POOL_SIZE: "2"
+      WORKER_POLL_SECONDS: "0.1"
+
+  pilot-driver:
+    # Only catalog preparation may opt into a separately labeled memory budget.
+    mem_limit: ${PERFORMANCE_DRIVER_MEMORY:-512m}

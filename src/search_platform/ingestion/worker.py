@@ -36,6 +36,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     cursor = ""
+    idle_cycles = 0
     try:
         while not stop.is_set():
             worked = False
@@ -75,7 +76,15 @@ def main() -> None:
                 HEARTBEAT.unlink(missing_ok=True)
                 logging.exception("Canonical import worker deferred; durable lease retained")
             if not worked:
-                stop.wait(settings.worker_poll_seconds)
+                idle_cycles = min(idle_cycles + 1, 8)
+                stop.wait(
+                    min(
+                        max(settings.worker_poll_seconds, settings.worker_idle_poll_seconds),
+                        settings.worker_poll_seconds * 2 ** (idle_cycles - 1),
+                    )
+                )
+            else:
+                idle_cycles = 0
     finally:
         HEARTBEAT.unlink(missing_ok=True)
         scheduler.dispose()

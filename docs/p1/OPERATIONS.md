@@ -1,10 +1,16 @@
 # Operating the implemented P1 foundation
 
-## Task 18 current operational additions
+## Current use
+
+Architecture review is the active priority and testing is paused as of 2026-10-16. Old project containers have been removed; persistent volumes are retained. See [project status](../STATUS.md) and [local development](LOCAL_DEVELOPMENT.md) before recreating an environment.
+
+The working tree expects schema revision **0071**. The qualification results below describe the 2026-10-08 checkpoint, not all subsequent changes. Treat environment names and execution results in older sections as historical records.
+
+## Task 18 operational checkpoint — 2026-10-08
 
 Final software qualification on 2026-10-08 passed 675 combined and 862 full-suite tests with zero failures/errors and intact resource audits. Production exposure still requires the external regional/customer gates in [release qualification](P1_RELEASE_QUALIFICATION.md).
 
-The current code requires schema `0061`. Rebuild the image and migrate before starting
+The code at this checkpoint required schema `0061`. Rebuild the image and migrate before starting
 compatible API/workers. PostgreSQL is canonical. Rich reference fan-out runs through
 the projection worker; `--profile ingestion` adds the source-scoped object/bulk worker
 and persistent object volume. The default pool is five connections per process,

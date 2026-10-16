@@ -5,8 +5,8 @@ from typing import Any
 
 from sqlalchemy import Connection, text
 
-from search_platform.catalog.service import read_body
-from search_platform.contracts.catalog import ItemCatalog
+from search_platform.catalog.service import body_from_row
+from search_platform.contracts.catalog import MODELS, ItemCatalog
 from search_platform.indexing.document import identity
 
 ROOT_TYPES = {
@@ -80,6 +80,8 @@ def assemble(connection: Connection, item: Any) -> dict[str, Any]:
     tenant, source = item["tenant_id"], item["source_id"]
     catalog = ItemCatalog.model_validate(item["metadata"].get("catalog") or {})
     dependencies: dict[tuple[str, str], dict[str, Any]] = {}
+    resolved: dict[tuple[str, str, str], dict[str, Any] | None] = {}
+    prefetched: dict[tuple[str, str], Any] = {}
 
     def resolve(kind: str, ref: Any) -> dict[str, Any] | None:
         if ref is None:
@@ -88,17 +90,28 @@ def assemble(connection: Connection, item: Any) -> dict[str, Any]:
         incarnation = (
             str(ref.incarnation) if hasattr(ref, "incarnation") else str(ref["incarnation"])
         )
+        key = (kind, entity_id, incarnation)
+        if key in resolved:
+            return resolved[key]
+        if kind not in MODELS:
+            raise ValueError("Unsupported catalog family")
         row = (
-            connection.execute(
-                text("""SELECT * FROM platform.catalog_identity WHERE tenant_id=:tenant
-          AND source_id=:source AND entity_type=:kind AND entity_id=:id"""),
-                {"tenant": tenant, "source": source, "kind": kind, "id": entity_id},
+            prefetched[(kind, entity_id)]
+            if (kind, entity_id) in prefetched
+            else (
+                connection.execute(
+                    text(f"""SELECT i.*,to_jsonb(e) AS body FROM platform.catalog_identity i
+          LEFT JOIN platform.catalog_{kind} e USING(tenant_id,source_id,entity_type,entity_id)
+          WHERE i.tenant_id=:tenant AND i.source_id=:source AND i.entity_type=:kind AND i.entity_id=:id"""),
+                    {"tenant": tenant, "source": source, "kind": kind, "id": entity_id},
+                )
+                .mappings()
+                .one_or_none()
             )
-            .mappings()
-            .one_or_none()
         )
         if row is None:
             dependencies[(kind, entity_id)] = {"type": kind, "id": entity_id, "missing": True}
+            resolved[key] = None
             return None
         dependencies[(kind, entity_id)] = {
             "type": kind,
@@ -108,8 +121,11 @@ def assemble(connection: Connection, item: Any) -> dict[str, Any]:
             "lifecycle": row["lifecycle"],
         }
         if row["lifecycle"] != "active" or str(row["incarnation"]) != incarnation:
+            resolved[key] = None
             return None
-        return read_body(connection, tenant, kind, entity_id)
+        result = body_from_row(kind, row["body"])
+        resolved[key] = result
+        return result
 
     brand = resolve("brand", catalog.brand)
     model = resolve("model", catalog.model)
@@ -140,10 +156,17 @@ def assemble(connection: Connection, item: Any) -> dict[str, Any]:
     offers = []
     rows = (
         connection.execute(
-            text("""SELECT i.* FROM platform.catalog_identity i JOIN platform.catalog_offer o
+            text("""SELECT i.*,to_jsonb(o) AS offer_body,
+        to_jsonb(v) AS inventory_identity,to_jsonb(b) AS inventory_body
+      FROM platform.catalog_identity i JOIN platform.catalog_offer o
       ON o.tenant_id=i.tenant_id AND o.entity_id=i.entity_id AND i.entity_type='offer'
-      WHERE i.tenant_id=:tenant AND i.source_id=:source AND o.item->>'id'=:item
-      AND o.item->>'incarnation'=:inc ORDER BY i.entity_id COLLATE "C" LIMIT 65"""),
+      LEFT JOIN LATERAL (SELECT v.* FROM platform.catalog_identity v
+        WHERE v.tenant_id=i.tenant_id AND v.source_id=i.source_id
+        AND v.entity_type='inventory' AND v.entity_id=o.inventory->>'id' LIMIT 1) v ON true
+      LEFT JOIN platform.catalog_inventory b ON b.tenant_id=v.tenant_id
+        AND b.source_id=v.source_id AND b.entity_type=v.entity_type AND b.entity_id=v.entity_id
+      WHERE i.tenant_id=:tenant AND i.source_id=:source AND o.item_id_lookup=:item
+      AND o.item_incarnation_lookup=:inc ORDER BY i.entity_id COLLATE "C" LIMIT 65"""),
             {
                 "tenant": tenant,
                 "source": source,
@@ -156,6 +179,16 @@ def assemble(connection: Connection, item: Any) -> dict[str, Any]:
     )
     if len(rows) > 64:
         raise ValueError("More than 64 offers exceeds admitted assembly bound")
+    for row in rows:
+        prefetched[("offer", row["entity_id"])] = {**dict(row), "body": row["offer_body"]}
+        inventory_ref = row["offer_body"]["inventory"]
+        if inventory_ref is None:
+            continue
+        inventory_id = inventory_ref["id"]
+        inventory = row["inventory_identity"]
+        prefetched[("inventory", inventory_id)] = (
+            {**inventory, "body": row["inventory_body"]} if inventory is not None else None
+        )
     for row in rows:
         body = resolve("offer", {"id": row["entity_id"], "incarnation": str(row["incarnation"])})
         if body is None:
@@ -174,24 +207,20 @@ def assemble(connection: Connection, item: Any) -> dict[str, Any]:
                 quantity_unit=inv["unit"],
             )
         offers.append(offer)
-    offer_set_revision = (
+    versions = (
         connection.execute(
             text(
-                "SELECT revision FROM platform.catalog_offer_set WHERE tenant_id=:tenant AND item_id=:item"
+                """SELECT COALESCE((SELECT revision FROM platform.catalog_offer_set
+                  WHERE tenant_id=:tenant AND item_id=:item),0) AS offer_revision,
+                  COALESCE((SELECT priority FROM platform.catalog_ordering
+                  WHERE tenant_id=:tenant AND source_id=:source AND entity_type='item'),0) AS priority"""
             ),
-            {"tenant": tenant, "item": item["item_id"]},
-        ).scalar_one_or_none()
-        or 0
+            {"tenant": tenant, "source": source, "item": item["item_id"]},
+        )
+        .mappings()
+        .one()
     )
-    priority = (
-        connection.execute(
-            text(
-                "SELECT priority FROM platform.catalog_ordering WHERE tenant_id=:tenant AND source_id=:source AND entity_type='item'"
-            ),
-            {"tenant": tenant, "source": source},
-        ).scalar_one_or_none()
-        or 0
-    )
+    offer_set_revision, priority = versions["offer_revision"], versions["priority"]
     if (
         not item["metadata"].get("catalog")
         and not rows

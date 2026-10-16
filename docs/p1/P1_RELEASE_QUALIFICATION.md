@@ -1,5 +1,7 @@
 # P1 final release qualification
 
+> Historical release decisions and execution evidence. For current architecture-review priorities, the working-tree schema and the testing pause, see [project status](../STATUS.md). Passing counts below apply to their recorded checkpoints.
+
 ## Task 18 final decision — 2026-10-08
 
 **Software capability parity is QUALIFIED at schema `0061`. P1 RELEASE BLOCKED:**

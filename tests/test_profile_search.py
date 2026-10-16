@@ -19,7 +19,7 @@ from test_compiled_index_construction import take as take_construction
 from test_generation_construction import construct
 from test_generation_planning import create_plan
 from test_generation_rollback import finish_rollback, request_rollback
-from test_indexing import delete_fixture_indexes
+from test_indexing import delete_fixture_indexes, finish_fixture_construction
 from test_indexing import indexing as indexing
 from test_lexical_registry import field, headers
 from test_lexical_registry_activation import activate
@@ -94,9 +94,7 @@ def populated(fixture, *, identifier_weight=10, compiler_version="1.1"):
     assert create_plan(fixture).status_code == 201
     target = construct(fixture).json()
     assert request_index(fixture).status_code == 202
-    assert compiled_index_construction.process(
-        fixture["worker"], fixture["adapter"], take_construction(fixture)
-    )
+    assert finish_fixture_construction(fixture, take_construction(fixture))
     assert request_rebuild(fixture).status_code == 202
     for _ in range(8):
         state = rebuild.process(
@@ -655,6 +653,63 @@ def test_sigkill_session_commit_boundary(indexing, stage):
     assert resumed.status_code == (200 if stage == "after_session_commit" else 400)
 
 
+def test_cursor_release_is_owner_fenced_and_preserves_replay_until_closed(indexing):
+    populated(indexing)
+    request = {"q": "shared", "size": 1}
+    cursor = search(indexing, request).json()["next_cursor"]
+    path = "/v1/search/cursors/release"
+
+    def close(token, value=cursor):
+        return indexing["client"].post(
+            path, json={"cursor": value}, headers={"Authorization": "Bearer " + token}
+        )
+
+    assert indexing["client"].post(path, json={"cursor": cursor}).status_code == 401
+    assert close(indexing["tokens"][1]).status_code == 404
+    assert close(indexing["other"]).status_code == 404
+    assert close(indexing["tokens"][0], "invalid").status_code == 400
+    claims = verify_bearer("Bearer " + indexing["tokens"][0], indexing["settings"])
+    with authenticated_transaction(indexing["runtime"], claims) as (connection, _):
+        # The existing expiry policy still prevents broad early deletion.
+        assert (
+            connection.execute(
+                text("DELETE FROM platform.search_cursor RETURNING token_hash")
+            ).all()
+            == []
+        )
+    second = search(indexing, {**request, "cursor": cursor})
+    assert second.status_code == 200
+    assert search(indexing, {**request, "cursor": cursor}).json() == second.json()
+    assert close(indexing["tokens"][0], second.json()["next_cursor"]).status_code == 204
+    assert close(indexing["tokens"][0]).status_code == 404
+    with indexing["runtime"].connect() as connection:
+        assert connection.execute(
+            text("SELECT current_setting('app.release_cursor_hash',true)")
+        ).scalar_one() in (None, "")
+    assert search(indexing, {**request, "cursor": cursor}).status_code == 400
+    # Release reclaimed the private session; subsequent searches work normally.
+    assert search(indexing, request).status_code == 200
+
+
+def test_cursor_release_reclaims_capacity_without_raising_the_quota(indexing):
+    populated(indexing)
+    request = {"q": "shared", "size": 1}
+    cursors = [search(indexing, request).json()["next_cursor"] for _ in range(16)]
+    assert search(indexing, request).status_code == 429
+    assert (
+        indexing["client"]
+        .post(
+            "/v1/search/cursors/release",
+            json={"cursor": cursors[0]},
+            headers={"Authorization": "Bearer " + indexing["tokens"][0]},
+        )
+        .status_code
+        == 204
+    )
+    assert search(indexing, request).status_code == 200
+    assert search(indexing, request).status_code == 429
+
+
 def test_concurrent_session_quota_is_bounded(indexing):
     from search_platform.contracts.errors import AcceptanceError
 
@@ -679,6 +734,60 @@ def test_concurrent_session_quota_is_bounded(indexing):
     with ThreadPoolExecutor(max_workers=4) as pool:
         statuses = list(pool.map(attempt, range(4)))
     assert sorted(statuses) == [200, 429, 429, 429]
+
+
+def test_concurrent_expired_cursor_cleanup_on_budget_held_connections(indexing):
+    from threading import Barrier
+
+    from sqlalchemy import event
+
+    from search_platform.search.admission import budget
+
+    populated(indexing)
+    assert search(indexing, {"q": "shared", "size": 1}).json()["next_cursor"]
+    with indexing["admin"].begin() as connection:
+        connection.execute(
+            text(
+                "UPDATE platform.search_cursor SET created_at=clock_timestamp()-interval '3 seconds', expires_at=clock_timestamp()-interval '1 second' "
+                "WHERE tenant_id=:tenant"
+            ),
+            {"tenant": indexing["tenants"][0]},
+        )
+    barrier = Barrier(2)
+    isolation_levels = []
+
+    def before_lock(connection, cursor, statement, parameters, context, executemany):
+        if (
+            "pg_advisory_xact_lock(hashtextextended" in statement
+            and isinstance(parameters, dict)
+            and str(parameters.get("key", "")).startswith("search-cursor:")
+        ):
+            isolation_levels.append(
+                connection.execute(text("SHOW transaction_isolation")).scalar_one()
+            )
+            barrier.wait(timeout=10)
+
+    claims = verify_bearer("Bearer " + indexing["tokens"][0], indexing["settings"])
+
+    def attempt(_):
+        with budget(indexing["runtime"], claims) as connection:
+            return execute(
+                connection,
+                indexing["adapter"],
+                indexing["settings"],
+                claims,
+                ProfileSearchRequest(q="shared", size=1),
+            )
+
+    event.listen(indexing["runtime"], "before_cursor_execute", before_lock)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(attempt, range(2)))
+    finally:
+        event.remove(indexing["runtime"], "before_cursor_execute", before_lock)
+    assert isolation_levels == ["read committed", "read committed"]
+    assert all(result.next_cursor and result.item_total == 3 for result in results)
+    assert results[0].next_cursor != results[1].next_cursor
 
 
 def test_candidate_overflow_is_explicit_and_reclaims_the_owned_pit(indexing, monkeypatch):

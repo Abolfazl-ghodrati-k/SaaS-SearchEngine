@@ -124,22 +124,24 @@ def publish(
             if publication.scope_epoch != scope["scope_epoch"]:
                 raise AcceptanceError(409, "SCOPE_FENCE_CONFLICT", "Scope epoch is not current.")
             items: list[dict[str, Any]] = []
-            for item_id in publication.scope.item_ids:
-                locked_row = (
+            for offset in range(0, len(publication.scope.item_ids), 100):
+                locked_rows = (
                     connection.execute(
-                        text("""SELECT * FROM platform.lock_staged_item(
-                          :tenant,:source,:scope,:item)"""),
+                        text("""WITH wanted AS MATERIALIZED (
+                          SELECT item_id FROM unnest(CAST(:items AS text[])) WITH ORDINALITY
+                            AS r(item_id,ordinal) ORDER BY ordinal)
+                          SELECT w.item_id,p.* FROM wanted w CROSS JOIN LATERAL
+                            platform.lock_staged_item(:tenant,:source,:scope,w.item_id) p"""),
                         {
                             **params,
                             "scope": publication.scope.scope_id,
-                            "item": item_id,
+                            "items": publication.scope.item_ids[offset : offset + 100],
                         },
                     )
                     .mappings()
-                    .one_or_none()
+                    .all()
                 )
-                if locked_row is not None:
-                    items.append({**dict(locked_row), "item_id": item_id})
+                items.extend(dict(row) for row in locked_rows)
             if len(items) != len(publication.scope.item_ids) or any(
                 item["lifecycle"] != "unpublished"
                 or item["authority_generation"] != scope["authority_generation"]
@@ -188,22 +190,36 @@ def publish(
                   :normalized_hash,:principal,:request)"""),
                 params,
             )
-            for index, published_item in enumerate(items):
+            for offset in range(0, len(items), 100):
+                batch = items[offset : offset + 100]
                 item_params = {
                     **params,
-                    "item": published_item["item_id"],
-                    "incarnation": published_item["incarnation"],
-                    "prior": published_item["head_revision"],
-                    "head": published_item["head_revision"] + 1,
-                    "domain": published_item["domain_revision"],
-                    "work": uuid4(),
+                    "rows": json.dumps(
+                        [
+                            {
+                                "item": item["item_id"],
+                                "incarnation": str(item["incarnation"]),
+                                "prior": item["head_revision"],
+                                "head": item["head_revision"] + 1,
+                                "domain": item["domain_revision"],
+                                "work": str(uuid4()),
+                            }
+                            for item in batch
+                        ]
+                    ),
                 }
-                updated = connection.execute(
-                    text("""SELECT platform.activate_staged_item(
-                      :bucket,:tenant,:source,:item,:incarnation,:prior,:head)"""),
-                    item_params,
-                ).scalar_one()
-                if not updated:
+                updated = (
+                    connection.execute(
+                        text("""SELECT platform.activate_staged_item(
+                      :bucket,:tenant,:source,r.item,r.incarnation,r.prior,r.head)
+                      FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS
+                        r(item text,incarnation uuid,prior bigint,head bigint)"""),
+                        item_params,
+                    )
+                    .scalars()
+                    .all()
+                )
+                if len(updated) != len(batch) or not all(updated):
                     raise AcceptanceError(
                         409,
                         "PUBLICATION_STATE_CONFLICT",
@@ -213,20 +229,24 @@ def publish(
                     text("""INSERT INTO platform.publication_item
                     (placement_bucket,tenant_id,source_id,publication_id,item_id,incarnation,
                      prior_head_revision,resulting_head_revision,resulting_domain_revision)
-                    VALUES (:bucket,:tenant,:source,:publication,:item,:incarnation,
-                      :prior,:head,:domain)"""),
+                    SELECT :bucket,:tenant,:source,:publication,r.item,r.incarnation,
+                      r.prior,r.head,r.domain FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS
+                        r(item text,incarnation uuid,prior bigint,head bigint,domain bigint)"""),
                     item_params,
                 )
                 connection.execute(
                     text("""INSERT INTO platform.outbox
                     (placement_bucket,tenant_id,source_id,work_id,receipt_id,publication_id,kind,
                      item_id,incarnation,target_head_revision,placement_epoch,created_at)
-                    VALUES (:bucket,:tenant,:source,:work,NULL,:publication,
-                      'item_projection_requested',:item,:incarnation,:head,:placement_epoch,:at)"""),
+                    SELECT :bucket,:tenant,:source,r.work,NULL,:publication,
+                      'item_projection_requested',r.item,r.incarnation,r.head,:placement_epoch,:at
+                      FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS
+                        r(work uuid,item text,incarnation uuid,head bigint)"""),
                     item_params,
                 )
                 if checkpoint:
-                    checkpoint("item", index + 1)
+                    for index in range(len(batch)):
+                        checkpoint("item", offset + index + 1)
             connection.execute(
                 text("""UPDATE platform.ownership_scope SET mutation_revision=mutation_revision+1
                 WHERE tenant_id=:tenant AND source_id=:source AND scope_id=:scope"""),

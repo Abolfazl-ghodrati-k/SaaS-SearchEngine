@@ -87,6 +87,7 @@ def main() -> None:
     worker_id = str(uuid4())
     cursor = ""
     worked = False
+    idle_cycles = 0
     logger.info("Projection worker started worker_id=%s", worker_id)
     try:
         while not stop.is_set():
@@ -97,7 +98,17 @@ def main() -> None:
                 if not tenants:
                     cursor = ""
                     if not worked:
-                        stop.wait(settings.worker_poll_seconds)
+                        idle_cycles = min(idle_cycles + 1, 8)
+                        stop.wait(
+                            min(
+                                max(
+                                    settings.worker_poll_seconds, settings.worker_idle_poll_seconds
+                                ),
+                                settings.worker_poll_seconds * 2 ** (idle_cycles - 1),
+                            )
+                        )
+                    else:
+                        idle_cycles = 0
                     worked = False
                     continue
                 for tenant in tenants:
@@ -111,14 +122,28 @@ def main() -> None:
                         process as process_fanout,
                     )
 
-                    fanout = claim_fanout(engine, tenant, settings.worker_lease_seconds)
-                    if fanout is not None:
+                    for _ in range(settings.worker_fanout_batch_size):
+                        if stop.is_set():
+                            break
+                        fanout = claim_fanout(engine, tenant, settings.worker_lease_seconds)
+                        if fanout is None:
+                            break
                         worked = True
                         process_fanout(engine, fanout)
-                    claim = claim_work(engine, tenant, worker_id, settings.worker_lease_seconds)
-                    if claim is not None:
+                        HEARTBEAT.touch()
+                    # Fanout can keep producing ordinary outbox work. A bounded
+                    # configurable drain prevents a one-producer/one-consumer turn
+                    # from preserving an old FIFO backlog indefinitely. Each claim
+                    # keeps its normal transaction, lease and tenant fences.
+                    for _ in range(settings.worker_projection_batch_size):
+                        if stop.is_set():
+                            break
+                        claim = claim_work(engine, tenant, worker_id, settings.worker_lease_seconds)
+                        if claim is None:
+                            break
                         worked = True
                         process_claim(engine, claim, settings)
+                        HEARTBEAT.touch()
                     HEARTBEAT.touch()
             except SQLAlchemyError:
                 HEARTBEAT.unlink(missing_ok=True)

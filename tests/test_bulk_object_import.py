@@ -203,3 +203,23 @@ def test_public_status_hides_lease_and_outcomes_are_bounded_source_private(setup
     assert second.json()["outcomes"][0]["outcome"]["status"] == "rejected"
     assert second.json()["next_after"] is None
     assert f["client"].get(path, headers=auth(f, 1)).status_code == 404
+
+
+def test_status_does_not_wait_for_a_processing_checkpoint_lock(setup):
+    from search_platform.tenancy.authentication import authenticated_transaction
+
+    f = setup
+    claims, store = prepare(f, [body()])
+    work = bulk.claim(f["runtime"], claims)
+    with authenticated_transaction(f["runtime"], claims) as (locked, _):
+        locked.execute(
+            text("SELECT 1 FROM platform.bulk_operation WHERE operation_id='bulk' FOR UPDATE")
+        )
+        # Fail deterministically if status ever tries to lock the leased row.
+        with authenticated_transaction(f["runtime"], claims) as (reader, _):
+            reader.execute(text("SET LOCAL lock_timeout='100ms'"))
+            # transition accepts a connection at runtime like the existing
+            # authenticated_transaction convention; no canonical write occurs.
+            row = bulk.transition(reader, claims, "bulk", "status", store)
+            assert row["state"] == "processing" and row["accepted"] == 0
+    assert bulk.process(f["runtime"], claims, store, work) == "completed"

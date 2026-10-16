@@ -246,6 +246,43 @@ def test_skip_locked_claims_do_not_block(projection):
     assert claim(projection, "another") is not None
 
 
+def test_fifo_claim_skips_future_retry_and_live_lease_then_recovers_expired_work(projection):
+    f = projection
+    for identifier in ("oldest", "future", "due"):
+        assert (
+            post(
+                f, body(event_id=identifier, entity={"type": "item", "id": identifier})
+            ).status_code
+            == 202
+        )
+    oldest = claim(f)
+    assert oldest.item_id == "oldest"
+    with f["admin"].begin() as c:
+        c.execute(
+            text(
+                "UPDATE platform.outbox SET state='retry_wait',next_attempt_at=clock_timestamp()+interval '1 hour' WHERE tenant_id=:t AND item_id='future'"
+            ),
+            {"t": f["tenants"][0]},
+        )
+    due = claim(f)
+    assert due.item_id == "due"
+    assert finish(f, due) == 1
+    assert claim(f) is None
+    with f["admin"].begin() as c:
+        c.execute(
+            text(
+                "UPDATE platform.outbox SET lease_until=clock_timestamp()-interval '1 second' WHERE tenant_id=:t AND item_id='oldest'"
+            ),
+            {"t": f["tenants"][0]},
+        )
+    recovered = claim(f)
+    assert recovered.item_id == "oldest" and recovered.lease_token != oldest.lease_token
+    assert finish(f, recovered) == 1
+    assert claim(f) is None
+    due_now(f)
+    assert claim(f).item_id == "future"
+
+
 def test_actual_process_crash_and_expiry_recovery(projection):
     assert post(projection).status_code == 202
     child = multiprocessing.get_context("spawn").Process(

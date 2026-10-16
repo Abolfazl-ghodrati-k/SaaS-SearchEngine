@@ -127,6 +127,7 @@ def claim_work(
             SELECT o.placement_bucket,o.tenant_id,o.work_id FROM platform.outbox o
             WHERE o.tenant_id=:tenant
               AND o.placement_bucket=(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=:tenant)
+              AND o.state IN ('pending','retry_wait','processing')
               AND ((o.state IN ('pending','retry_wait') AND o.next_attempt_at<=clock_timestamp())
                    OR (o.state='processing' AND o.lease_until<=clock_timestamp()))
             ORDER BY o.created_at,o.work_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED

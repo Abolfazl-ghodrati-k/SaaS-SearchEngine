@@ -61,6 +61,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     worker = str(uuid4())
     cursor = ""
+    worked = False
     try:
         while not stop.is_set():
             try:
@@ -69,11 +70,19 @@ def main() -> None:
                 if not tenants:
                     cursor = ""
                     HEARTBEAT.touch()
-                    stop.wait(settings.worker_poll_seconds)
+                    if not worked:
+                        stop.wait(settings.worker_poll_seconds)
+                    worked = False
+                    continue
                 for tenant in tenants:
                     if stop.is_set():
                         break
                     cursor = tenant
+                    from search_platform.indexing.scheduling import runnable
+
+                    if not runnable(engine, tenant):
+                        HEARTBEAT.touch()
+                        continue
                     with worker_transaction(engine, tenant) as connection:
                         generations = list(
                             connection.execute(
@@ -91,6 +100,7 @@ def main() -> None:
                             ).scalars()
                         )
                     for generation in generations:
+                        worked = True
                         try:
                             prepare(engine, adapter, tenant, generation)
                             seed(engine, tenant, generation)
@@ -105,6 +115,7 @@ def main() -> None:
                         engine, tenant, worker, settings.worker_lease_seconds
                     )
                     if construction is not None:
+                        worked = True
                         if not process_construction(engine, adapter, construction):
                             logging.warning(
                                 "Compiled index construction deferred tenant=%s generation=%s",
@@ -113,6 +124,7 @@ def main() -> None:
                             )
                     rebuild = claim_rebuild(engine, tenant, worker, settings.worker_lease_seconds)
                     if rebuild is not None:
+                        worked = True
                         try:
                             process_rebuild(engine, rebuild, adapter=adapter)
                         except Exception:
@@ -124,6 +136,7 @@ def main() -> None:
                             )
                     catchup = claim_catchup(engine, tenant, worker, settings.worker_lease_seconds)
                     if catchup is not None:
+                        worked = True
                         try:
                             process_catchup(engine, catchup, adapter=adapter)
                         except Exception:
@@ -137,6 +150,7 @@ def main() -> None:
                         engine, tenant, worker, settings.worker_lease_seconds
                     )
                     if validation is not None:
+                        worked = True
                         try:
                             process_validation(engine, adapter, validation)
                         except EngineFailure as exc:
@@ -157,6 +171,7 @@ def main() -> None:
                         engine, tenant, worker, settings.worker_lease_seconds
                     )
                     if activation is not None:
+                        worked = True
                         try:
                             process_plan_activation(engine, adapter, activation)
                         except EngineFailure as exc:
@@ -179,6 +194,7 @@ def main() -> None:
                             )
                     rollback = claim_rollback(engine, tenant, worker, settings.worker_lease_seconds)
                     if rollback is not None:
+                        worked = True
                         try:
                             process_rollback(engine, adapter, rollback)
                         except EngineFailure as exc:
@@ -196,20 +212,32 @@ def main() -> None:
                                 rollback["rollback_id"],
                             )
                     cleanup = claim_cleanup(engine, tenant, worker, settings.worker_lease_seconds)
+                    if cleanup is not None:
+                        worked = True
                     if cleanup is not None and not process_cleanup(engine, adapter, cleanup):
                         logging.warning(
                             "Generation cleanup deferred tenant=%s cleanup=%s",
                             tenant,
                             cleanup["cleanup_id"],
                         )
-                    work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
-                    if work is not None:
-                        process_index(engine, adapter, work)
-                    visibility = claim_visibility(
-                        engine, tenant, worker, settings.worker_lease_seconds
-                    )
-                    if visibility is not None:
-                        process_visibility(engine, adapter, visibility)
+                    # Drain a bounded tenant turn using the existing handlers.
+                    # Each new claim retains its own durable lease and fences.
+                    for _ in range(settings.worker_index_batch_size):
+                        if stop.is_set():
+                            break
+                        work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
+                        if work is not None:
+                            worked = True
+                            process_index(engine, adapter, work)
+                        visibility = claim_visibility(
+                            engine, tenant, worker, settings.worker_lease_seconds
+                        )
+                        if visibility is not None:
+                            worked = True
+                            process_visibility(engine, adapter, visibility)
+                        HEARTBEAT.touch()
+                        if work is None and visibility is None:
+                            break
                     HEARTBEAT.touch()
             except Exception:
                 logging.warning("Indexer database/loop unavailable; durable work retained")

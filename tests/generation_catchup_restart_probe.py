@@ -6,13 +6,14 @@ import time
 from uuid import UUID
 
 import httpx
+from generation_test_support import prepare_legacy_fixture as prepare
 from sqlalchemy import create_engine, text
 
 from search_platform.configuration.settings import Settings
 from search_platform.indexing.catchup import claim as claim_catchup
 from search_platform.indexing.catchup import process as process_catchup
 from search_platform.indexing.catchup import request as request_catchup
-from search_platform.indexing.generations import create, prepare
+from search_platform.indexing.generations import create
 from search_platform.indexing.rebuild import claim as claim_rebuild
 from search_platform.indexing.rebuild import process as process_rebuild
 from search_platform.indexing.rebuild import request as request_rebuild

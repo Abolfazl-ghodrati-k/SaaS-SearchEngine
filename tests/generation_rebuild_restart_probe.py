@@ -6,10 +6,11 @@ import time
 
 import httpx
 from generation_test_support import activate_legacy_fixture as activate
+from generation_test_support import prepare_legacy_fixture as prepare
 from sqlalchemy import create_engine, text
 
 from search_platform.configuration.settings import Settings
-from search_platform.indexing.generations import create, prepare
+from search_platform.indexing.generations import create
 from search_platform.indexing.rebuild import claim, process, request
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index

@@ -1,0 +1,49 @@
+BEGIN
+SET
+        set_config         
+---------------------------
+ pilot-20261009-pilot-pars
+(1 row)
+
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.41..23.81 rows=1 width=22) (actual time=49.801..49.804 rows=0 loops=1)
+   Buffers: shared hit=7930
+   ->  LockRows  (cost=0.41..2480.09 rows=106 width=22) (actual time=49.798..49.800 rows=0 loops=1)
+         Buffers: shared hit=7930
+         ->  Result  (cost=0.41..2479.03 rows=106 width=22) (actual time=49.797..49.798 rows=0 loops=1)
+               One-Time Filter: (current_setting('app.tenant_id'::text, true) = 'pilot-20261009-pilot-pars'::text)
+               Buffers: shared hit=7930
+               ->  Index Scan using catalog_fanout_pkey on catalog_fanout  (cost=0.41..2479.03 rows=106 width=22) (actual time=49.787..49.788 rows=0 loops=1)
+                     Index Cond: (tenant_id = 'pilot-20261009-pilot-pars'::text)
+                     Filter: ((state = 'pending'::text) OR ((state = 'processing'::text) AND (lease_until <= clock_timestamp())))
+                     Rows Removed by Filter: 8029
+                     Buffers: shared hit=7930
+ Planning:
+   Buffers: shared hit=124
+ Planning Time: 1.286 ms
+ Execution Time: 49.909 ms
+(16 rows)
+
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=8.25..8.26 rows=1 width=89) (actual time=0.072..0.074 rows=0 loops=1)
+   Buffers: shared hit=5
+   ->  Sort  (cost=8.25..8.26 rows=1 width=89) (actual time=0.070..0.072 rows=0 loops=1)
+         Sort Key: child_type COLLATE "C", child_id COLLATE "C"
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=5
+         ->  Result  (cost=0.28..8.24 rows=1 width=89) (actual time=0.035..0.036 rows=0 loops=1)
+               One-Time Filter: (current_setting('app.tenant_id'::text, true) = 'pilot-20261009-pilot-pars'::text)
+               Buffers: shared hit=2
+               ->  Index Scan using catalog_reverse_edge on catalog_edge  (cost=0.28..8.24 rows=1 width=25) (actual time=0.027..0.028 rows=0 loops=1)
+                     Index Cond: ((tenant_id = 'pilot-20261009-pilot-pars'::text) AND (parent_type = 'offer'::text) AND (parent_id = 'offer-PRD-0006'::text))
+                     Filter: (ROW((child_type)::text, (child_id)::text) > ROW(''::text, ''::text))
+                     Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=78
+ Planning Time: 0.528 ms
+ Execution Time: 0.126 ms
+(17 rows)
+
+ROLLBACK

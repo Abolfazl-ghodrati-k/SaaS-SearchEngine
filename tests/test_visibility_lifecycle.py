@@ -1,12 +1,14 @@
+from generation_test_support import prepare_legacy_fixture as prepare
 from sqlalchemy import text
 from test_acceptance import body, post
 from test_acceptance import setup as setup_fixture
+from test_indexing import delete_fixture_indexes
 from test_indexing import indexing as indexing_fixture
 from test_projection import projection as projection_fixture
 from test_search import get
 
 from search_platform.indexing.document import index_name
-from search_platform.indexing.generations import create, prepare, seed
+from search_platform.indexing.generations import create, seed
 from search_platform.indexing.store import claim as claim_index
 from search_platform.indexing.store import process as process_index
 from search_platform.indexing.visibility import claim as claim_visibility
@@ -327,7 +329,7 @@ def test_opensearch_wipe_rebuild_keeps_unpublished_item_hidden(indexing):
     refresh_and_ack(indexing, tenant, old)
     assert get(indexing, 0, "canonical").json() == {"items": []}
 
-    indexing["adapter"].request("DELETE", "/" + index_name(old)).raise_for_status()
+    delete_fixture_indexes(indexing["adapter"], [old])
     rebuilt = create(indexing["admin"], tenant)
     prepare(indexing["worker"], indexing["adapter"], tenant, rebuilt)
     seed(indexing["worker"], tenant, rebuilt)
