@@ -63,7 +63,16 @@ def transition(connection: Connection, work: dict[str, Any], state: str, reason:
     )
 
 
-def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str, Any] | None:
+def claim(
+    engine: Engine,
+    tenant: str,
+    worker: str,
+    lease: int = 30,
+    *,
+    generation_id: UUID | None = None,
+    item_id: str | None = None,
+    projection_revision: int | None = None,
+) -> dict[str, Any] | None:
     if not 1 <= lease <= 300:
         raise ValueError("Invalid lease duration")
     with worker_transaction(engine, tenant) as connection:
@@ -74,6 +83,9 @@ def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str
             FROM platform.index_work w JOIN platform.search_generation g
             USING (placement_bucket,tenant_id,generation_id)
             WHERE w.tenant_id=:tenant AND g.epoch=w.generation_epoch
+              AND (CAST(:specific_generation AS uuid) IS NULL OR w.generation_id=:specific_generation)
+              AND (CAST(:specific_item AS text) IS NULL OR w.item_id=:specific_item)
+              AND (CAST(:specific_revision AS bigint) IS NULL OR w.projection_revision=:specific_revision)
               AND (g.state IN ('building','active') OR (g.state='retained' AND EXISTS
                 (SELECT FROM platform.generation_rollback r
                  WHERE r.tenant_id=g.tenant_id AND r.target_generation_id=g.generation_id
@@ -95,7 +107,15 @@ def claim(engine: Engine, tenant: str, worker: str, lease: int = 30) -> dict[str
             FROM candidate c WHERE w.placement_bucket=c.placement_bucket AND w.tenant_id=c.tenant_id
               AND w.generation_id=c.generation_id AND w.item_id=c.item_id
               AND w.projection_revision=c.projection_revision RETURNING w.*"""),
-                {"tenant": tenant, "worker": worker, "token": uuid4(), "lease": lease},
+                {
+                    "tenant": tenant,
+                    "worker": worker,
+                    "token": uuid4(),
+                    "lease": lease,
+                    "specific_generation": generation_id,
+                    "specific_item": item_id,
+                    "specific_revision": projection_revision,
+                },
             )
             .mappings()
             .one_or_none()

@@ -1,0 +1,548 @@
+ Container search-kafka-migration-tests-run-9b10e1adddd0 Creating 
+ Container search-kafka-migration-tests-run-9b10e1adddd0 Created 
+F
+Failure captured immediately: tests/test_kafka_retention.py::test_legacy_collection_restores_same_envelope_and_fences_late_acknowledgement[projection]
+self = <sqlalchemy.engine.base.Connection object at 0x7f69f68f7500>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f69f69e3aa0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f69f6485490>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f69f6485400>
+parameters = [{'t': 'acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=retention_candidate_2e55fba7088540749b31484a4fca588c) at 0x7f69f68c1910>
+query = "UPDATE platform.outbox SET state='pending' WHERE tenant_id=%(t)s"
+params = {'t': 'acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.CheckViolation: new row for relation "outbox_b0" violates check constraint "outbox_completion_check"
+E           DETAIL:  Failing row contains (0, acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c, source, f085e94c-0403-46e6-8970-e92504b012c4, 303d0558-dbd5-4f74-8ccc-e672c6458f51, item_projection_requested, same-item, 34c71ea5-f62d-489d-9d4c-4f9b0644a25b, 1, 1, pending, 2026-10-18 06:18:47.196652+00, null, null, null, 1, 2026-10-18 06:18:47.157049+00, null, null, 2026-10-18 06:18:47.464835+00, 1, 1, null, null, null, [1, "2db5d0af-87e8-4d8e-b1d2-48588b5560f9", "source", 1, "34c71e...).
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: CheckViolation
+
+The above exception was the direct cause of the following exception:
+
+projection = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/retention_candidate_2e55fba7088540749b31484a...'tenants': ['acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c', 'acceptance-c92a3c9b-0317-4882-a099-396ab3c77369'], ...}
+origin = 'projection'
+
+    @pytest.mark.parametrize("origin", ["projection", "fanout"])
+    def test_legacy_collection_restores_same_envelope_and_fences_late_acknowledgement(
+        projection, origin
+    ):
+        f = projection
+        tenant = f["tenants"][0]
+        with legacy_capture(f):
+            response = post(f, body()) if origin == "projection" else send(f)
+            assert response.status_code == 202, response.text
+        row = next(e for e in events(f) if e["origin"] == origin)
+        assert process_event(f["worker"], Mock(), f["settings"], CatalogEvent.from_row(row), "original")
+        before = old_event(f, row["event_id"])
+        envelope = CatalogEvent.from_row(before)
+        assert collect(f, bounds=[{"partition_id": 0, "low_offset": 10, "committed_offset": 11}]) == 0
+        assert collect(f, bounds=[{"partition_id": 0, "low_offset": 11, "committed_offset": 10}]) == 0
+        token = uuid4()
+        with f["admin"].begin() as c:
+            c.execute(
+                text(
+                    "UPDATE platform.kafka_event SET lease_token=:token,lease_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=:t"
+                ),
+                {"t": tenant, "token": token},
+            )
+        assert collect(f) == 0
+        with f["admin"].begin() as c:
+            c.execute(
+                text(
+                    "UPDATE platform.kafka_event SET lease_until=clock_timestamp()-interval '9 days' WHERE tenant_id=:t"
+                ),
+                {"t": tenant},
+            )
+        assert collect(f) == 1 and events(f) == []
+        table = "outbox" if origin == "projection" else "catalog_fanout"
+        with f["admin"].begin() as c:
+            seed = c.execute(
+                text(f"SELECT kafka_replay_seed FROM platform.{table} WHERE tenant_id=:t"),
+                {"t": tenant},
+            ).scalar_one()
+            assert seed[0] == 1 and seed[1] == str(envelope.event_id)
+>           c.execute(
+                text(f"UPDATE platform.{table} SET state='pending' WHERE tenant_id=:t"), {"t": tenant}
+            )
+
+tests/test_kafka_retention.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=retention_candidate_2e55fba7088540749b31484a4fca588c) at 0x7f69f68c1910>
+query = "UPDATE platform.outbox SET state='pending' WHERE tenant_id=%(t)s"
+params = {'t': 'acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.CheckViolation) new row for relation "outbox_b0" violates check constraint "outbox_completion_check"
+E           DETAIL:  Failing row contains (0, acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c, source, f085e94c-0403-46e6-8970-e92504b012c4, 303d0558-dbd5-4f74-8ccc-e672c6458f51, item_projection_requested, same-item, 34c71ea5-f62d-489d-9d4c-4f9b0644a25b, 1, 1, pending, 2026-10-18 06:18:47.196652+00, null, null, null, 1, 2026-10-18 06:18:47.157049+00, null, null, 2026-10-18 06:18:47.464835+00, 1, 1, null, null, null, [1, "2db5d0af-87e8-4d8e-b1d2-48588b5560f9", "source", 1, "34c71e...).
+E           [SQL: UPDATE platform.outbox SET state='pending' WHERE tenant_id=%(t)s]
+E           [parameters: {'t': 'acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c'}]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: IntegrityError
+
+=================================== FAILURES ===================================
+_ test_legacy_collection_restores_same_envelope_and_fences_late_acknowledgement[projection] _
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f69f68f7500>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f69f69e3aa0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f69f6485490>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f69f6485400>
+parameters = [{'t': 'acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c'}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=retention_candidate_2e55fba7088540749b31484a4fca588c) at 0x7f69f68c1910>
+query = "UPDATE platform.outbox SET state='pending' WHERE tenant_id=%(t)s"
+params = {'t': 'acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.CheckViolation: new row for relation "outbox_b0" violates check constraint "outbox_completion_check"
+E           DETAIL:  Failing row contains (0, acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c, source, f085e94c-0403-46e6-8970-e92504b012c4, 303d0558-dbd5-4f74-8ccc-e672c6458f51, item_projection_requested, same-item, 34c71ea5-f62d-489d-9d4c-4f9b0644a25b, 1, 1, pending, 2026-10-18 06:18:47.196652+00, null, null, null, 1, 2026-10-18 06:18:47.157049+00, null, null, 2026-10-18 06:18:47.464835+00, 1, 1, null, null, null, [1, "2db5d0af-87e8-4d8e-b1d2-48588b5560f9", "source", 1, "34c71e...).
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: CheckViolation
+
+The above exception was the direct cause of the following exception:
+
+projection = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/retention_candidate_2e55fba7088540749b31484a...'tenants': ['acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c', 'acceptance-c92a3c9b-0317-4882-a099-396ab3c77369'], ...}
+origin = 'projection'
+
+    @pytest.mark.parametrize("origin", ["projection", "fanout"])
+    def test_legacy_collection_restores_same_envelope_and_fences_late_acknowledgement(
+        projection, origin
+    ):
+        f = projection
+        tenant = f["tenants"][0]
+        with legacy_capture(f):
+            response = post(f, body()) if origin == "projection" else send(f)
+            assert response.status_code == 202, response.text
+        row = next(e for e in events(f) if e["origin"] == origin)
+        assert process_event(f["worker"], Mock(), f["settings"], CatalogEvent.from_row(row), "original")
+        before = old_event(f, row["event_id"])
+        envelope = CatalogEvent.from_row(before)
+        assert collect(f, bounds=[{"partition_id": 0, "low_offset": 10, "committed_offset": 11}]) == 0
+        assert collect(f, bounds=[{"partition_id": 0, "low_offset": 11, "committed_offset": 10}]) == 0
+        token = uuid4()
+        with f["admin"].begin() as c:
+            c.execute(
+                text(
+                    "UPDATE platform.kafka_event SET lease_token=:token,lease_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=:t"
+                ),
+                {"t": tenant, "token": token},
+            )
+        assert collect(f) == 0
+        with f["admin"].begin() as c:
+            c.execute(
+                text(
+                    "UPDATE platform.kafka_event SET lease_until=clock_timestamp()-interval '9 days' WHERE tenant_id=:t"
+                ),
+                {"t": tenant},
+            )
+        assert collect(f) == 1 and events(f) == []
+        table = "outbox" if origin == "projection" else "catalog_fanout"
+        with f["admin"].begin() as c:
+            seed = c.execute(
+                text(f"SELECT kafka_replay_seed FROM platform.{table} WHERE tenant_id=:t"),
+                {"t": tenant},
+            ).scalar_one()
+            assert seed[0] == 1 and seed[1] == str(envelope.event_id)
+>           c.execute(
+                text(f"UPDATE platform.{table} SET state='pending' WHERE tenant_id=:t"), {"t": tenant}
+            )
+
+tests/test_kafka_retention.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_admin database=retention_candidate_2e55fba7088540749b31484a4fca588c) at 0x7f69f68c1910>
+query = "UPDATE platform.outbox SET state='pending' WHERE tenant_id=%(t)s"
+params = {'t': 'acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c'}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.CheckViolation) new row for relation "outbox_b0" violates check constraint "outbox_completion_check"
+E           DETAIL:  Failing row contains (0, acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c, source, f085e94c-0403-46e6-8970-e92504b012c4, 303d0558-dbd5-4f74-8ccc-e672c6458f51, item_projection_requested, same-item, 34c71ea5-f62d-489d-9d4c-4f9b0644a25b, 1, 1, pending, 2026-10-18 06:18:47.196652+00, null, null, null, 1, 2026-10-18 06:18:47.157049+00, null, null, 2026-10-18 06:18:47.464835+00, 1, 1, null, null, null, [1, "2db5d0af-87e8-4d8e-b1d2-48588b5560f9", "source", 1, "34c71e...).
+E           [SQL: UPDATE platform.outbox SET state='pending' WHERE tenant_id=%(t)s]
+E           [parameters: {'t': 'acceptance-6b638a9e-bfc3-4f8e-8b4c-1f9211f04c5c'}]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: IntegrityError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_kafka_retention.py::test_legacy_collection_restores_same_envelope_and_fences_late_acknowledgement[projection]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 2 warnings in 9.18s
+Traceback (most recent call last):
+  File "/app/retention_run.py", line 17, in <module>
+    environment["DATABASE_URL"] = environment["TEST_ADMIN_URL"]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['pytest', '-q', '-x', '-p', 'no:cacheprovider', 'tests/test_kafka_retention.py']' returned non-zero exit status 1.
+

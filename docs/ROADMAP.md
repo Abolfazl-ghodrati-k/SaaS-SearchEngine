@@ -1,20 +1,19 @@
 # Roadmap
 
-Updated: 2026-10-16.
+Updated: 2026-10-17.
 
-## Current priority: architecture review
+## Current priority: approved Kafka/OpenSearch migration
 
-Testing is paused. Review the existing implementation and retained performance findings before deciding the next architecture. The previous qualification environments have been removed, with data volumes preserved.
+The architecture is approved and implementation/qualification is authorized. Follow
+the [ordered T00–T16 migration tasks](architecture/kafka-search-migration/TASKS.md)
+and [progress/evidence ledger](architecture/kafka-search-migration/PROGRESS.md).
+PostgreSQL remains canonical; existing durable publication and generation lifecycle
+are retained. Kafka delivers changes to asynchronous workers; an experimental
+OpenSearch snapshot path is disabled by default until security, correctness,
+recovery, coverage and frozen performance gates pass.
 
-The next work is to:
-
-1. Define which architectural problems need to change and the outcomes the new design must deliver.
-2. Review ingestion, canonical storage, worker coordination, search serving and deployment boundaries against those outcomes.
-3. Record the chosen design, tradeoffs, retained contracts and migration/recovery approach.
-4. Break the approved design into implementation steps and update the affected guides.
-5. Agree when qualification should resume and which checks apply to the changed design.
-
-These are review steps, not a commitment to a particular technology or deployment model.
+Historical volumes and evidence remain preserved. Qualification uses a separate
+isolated environment. Failed and repaired test results are retained in the ledger.
 
 ## Delivery baseline
 
@@ -23,8 +22,8 @@ These are review steps, not a commitment to a particular technology or deploymen
 | P0: baseline and design | Completed for the previous architecture; retained as design history |
 | P1: search foundation | Implemented in substantial part; release remains blocked |
 | Production and customer qualification | Outstanding; historical synthetic pilot performance gate failed |
-| Architecture changes | Planned; replacement design not yet selected |
-| Testing | Paused by the project owner |
+| Architecture changes | Kafka/OpenSearch migration approved; implementation and qualification in progress |
+| Testing | Authorized migration qualification active; cutover not qualified |
 
 ## Longer-term plan
 

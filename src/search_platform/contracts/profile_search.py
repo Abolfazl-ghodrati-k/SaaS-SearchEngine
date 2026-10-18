@@ -101,7 +101,9 @@ class FacetBucket(Contract):
 
 
 class FacetMetadata(Contract):
-    scope: Literal["canonical_verified_pit_matches"] = "canonical_verified_pit_matches"
+    scope: Literal["canonical_verified_pit_matches", "indexed_pit_matches"] = (
+        "canonical_verified_pit_matches"
+    )
     unit: Literal["item"] = "item"
     relation: Literal["eq"] = "eq"
     complete: bool
@@ -113,7 +115,9 @@ class ProfileSearchResponse(Contract):
     selected_offers: dict[str, str] = Field(default_factory=dict)
     item_total: int
     total_relation: Literal["exact"] = "exact"
-    total_scope: Literal["canonical_verified_pit_matches"] = "canonical_verified_pit_matches"
+    total_scope: Literal["canonical_verified_pit_matches", "indexed_pit_matches"] = (
+        "canonical_verified_pit_matches"
+    )
     total_unit: Literal["item"] = "item"
     facets: dict[str, list[FacetBucket]]
     facet_metadata: dict[str, FacetMetadata]

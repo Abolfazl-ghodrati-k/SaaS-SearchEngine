@@ -7,6 +7,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project
 COPY src ./src
 COPY migrations ./migrations
+COPY infrastructure ./infrastructure
 COPY alembic.ini ./
 COPY tests ./tests
 RUN useradd --uid 10001 --create-home app

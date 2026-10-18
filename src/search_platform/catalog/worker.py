@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, text
 
@@ -10,20 +10,27 @@ from search_platform.indexing.document import canonical_json
 from search_platform.projection.store import LeaseLost, worker_transaction
 
 
-def claim(engine: Engine, tenant: str, lease_seconds: int = 30) -> dict[str, Any] | None:
+def claim(
+    engine: Engine, tenant: str, lease_seconds: int = 30, *, work_id: UUID | None = None
+) -> dict[str, Any] | None:
     if not 1 <= lease_seconds <= 300:
         raise ValueError("Invalid lease")
     with worker_transaction(engine, tenant) as connection:
         row = (
             connection.execute(
                 text("""WITH candidate AS (SELECT work_id FROM platform.catalog_fanout
-          WHERE tenant_id=:tenant AND state IN ('pending','processing')
+          WHERE tenant_id=:tenant AND (CAST(:specific_work AS uuid) IS NULL OR work_id=:specific_work) AND state IN ('pending','processing')
           AND (state='pending' OR (state='processing' AND lease_until<=clock_timestamp()))
           ORDER BY work_id FOR UPDATE SKIP LOCKED LIMIT 1)
           UPDATE platform.catalog_fanout w SET state='processing',token=:token,
           lease_until=clock_timestamp()+:lease*interval '1 second',attempts=attempts+1 FROM candidate c
           WHERE w.tenant_id=:tenant AND w.work_id=c.work_id RETURNING w.*"""),
-                {"tenant": tenant, "token": uuid4(), "lease": lease_seconds},
+                {
+                    "tenant": tenant,
+                    "token": uuid4(),
+                    "lease": lease_seconds,
+                    "specific_work": work_id,
+                },
             )
             .mappings()
             .one_or_none()

@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [project status](STATUS.md) and [architecture overview](ARCHITECTURE.md). The project is preparing architecture changes; testing is paused.
+Start with the [project status](STATUS.md) and [architecture overview](ARCHITECTURE.md). The approved Kafka/OpenSearch migration and qualification are tracked in the [migration ledger](architecture/kafka-search-migration/README.md).
 
 ## Reading paths
 

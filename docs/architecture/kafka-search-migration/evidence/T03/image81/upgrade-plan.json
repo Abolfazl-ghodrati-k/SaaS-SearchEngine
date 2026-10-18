@@ -1,0 +1,28 @@
+{
+  "explicit_user_approval_required": true,
+  "action": "Upgrade only the owned retained pilot database schema from0080 to0081 using the qualified image",
+  "image_id": "sha256:c11c3d5b4d5dfa2be9fac8b7b74f27a8b8d91badf07cf172674649822d9003c7",
+  "migration": "migrations/versions/0081_transport_history_retention.py",
+  "changes": [
+    "Add nullable replay-provenance columns to existing outbox/fanout/index work",
+    "Add immutable seed capture and exact source-reopen restoration triggers",
+    "Add guarded completed-transport cleanup function and supporting index"
+  ],
+  "canonical_catalog_mutations": false,
+  "run_retention_collection": false,
+  "start_application_writers": false,
+  "normal_indexed_cutover": false,
+  "pre_upgrade_inventory": "retained-before.json",
+  "required_post_upgrade_checks": [
+    "Schema head equals0081",
+    "Original canonical active/tombstone counts and summed revisions unchanged",
+    "Outbox/fanout/index-work/transport row counts unchanged"
+  ],
+  "approval_review_reason": "Retained-environment schema mutation needs explicit user authorization; prior combined action was rejected before execution",
+  "validation": {
+    "broad": "146 passed,3 broker opt-in skips",
+    "real_broker_followup": "21 passed,0 skipped",
+    "rebuilt_image": "55 passed,3 broker opt-in skips covered separately",
+    "static": "Ruff386 files; strict mypy141 source files; whitespace pass"
+  }
+}

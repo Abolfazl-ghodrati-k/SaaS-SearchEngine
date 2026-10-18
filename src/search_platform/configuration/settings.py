@@ -50,6 +50,14 @@ class Settings(BaseSettings):
         return value
 
     # Experimental exact path; enable only in explicitly qualified deployments.
+    search_indexed_enabled: bool = False
+    kafka_enabled: bool = False
+    kafka_bootstrap_servers: str = "kafka:9092"
+    kafka_catalog_topic: str = "search.catalog.changes.v1"
+    kafka_dlq_topic: str = "search.index.dlq.v1"
+    kafka_consumer_group: str = "search-projection-v1"
+    kafka_batch_size: int = Field(default=16, ge=1, le=100)
+    kafka_retry_limit: int = Field(default=10, ge=1, le=100)
     search_scalable_enabled: bool = False
     search_candidate_batch_max: int = Field(default=500, ge=1, le=1000)
     search_verification_batch_size: int = Field(default=100, ge=1, le=100)

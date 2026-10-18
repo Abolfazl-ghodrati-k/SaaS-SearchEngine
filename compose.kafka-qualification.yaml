@@ -1,0 +1,64 @@
+# Fixed eight-CPU-host qualification allocation; apply after Kafka worker overlay.
+# Regressions run separately using the established test profile.
+x-bounded-logs: &bounded-logs
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+services:
+  postgres:
+    <<: *bounded-logs
+    cpus: 1.25
+    mem_limit: 1g
+    shm_size: 128m
+    command: [postgres, -c, max_connections=64, -c, shared_buffers=128MB, -c, work_mem=8MB]
+  opensearch:
+    <<: *bounded-logs
+    cpus: 2.0
+    mem_limit: 3g
+    environment:
+      OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
+  api:
+    <<: *bounded-logs
+    cpus: 1.5
+    mem_limit: 768m
+    environment:
+      DATABASE_POOL_SIZE: "5"
+      SEARCH_SCALABLE_ENABLED: "true"
+      PERFORMANCE_DIAGNOSTICS: ${PERFORMANCE_DIAGNOSTICS:-false}
+    command: [uvicorn, search_platform.main:app, --host, 0.0.0.0, --port, "8000", --workers, "1", --limit-concurrency, "128", --no-access-log]
+  worker:
+    cpus: 0.25
+    mem_limit: 256m
+    environment:
+      DATABASE_POOL_SIZE: "2"
+      WORKER_POLL_SECONDS: "0.1"
+      KAFKA_BATCH_SIZE: "16"
+  kafka-consumer:
+    cpus: 0.75
+    mem_limit: 512m
+    environment:
+      DATABASE_POOL_SIZE: "2"
+  indexer:
+    cpus: 0.5
+    mem_limit: 384m
+    environment:
+      DATABASE_POOL_SIZE: "2"
+      WORKER_POLL_SECONDS: "0.1"
+      WORKER_INDEX_BATCH_SIZE: "8"
+  reconciler:
+    <<: *bounded-logs
+    cpus: 0.125
+    mem_limit: 384m
+    environment:
+      DATABASE_POOL_SIZE: "1"
+      WORKER_RECONCILIATION_SCAN_SECONDS: "30"
+  snapshot-applier:
+    <<: *bounded-logs
+    cpus: 0.125
+    mem_limit: 256m
+    environment:
+      DATABASE_POOL_SIZE: "1"
+  migrate:
+    cpus: 0.5
+    mem_limit: 512m
+  catalog-object-init:
+    cpus: 0.25
+    mem_limit: 128m

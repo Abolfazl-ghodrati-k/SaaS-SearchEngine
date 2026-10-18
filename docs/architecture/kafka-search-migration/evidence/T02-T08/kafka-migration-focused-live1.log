@@ -1,0 +1,965 @@
+ Container search-kafka-migration-test-postgres-1 Running 
+ Container search-kafka-migration-test-opensearch-1 Running 
+ Container search-kafka-migration-test-migrate-1 Creating 
+ Container search-kafka-migration-test-migrate-1 Created 
+ Container search-kafka-migration-test-postgres-1 Waiting 
+ Container search-kafka-migration-test-postgres-1 Healthy 
+ Container search-kafka-migration-test-migrate-1 Starting 
+ Container search-kafka-migration-test-migrate-1 Started 
+ Container search-kafka-migration-test-migrate-1 Waiting 
+ Container search-kafka-migration-test-opensearch-1 Waiting 
+ Container search-kafka-migration-test-migrate-1 Exited 
+ Container search-kafka-migration-test-opensearch-1 Healthy 
+ Container search-kafka-migration-tests-run-f48e26f8d6a2 Creating 
+ Container search-kafka-migration-tests-run-f48e26f8d6a2 Created 
+..............................F
+Failure captured immediately: tests/test_kafka_integration.py::test_delivery_lease_requires_matching_ack_and_survives_retry
+self = <sqlalchemy.engine.base.Connection object at 0x7f293d942360>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f293d940da0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f293d949040>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f293d949580>
+parameters = [{'partition': None, 'offset': None, 'tenant': 'acceptance-f9443214-6305-491a-806c-000d36512658', 'event': UUID('2e5467de-6380-4f37-95b0-9437ece8122f'), ...}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f293dbee450>
+query = "UPDATE platform.kafka_event SET\n          delivered_at=CASE WHEN %(partition)s IS NOT NULL THEN clock_timestamp() EL...imestamp()+interval '5 seconds'\n          WHERE tenant_id=%(tenant)s AND event_id=%(event)s AND lease_token=%(token)s"
+params = {'partition': None, 'offset': None, 'tenant': 'acceptance-f9443214-6305-491a-806c-000d36512658', 'event': UUID('2e5467de-6380-4f37-95b0-9437ece8122f'), ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.AmbiguousParameter: could not determine data type of parameter $1
+E           LINE 2:           delivered_at=CASE WHEN $1 IS NOT NULL THEN clock_t...
+E                                                    ^
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: AmbiguousParameter
+
+The above exception was the direct cause of the following exception:
+
+projection = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-f9443214-6305-491a-806c-000d36512658', 'acceptance-765dd383-567b-4c40-8ad6-fcd00a9cccd1'], ...}
+
+    def test_delivery_lease_requires_matching_ack_and_survives_retry(projection):
+        f = projection
+        assert post(f, body()).status_code == 202
+        first = claim_delivery(f["worker"], f["tenants"][0])
+        assert first is not None
+        assert claim_delivery(f["worker"], f["tenants"][0]) is None
+>       delivery_result(f["worker"], first, None, None)
+
+tests/test_kafka_integration.py:83: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/events/store.py:36: in delivery_result
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f293dbee450>
+query = "UPDATE platform.kafka_event SET\n          delivered_at=CASE WHEN %(partition)s IS NOT NULL THEN clock_timestamp() EL...imestamp()+interval '5 seconds'\n          WHERE tenant_id=%(tenant)s AND event_id=%(event)s AND lease_token=%(token)s"
+params = {'partition': None, 'offset': None, 'tenant': 'acceptance-f9443214-6305-491a-806c-000d36512658', 'event': UUID('2e5467de-6380-4f37-95b0-9437ece8122f'), ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.AmbiguousParameter) could not determine data type of parameter $1
+E           LINE 2:           delivered_at=CASE WHEN $1 IS NOT NULL THEN clock_t...
+E                                                    ^
+E           [SQL: UPDATE platform.kafka_event SET
+E                     delivered_at=CASE WHEN %(partition)s IS NOT NULL THEN clock_timestamp() ELSE NULL END,
+E                     partition_id=%(partition)s,offset_id=%(offset)s,lease_token=NULL,lease_until=NULL,
+E                     last_error=CASE WHEN %(partition)s IS NULL THEN 'KAFKA_DELIVERY_FAILED' ELSE NULL END,
+E                     next_attempt_at=clock_timestamp()+interval '5 seconds'
+E                     WHERE tenant_id=%(tenant)s AND event_id=%(event)s AND lease_token=%(token)s]
+E           [parameters: {'partition': None, 'offset': None, 'tenant': 'acceptance-f9443214-6305-491a-806c-000d36512658', 'event': UUID('2e5467de-6380-4f37-95b0-9437ece8122f'), 'token': UUID('8790f5e2-2955-4eca-a869-2df659bce5d3')}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+F
+Failure captured immediately: tests/test_kafka_integration.py::test_consumer_uses_exact_intent_and_rejects_corrupt_tenant
+self = <sqlalchemy.engine.base.Connection object at 0x7f293e23f1a0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f293d942570>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f293d9482c0>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f293d955c10>
+parameters = [{'error': None, 'tenant': 'acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'event': UUID('a320c6fc-a340-4874-87b7-bb1a4a429b34')}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f293fd18110>
+query = 'UPDATE platform.kafka_event SET\n          handled_at=CASE WHEN %(error)s IS NULL THEN clock_timestamp() ELSE NULL EN...THEN NULL ELSE clock_timestamp() END,last_error=%(error)s\n          WHERE tenant_id=%(tenant)s AND event_id=%(event)s'
+params = {'error': None, 'tenant': 'acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'event': UUID('a320c6fc-a340-4874-87b7-bb1a4a429b34')}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.AmbiguousParameter: could not determine data type of parameter $1
+E           LINE 2:           handled_at=CASE WHEN $1 IS NULL THEN clock_timesta...
+E                                                  ^
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: AmbiguousParameter
+
+The above exception was the direct cause of the following exception:
+
+projection = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'acceptance-d0342d6a-dce4-4e22-9911-60b3beac9e7f'], ...}
+
+    def test_consumer_uses_exact_intent_and_rejects_corrupt_tenant(projection):
+        f = projection
+        assert post(f, body()).status_code == 202
+        event = CatalogEvent.from_row(events(f)[0])
+>       assert process_event(f["worker"], Mock(), f["settings"], event, "kafka-test")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_kafka_integration.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/events/worker.py:80: in process_event
+    handled(engine, event)
+src/search_platform/events/store.py:71: in handled
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f293fd18110>
+query = 'UPDATE platform.kafka_event SET\n          handled_at=CASE WHEN %(error)s IS NULL THEN clock_timestamp() ELSE NULL EN...THEN NULL ELSE clock_timestamp() END,last_error=%(error)s\n          WHERE tenant_id=%(tenant)s AND event_id=%(event)s'
+params = {'error': None, 'tenant': 'acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'event': UUID('a320c6fc-a340-4874-87b7-bb1a4a429b34')}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.AmbiguousParameter) could not determine data type of parameter $1
+E           LINE 2:           handled_at=CASE WHEN $1 IS NULL THEN clock_timesta...
+E                                                  ^
+E           [SQL: UPDATE platform.kafka_event SET
+E                     handled_at=CASE WHEN %(error)s IS NULL THEN clock_timestamp() ELSE NULL END,
+E                     failed_at=CASE WHEN %(error)s IS NULL THEN NULL ELSE clock_timestamp() END,last_error=%(error)s
+E                     WHERE tenant_id=%(tenant)s AND event_id=%(event)s]
+E           [parameters: {'error': None, 'tenant': 'acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'event': UUID('a320c6fc-a340-4874-87b7-bb1a4a429b34')}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+..                                       [100%]
+=================================== FAILURES ===================================
+_________ test_delivery_lease_requires_matching_ack_and_survives_retry _________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f293d942360>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f293d940da0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f293d949040>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f293d949580>
+parameters = [{'partition': None, 'offset': None, 'tenant': 'acceptance-f9443214-6305-491a-806c-000d36512658', 'event': UUID('2e5467de-6380-4f37-95b0-9437ece8122f'), ...}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f293dbee450>
+query = "UPDATE platform.kafka_event SET\n          delivered_at=CASE WHEN %(partition)s IS NOT NULL THEN clock_timestamp() EL...imestamp()+interval '5 seconds'\n          WHERE tenant_id=%(tenant)s AND event_id=%(event)s AND lease_token=%(token)s"
+params = {'partition': None, 'offset': None, 'tenant': 'acceptance-f9443214-6305-491a-806c-000d36512658', 'event': UUID('2e5467de-6380-4f37-95b0-9437ece8122f'), ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.AmbiguousParameter: could not determine data type of parameter $1
+E           LINE 2:           delivered_at=CASE WHEN $1 IS NOT NULL THEN clock_t...
+E                                                    ^
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: AmbiguousParameter
+
+The above exception was the direct cause of the following exception:
+
+projection = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-f9443214-6305-491a-806c-000d36512658', 'acceptance-765dd383-567b-4c40-8ad6-fcd00a9cccd1'], ...}
+
+    def test_delivery_lease_requires_matching_ack_and_survives_retry(projection):
+        f = projection
+        assert post(f, body()).status_code == 202
+        first = claim_delivery(f["worker"], f["tenants"][0])
+        assert first is not None
+        assert claim_delivery(f["worker"], f["tenants"][0]) is None
+>       delivery_result(f["worker"], first, None, None)
+
+tests/test_kafka_integration.py:83: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/events/store.py:36: in delivery_result
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f293dbee450>
+query = "UPDATE platform.kafka_event SET\n          delivered_at=CASE WHEN %(partition)s IS NOT NULL THEN clock_timestamp() EL...imestamp()+interval '5 seconds'\n          WHERE tenant_id=%(tenant)s AND event_id=%(event)s AND lease_token=%(token)s"
+params = {'partition': None, 'offset': None, 'tenant': 'acceptance-f9443214-6305-491a-806c-000d36512658', 'event': UUID('2e5467de-6380-4f37-95b0-9437ece8122f'), ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.AmbiguousParameter) could not determine data type of parameter $1
+E           LINE 2:           delivered_at=CASE WHEN $1 IS NOT NULL THEN clock_t...
+E                                                    ^
+E           [SQL: UPDATE platform.kafka_event SET
+E                     delivered_at=CASE WHEN %(partition)s IS NOT NULL THEN clock_timestamp() ELSE NULL END,
+E                     partition_id=%(partition)s,offset_id=%(offset)s,lease_token=NULL,lease_until=NULL,
+E                     last_error=CASE WHEN %(partition)s IS NULL THEN 'KAFKA_DELIVERY_FAILED' ELSE NULL END,
+E                     next_attempt_at=clock_timestamp()+interval '5 seconds'
+E                     WHERE tenant_id=%(tenant)s AND event_id=%(event)s AND lease_token=%(token)s]
+E           [parameters: {'partition': None, 'offset': None, 'tenant': 'acceptance-f9443214-6305-491a-806c-000d36512658', 'event': UUID('2e5467de-6380-4f37-95b0-9437ece8122f'), 'token': UUID('8790f5e2-2955-4eca-a869-2df659bce5d3')}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+__________ test_consumer_uses_exact_intent_and_rejects_corrupt_tenant __________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f293e23f1a0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f293d942570>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f293d9482c0>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f293d955c10>
+parameters = [{'error': None, 'tenant': 'acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'event': UUID('a320c6fc-a340-4874-87b7-bb1a4a429b34')}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f293fd18110>
+query = 'UPDATE platform.kafka_event SET\n          handled_at=CASE WHEN %(error)s IS NULL THEN clock_timestamp() ELSE NULL EN...THEN NULL ELSE clock_timestamp() END,last_error=%(error)s\n          WHERE tenant_id=%(tenant)s AND event_id=%(event)s'
+params = {'error': None, 'tenant': 'acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'event': UUID('a320c6fc-a340-4874-87b7-bb1a4a429b34')}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.AmbiguousParameter: could not determine data type of parameter $1
+E           LINE 2:           handled_at=CASE WHEN $1 IS NULL THEN clock_timesta...
+E                                                  ^
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: AmbiguousParameter
+
+The above exception was the direct cause of the following exception:
+
+projection = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'acceptance-d0342d6a-dce4-4e22-9911-60b3beac9e7f'], ...}
+
+    def test_consumer_uses_exact_intent_and_rejects_corrupt_tenant(projection):
+        f = projection
+        assert post(f, body()).status_code == 202
+        event = CatalogEvent.from_row(events(f)[0])
+>       assert process_event(f["worker"], Mock(), f["settings"], event, "kafka-test")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_kafka_integration.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/events/worker.py:80: in process_event
+    handled(engine, event)
+src/search_platform/events/store.py:71: in handled
+    connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f293fd18110>
+query = 'UPDATE platform.kafka_event SET\n          handled_at=CASE WHEN %(error)s IS NULL THEN clock_timestamp() ELSE NULL EN...THEN NULL ELSE clock_timestamp() END,last_error=%(error)s\n          WHERE tenant_id=%(tenant)s AND event_id=%(event)s'
+params = {'error': None, 'tenant': 'acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'event': UUID('a320c6fc-a340-4874-87b7-bb1a4a429b34')}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.AmbiguousParameter) could not determine data type of parameter $1
+E           LINE 2:           handled_at=CASE WHEN $1 IS NULL THEN clock_timesta...
+E                                                  ^
+E           [SQL: UPDATE platform.kafka_event SET
+E                     handled_at=CASE WHEN %(error)s IS NULL THEN clock_timestamp() ELSE NULL END,
+E                     failed_at=CASE WHEN %(error)s IS NULL THEN NULL ELSE clock_timestamp() END,last_error=%(error)s
+E                     WHERE tenant_id=%(tenant)s AND event_id=%(event)s]
+E           [parameters: {'error': None, 'tenant': 'acceptance-904ed1fb-71d1-4235-9577-bea748dc1587', 'event': UUID('a320c6fc-a340-4874-87b7-bb1a4a429b34')}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_kafka_integration.py::test_delivery_lease_requires_matching_ack_and_survives_retry
+FAILED tests/test_kafka_integration.py::test_consumer_uses_exact_intent_and_rejects_corrupt_tenant
+2 failed, 32 passed, 2 warnings in 34.02s
+

@@ -6,7 +6,7 @@ PostgreSQL stores canonical catalog data and durable work. Background workers bu
 
 ## Current direction
 
-**Architecture review is next. Testing is paused.** The previous local development and qualification containers have been removed; data volumes are retained. No replacement architecture has been selected yet.
+**Architecture review is next. Migration qualification is active; normal serving remains gated. Historical testing was paused.** The previous local development and qualification containers have been removed; data volumes are retained. No replacement architecture has been selected yet.
 
 The search foundation is implemented, but production readiness remains unqualified. Earlier test results describe specific historical runs, not the current working tree. Read the [project status](docs/STATUS.md) for the boundaries.
 

@@ -1,0 +1,42 @@
+ Container search-kafka-migration-test-opensearch-1 Running 
+ Container search-kafka-migration-test-postgres-1 Running 
+ Container search-kafka-migration-test-postgres-1 Waiting 
+ Container search-kafka-migration-test-postgres-1 Healthy 
+ Container search-kafka-migration-test-migrate-1 Starting 
+ Container search-kafka-migration-test-migrate-1 Started 
+ Container search-kafka-migration-test-migrate-1 Waiting 
+ Container search-kafka-migration-test-opensearch-1 Waiting 
+ Container search-kafka-migration-test-opensearch-1 Healthy 
+ Container search-kafka-migration-test-migrate-1 Exited 
+ Container search-kafka-migration-tests-run-ecad9c8e4afb Creating 
+ Container search-kafka-migration-tests-run-ecad9c8e4afb Created 
+/app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+INFO:search_platform.infrastructure.opensearch:engine_index_ack method=PUT resource=sp-title-v1-679c0e6602434081922306d85953f0a3 status=200 acknowledged=True elapsed_seconds=0.264
+INFO:generation_test_support:fixture_primary_health index=sp-title-v1-679c0e6602434081922306d85953f0a3 http_status=200 elapsed_seconds=0.005
+INFO:generation_test_support:fixture_primary_health_state index=sp-title-v1-679c0e6602434081922306d85953f0a3 status=green timed_out=False active_primary_shards=1 initializing_shards=0 unassigned_shards=0
+INFO:generation_test_support:fixture_primary_count index=sp-title-v1-679c0e6602434081922306d85953f0a3 http_status=200 failure_types=[] elapsed_seconds=0.006
+INFO:generation_test_support:fixture_primary_readiness index=sp-title-v1-679c0e6602434081922306d85953f0a3 attempt=1 code=ready elapsed_seconds=0.011
+ Container search-kafka-smoke-kafka-1 Stopping 
+ Container search-kafka-smoke-kafka-1 Stopped 
+INFO:search_platform.audit:canonical_acceptance tenant=acceptance-e6ee5505-8026-460a-89a2-32a3bea6f5b4 source=source receipt=f769e1d6-bcac-4496-a661-39d85e7ce30c duplicate=False request_id=a795a36b-b1c7-4c05-9147-859599606bf3
+INFO:search_platform.requests:http_request request_id=a795a36b-b1c7-4c05-9147-859599606bf3 route=/v1/canonical/mutations method=POST status=202 duration_ms=217.805
+INFO:search_platform.audit:canonical_publication tenant=acceptance-e6ee5505-8026-460a-89a2-32a3bea6f5b4 source=source publication=publication-1 items=1 duplicate=False request_id=b891672e-716d-4bb7-83d0-88f79399c882
+INFO:search_platform.requests:http_request request_id=b891672e-716d-4bb7-83d0-88f79399c882 route=/v1/publications method=POST status=202 duration_ms=106.359
+%3|1792237426.445|FAIL|rdkafka#producer-1| [thrd:kafka:9092/bootstrap]: kafka:9092/bootstrap: Failed to resolve 'kafka:9092': Name or service not known (after 15ms in state CONNECT)
+%3|1792237427.442|FAIL|rdkafka#consumer-2| [thrd:kafka:9092/bootstrap]: kafka:9092/bootstrap: Failed to resolve 'kafka:9092': Name or service not known (after 12ms in state CONNECT)
+%3|1792237427.491|FAIL|rdkafka#producer-1| [thrd:kafka:9092/bootstrap]: kafka:9092/bootstrap: Failed to resolve 'kafka:9092': Name or service not known (after 11ms in state CONNECT, 1 identical error(s) suppressed)
+%3|1792237428.466|FAIL|rdkafka#consumer-2| [thrd:kafka:9092/bootstrap]: kafka:9092/bootstrap: Failed to resolve 'kafka:9092': Name or service not known (after 10ms in state CONNECT, 1 identical error(s) suppressed)
+ Container search-kafka-smoke-kafka-1 Starting 
+ Container search-kafka-smoke-kafka-1 Started 
+ Container search-kafka-smoke-kafka-1 Waiting 
+%3|1792237438.721|FAIL|rdkafka#consumer-2| [thrd:kafka:9092/bootstrap]: kafka:9092/bootstrap: Connect to ipv4#172.19.0.4:9092 failed: Connection refused (after 0ms in state CONNECT)
+%3|1792237438.948|FAIL|rdkafka#producer-1| [thrd:kafka:9092/bootstrap]: kafka:9092/bootstrap: Connect to ipv4#172.19.0.4:9092 failed: Connection refused (after 1ms in state CONNECT)
+%3|1792237457.515|FAIL|rdkafka#producer-1| [thrd:kafka:9092/bootstrap]: kafka:9092/bootstrap: Connect to ipv4#172.19.0.4:9092 failed: Connection refused (after 0ms in state CONNECT, 75 identical error(s) suppressed)
+%3|1792237458.467|FAIL|rdkafka#consumer-2| [thrd:kafka:9092/bootstrap]: kafka:9092/bootstrap: Connect to ipv4#172.19.0.4:9092 failed: Connection refused (after 0ms in state CONNECT, 380 identical error(s) suppressed)
+%4|1792237468.031|GETPID|rdkafka#producer-1| [thrd:main]: Failed to acquire idempotence PID from broker kafka:9092/1: Broker: Coordinator load in progress: retrying
+ Container search-kafka-smoke-kafka-1 Healthy 
+INFO:search_platform.projection.worker:projection_completed tenant=acceptance-e6ee5505-8026-460a-89a2-32a3bea6f5b4 work=c926e9d0-db13-46fa-ba12-47aedbe62329 revision=1
+INFO:search_platform.projection.worker:projection_completed tenant=acceptance-e6ee5505-8026-460a-89a2-32a3bea6f5b4 work=0fea3c63-dfe5-487e-b89c-fcb6da32d5ea revision=1
+INFO:search_platform.infrastructure.opensearch:engine_index_ack method=DELETE resource=sp-title-v1-679c0e6602434081922306d85953f0a3 status=200 acknowledged=True elapsed_seconds=0.075
+{"scope": "one synthetic tenant, real canonical API/outbox/Kafka/index/visibility, broker outage", "canonical_write_durable_while_broker_down": true, "handled_messages": 3, "recovered_index_items": 1, "health": {"delivery_backlog": 0, "processing_backlog": 0, "dead_letters": 0, "visibility_backlog": 0, "oldest_unprocessed_seconds": 0.0, "mutation_to_kafka_seconds": [49.989614, 50.5897844, 50.643132879999996], "consumer_processing_seconds": [0.890277, 0.9617505, 0.9681037], "mutation_to_searchable_seconds": [51.05366, 51.05366, 51.05366], "freshness_samples": 1, "historical_visibility_samples": 0, "persistent_totals": {"delivery_failures": 1, "processing_failures": 0, "visibility_observations": 1, "replay_requests": 0, "replay_recoveries": 0, "retained_events_deleted": 0}, "persistent_totals_scope": "since_0076_with_available_history_seed", "replay_pending": 0, "status": "healthy", "measurement_window_seconds": 86400, "timing_origin": "durable_intent_creation_before_commit", "freshness_qualified": false}, "passed": true}

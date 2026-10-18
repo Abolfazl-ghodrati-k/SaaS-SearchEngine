@@ -78,6 +78,13 @@ def main() -> None:
                                 100,
                                 minimum_interval=settings.worker_reconciliation_scan_seconds,
                             )
+                    # One bounded reverse page and expiry batch per tenant turn.
+                    # Both return database connections before engine operations.
+                    from search_platform.reconciliation.reverse import scan_next
+                    from search_platform.search.expiry import expire_sessions
+
+                    scan_next(engine, adapter, tenant)
+                    expire_sessions(engine, adapter, tenant)
                     HEARTBEAT.touch()
             except Exception:
                 HEARTBEAT.unlink(missing_ok=True)

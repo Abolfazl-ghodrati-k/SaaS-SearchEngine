@@ -1,10 +1,10 @@
 # Project status
 
-Updated: 2026-10-16.
+Updated: 2026-10-17.
 
 ## Active work
 
-The next step is to review and change the architecture. Testing is paused at the project owner's request. The replacement design and its implementation scope have not yet been decided.
+The project owner approved Kafka-driven indexing and OpenSearch snapshot serving, and authorized implementation and qualification. Work is tracked in the [migration ledger](architecture/kafka-search-migration/README.md). The repository audit and pinned Kafka infrastructure are qualified; transactional transport and experimental indexed serving are under active regression testing. Normal serving has not been cut over.
 
 Local cleanup removed 46 obsolete development and qualification containers, 202 unused images, build cache and unused networks. All 44 Docker data volumes were retained. Docker Desktop passed a daemon response check and a basic container start-and-exit check. These are point-in-time environment checks, not application qualification. The separate system Docker engine could not be inspected because it requires administrator access.
 
@@ -14,7 +14,7 @@ Old pilot container names and running-environment descriptions in reports are hi
 
 The repository contains authenticated catalog ingestion, durable receipts and background processing, rich catalog references, snapshot and bulk ingestion, lexical search, immutable configuration, and managed index generation lifecycles. See the [implementation guide index](p1/README.md).
 
-The current database adapter expects schema revision **0071**, matching the latest migration in the working tree. Earlier reports mentioning 0061 or 0063 describe older revisions. This is a source inspection; no database migration or application test was run for this documentation cleanup.
+The current database adapter expects schema revision **0080**, matching the latest migration in the working tree. Isolated fresh schema construction and focused regression evidence are recorded in the migration ledger. Earlier reports describe older revisions.
 
 ## Readiness and evidence
 

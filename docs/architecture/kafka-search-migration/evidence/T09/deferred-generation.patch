@@ -1,0 +1,448 @@
+--- /dev/null
++++ b/src/search_platform/events/lifecycle.py
+@@ -0,0 +1,98 @@
++"""Durable deferral and bounded reactivation of inactive-generation transport work."""
++
++from sqlalchemy import Engine, text
++
++from search_platform.events.schema import CatalogEvent
++from search_platform.events.store import authoritative_event
++from search_platform.indexing.store import lock_tenant
++from search_platform.projection.store import worker_transaction
++
++ELIGIBLE = """(g.state IN ('building','active') OR (g.state='retained' AND EXISTS
++  (SELECT FROM platform.generation_rollback r WHERE r.tenant_id=g.tenant_id
++    AND r.target_generation_id=g.generation_id AND r.target_generation_version=g.version
++    AND r.target_generation_epoch=g.epoch AND r.status IN ('pending','rolling_back','retry_wait'))))"""
++
++
++def defer_inactive(engine: Engine, event: CatalogEvent) -> bool:
++    """Persist a transport outcome, preserving original pending work for rollback."""
++    if event.event_type != "index":
++        return False
++    authoritative_event(engine, event)
++    with worker_transaction(engine, event.tenant_id) as connection:
++        lock_tenant(connection, event.tenant_id)
++        work = (
++            connection.execute(
++                text(
++                    """SELECT w.* FROM platform.index_work w JOIN platform.search_generation g
++              USING(placement_bucket,tenant_id,generation_id)
++              WHERE w.tenant_id=:tenant AND w.placement_bucket=:bucket
++                AND w.generation_id=:generation AND w.item_id=:item AND w.projection_revision=:revision
++                AND w.generation_epoch=g.epoch AND g.state='retained' AND NOT """
++                    + ELIGIBLE
++                    + """
++                AND w.state IN ('pending','retry_wait','processing')
++                AND (w.lease_until IS NULL OR w.lease_until<=clock_timestamp())
++              FOR UPDATE OF w"""
++                ),
++                {
++                    "tenant": event.tenant_id,
++                    "bucket": event.intent["placement_bucket"],
++                    "generation": event.intent["generation_id"],
++                    "item": event.entity_id,
++                    "revision": event.intent["projection_revision"],
++                },
++            )
++            .mappings()
++            .one_or_none()
++        )
++        if work is None:
++            return False
++        return (
++            connection.execute(
++                text("""UPDATE platform.kafka_event SET handled_at=clock_timestamp(),
++              handling_outcome='deferred_generation'
++              WHERE tenant_id=:tenant AND event_id=:event AND origin='index'
++                AND handled_at IS NULL AND failed_at IS NULL RETURNING 1"""),
++                {"tenant": event.tenant_id, "event": event.event_id},
++            ).scalar_one_or_none()
++            is not None
++        )
++
++
++def resume_deferred(engine: Engine, tenant: str, limit: int = 16) -> int:
++    """Wake the same retained identities only when original fenced work is executable."""
++    if type(limit) is not int or not 1 <= limit <= 100:
++        raise ValueError("Generation wakeup batch must be 1..100")
++    with worker_transaction(engine, tenant) as connection:
++        lock_tenant(connection, tenant)
++        return len(
++            connection.execute(
++                text(
++                    """WITH eligible AS MATERIALIZED (
++              SELECT g.* FROM platform.search_generation g WHERE g.tenant_id=:tenant AND """
++                    + ELIGIBLE
++                    + """
++              ), candidate AS (
++              SELECT e.event_id FROM eligible g JOIN platform.kafka_event e
++                ON e.tenant_id=g.tenant_id AND (e.intent->>'generation_id')::uuid=g.generation_id
++                  AND e.origin='index' AND e.handling_outcome='deferred_generation'
++              JOIN platform.index_work w ON w.tenant_id=e.tenant_id
++                AND w.placement_bucket=(e.intent->>'placement_bucket')::smallint
++                AND w.generation_id=(e.intent->>'generation_id')::uuid
++                AND w.item_id=e.entity_id AND w.projection_revision=(e.intent->>'projection_revision')::bigint
++              WHERE e.tenant_id=:tenant
++                AND e.failed_at IS NULL AND (e.lease_until IS NULL OR e.lease_until<=clock_timestamp())
++                AND w.generation_epoch=g.epoch
++                AND w.state IN ('pending','retry_wait','processing')
++                AND (w.lease_until IS NULL OR w.lease_until<=clock_timestamp())
++              ORDER BY e.mutation_at,e.event_id LIMIT :limit FOR UPDATE OF w,e SKIP LOCKED)
++              UPDATE platform.kafka_event e SET delivered_at=NULL,partition_id=NULL,offset_id=NULL,
++                handled_at=NULL,searchable_at=NULL,last_error=NULL,next_attempt_at=clock_timestamp(),
++                handling_outcome='pending',lease_token=NULL,lease_until=NULL
++              FROM candidate c WHERE e.tenant_id=:tenant AND e.event_id=c.event_id RETURNING e.event_id"""
++                ),
++                {"tenant": tenant, "limit": limit},
++            )
++            .scalars()
++            .all()
++        )
+--- /dev/null
++++ b/migrations/versions/0080_deferred_generation_delivery.py
+@@ -0,0 +1,45 @@
++"""Persist deferred-generation transport outcomes without cancelling rollback work."""
++
++from alembic import op
++
++revision = "0080"
++down_revision = "0079"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    op.execute("""ALTER TABLE platform.kafka_event ADD COLUMN handling_outcome text
++      NOT NULL DEFAULT 'legacy' CHECK(handling_outcome IN
++        ('legacy','pending','completed','deferred_generation','dead_letter'))""")
++    op.execute(
++        "ALTER TABLE platform.kafka_event ALTER COLUMN handling_outcome SET DEFAULT 'pending'"
++    )
++    op.execute("GRANT UPDATE(handling_outcome) ON platform.kafka_event TO search_worker")
++    op.execute("""CREATE INDEX kafka_event_deferred_generation ON platform.kafka_event
++      (tenant_id,((intent->>'generation_id')::uuid),mutation_at,event_id)
++      WHERE origin='index' AND handling_outcome='deferred_generation'""")
++    op.execute("""CREATE FUNCTION platform.kafka_handling_outcome() RETURNS trigger
++      LANGUAGE plpgsql SET search_path=pg_catalog,platform AS $$ BEGIN
++        IF NEW.handled_at IS NULL THEN
++          NEW.handling_outcome:=CASE WHEN NEW.failed_at IS NULL THEN 'pending' ELSE 'dead_letter' END;
++        ELSIF NEW.handling_outcome<>'deferred_generation' THEN
++          NEW.handling_outcome:='completed';
++        END IF;
++        RETURN NEW;
++      END $$""")
++    op.execute(
++        "REVOKE ALL ON FUNCTION platform.kafka_handling_outcome() FROM PUBLIC,search_app,search_worker"
++    )
++    op.execute("""CREATE TRIGGER kafka_handling_outcome BEFORE UPDATE ON platform.kafka_event
++      FOR EACH ROW EXECUTE FUNCTION platform.kafka_handling_outcome()""")
++
++
++def downgrade() -> None:
++    op.execute("""DO $$ BEGIN IF EXISTS(SELECT FROM platform.kafka_event
++      WHERE handling_outcome='deferred_generation') THEN
++      RAISE EXCEPTION 'Retain deferred-generation transport wakeup evidence'; END IF; END $$""")
++    op.execute("DROP TRIGGER kafka_handling_outcome ON platform.kafka_event")
++    op.execute("DROP FUNCTION platform.kafka_handling_outcome()")
++    op.execute("DROP INDEX platform.kafka_event_deferred_generation")
++    op.execute("ALTER TABLE platform.kafka_event DROP COLUMN handling_outcome")
+--- /dev/null
++++ b/tests/test_kafka_generation_deferral.py
+@@ -0,0 +1,190 @@
++"""Retained-generation Kafka deferral must preserve exact supported rollback work."""
++
++from uuid import UUID, uuid4
++
++import pytest
++from sqlalchemy import text
++from test_acceptance import setup as setup
++from test_generation_rollback import finish_rollback, request_rollback, retained_target
++from test_indexing import indexing as indexing
++from test_kafka_integration import events
++from test_mutation_lifecycle import mutation
++from test_plan_generation_catchup import mutate_and_project
++from test_projection import projection as projection
++
++from search_platform.events.lifecycle import resume_deferred
++from search_platform.events.schema import CatalogEvent
++from search_platform.events.store import delivery_result, health
++from search_platform.events.worker import process_event
++
++
++def queued(f):
++    target, created, source = retained_target(f)
++    tenant = f["tenants"][0]
++    mutate_and_project(
++        f,
++        mutation(
++            "replace",
++            created,
++            event="late-generation-work",
++            payload={"title": "Late canonical change"},
++        ),
++    )
++    # A generation switch can strand work enqueued just before it. Inject that
++    # exact persisted snapshot using existing canonical/source/epoch evidence.
++    with f["admin"].begin() as c:
++        c.execute(
++            text("""INSERT INTO platform.index_work
++          (placement_bucket,tenant_id,generation_id,item_id,projection_revision,
++           generation_epoch,incarnation,canonical_revision,materialization,materialization_hash)
++          SELECT w.placement_bucket,w.tenant_id,g.generation_id,w.item_id,w.projection_revision,
++            g.epoch,w.incarnation,w.canonical_revision,w.materialization,w.materialization_hash
++          FROM platform.index_work w JOIN platform.search_generation g
++            ON g.tenant_id=w.tenant_id AND g.generation_id=:target
++          WHERE w.tenant_id=:t AND w.generation_id=:source AND w.item_id='same-item'
++          ORDER BY w.projection_revision DESC LIMIT 1 ON CONFLICT DO NOTHING"""),
++            {"t": tenant, "source": source, "target": target["generation_id"]},
++        )
++    event = max(
++        (
++            e
++            for e in events(f)
++            if e["origin"] == "index" and e["intent"]["generation_id"] == target["generation_id"]
++        ),
++        key=lambda e: e["intent"]["projection_revision"],
++    )
++    return target, event
++
++
++def test_late_retained_event_defers_and_supported_rollback_replays_same_identity(indexing):
++    f = indexing
++    target, row = queued(f)
++    event = CatalogEvent.from_row(row)
++    before = f["adapter"].get(UUID(target["generation_id"]), event.tenant_id, event.entity_id)
++    assert process_event(f["worker"], f["adapter"], f["settings"], event, "late")
++    deferred = next(e for e in events(f) if e["event_id"] == event.event_id)
++    assert deferred["handling_outcome"] == "deferred_generation"
++    assert deferred["searchable_at"] is None
++    assert (
++        f["adapter"].get(UUID(target["generation_id"]), event.tenant_id, event.entity_id) == before
++    )
++    assert resume_deferred(f["worker"], event.tenant_id) == 0
++    assert health(f["worker"], event.tenant_id)["deferred_generation_work"] == 1
++    response, rollback_id = request_rollback(f, target["generation_id"])
++    assert response.status_code == 202, response.text
++    assert resume_deferred(f["worker"], event.tenant_id) == 1
++    replay = next(e for e in events(f) if e["event_id"] == event.event_id)
++    assert replay["handled_at"] is replay["delivered_at"] is None
++    assert replay["handling_outcome"] == "pending"
++    assert CatalogEvent.from_row(replay) == event
++    assert process_event(f["worker"], f["adapter"], f["settings"], event, "rollback-kafka")
++    completed = next(e for e in events(f) if e["event_id"] == event.event_id)
++    assert completed["handling_outcome"] == "completed"
++    result = finish_rollback(f, rollback_id, converge=lambda _: None)
++    assert result["status"] == "rolled_back"
++
++
++def test_deferral_survives_delivery_ack_race_and_expired_producer_lease(indexing):
++    f = indexing
++    target, row = queued(f)
++    event = CatalogEvent.from_row(row)
++    token = uuid4()
++    with f["admin"].begin() as c:
++        c.execute(
++            text("""UPDATE platform.kafka_event SET lease_token=:lease,
++          lease_until=clock_timestamp()+interval '30 seconds' WHERE tenant_id=:t AND event_id=:e"""),
++            {"t": event.tenant_id, "e": event.event_id, "lease": token},
++        )
++    claimed = {**row, "lease_token": token}
++    assert process_event(f["worker"], f["adapter"], f["settings"], event, "ack-race")
++    delivery_result(f["worker"], claimed, 0, 99)
++    assert (
++        next(e for e in events(f) if e["event_id"] == event.event_id)["handling_outcome"]
++        == "deferred_generation"
++    )
++    # Crash before the SQL delivery acknowledgement, while the consumer already
++    # persisted deferral. A live producer lease cannot be stolen by the wakeup.
++    with f["admin"].begin() as c:
++        c.execute(
++            text("""UPDATE platform.kafka_event SET lease_token=:lease,delivered_at=NULL,
++          partition_id=NULL,offset_id=NULL,lease_until=clock_timestamp()+interval '30 seconds'
++          WHERE tenant_id=:t AND event_id=:e"""),
++            {"t": event.tenant_id, "e": event.event_id, "lease": token},
++        )
++    response, _ = request_rollback(f, target["generation_id"])
++    assert response.status_code == 202
++    assert resume_deferred(f["worker"], event.tenant_id) == 0
++    with f["admin"].begin() as c:
++        c.execute(
++            text(
++                "UPDATE platform.kafka_event SET lease_until=clock_timestamp()-interval '1 second' WHERE tenant_id=:t AND event_id=:e"
++            ),
++            {"t": event.tenant_id, "e": event.event_id},
++        )
++    assert resume_deferred(f["worker"], event.tenant_id) == 1
++    delivery_result(f["worker"], claimed, 0, 100)
++    assert next(e for e in events(f) if e["event_id"] == event.event_id)["delivered_at"] is None
++    with pytest.raises(ValueError, match="AUTHORITY"):
++        process_event(
++            f["worker"],
++            f["adapter"],
++            f["settings"],
++            event.model_copy(update={"tenant_id": f["tenants"][1]}),
++            "foreign",
++        )
++
++
++def test_retained_work_with_a_live_indexer_lease_cannot_be_deferred(indexing):
++    f = indexing
++    _, row = queued(f)
++    event = CatalogEvent.from_row(row)
++    token = uuid4()
++    with f["admin"].begin() as c:
++        c.execute(
++            text("""UPDATE platform.index_work SET state='processing',worker_id='in-flight',
++          lease_token=:lease,lease_until=clock_timestamp()+interval '30 seconds'
++          WHERE tenant_id=:t AND generation_id=:g AND item_id=:item AND projection_revision=:revision"""),
++            {
++                "t": event.tenant_id,
++                "g": event.intent["generation_id"],
++                "item": event.entity_id,
++                "revision": event.intent["projection_revision"],
++                "lease": token,
++            },
++        )
++    assert process_event(f["worker"], f["adapter"], f["settings"], event, "racing") is False
++    assert next(e for e in events(f) if e["event_id"] == event.event_id)["handled_at"] is None
++    with f["admin"].begin() as c:
++        c.execute(
++            text("""UPDATE platform.index_work SET lease_until=clock_timestamp()-interval '1 second'
++          WHERE tenant_id=:t AND generation_id=:g AND item_id=:item AND projection_revision=:revision"""),
++            {
++                "t": event.tenant_id,
++                "g": event.intent["generation_id"],
++                "item": event.entity_id,
++                "revision": event.intent["projection_revision"],
++            },
++        )
++    assert process_event(f["worker"], f["adapter"], f["settings"], event, "expired")
++    assert (
++        next(e for e in events(f) if e["event_id"] == event.event_id)["handling_outcome"]
++        == "deferred_generation"
++    )
++
++
++def test_unfinished_history_with_unknown_mutation_age_is_never_healthy(projection):
++    from test_acceptance import body, post
++
++    f = projection
++    assert post(f, body()).status_code == 202
++    with f["admin"].begin() as c:
++        c.execute(
++            text("""UPDATE platform.kafka_event SET timing_origin='historical_or_unlinked'
++          WHERE tenant_id=:t"""),
++            {"t": f["tenants"][0]},
++        )
++    report = health(f["worker"], f["tenants"][0])
++    assert report["unknown_origin_unfinished"] == 1
++    assert report["unknown_original_mutation_age"] is True
++    assert report["status"] == "degraded"
++    assert report["freshness_samples"] == 0
+--- a/src/search_platform/events/worker.py
++++ b/src/search_platform/events/worker.py
+@@ -18,6 +18,7 @@
+ from search_platform.catalog.worker import process as process_fanout
+ from search_platform.configuration.settings import Settings
+ from search_platform.events.broker import consumer, producer, publish
++from search_platform.events.lifecycle import defer_inactive
+ from search_platform.events.schema import CatalogEvent
+ from search_platform.events.store import attempted, authoritative_event, handled, intent_state
+ from search_platform.indexing.store import claim as claim_index
+@@ -76,6 +77,8 @@
+         if work is not None:
+             attempted(engine, event)
+             process_index(engine, adapter, work)
++        elif defer_inactive(engine, event):
++            return True
+     if intent_state(engine, event) in ("completed", "superseded", "cancelled"):
+         handled(engine, event)
+         return True
+--- a/src/search_platform/events/publisher.py
++++ b/src/search_platform/events/publisher.py
+@@ -9,6 +9,7 @@
+ 
+ from search_platform.configuration.settings import Settings
+ from search_platform.events.broker import producer, publish
++from search_platform.events.lifecycle import resume_deferred
+ from search_platform.events.schema import CatalogEvent
+ from search_platform.events.store import claim_delivery, delivery_result, recover_expired_delivery
+ from search_platform.infrastructure.database import build_engine, check_database
+@@ -65,6 +66,11 @@
+                         tenant_recovery[tenant] = time.monotonic()
+                         if len(tenant_recovery) > 1024:
+                             tenant_recovery.pop(next(iter(tenant_recovery)))
++                    resumed = resume_deferred(engine, tenant, settings.kafka_batch_size)
++                    if resumed:
++                        logging.info(
++                            "kafka_generation_work_resumed tenant=%s count=%s", tenant, resumed
++                        )
+                     for _ in range(settings.kafka_batch_size):
+                         if stop.is_set():
+                             break
+--- a/src/search_platform/events/store.py
++++ b/src/search_platform/events/store.py
+@@ -119,16 +119,26 @@
+             AND EXISTS(SELECT FROM platform.canonical_item c
+               WHERE c.placement_bucket=(e.intent->>'placement_bucket')::smallint
+                 AND c.tenant_id=e.tenant_id AND c.item_id=e.entity_id
+-                AND c.incarnation=e.incarnation)) AS requires_visibility
++                AND c.incarnation=e.incarnation)) AS requires_visibility,
++          (e.handling_outcome='deferred_generation' AND EXISTS(
++            SELECT FROM platform.search_generation g
++            WHERE g.tenant_id=e.tenant_id AND g.generation_id::text=e.intent->>'generation_id'
++              AND (g.state IN ('building','active') OR (g.state='retained' AND EXISTS(
++                SELECT FROM platform.generation_rollback r WHERE r.tenant_id=g.tenant_id
++                  AND r.target_generation_id=g.generation_id AND r.target_generation_version=g.version
++                  AND r.target_generation_epoch=g.epoch AND r.status IN ('pending','rolling_back','retry_wait')))))) AS ready_deferred
+           FROM platform.kafka_event e WHERE e.tenant_id=:tenant)
+-          SELECT count(*) FILTER(WHERE delivered_at IS NULL AND handled_at IS NULL AND failed_at IS NULL) AS delivery_backlog,
+-          count(*) FILTER(WHERE delivered_at IS NULL AND handled_at IS NOT NULL) AS completed_without_transport,
+-          count(*) FILTER(WHERE origin='index' AND handled_at IS NOT NULL AND searchable_at IS NULL AND NOT requires_visibility) AS resolved_without_visibility,
+-          count(*) FILTER(WHERE handled_at IS NULL AND failed_at IS NULL) AS processing_backlog,
++          SELECT count(*) FILTER(WHERE delivered_at IS NULL AND handled_at IS NULL AND failed_at IS NULL OR ready_deferred) AS delivery_backlog,
++          count(*) FILTER(WHERE delivered_at IS NULL AND handled_at IS NOT NULL AND handling_outcome<>'deferred_generation') AS completed_without_transport,
++          count(*) FILTER(WHERE origin='index' AND handled_at IS NOT NULL AND searchable_at IS NULL AND NOT requires_visibility AND handling_outcome<>'deferred_generation') AS resolved_without_visibility,
++          count(*) FILTER(WHERE handling_outcome='deferred_generation') AS deferred_generation_work,
++          count(*) FILTER(WHERE ready_deferred) AS ready_deferred_generation_work,
++          count(*) FILTER(WHERE timing_origin='historical_or_unlinked' AND (handled_at IS NULL OR requires_visibility AND searchable_at IS NULL OR ready_deferred)) AS unknown_origin_unfinished,
++          count(*) FILTER(WHERE handled_at IS NULL AND failed_at IS NULL OR ready_deferred) AS processing_backlog,
+           count(*) FILTER(WHERE failed_at IS NOT NULL) AS dead_letters,
+           count(*) FILTER(WHERE requires_visibility AND searchable_at IS NULL) AS visibility_backlog,
+           COALESCE(EXTRACT(epoch FROM clock_timestamp()-min(mutation_at)
+-            FILTER(WHERE handled_at IS NULL OR requires_visibility AND searchable_at IS NULL)),0)::float8 AS oldest_unprocessed_seconds,
++            FILTER(WHERE handled_at IS NULL OR requires_visibility AND searchable_at IS NULL OR ready_deferred)),0)::float8 AS oldest_unprocessed_seconds,
+           percentile_cont(ARRAY[0.5,0.95,0.99]) WITHIN GROUP(ORDER BY GREATEST(0,EXTRACT(epoch FROM delivered_at-mutation_at)))
+             FILTER(WHERE delivered_at IS NOT NULL AND timing_origin='durable_intent_creation_before_commit' AND mutation_at>=clock_timestamp()-interval '24 hours') AS mutation_to_kafka_seconds,
+           percentile_cont(ARRAY[0.5,0.95,0.99]) WITHIN GROUP(ORDER BY GREATEST(0,EXTRACT(epoch FROM handled_at-delivered_at)))
+@@ -169,6 +179,7 @@
+             "degraded"
+             if (
+                 result["dead_letters"]
++                or result["unknown_origin_unfinished"]
+                 or result["oldest_unprocessed_seconds"] > 180
+                 or freshness is not None
+                 and (freshness[1] > 120 or freshness[2] > 180)
+@@ -182,6 +193,10 @@
+         # backfill and an arbitrary workload cannot establish an SLO PASS.
+         result["measurement_window_seconds"] = 86400
+         result["timing_origin"] = "durable_intent_creation_before_commit"
++        result["unknown_original_mutation_age"] = bool(result["unknown_origin_unfinished"])
++        result["oldest_age_scope"] = (
++            "recorded_intent_age; historical_or_unlinked_origin_can_be_unknown"
++        )
+         result["freshness_qualified"] = False
+         return result
+ 
+--- a/src/search_platform/infrastructure/database.py
++++ b/src/search_platform/infrastructure/database.py
+@@ -18,7 +18,7 @@
+ from search_platform.infrastructure.tracing import active
+ from search_platform.tenancy.context import TenantContext
+ 
+-SCHEMA_REVISION = "0079"
++SCHEMA_REVISION = "0080"
+ Result = TypeVar("Result")
+ 
+ 

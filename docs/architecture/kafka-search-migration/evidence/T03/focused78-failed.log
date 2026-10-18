@@ -1,0 +1,759 @@
+ Container search-kafka-migration-test-postgres-1 Running 
+ Container search-kafka-migration-test-opensearch-1 Running 
+ Container search-kafka-migration-test-migrate-1 Recreate 
+ Container search-kafka-migration-test-migrate-1 Recreated 
+ Container search-kafka-migration-test-postgres-1 Waiting 
+ Container search-kafka-migration-test-postgres-1 Healthy 
+ Container search-kafka-migration-test-migrate-1 Starting 
+ Container search-kafka-migration-test-migrate-1 Started 
+ Container search-kafka-migration-test-opensearch-1 Waiting 
+ Container search-kafka-migration-test-migrate-1 Waiting 
+ Container search-kafka-migration-test-opensearch-1 Healthy 
+ Container search-kafka-migration-test-migrate-1 Exited 
+ Container search-kafka-migration-tests-run-2aa1a3ae7f82 Creating 
+ Container search-kafka-migration-tests-run-2aa1a3ae7f82 Created 
+......F
+Failure captured immediately: tests/test_kafka_integration.py::test_indexed_exact_nested_facets_and_offer_sort
+self = <sqlalchemy.engine.base.Connection object at 0x7f2fbbd0f0b0>
+
+    def _commit_impl(self) -> None:
+        if self._has_events or self.engine._has_events:
+            self.dispatch.commit(self)
+    
+        if self._echo:
+            if self._is_autocommit_isolation():
+                self._log_info(
+                    "COMMIT using DBAPI connection.commit(), "
+                    "has no effect due to autocommit mode"
+                )
+            else:
+                self._log_info("COMMIT")
+        try:
+>           self.engine.dialect.do_commit(self.connection)
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:715: in do_commit
+    dbapi_connection.commit()
+.venv/lib/python3.12/site-packages/psycopg/connection.py:305: in commit
+    self.wait(self._commit_gen())
+src/search_platform/infrastructure/database.py:49: in wait
+    return super().wait(bounded(), interval=min(interval, 0.1))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/psycopg/connection.py:484: in wait
+    return waiting.wait(gen, self.pgconn.socket, interval=interval)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg_binary/_psycopg/waiting.pyx:241: in psycopg_binary._psycopg.wait_c
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def bounded() -> PQGen[Result]:
+        try:
+            state = next(gen)
+            while True:
+                ready = yield state
+                if monotonic() >= deadline:
+                    gen.close()
+                    self.close()
+>                   raise OperationalError("Database client wait deadline exceeded")
+E                   psycopg.OperationalError: Database client wait deadline exceeded
+
+src/search_platform/infrastructure/database.py:44: OperationalError
+
+The above exception was the direct cause of the following exception:
+
+engine = Engine(postgresql+psycopg://search_worker:***@test-postgres:5432/search_test)
+claim = Claim(tenant_id='acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', placement_bucket=0, work_id=UUID('171259e4-a8b1-469...n=UUID('d33f1549-3c7f-4181-8375-2bfbe9c4f453'), target_head_revision=3, placement_epoch=1, attempts=1, receipt_id=None)
+settings = Settings(api_role='all', database_pool_size=5, performance_diagnostics=False, telemetry_token=None, telemetry_endpoint...er_reconciliation_scan_seconds=30.0, worker_lease_seconds=30, worker_retry_base_seconds=2, worker_retry_max_seconds=60)
+
+    @workflow("projection.process")
+    def process_claim(engine: Engine, claim: Claim, settings: Settings) -> bool:
+        try:
+            snapshot = read_snapshot(engine, claim)
+>           revision = complete_work(engine, claim, snapshot)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/search_platform/projection/worker.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/projection/store.py:254: in complete_work
+    with worker_transaction(engine, claim.tenant_id) as connection:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:144: in __exit__
+    next(self.gen)
+src/search_platform/projection/store.py:80: in worker_transaction
+    with engine.begin() as connection:
+         ^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:144: in __exit__
+    next(self.gen)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3260: in begin
+    with conn.begin():
+         ^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/util.py:147: in __exit__
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/util.py:145: in __exit__
+    self.commit()
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2642: in commit
+    self._do_commit()
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2747: in _do_commit
+    self._connection_commit_impl()
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2718: in _connection_commit_impl
+    self.connection._commit_impl()
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1149: in _commit_impl
+    self._handle_dbapi_exception(e, None, None, None, None)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1147: in _commit_impl
+    self.engine.dialect.do_commit(self.connection)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:715: in do_commit
+    dbapi_connection.commit()
+.venv/lib/python3.12/site-packages/psycopg/connection.py:305: in commit
+    self.wait(self._commit_gen())
+src/search_platform/infrastructure/database.py:49: in wait
+    return super().wait(bounded(), interval=min(interval, 0.1))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/psycopg/connection.py:484: in wait
+    return waiting.wait(gen, self.pgconn.socket, interval=interval)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg_binary/_psycopg/waiting.pyx:241: in psycopg_binary._psycopg.wait_c
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def bounded() -> PQGen[Result]:
+        try:
+            state = next(gen)
+            while True:
+                ready = yield state
+                if monotonic() >= deadline:
+                    gen.close()
+                    self.close()
+>                   raise OperationalError("Database client wait deadline exceeded")
+E                   sqlalchemy.exc.OperationalError: (psycopg.OperationalError) Database client wait deadline exceeded
+E                   (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+src/search_platform/infrastructure/database.py:44: OperationalError
+
+During handling of the above exception, another exception occurred:
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f2fc009a840>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f2fc0330800>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f2fc0089e20>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f2fc00882f0>
+parameters = [{'delay': 2, 'code': 'PROJECTION_PROCESSING_FAILED', 'bucket': 0, 'tenant': 'acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', ...}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f2fc0086f90>
+query = "UPDATE platform.outbox SET state='retry_wait', next_attempt_at=clock_timestamp()+%(delay)s * interval '1 second',last...te='processing' AND worker_id=%(worker)s AND lease_token=%(token)s AND lease_until>clock_timestamp() RETURNING work_id"
+params = {'delay': 2, 'code': 'PROJECTION_PROCESSING_FAILED', 'bucket': 0, 'tenant': 'acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.QueryCanceled: canceling statement due to statement timeout
+E           CONTEXT:  while updating tuple (1,16) in relation "outbox_b0"
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: QueryCanceled
+
+The above exception was the direct cause of the following exception:
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', 'acceptance-ebaef35b-a3af-46b6-bd98-5e697bb8c7ce'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2fc013a8d0>
+
+    def test_indexed_exact_nested_facets_and_offer_sort(indexing, monkeypatch):
+        from test_rich_profile_search import rich
+    
+        f = indexing
+>       rich(f, monkeypatch)
+
+tests/test_kafka_integration.py:228: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rich_profile_search.py:118: in rich
+    converge_item(f, UUID(target["generation_id"]))
+tests/test_capability_parity.py:82: in converge_item
+    assert process_claim(fixture["worker"], work, fixture["worker_settings"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/search_platform/infrastructure/tracing.py:126: in measured
+    return function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/search_platform/projection/worker.py:64: in process_claim
+    retry_work(
+src/search_platform/projection/store.py:382: in retry_work
+    result = connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f2fc0086f90>
+query = "UPDATE platform.outbox SET state='retry_wait', next_attempt_at=clock_timestamp()+%(delay)s * interval '1 second',last...te='processing' AND worker_id=%(worker)s AND lease_token=%(token)s AND lease_until>clock_timestamp() RETURNING work_id"
+params = {'delay': 2, 'code': 'PROJECTION_PROCESSING_FAILED', 'bucket': 0, 'tenant': 'acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.OperationalError: (psycopg.errors.QueryCanceled) canceling statement due to statement timeout
+E           CONTEXT:  while updating tuple (1,16) in relation "outbox_b0"
+E           [SQL: UPDATE platform.outbox SET state='retry_wait', next_attempt_at=clock_timestamp()+%(delay)s * interval '1 second',last_error_code=%(code)s,last_error_at=clock_timestamp(),worker_id=NULL,lease_token=NULL,lease_until=NULL WHERE placement_bucket=%(bucket)s AND tenant_id=%(tenant)s AND work_id=%(work)s
+E               AND state='processing' AND worker_id=%(worker)s AND lease_token=%(token)s AND lease_until>clock_timestamp() RETURNING work_id]
+E           [parameters: {'delay': 2, 'code': 'PROJECTION_PROCESSING_FAILED', 'bucket': 0, 'tenant': 'acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', 'work': UUID('171259e4-a8b1-469c-b2bb-9ef538b4e753'), 'worker': 'parity-projection', 'token': UUID('b9f37866-a441-4e3e-b368-79b97f7c33dc')}]
+E           (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: OperationalError
+Captured log call
+WARNING  search_platform.projection.worker:worker.py:62 projection_retry work=171259e4-a8b1-469c-b2bb-9ef538b4e753 code=PROJECTION_PROCESSING_FAILED
+.s......ss....................................                    [100%]
+=================================== FAILURES ===================================
+_______________ test_indexed_exact_nested_facets_and_offer_sort ________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f2fbbd0f0b0>
+
+    def _commit_impl(self) -> None:
+        if self._has_events or self.engine._has_events:
+            self.dispatch.commit(self)
+    
+        if self._echo:
+            if self._is_autocommit_isolation():
+                self._log_info(
+                    "COMMIT using DBAPI connection.commit(), "
+                    "has no effect due to autocommit mode"
+                )
+            else:
+                self._log_info("COMMIT")
+        try:
+>           self.engine.dialect.do_commit(self.connection)
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:715: in do_commit
+    dbapi_connection.commit()
+.venv/lib/python3.12/site-packages/psycopg/connection.py:305: in commit
+    self.wait(self._commit_gen())
+src/search_platform/infrastructure/database.py:49: in wait
+    return super().wait(bounded(), interval=min(interval, 0.1))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/psycopg/connection.py:484: in wait
+    return waiting.wait(gen, self.pgconn.socket, interval=interval)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg_binary/_psycopg/waiting.pyx:241: in psycopg_binary._psycopg.wait_c
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def bounded() -> PQGen[Result]:
+        try:
+            state = next(gen)
+            while True:
+                ready = yield state
+                if monotonic() >= deadline:
+                    gen.close()
+                    self.close()
+>                   raise OperationalError("Database client wait deadline exceeded")
+E                   psycopg.OperationalError: Database client wait deadline exceeded
+
+src/search_platform/infrastructure/database.py:44: OperationalError
+
+The above exception was the direct cause of the following exception:
+
+engine = Engine(postgresql+psycopg://search_worker:***@test-postgres:5432/search_test)
+claim = Claim(tenant_id='acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', placement_bucket=0, work_id=UUID('171259e4-a8b1-469...n=UUID('d33f1549-3c7f-4181-8375-2bfbe9c4f453'), target_head_revision=3, placement_epoch=1, attempts=1, receipt_id=None)
+settings = Settings(api_role='all', database_pool_size=5, performance_diagnostics=False, telemetry_token=None, telemetry_endpoint...er_reconciliation_scan_seconds=30.0, worker_lease_seconds=30, worker_retry_base_seconds=2, worker_retry_max_seconds=60)
+
+    @workflow("projection.process")
+    def process_claim(engine: Engine, claim: Claim, settings: Settings) -> bool:
+        try:
+            snapshot = read_snapshot(engine, claim)
+>           revision = complete_work(engine, claim, snapshot)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/search_platform/projection/worker.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/search_platform/projection/store.py:254: in complete_work
+    with worker_transaction(engine, claim.tenant_id) as connection:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:144: in __exit__
+    next(self.gen)
+src/search_platform/projection/store.py:80: in worker_transaction
+    with engine.begin() as connection:
+         ^^^^^^^^^^^^^^
+/usr/local/lib/python3.12/contextlib.py:144: in __exit__
+    next(self.gen)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3260: in begin
+    with conn.begin():
+         ^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/util.py:147: in __exit__
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/util.py:145: in __exit__
+    self.commit()
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2642: in commit
+    self._do_commit()
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2747: in _do_commit
+    self._connection_commit_impl()
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2718: in _connection_commit_impl
+    self.connection._commit_impl()
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1149: in _commit_impl
+    self._handle_dbapi_exception(e, None, None, None, None)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1147: in _commit_impl
+    self.engine.dialect.do_commit(self.connection)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:715: in do_commit
+    dbapi_connection.commit()
+.venv/lib/python3.12/site-packages/psycopg/connection.py:305: in commit
+    self.wait(self._commit_gen())
+src/search_platform/infrastructure/database.py:49: in wait
+    return super().wait(bounded(), interval=min(interval, 0.1))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/psycopg/connection.py:484: in wait
+    return waiting.wait(gen, self.pgconn.socket, interval=interval)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg_binary/_psycopg/waiting.pyx:241: in psycopg_binary._psycopg.wait_c
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def bounded() -> PQGen[Result]:
+        try:
+            state = next(gen)
+            while True:
+                ready = yield state
+                if monotonic() >= deadline:
+                    gen.close()
+                    self.close()
+>                   raise OperationalError("Database client wait deadline exceeded")
+E                   sqlalchemy.exc.OperationalError: (psycopg.OperationalError) Database client wait deadline exceeded
+E                   (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+src/search_platform/infrastructure/database.py:44: OperationalError
+
+During handling of the above exception, another exception occurred:
+
+self = <sqlalchemy.engine.base.Connection object at 0x7f2fc009a840>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7f2fc0330800>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7f2fc0089e20>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7f2fc00882f0>
+parameters = [{'delay': 2, 'code': 'PROJECTION_PROCESSING_FAILED', 'bucket': 0, 'tenant': 'acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', ...}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f2fc0086f90>
+query = "UPDATE platform.outbox SET state='retry_wait', next_attempt_at=clock_timestamp()+%(delay)s * interval '1 second',last...te='processing' AND worker_id=%(worker)s AND lease_token=%(token)s AND lease_until>clock_timestamp() RETURNING work_id"
+params = {'delay': 2, 'code': 'PROJECTION_PROCESSING_FAILED', 'bucket': 0, 'tenant': 'acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.QueryCanceled: canceling statement due to statement timeout
+E           CONTEXT:  while updating tuple (1,16) in relation "outbox_b0"
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: QueryCanceled
+
+The above exception was the direct cause of the following exception:
+
+indexing = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/search_test), 'runtime': Engine(postgresql+p...'tenants': ['acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', 'acceptance-ebaef35b-a3af-46b6-bd98-5e697bb8c7ce'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2fc013a8d0>
+
+    def test_indexed_exact_nested_facets_and_offer_sort(indexing, monkeypatch):
+        from test_rich_profile_search import rich
+    
+        f = indexing
+>       rich(f, monkeypatch)
+
+tests/test_kafka_integration.py:228: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_rich_profile_search.py:118: in rich
+    converge_item(f, UUID(target["generation_id"]))
+tests/test_capability_parity.py:82: in converge_item
+    assert process_claim(fixture["worker"], work, fixture["worker_settings"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/search_platform/infrastructure/tracing.py:126: in measured
+    return function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/search_platform/projection/worker.py:64: in process_claim
+    retry_work(
+src/search_platform/projection/store.py:382: in retry_work
+    result = connection.execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=test-postgres user=search_worker database=search_test) at 0x7f2fc0086f90>
+query = "UPDATE platform.outbox SET state='retry_wait', next_attempt_at=clock_timestamp()+%(delay)s * interval '1 second',last...te='processing' AND worker_id=%(worker)s AND lease_token=%(token)s AND lease_until>clock_timestamp() RETURNING work_id"
+params = {'delay': 2, 'code': 'PROJECTION_PROCESSING_FAILED', 'bucket': 0, 'tenant': 'acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', ...}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.OperationalError: (psycopg.errors.QueryCanceled) canceling statement due to statement timeout
+E           CONTEXT:  while updating tuple (1,16) in relation "outbox_b0"
+E           [SQL: UPDATE platform.outbox SET state='retry_wait', next_attempt_at=clock_timestamp()+%(delay)s * interval '1 second',last_error_code=%(code)s,last_error_at=clock_timestamp(),worker_id=NULL,lease_token=NULL,lease_until=NULL WHERE placement_bucket=%(bucket)s AND tenant_id=%(tenant)s AND work_id=%(work)s
+E               AND state='processing' AND worker_id=%(worker)s AND lease_token=%(token)s AND lease_until>clock_timestamp() RETURNING work_id]
+E           [parameters: {'delay': 2, 'code': 'PROJECTION_PROCESSING_FAILED', 'bucket': 0, 'tenant': 'acceptance-e464efbf-075b-4bba-9c30-5819dd03b3f2', 'work': UUID('171259e4-a8b1-469c-b2bb-9ef538b4e753'), 'worker': 'parity-projection', 'token': UUID('b9f37866-a441-4e3e-b368-79b97f7c33dc')}]
+E           (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: OperationalError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.projection.worker:worker.py:62 projection_retry work=171259e4-a8b1-469c-b2bb-9ef538b4e753 code=PROJECTION_PROCESSING_FAILED
+---------------------------- Captured log teardown -----------------------------
+WARNING  search_platform.infrastructure.opensearch:opensearch.py:195 engine_transport_failure method=DELETE resource=sp-title-v1-7fcdcb1af2bb4c7c9e559ceb99bb8e75 kind=ReadTimeout elapsed_seconds=5.009
+WARNING  test_indexing:test_indexing.py:190 fixture_delete_uncertain index=sp-title-v1-7fcdcb1af2bb4c7c9e559ceb99bb8e75 uuid=SvbiAbhNSAGArhPfb_jZ8w attempt=1
+WARNING  test_indexing:test_indexing.py:349 fixture_delete_pending index=sp-title-v1-7fcdcb1af2bb4c7c9e559ceb99bb8e75 readiness_pass=1
+WARNING  test_indexing:test_indexing.py:349 fixture_delete_pending index=sp-title-v1-7fcdcb1af2bb4c7c9e559ceb99bb8e75 readiness_pass=2
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_kafka_integration.py::test_indexed_exact_nested_facets_and_offer_sort
+1 failed, 49 passed, 3 skipped, 2 warnings in 141.60s (0:02:21)
+

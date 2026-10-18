@@ -13,6 +13,7 @@ from test_acceptance import body
 from search_platform.canonical_acceptance.service import accept_item
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import ItemCreate
+from search_platform.infrastructure.database import SCHEMA_REVISION
 from search_platform.infrastructure.local_provision import issue_token, provision
 from search_platform.reconciliation.store import request_items
 from search_platform.tenancy.authentication import verify_bearer
@@ -87,7 +88,7 @@ def test_legacy_failure_migration_preserves_history_and_quarantines(monkeypatch)
         with scratch.connect() as connection:
             assert (
                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-                == "0071"
+                == SCHEMA_REVISION
             )
         with worker.begin() as connection:
             connection.execute(

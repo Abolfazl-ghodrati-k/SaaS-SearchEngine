@@ -1,0 +1,72 @@
+..........................................F
+Failure captured immediately: tests/test_indexed_grouping.py::test_large_duplicate_groups_do_not_require_full_match_scans
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7227c85c3200>
+
+    def test_large_duplicate_groups_do_not_require_full_match_scans(monkeypatch):
+        sequence = ["one"] * 10000 + ["two"] * 10000 + ["three"] * 10000
+        adapter, body, calls, _ = engine_reader(monkeypatch, sequence)
+        hits = indexed._group_page(adapter, settings(), body, body, "tenant", 2, None, [])
+        assert [hit["group_key"] for hit in hits] == ["one", "two", "three"]
+        assert len(calls) == 3
+        assert sum(call["size"] for call in calls) == 9
+>       assert calls[-1]["query"]["bool"]["must_not"] == [{"terms": {"group_key": ["one", "two"]}}]
+E       AssertionError: assert [{'terms': {'...', 'three']}}] == [{'terms': {'...ne', 'two']}}]
+E         
+E         At index 0 diff: {'terms': {'group_key': ['one', 'two', 'three']}} != {'terms': {'group_key': ['one', 'two']}}
+E         Use -v to get more diff
+
+tests/test_indexed_grouping.py:123: AssertionError
+F
+Failure captured immediately: tests/test_indexed_grouping.py::test_group_exclusion_query_byte_limit_is_explicit
+def test_group_exclusion_query_byte_limit_is_explicit():
+        with pytest.raises(AcceptanceError) as failure:
+            indexed._group_budget(["k" * 256] * 100, settings(search_batch_bytes=65536))
+>       assert failure.value.code == "SEARCH_GROUP_LIMIT"
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'AcceptanceError' object has no attribute 'code'
+
+tests/test_indexed_grouping.py:129: AttributeError
+......                       [100%]
+=================================== FAILURES ===================================
+_________ test_large_duplicate_groups_do_not_require_full_match_scans __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7227c85c3200>
+
+    def test_large_duplicate_groups_do_not_require_full_match_scans(monkeypatch):
+        sequence = ["one"] * 10000 + ["two"] * 10000 + ["three"] * 10000
+        adapter, body, calls, _ = engine_reader(monkeypatch, sequence)
+        hits = indexed._group_page(adapter, settings(), body, body, "tenant", 2, None, [])
+        assert [hit["group_key"] for hit in hits] == ["one", "two", "three"]
+        assert len(calls) == 3
+        assert sum(call["size"] for call in calls) == 9
+>       assert calls[-1]["query"]["bool"]["must_not"] == [{"terms": {"group_key": ["one", "two"]}}]
+E       AssertionError: assert [{'terms': {'...', 'three']}}] == [{'terms': {'...ne', 'two']}}]
+E         
+E         At index 0 diff: {'terms': {'group_key': ['one', 'two', 'three']}} != {'terms': {'group_key': ['one', 'two']}}
+E         Use -v to get more diff
+
+tests/test_indexed_grouping.py:123: AssertionError
+______________ test_group_exclusion_query_byte_limit_is_explicit _______________
+
+    def test_group_exclusion_query_byte_limit_is_explicit():
+        with pytest.raises(AcceptanceError) as failure:
+            indexed._group_budget(["k" * 256] * 100, settings(search_batch_bytes=65536))
+>       assert failure.value.code == "SEARCH_GROUP_LIMIT"
+               ^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'AcceptanceError' object has no attribute 'code'
+
+tests/test_indexed_grouping.py:129: AttributeError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/babi/Documents/Codes/SaasSearchEngine/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /home/babi/Documents/Codes/SaasSearchEngine/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_indexed_grouping.py::test_large_duplicate_groups_do_not_require_full_match_scans
+FAILED tests/test_indexed_grouping.py::test_group_exclusion_query_byte_limit_is_explicit
+2 failed, 48 passed, 8 deselected, 2 warnings in 2.83s

@@ -81,6 +81,8 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     settings = Settings()
+    if settings.kafka_enabled:
+        raise SystemExit("Kafka mode uses events.worker for projection and fanout")
     trace_runtime = configure(settings, "projection")
     active.set(trace_runtime)
     engine = build_engine(settings)

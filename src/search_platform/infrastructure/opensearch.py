@@ -584,7 +584,7 @@ class OpenSearch:
             if (
                 winning < revision
                 or source.get("projection_revision") != winning
-                or source.get("incarnation") != document["incarnation"]
+                or (winning == revision and source.get("incarnation") != document["incarnation"])
                 or source.get("canonical_revision", 0) < document["canonical_revision"]
                 or (winning == revision and source != document)
             ):

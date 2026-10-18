@@ -76,6 +76,10 @@ def test_populated_downgrade_is_atomic_and_refuses_history_loss(monkeypatch, rev
                 assert send(f).status_code == 202
             elif revision == "0044":
                 assert post(f).status_code == 202
+                # Transport capture now requires every fanout intent to have
+                # canonical ownership. Preserve the downgrade-history assertion
+                # using a valid brand rather than an orphan privileged fixture.
+                assert send(f).status_code == 202
                 work = uuid4()
                 with isolated.begin() as c:
                     c.execute(

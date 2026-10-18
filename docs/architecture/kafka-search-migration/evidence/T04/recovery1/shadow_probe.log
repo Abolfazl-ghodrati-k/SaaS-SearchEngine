@@ -1,0 +1,210 @@
+ Container search-kafka-migration-tests-run-7b2743083705 Creating 
+ Container search-kafka-migration-tests-run-7b2743083705 Created 
+/app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+INFO:search_platform.audit:canonical_acceptance tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 source=source receipt=603e3021-ee4a-4bcb-9ddb-32e3a01b81bf duplicate=False request_id=febb5e6d-1fec-4cef-9c87-fdc08fd46cbb
+INFO:search_platform.requests:http_request request_id=febb5e6d-1fec-4cef-9c87-fdc08fd46cbb route=/v1/canonical/mutations method=POST status=202 duration_ms=261.721
+INFO:search_platform.audit:lexical_registry_published tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 registry=catalog-default revision=1 duplicate=False request_id=aed75834-30fa-4e44-9a5e-c0d2a595db4f
+INFO:search_platform.requests:http_request request_id=aed75834-30fa-4e44-9a5e-c0d2a595db4f route=/v1/lexical-registries/{registry_id}/revisions method=POST status=201 duration_ms=699.398
+INFO:search_platform.audit:lexical_registry_activation_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 registry=catalog-default revision=1 activation=activation-1 duplicate=False request_id=4a0b0dbb-9f2b-45a9-8832-694d74042283
+INFO:search_platform.requests:http_request request_id=4a0b0dbb-9f2b-45a9-8832-694d74042283 route=/v1/lexical-registries/{registry_id}/activation-intents method=POST status=201 duration_ms=37.480
+INFO:search_platform.audit:lexical_registry_compiled tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 registry=catalog-default revision=1 compilation=compilation-1 compiler=1.0 duplicate=False request_id=f56c91d4-4e76-482e-af92-6fd5df83d455
+INFO:search_platform.requests:http_request request_id=f56c91d4-4e76-482e-af92-6fd5df83d455 route=/v1/lexical-registries/{registry_id}/revisions/{revision}/compilations method=POST status=201 duration_ms=44.688
+INFO:search_platform.audit:serving_compatibility_created tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 analysis=serving-analysis-1 duplicate=False request_id=8a7db120-f3cc-415e-9e11-071101fe9b7b
+INFO:search_platform.requests:http_request request_id=8a7db120-f3cc-415e-9e11-071101fe9b7b route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/serving-compatibility-analyses method=POST status=201 duration_ms=419.202
+INFO:search_platform.audit:generation_plan_created tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=plan-1 analysis=serving-analysis-1 duplicate=False request_id=cde13e3d-5371-4e58-8071-73492337e84c
+INFO:search_platform.requests:http_request request_id=cde13e3d-5371-4e58-8071-73492337e84c route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans method=POST status=201 duration_ms=54.443
+INFO:search_platform.audit:generation_constructed tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=plan-1 generation=f06ee8c7-def5-4a56-b1b7-54b645e4a799 duplicate=False request_id=523f766c-df43-407a-9754-67cc16571b4a
+INFO:search_platform.requests:http_request request_id=523f766c-df43-407a-9754-67cc16571b4a route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation method=POST status=201 duration_ms=42.962
+INFO:search_platform.audit:compiled_index_construction_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=plan-1 generation=f06ee8c7-def5-4a56-b1b7-54b645e4a799 duplicate=False request_id=788714d1-88ff-44cc-97b5-3d7601fd0ae1
+INFO:search_platform.requests:http_request request_id=788714d1-88ff-44cc-97b5-3d7601fd0ae1 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=POST status=202 duration_ms=67.350
+INFO:search_platform.infrastructure.opensearch:engine_index_ack method=PUT resource=sp-title-v1-f06ee8c7def54a56b1b754b645e4a799 status=200 acknowledged=True elapsed_seconds=0.627
+INFO:search_platform.audit:generation_rebuild_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=plan-1 generation=f06ee8c7-def5-4a56-b1b7-54b645e4a799 baseline=sha256:f092e99cbb05dd8292444a4a5e8ce67c4715e8966505cab2e50444816e316251 duplicate=False request_id=c79ca3c3-782b-4825-bfc4-223019212a85
+INFO:search_platform.requests:http_request request_id=c79ca3c3-782b-4825-bfc4-223019212a85 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=POST status=202 duration_ms=87.071
+INFO:search_platform.audit:generation_catchup_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=plan-1 generation=f06ee8c7-def5-4a56-b1b7-54b645e4a799 target=sha256:06945d771c3fb64e1a2fba2c0e36c9dab07ee25af0a046ea5720bbd27497ee3c duplicate=False request_id=e1656def-e8f3-4259-a1dc-c60f792f850c
+INFO:search_platform.requests:http_request request_id=e1656def-e8f3-4259-a1dc-c60f792f850c route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up method=POST status=202 duration_ms=86.899
+INFO:search_platform.audit:generation_validation_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=plan-1 generation=f06ee8c7-def5-4a56-b1b7-54b645e4a799 validation=7e30b855-b64c-44ca-a583-823676772a85 observation=sha256:06945d771c3fb64e1a2fba2c0e36c9dab07ee25af0a046ea5720bbd27497ee3c classification=no_drift duplicate=False request_id=68be0e17-5cc9-485a-9697-77dbf612599a
+INFO:search_platform.requests:http_request request_id=68be0e17-5cc9-485a-9697-77dbf612599a route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=POST status=202 duration_ms=95.596
+INFO:search_platform.requests:http_request request_id=357ca3b3-0302-4d90-99d6-8d8d5c4bd830 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=52.858
+INFO:search_platform.requests:http_request request_id=a819f795-73d5-49ac-ab0f-016c4f9eeeda route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=42.442
+INFO:search_platform.requests:http_request request_id=0c5c258a-0393-45ae-9c64-4b97fc2ac2fb route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=57.831
+INFO:search_platform.requests:http_request request_id=2209c09e-1b9d-4a9e-9917-866b56ac4ff0 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=64.391
+INFO:search_platform.requests:http_request request_id=05b47f73-d343-44cc-a333-efa8dc5a6b1e route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=72.201
+INFO:search_platform.requests:http_request request_id=d2135da9-720b-47b0-8097-4627e1ace173 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=88.247
+INFO:search_platform.requests:http_request request_id=a3a50c06-97f4-4b79-851f-3dfbde8ffe5e route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=51.298
+INFO:search_platform.audit:generation_activation_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=plan-1 generation=f06ee8c7-def5-4a56-b1b7-54b645e4a799 activation=ed79f7dc-6edb-4663-8439-f68b277bb806 status=pending duplicate=False request_id=afd3ff06-0f82-4272-812b-50507ee7e263
+INFO:search_platform.requests:http_request request_id=afd3ff06-0f82-4272-812b-50507ee7e263 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/activation method=POST status=202 duration_ms=130.069
+INFO:search_platform.audit:serving_baseline_captured tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 baseline=shadow-probe-baseline duplicate=False request_id=1af21175-86dc-47aa-b4b5-f8b8f946ec9e
+INFO:search_platform.requests:http_request request_id=1af21175-86dc-47aa-b4b5-f8b8f946ec9e route=/v1/serving-baselines method=POST status=201 duration_ms=32.213
+INFO:search_platform.audit:lexical_registry_activation_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 registry=catalog-default revision=1 activation=shadow-probe-activation duplicate=False request_id=c9e6a502-e27f-48d7-b960-7e2a0c404988
+INFO:search_platform.requests:http_request request_id=c9e6a502-e27f-48d7-b960-7e2a0c404988 route=/v1/lexical-registries/{registry_id}/activation-intents method=POST status=201 duration_ms=23.798
+INFO:search_platform.audit:serving_compatibility_created tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 analysis=shadow-probe-analysis duplicate=False request_id=d3c799d1-c2c1-4722-864c-ac69c046adf5
+INFO:search_platform.requests:http_request request_id=d3c799d1-c2c1-4722-864c-ac69c046adf5 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/serving-compatibility-analyses method=POST status=201 duration_ms=60.056
+INFO:search_platform.audit:generation_plan_created tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=shadow-probe-plan analysis=shadow-probe-analysis duplicate=False request_id=b0350af4-0301-42e7-baf7-c8bbf8dd96b2
+INFO:search_platform.requests:http_request request_id=b0350af4-0301-42e7-baf7-c8bbf8dd96b2 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans method=POST status=201 duration_ms=49.403
+INFO:search_platform.audit:generation_constructed tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=shadow-probe-plan generation=4915510d-b212-4b3a-952e-7249a9ecb15a duplicate=False request_id=a380dc69-c349-442d-8679-41f7dc2bc980
+INFO:search_platform.requests:http_request request_id=a380dc69-c349-442d-8679-41f7dc2bc980 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation method=POST status=201 duration_ms=34.965
+INFO:search_platform.audit:compiled_index_construction_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=shadow-probe-plan generation=4915510d-b212-4b3a-952e-7249a9ecb15a duplicate=False request_id=6c1a197b-1869-4694-8632-a4f54f5af80f
+INFO:search_platform.requests:http_request request_id=6c1a197b-1869-4694-8632-a4f54f5af80f route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=POST status=202 duration_ms=41.178
+INFO:search_platform.requests:http_request request_id=c582b874-0bb8-413b-9f1b-a7cb743d82bb route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=GET status=200 duration_ms=52.000
+INFO:search_platform.infrastructure.opensearch:engine_index_ack method=PUT resource=sp-title-v1-4915510db2124b3a952e7249a9ecb15a status=200 acknowledged=True elapsed_seconds=0.452
+INFO:search_platform.requests:http_request request_id=ce1020cd-4250-4a77-8aec-7bd3cd303ea1 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/compiled-index method=GET status=200 duration_ms=41.762
+INFO:search_platform.audit:generation_rebuild_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=shadow-probe-plan generation=4915510d-b212-4b3a-952e-7249a9ecb15a baseline=sha256:f092e99cbb05dd8292444a4a5e8ce67c4715e8966505cab2e50444816e316251 duplicate=False request_id=288cc63b-aae8-469b-937d-5bc150940ff9
+INFO:search_platform.requests:http_request request_id=288cc63b-aae8-469b-937d-5bc150940ff9 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=POST status=202 duration_ms=82.911
+INFO:search_platform.audit:generation_rebuild_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=shadow-probe-plan generation=4915510d-b212-4b3a-952e-7249a9ecb15a baseline=sha256:f092e99cbb05dd8292444a4a5e8ce67c4715e8966505cab2e50444816e316251 duplicate=True request_id=79adb9fe-e1c3-4e6b-bb3e-faf588672ae6
+INFO:search_platform.requests:http_request request_id=79adb9fe-e1c3-4e6b-bb3e-faf588672ae6 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=POST status=200 duration_ms=50.957
+INFO:search_platform.requests:http_request request_id=b10caa84-bb5b-49c2-8881-283e5c44e8ae route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=GET status=200 duration_ms=34.324
+INFO:search_platform.requests:http_request request_id=cb563cac-3243-47de-8337-3490c79458c7 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=GET status=200 duration_ms=43.286
+INFO:search_platform.requests:http_request request_id=eb7c06d8-7687-43c3-ae26-07da4d626b7d route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/rebuild method=GET status=200 duration_ms=35.336
+INFO:search_platform.audit:generation_catchup_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=shadow-probe-plan generation=4915510d-b212-4b3a-952e-7249a9ecb15a target=sha256:06945d771c3fb64e1a2fba2c0e36c9dab07ee25af0a046ea5720bbd27497ee3c duplicate=False request_id=93ac902f-5acb-489a-8917-d7dc5d25e4be
+INFO:search_platform.requests:http_request request_id=93ac902f-5acb-489a-8917-d7dc5d25e4be route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up method=POST status=202 duration_ms=72.431
+INFO:search_platform.requests:http_request request_id=75710a53-12f9-4885-9315-7e76397d8110 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up method=GET status=200 duration_ms=48.451
+INFO:search_platform.requests:http_request request_id=fefa5d2c-9f78-481c-bfd6-47065f04669c route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up method=GET status=200 duration_ms=29.726
+INFO:search_platform.requests:http_request request_id=2cc1b797-e050-4efb-88cf-9cba80df03cc route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/catch-up method=GET status=200 duration_ms=38.467
+INFO:search_platform.audit:generation_validation_requested tenant=acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622 plan=shadow-probe-plan generation=4915510d-b212-4b3a-952e-7249a9ecb15a validation=28c729b8-7947-409d-a279-76ac0dcd26c9 observation=sha256:06945d771c3fb64e1a2fba2c0e36c9dab07ee25af0a046ea5720bbd27497ee3c classification=no_drift duplicate=False request_id=60079710-1e04-4380-a92d-3afca8df819d
+INFO:search_platform.requests:http_request request_id=60079710-1e04-4380-a92d-3afca8df819d route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=POST status=202 duration_ms=87.111
+INFO:search_platform.requests:http_request request_id=bffa720e-4aa6-4bab-a1b5-07ba7b84454c route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=54.782
+INFO:search_platform.requests:http_request request_id=822cc7f5-2cb1-4035-8e19-595d6a494827 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=30.489
+INFO:search_platform.requests:http_request request_id=6e1e0bae-82c2-40c0-99dd-caab3fa7ca29 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=48.700
+INFO:search_platform.requests:http_request request_id=a136b542-32b5-4558-9cb8-17dd1aeaac25 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=48.422
+INFO:search_platform.requests:http_request request_id=33a74a0d-73a2-4860-9ea7-1ab6f8af6753 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=39.852
+INFO:search_platform.requests:http_request request_id=263fd70e-31f2-4456-a10c-002883ffd87e route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=52.922
+INFO:search_platform.requests:http_request request_id=6440efb6-93ef-414e-ae7d-0ea972d9c836 route=/v1/lexical-registries/{registry_id}/activation-intents/{activation_id}/generation-plans/{plan_id}/generation/validation method=GET status=200 duration_ms=65.932
+INFO:search_platform.infrastructure.opensearch:engine_index_ack method=DELETE resource=sp-title-v1-4915510db2124b3a952e7249a9ecb15a status=200 acknowledged=True elapsed_seconds=0.136
+INFO:search_platform.infrastructure.opensearch:engine_index_ack method=DELETE resource=sp-title-v1-f06ee8c7def54a56b1b754b645e4a799 status=200 acknowledged=True elapsed_seconds=0.131
+Traceback (most recent call last):
+  File "/app/tests/test_indexing.py", line 34, in indexing
+    yield projection
+  File "/qualification/kafka/shadow_probe.py", line 128, in main
+    assert proof["converged"], proof
+           ~~~~~^^^^^^^^^^^^^
+AssertionError: {'tenant': 'acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622', 'generation': '4915510d-b212-4b3a-952e-7249a9ecb15a', 'physical_index': 'sp-title-v1-4915510db2124b3a952e7249a9ecb15a', 'counts': {'canonical_documents': 1, 'canonical_unpublished': 1, 'engine_content_or_version_mismatch': 1, 'engine_unpublished': 1, 'missing_engine_documents': 0}, 'engine_exact_total': 1, 'engine_streamed': 1, 'boundary_before': {'scope': 'e516b210a9eb92db786062b6aeb37e121c59e65065846f8fa5592638208d1a2b', 'dependencies': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'offer_sets': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'ordering': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'canonical': 'fc45c9917539669382f7bc22344e16f69b6a4c21f7ae6d48775035866a67b942', 'generation': '44e4dc536786826d0b1814b6fb1b479318cade60d60d4a9a70dd8cb587b7e7fd'}, 'boundary_after': {'scope': 'e516b210a9eb92db786062b6aeb37e121c59e65065846f8fa5592638208d1a2b', 'dependencies': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'offer_sets': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'ordering': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'canonical': 'fc45c9917539669382f7bc22344e16f69b6a4c21f7ae6d48775035866a67b942', 'generation': '44e4dc536786826d0b1814b6fb1b479318cade60d60d4a9a70dd8cb587b7e7fd'}, 'boundary_unchanged': True, 'examples': [{'kind': 'engine_content_or_version_mismatch', 'item': 'same-item'}], 'elapsed_seconds': 0.23329153399390634, 'converged': False}
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+  File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.ForeignKeyViolation: update or delete on table "generation_transition" violates foreign key constraint "serving_baseline_placement_bucket_tenant_id_generation_id__fkey" on table "serving_baseline"
+DETAIL:  Key (placement_bucket, tenant_id, generation_id, version, state)=(0, acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622, f06ee8c7-def5-4a56-b1b7-54b645e4a799, 3, active) is still referenced from table "serving_baseline".
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/tests/test_acceptance.py", line 83, in setup
+    yield {
+  File "/usr/local/lib/python3.12/contextlib.py", line 595, in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/app/tests/test_indexing.py", line 37, in indexing
+    cleanup_indexes(projection, adapter)
+  File "/app/tests/test_indexing.py", line 54, in cleanup_indexes
+    cleanup_generation_rows(projection)
+  File "/app/tests/test_indexing.py", line 103, in cleanup_generation_rows
+    connection.execute(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+  File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "generation_transition" violates foreign key constraint "serving_baseline_placement_bucket_tenant_id_generation_id__fkey" on table "serving_baseline"
+DETAIL:  Key (placement_bucket, tenant_id, generation_id, version, state)=(0, acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622, f06ee8c7-def5-4a56-b1b7-54b645e4a799, 3, active) is still referenced from table "serving_baseline".
+[SQL: DELETE FROM platform.generation_transition t
+              USING platform.search_generation g
+              WHERE (t.placement_bucket,t.tenant_id,t.generation_id)=
+                (g.placement_bucket,g.tenant_id,g.generation_id)
+                AND g.tenant_id IN (%(a)s,%(b)s) AND g.generation_plan_id IS NOT NULL]
+[parameters: {'a': 'acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622', 'b': 'acceptance-16955b98-40c1-44c2-bd83-5744ecabeb89'}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+  File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.ForeignKeyViolation: update or delete on table "generation_rebuild" violates foreign key constraint "generation_catchup_placement_bucket_tenant_id_generation_i_fkey" on table "generation_catchup_attempt"
+DETAIL:  Key (placement_bucket, tenant_id, generation_id)=(0, acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622, f06ee8c7-def5-4a56-b1b7-54b645e4a799) is still referenced from table "generation_catchup_attempt".
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/qualification/kafka/shadow_probe.py", line 148, in <module>
+    main()
+  File "/qualification/kafka/shadow_probe.py", line 101, in main
+    with ExitStack() as stack:
+         ^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 610, in __exit__
+    raise exc_details[1]
+  File "/usr/local/lib/python3.12/contextlib.py", line 595, in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/app/tests/test_acceptance.py", line 70, in setup
+    with ExitStack() as resources:
+         ^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 610, in __exit__
+    raise exc_details[1]
+  File "/usr/local/lib/python3.12/contextlib.py", line 595, in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 478, in _exit_wrapper
+    callback(*args, **kwds)
+  File "/app/tests/test_acceptance.py", line 101, in cleanup_tenants
+    connection.execute(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+  File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "generation_rebuild" violates foreign key constraint "generation_catchup_placement_bucket_tenant_id_generation_i_fkey" on table "generation_catchup_attempt"
+DETAIL:  Key (placement_bucket, tenant_id, generation_id)=(0, acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622, f06ee8c7-def5-4a56-b1b7-54b645e4a799) is still referenced from table "generation_catchup_attempt".
+[SQL: DELETE FROM platform.generation_rebuild
+              WHERE tenant_id IN (%(a)s,%(b)s)]
+[parameters: {'a': 'acceptance-f0a8dd80-f42d-4468-8cb5-a7f15baf9622', 'b': 'acceptance-16955b98-40c1-44c2-bd83-5744ecabeb89'}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+

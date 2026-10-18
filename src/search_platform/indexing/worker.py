@@ -225,7 +225,11 @@ def main() -> None:
                     for _ in range(settings.worker_index_batch_size):
                         if stop.is_set():
                             break
-                        work = claim_index(engine, tenant, worker, settings.worker_lease_seconds)
+                        work = (
+                            None
+                            if settings.kafka_enabled
+                            else claim_index(engine, tenant, worker, settings.worker_lease_seconds)
+                        )
                         if work is not None:
                             worked = True
                             process_index(engine, adapter, work)

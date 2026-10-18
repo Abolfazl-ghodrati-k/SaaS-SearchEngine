@@ -1,0 +1,61 @@
+ Container search-kafka-migration-tests-run-d4dbb1598eb1 Creating 
+ Container search-kafka-migration-tests-run-d4dbb1598eb1 Created 
+.......F
+Failure captured immediately: tests/test_kafka_retention.py::test_worker_cannot_forge_a_legacy_seed
+projection = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/retention_candidate_5b9efd70f1f44724a08731d9...'tenants': ['acceptance-92b1bf05-dfec-4b77-a690-c48cdb63662a', 'acceptance-6175f6fa-bbea-4803-a817-0bf1337d2c43'], ...}
+
+    def test_worker_cannot_forge_a_legacy_seed(projection):
+        f = projection
+        with legacy_capture(f):
+            assert post(f, body()).status_code == 202
+        with (
+>           pytest.raises(DBAPIError, match="KAFKA_REPLAY_SEED_OWNER_REQUIRED|permission denied"),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            worker_transaction(f["worker"], f["tenants"][0]) as c,
+        ):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'KAFKA_REPLAY_SEED_OWNER_REQUIRED|permission denied'
+E         Actual message: "(psycopg.errors.IndeterminateDatatype) could not determine data type of parameter $1\n[SQL: UPDATE platform.outbox SET kafka_replay_seed=jsonb_build_array(1,%(event)s,source_id,target_head_revision,incarnation,created_at,work_id,'durable_intent_creation_before_commit',created_at) WHERE tenant_id=%(t)s]\n[parameters: {'event': 'e47f8f20-8a1b-41e7-a8cb-91fe0cf94b4a', 't': 'acceptance-92b1bf05-dfec-4b77-a690-c48cdb63662a'}]\n(Background on this error at: https://sqlalche.me/e/20/f405)"
+
+tests/test_kafka_retention.py:293: AssertionError
+
+=================================== FAILURES ===================================
+____________________ test_worker_cannot_forge_a_legacy_seed ____________________
+
+projection = {'admin': Engine(postgresql+psycopg://search_admin:***@test-postgres:5432/retention_candidate_5b9efd70f1f44724a08731d9...'tenants': ['acceptance-92b1bf05-dfec-4b77-a690-c48cdb63662a', 'acceptance-6175f6fa-bbea-4803-a817-0bf1337d2c43'], ...}
+
+    def test_worker_cannot_forge_a_legacy_seed(projection):
+        f = projection
+        with legacy_capture(f):
+            assert post(f, body()).status_code == 202
+        with (
+>           pytest.raises(DBAPIError, match="KAFKA_REPLAY_SEED_OWNER_REQUIRED|permission denied"),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            worker_transaction(f["worker"], f["tenants"][0]) as c,
+        ):
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'KAFKA_REPLAY_SEED_OWNER_REQUIRED|permission denied'
+E         Actual message: "(psycopg.errors.IndeterminateDatatype) could not determine data type of parameter $1\n[SQL: UPDATE platform.outbox SET kafka_replay_seed=jsonb_build_array(1,%(event)s,source_id,target_head_revision,incarnation,created_at,work_id,'durable_intent_creation_before_commit',created_at) WHERE tenant_id=%(t)s]\n[parameters: {'event': 'e47f8f20-8a1b-41e7-a8cb-91fe0cf94b4a', 't': 'acceptance-92b1bf05-dfec-4b77-a690-c48cdb63662a'}]\n(Background on this error at: https://sqlalche.me/e/20/f405)"
+
+tests/test_kafka_retention.py:293: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_kafka_retention.py::test_worker_cannot_forge_a_legacy_seed
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 7 passed, 2 warnings in 29.35s
+Traceback (most recent call last):
+  File "/app/retention_run.py", line 20, in <module>
+    subprocess.run(
+  File "/usr/local/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['pytest', '-q', '-x', '-p', 'no:cacheprovider', 'tests/test_kafka_retention.py']' returned non-zero exit status 1.
+

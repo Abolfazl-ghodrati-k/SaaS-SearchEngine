@@ -1,0 +1,617 @@
+ Container search-kafka-migration-test-postgres-1 Running 
+ Container search-kafka-migration-test-opensearch-1 Running 
+ Container search-kafka-migration-test-migrate-1 Recreate 
+ Container search-kafka-migration-test-migrate-1 Recreated 
+ Container search-kafka-migration-test-postgres-1 Waiting 
+ Container search-kafka-migration-test-postgres-1 Healthy 
+ Container search-kafka-migration-test-migrate-1 Starting 
+ Container search-kafka-migration-test-migrate-1 Started 
+ Container search-kafka-migration-test-migrate-1 Waiting 
+ Container search-kafka-migration-test-opensearch-1 Waiting 
+ Container search-kafka-migration-test-opensearch-1 Healthy 
+ Container search-kafka-migration-test-migrate-1 Exited 
+ Container search-kafka-migration-tests-run-ebb3aedfad84 Creating 
+ Container search-kafka-migration-tests-run-ebb3aedfad84 Created 
+336 files already formatted
+All checks passed!
+Success: no issues found in 138 source files
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 24%]
+........................................................................ [ 30%]
+........................................................................ [ 36%]
+........................................................................ [ 42%]
+........................................................................ [ 48%]
+.............................s.......................................... [ 54%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 72%]
+.......................................................................F [ 78%]
+
+Failure captured immediately: tests/test_rich_migration_history.py::test_populated_downgrade_is_atomic_and_refuses_history_loss[0044-Retain catalog projection evidence]
+self = <sqlalchemy.engine.base.Connection object at 0x7fbe84b876b0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7fbe85530590>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7fbe84bee420>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7fbe855a2ea0>
+parameters = [{'t': 'acceptance-f653c978-4cf9-4f42-971e-5d758a60a37b', 'w': UUID('6a6cd186-0ec4-4716-9892-a45aee1fd381')}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7fbe777a4c50>
+query = "INSERT INTO platform.catalog_fanout\n                      (tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n                      VALUES(%(t)s,'source',%(w)s,%(w)s,'brand','brand')"
+params = {'t': 'acceptance-f653c978-4cf9-4f42-971e-5d758a60a37b', 'w': UUID('6a6cd186-0ec4-4716-9892-a45aee1fd381')}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.RaiseException: Kafka intent has no canonical ownership
+E           CONTEXT:  PL/pgSQL function capture_kafka_intent() line 61 at RAISE
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: RaiseException
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fbe85530050>
+revision = '0044', reason = 'Retain catalog projection evidence'
+
+    @pytest.mark.parametrize(
+        "revision,reason",
+        [
+            ("0042", "Atomic snapshot authority history"),
+            ("0043", "Rich catalog incarnations"),
+            ("0044", "Retain catalog projection evidence"),
+            ("0045", "Retain import and offer-set evidence"),
+            ("0049", "Retain native source version floors"),
+            ("0051", "Retain native catalog domain floors"),
+            ("0053", "Retain restricted traffic policy"),
+            ("0055", "Retain independent source scope history"),
+            ("0056", "Retain offer fulfillment history"),
+            ("0057", "Retain active search leases or operator admission policy"),
+            ("0068", "Retain live long-lived snapshots or operator lifetime policy"),
+        ],
+    )
+    def test_populated_downgrade_is_atomic_and_refuses_history_loss(monkeypatch, revision, reason):
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        application_url = make_url(os.environ["DATABASE_URL"])
+        name = "rich_migration_" + uuid4().hex
+        isolated = create_engine(admin.url.set(database=name))
+        config = Config("alembic.ini")
+        config.set_main_option("path_separator", "os")
+        try:
+            with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+                c.execute(text(f'CREATE DATABASE "{name}"'))
+            for variable in ("DATABASE_URL", "TEST_ADMIN_URL", "TEST_WORKER_URL"):
+                url = make_url(os.environ[variable]).set(database=name)
+                monkeypatch.setenv(variable, url.render_as_string(hide_password=False))
+            monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
+            command.upgrade(config, "head")
+            app_url = application_url.set(database=name)
+            monkeypatch.setenv("DATABASE_URL", app_url.render_as_string(hide_password=False))
+            with ExitStack() as stack:
+                f = stack.enter_context(contextmanager(setup.__wrapped__)())
+                from test_snapshot import snapshot_setup
+    
+                stack.enter_context(contextmanager(snapshot_setup.__wrapped__)(f))
+                tenant = f["tenants"][0]
+                if revision == "0068":
+                    from search_platform.search.exact_snapshot import reserve
+                    from search_platform.tenancy.authentication import verify_bearer
+    
+                    configured = f["settings"].model_copy(
+                        update={"search_snapshot_bytes": 2097152, "search_cursor_seconds": 600}
+                    )
+                    own = verify_bearer("Bearer " + f["tokens"][0], configured)
+                    reserve(f["runtime"], configured, own, "a" * 64)
+                elif revision == "0042":
+                    ready(f, [])
+                    assert commit(f).status_code == 200
+                elif revision == "0043":
+                    assert send(f).status_code == 202
+                elif revision == "0044":
+                    assert post(f).status_code == 202
+                    work = uuid4()
+                    with isolated.begin() as c:
+>                       c.execute(
+                            text("""INSERT INTO platform.catalog_fanout
+                          (tenant_id,source_id,work_id,root_work,entity_type,entity_id)
+                          VALUES(:t,'source',:w,:w,'brand','brand')"""),
+                            {"t": tenant, "w": work},
+                        )
+
+tests/test_rich_migration_history.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7fbe777a4c50>
+query = "INSERT INTO platform.catalog_fanout\n                      (tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n                      VALUES(%(t)s,'source',%(w)s,%(w)s,'brand','brand')"
+params = {'t': 'acceptance-f653c978-4cf9-4f42-971e-5d758a60a37b', 'w': UUID('6a6cd186-0ec4-4716-9892-a45aee1fd381')}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.RaiseException) Kafka intent has no canonical ownership
+E           CONTEXT:  PL/pgSQL function capture_kafka_intent() line 61 at RAISE
+E           [SQL: INSERT INTO platform.catalog_fanout
+E                                 (tenant_id,source_id,work_id,root_work,entity_type,entity_id)
+E                                 VALUES(%(t)s,'source',%(w)s,%(w)s,'brand','brand')]
+E           [parameters: {'t': 'acceptance-f653c978-4cf9-4f42-971e-5d758a60a37b', 'w': UUID('6a6cd186-0ec4-4716-9892-a45aee1fd381')}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+........................................................................ [ 96%]
+.........................................                                [100%]
+=================================== FAILURES ===================================
+_ test_populated_downgrade_is_atomic_and_refuses_history_loss[0044-Retain catalog projection evidence] _
+
+self = <sqlalchemy.engine.base.Connection object at 0x7fbe84b876b0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x7fbe85530590>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x7fbe84bee420>
+statement = <sqlalchemy.dialects.postgresql.psycopg.PGCompiler_psycopg object at 0x7fbe855a2ea0>
+parameters = [{'t': 'acceptance-f653c978-4cf9-4f42-971e-5d758a60a37b', 'w': UUID('6a6cd186-0ec4-4716-9892-a45aee1fd381')}]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7fbe777a4c50>
+query = "INSERT INTO platform.catalog_fanout\n                      (tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n                      VALUES(%(t)s,'source',%(w)s,%(w)s,'brand','brand')"
+params = {'t': 'acceptance-f653c978-4cf9-4f42-971e-5d758a60a37b', 'w': UUID('6a6cd186-0ec4-4716-9892-a45aee1fd381')}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.RaiseException: Kafka intent has no canonical ownership
+E           CONTEXT:  PL/pgSQL function capture_kafka_intent() line 61 at RAISE
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: RaiseException
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fbe85530050>
+revision = '0044', reason = 'Retain catalog projection evidence'
+
+    @pytest.mark.parametrize(
+        "revision,reason",
+        [
+            ("0042", "Atomic snapshot authority history"),
+            ("0043", "Rich catalog incarnations"),
+            ("0044", "Retain catalog projection evidence"),
+            ("0045", "Retain import and offer-set evidence"),
+            ("0049", "Retain native source version floors"),
+            ("0051", "Retain native catalog domain floors"),
+            ("0053", "Retain restricted traffic policy"),
+            ("0055", "Retain independent source scope history"),
+            ("0056", "Retain offer fulfillment history"),
+            ("0057", "Retain active search leases or operator admission policy"),
+            ("0068", "Retain live long-lived snapshots or operator lifetime policy"),
+        ],
+    )
+    def test_populated_downgrade_is_atomic_and_refuses_history_loss(monkeypatch, revision, reason):
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        application_url = make_url(os.environ["DATABASE_URL"])
+        name = "rich_migration_" + uuid4().hex
+        isolated = create_engine(admin.url.set(database=name))
+        config = Config("alembic.ini")
+        config.set_main_option("path_separator", "os")
+        try:
+            with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+                c.execute(text(f'CREATE DATABASE "{name}"'))
+            for variable in ("DATABASE_URL", "TEST_ADMIN_URL", "TEST_WORKER_URL"):
+                url = make_url(os.environ[variable]).set(database=name)
+                monkeypatch.setenv(variable, url.render_as_string(hide_password=False))
+            monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
+            command.upgrade(config, "head")
+            app_url = application_url.set(database=name)
+            monkeypatch.setenv("DATABASE_URL", app_url.render_as_string(hide_password=False))
+            with ExitStack() as stack:
+                f = stack.enter_context(contextmanager(setup.__wrapped__)())
+                from test_snapshot import snapshot_setup
+    
+                stack.enter_context(contextmanager(snapshot_setup.__wrapped__)(f))
+                tenant = f["tenants"][0]
+                if revision == "0068":
+                    from search_platform.search.exact_snapshot import reserve
+                    from search_platform.tenancy.authentication import verify_bearer
+    
+                    configured = f["settings"].model_copy(
+                        update={"search_snapshot_bytes": 2097152, "search_cursor_seconds": 600}
+                    )
+                    own = verify_bearer("Bearer " + f["tokens"][0], configured)
+                    reserve(f["runtime"], configured, own, "a" * 64)
+                elif revision == "0042":
+                    ready(f, [])
+                    assert commit(f).status_code == 200
+                elif revision == "0043":
+                    assert send(f).status_code == 202
+                elif revision == "0044":
+                    assert post(f).status_code == 202
+                    work = uuid4()
+                    with isolated.begin() as c:
+>                       c.execute(
+                            text("""INSERT INTO platform.catalog_fanout
+                          (tenant_id,source_id,work_id,root_work,entity_type,entity_id)
+                          VALUES(:t,'source',:w,:w,'brand','brand')"""),
+                            {"t": tenant, "w": work},
+                        )
+
+tests/test_rich_migration_history.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [BAD] at 0x7fbe777a4c50>
+query = "INSERT INTO platform.catalog_fanout\n                      (tenant_id,source_id,work_id,root_work,entity_type,entity_id)\n                      VALUES(%(t)s,'source',%(w)s,%(w)s,'brand','brand')"
+params = {'t': 'acceptance-f653c978-4cf9-4f42-971e-5d758a60a37b', 'w': UUID('6a6cd186-0ec4-4716-9892-a45aee1fd381')}
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.ProgrammingError: (psycopg.errors.RaiseException) Kafka intent has no canonical ownership
+E           CONTEXT:  PL/pgSQL function capture_kafka_intent() line 61 at RAISE
+E           [SQL: INSERT INTO platform.catalog_fanout
+E                                 (tenant_id,source_id,work_id,root_work,entity_type,entity_id)
+E                                 VALUES(%(t)s,'source',%(w)s,%(w)s,'brand','brand')]
+E           [parameters: {'t': 'acceptance-f653c978-4cf9-4f42-971e-5d758a60a37b', 'w': UUID('6a6cd186-0ec4-4716-9892-a45aee1fd381')}]
+E           (Background on this error at: https://sqlalche.me/e/20/f405)
+
+.venv/lib/python3.12/site-packages/psycopg/cursor.py:117: ProgrammingError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_rich_migration_history.py::test_populated_downgrade_is_atomic_and_refuses_history_loss[0044-Retain catalog projection evidence]
+1 failed, 1191 passed, 1 skipped, 2 warnings in 2692.84s (0:44:52)
+

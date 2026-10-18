@@ -14,11 +14,11 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.pool import QueuePool
 
 from search_platform.configuration.settings import Settings
-from search_platform.infrastructure.performance import current, record, sql_category
+from search_platform.infrastructure.performance import current, record, sql_category, timed
 from search_platform.infrastructure.tracing import active
 from search_platform.tenancy.context import TenantContext
 
-SCHEMA_REVISION = "0071"
+SCHEMA_REVISION = "0081"
 Result = TypeVar("Result")
 
 
@@ -30,6 +30,7 @@ class DeadlineConnection(DriverConnection[Any]):
     work; commit response loss still uses ordinary immutable event-id retry.
     """
 
+    @timed("dbapi_wait")
     def wait(self, gen: PQGen[Result], interval: float = 0.1) -> Result:
         deadline = monotonic() + 5.5
 
@@ -47,6 +48,14 @@ class DeadlineConnection(DriverConnection[Any]):
                 return cast(Result, completed.value)
 
         return super().wait(bounded(), interval=min(interval, 0.1))
+
+    @timed("dbapi_commit")
+    def commit(self) -> None:
+        super().commit()
+
+    @timed("dbapi_rollback")
+    def rollback(self) -> None:
+        super().rollback()
 
 
 def build_engine(settings: Settings) -> Engine:

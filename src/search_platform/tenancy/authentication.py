@@ -92,54 +92,62 @@ def authenticated_transaction(
     else:
         transaction = _engine_transaction(engine)
     started = perf_counter()
-    with transaction as connection:
-        record("pool_checkout" if isinstance(engine, Engine) else "transaction_begin", started)
-        parameters = {
-            "tenant": context.tenant_id,
-            "source": context.source_id,
-            "principal": claims.sub,
-            "credential": claims.credential_version,
-        }
-        if compact:
-            valid = connection.execute(
-                text(
-                    "SELECT platform.authenticate_source_context(:tenant,:source,:principal,:credential)"
-                ),
-                parameters,
-            ).scalar_one()
-        else:
-            connection.execute(
-                text(
-                    "SELECT set_config('app.tenant_id', :tenant, true), "
-                    "set_config('app.source_id', :source, true), "
-                    "set_config('app.principal_id', :principal, true), "
-                    "set_config('app.credential_version', CAST(:credential AS text), true)"
-                ),
-                parameters,
-            )
-            source = (
+    finish_started = None
+    try:
+        with transaction as connection:
+            record("pool_checkout" if isinstance(engine, Engine) else "transaction_begin", started)
+            parameters = {
+                "tenant": context.tenant_id,
+                "source": context.source_id,
+                "principal": claims.sub,
+                "credential": claims.credential_version,
+            }
+            if compact:
+                valid = connection.execute(
+                    text(
+                        "SELECT platform.authenticate_source_context(:tenant,:source,:principal,:credential)"
+                    ),
+                    parameters,
+                ).scalar_one()
+            else:
                 connection.execute(
                     text(
-                        "SELECT principal_id,active,credential_version FROM platform.source_registration "
-                        "WHERE tenant_id=:tenant AND source_id=:source"
+                        "SELECT set_config('app.tenant_id', :tenant, true), "
+                        "set_config('app.source_id', :source, true), "
+                        "set_config('app.principal_id', :principal, true), "
+                        "set_config('app.credential_version', CAST(:credential AS text), true)"
                     ),
                     parameters,
                 )
-                .mappings()
-                .one_or_none()
-            )
-            valid = (
-                source is not None
-                and source["active"]
-                and source["principal_id"] == claims.sub
-                and source["credential_version"] == claims.credential_version
-            )
-        if not valid:
-            raise AcceptanceError(
-                401, "AUTHENTICATION_FAILED", "Valid bearer credentials required."
-            )
-        transaction_started = perf_counter()
-        try:
-            yield connection, context
-        finally:
-            record("transaction_body", transaction_started)
+                source = (
+                    connection.execute(
+                        text(
+                            "SELECT principal_id,active,credential_version FROM platform.source_registration "
+                            "WHERE tenant_id=:tenant AND source_id=:source"
+                        ),
+                        parameters,
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                valid = (
+                    source is not None
+                    and source["active"]
+                    and source["principal_id"] == claims.sub
+                    and source["credential_version"] == claims.credential_version
+                )
+            if not valid:
+                raise AcceptanceError(
+                    401, "AUTHENTICATION_FAILED", "Valid bearer credentials required."
+                )
+            transaction_started = perf_counter()
+            try:
+                yield connection, context
+            finally:
+                record("transaction_body", transaction_started)
+                finish_started = perf_counter()
+    finally:
+        if finish_started is not None:
+            # Includes transaction completion and pool return, which cursor SQL
+            # hooks cannot observe. Never reports this wait as query execution.
+            record("transaction_finish", finish_started)

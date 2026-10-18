@@ -116,7 +116,12 @@ def record_transition(
 
 
 def claim_work(
-    engine: Engine, tenant: str, worker_id: str, lease_seconds: int = 30
+    engine: Engine,
+    tenant: str,
+    worker_id: str,
+    lease_seconds: int = 30,
+    *,
+    work_id: UUID | None = None,
 ) -> Claim | None:
     if not 1 <= lease_seconds <= 300 or not worker_id or len(worker_id) > 128:
         raise ValueError("Invalid claim parameters")
@@ -125,7 +130,7 @@ def claim_work(
             connection.execute(
                 text("""WITH candidate AS (
             SELECT o.placement_bucket,o.tenant_id,o.work_id FROM platform.outbox o
-            WHERE o.tenant_id=:tenant
+            WHERE o.tenant_id=:tenant AND (CAST(:specific_work AS uuid) IS NULL OR o.work_id=:specific_work)
               AND o.placement_bucket=(SELECT placement_bucket FROM platform.tenant WHERE tenant_id=:tenant)
               AND o.state IN ('pending','retry_wait','processing')
               AND ((o.state IN ('pending','retry_wait') AND o.next_attempt_at<=clock_timestamp())
@@ -136,7 +141,13 @@ def claim_work(
           FROM candidate c
           WHERE o.placement_bucket=c.placement_bucket AND o.tenant_id=c.tenant_id AND o.work_id=c.work_id
           RETURNING o.*"""),
-                {"tenant": tenant, "worker": worker_id, "token": uuid4(), "lease": lease_seconds},
+                {
+                    "tenant": tenant,
+                    "worker": worker_id,
+                    "token": uuid4(),
+                    "lease": lease_seconds,
+                    "specific_work": work_id,
+                },
             )
             .mappings()
             .one_or_none()
@@ -336,6 +347,10 @@ def complete_work(
                 ),
                 params,
             )
+        connection.execute(
+            text("SELECT set_config('app.projection_work_id', :work, true)"),
+            {"work": str(claim.work_id)},
+        )
         enqueue(connection, claim.tenant_id, claim.item_id)
         if checkpoint:
             checkpoint("materialized")

@@ -33,7 +33,18 @@ def close_search_cursor(
 ) -> Response:
     if request.query_params:
         raise AcceptanceError(400, "INVALID_SEARCH_REQUEST", "Cursor belongs in the body.")
-    release_cursor(request.app.state.engine, request.app.state.settings, claims, body.cursor)
+    if body.cursor.startswith("v3."):
+        from search_platform.search.indexed import release
+
+        release(
+            request.app.state.engine,
+            request.app.state.search_engine,
+            request.app.state.settings,
+            claims,
+            body.cursor,
+        )
+    else:
+        release_cursor(request.app.state.engine, request.app.state.settings, claims, body.cursor)
     return Response(status_code=204)
 
 
@@ -50,6 +61,12 @@ def profile_search(
         )
     result = None
     engine, settings = request.app.state.engine, request.app.state.settings
+    if (settings.search_indexed_enabled and body.cursor is None) or (
+        body.cursor is not None and body.cursor.startswith("v3.")
+    ):
+        from search_platform.search.indexed import run
+
+        return run(engine, request.app.state.search_engine, settings, claims, body)
     try:
         with (
             execution_deadline(settings.search_execution_seconds)
@@ -93,5 +110,15 @@ def lexical_search(
 ) -> SearchResponse:
     if set(request.query_params) != {"q"} or len(request.query_params.getlist("q")) != 1:
         raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Only one q parameter is supported.")
+    if request.app.state.settings.search_indexed_enabled:
+        from search_platform.search.indexed import lexical
+
+        return lexical(
+            request.app.state.engine,
+            request.app.state.search_engine,
+            request.app.state.settings,
+            claims,
+            q,
+        )
     with budget(request.app.state.engine, claims) as connection:
         return search(connection, request.app.state.search_engine, claims, q)

@@ -362,8 +362,21 @@ def evaluate(engine: Engine, adapter: OpenSearch, work: dict[str, Any]) -> bool:
                     observed,
                     {"error": "IMPOSSIBLE_FUTURE_REVISION"},
                 )
+            # Catalog references/offer/inventory content can change without an
+            # item head change. Reconstruct only in this bounded background job
+            # so a lost fanout cannot be mistaken for healthy convergence.
+            from search_platform.catalog.projection import assemble
+
+            expected_catalog = (
+                assemble(connection, canonical) if canonical["lifecycle"] != "tombstoned" else None
+            )
+            dependency_drift = materialization is not None and canonical_json(
+                materialization["document"].get("catalog") or None
+            ) != canonical_json(expected_catalog or None)
+            observed["catalog_dependencies_current"] = not dependency_drift
             if (
                 materialization is None
+                or dependency_drift
                 or materialization["incarnation"] != canonical["incarnation"]
                 or materialization["source_head_revision"] != canonical["head_revision"]
                 or materialization["document"].get("lifecycle") != canonical["lifecycle"]
