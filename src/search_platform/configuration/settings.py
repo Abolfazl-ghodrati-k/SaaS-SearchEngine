@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     api_role: Literal["all", "search", "ingestion", "control"] = "all"
     database_pool_size: int = Field(default=5, ge=1, le=10)
     performance_diagnostics: bool = False
+    search_slow_request_ms: float = Field(default=0, ge=0, le=30000)
     telemetry_token: SecretStr | None = Field(default=None, min_length=32)
     telemetry_endpoint: str | None = Field(default=None, max_length=2048)
     telemetry_export_token: SecretStr | None = Field(default=None, min_length=32)

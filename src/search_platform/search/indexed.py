@@ -13,10 +13,15 @@ from contextlib import contextmanager
 from datetime import timedelta
 from typing import Any
 
+from pydantic import TypeAdapter, ValidationError
 from pydantic_core import from_json
 from sqlalchemy import Engine, text
 
 from search_platform.configuration import compiled_index_construction
+from search_platform.configuration.lexical_registry_compilation_store import (
+    _response,
+    verify_registry_row,
+)
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.profile_search import (
@@ -80,43 +85,73 @@ def _budget(engine: Engine, claims: Claims) -> Iterator[dict[str, Any]]:
                 pass
 
 
-def _authority(connection: Any, claims: Claims) -> tuple[dict[str, Any], list[str]]:
-    generation = (
+def _control(
+    connection: Any, claims: Claims, *, metadata: bool = False
+) -> tuple[dict[str, Any] | None, list[str], Any, bool | None]:
+    # Authentication has already established SET LOCAL context in a separate
+    # statement. One RLS-governed snapshot reads mutable authority at each of
+    # the two temporal boundaries; no GUC-setting CTE or authority cache.
+    artifact_columns = (
+        ", to_jsonb(p) AS plan_row, to_jsonb(c) AS compilation_row, to_jsonb(r) AS registry_row"
+        if metadata
+        else ""
+    )
+    artifact_joins = (
+        """LEFT JOIN platform.generation_plan p
+          ON p.tenant_id=g.tenant_id AND p.plan_id=g.generation_plan_id
+          LEFT JOIN platform.lexical_registry_compilation c
+          ON c.tenant_id=g.tenant_id AND c.compilation_id=g.compilation_id
+          LEFT JOIN platform.lexical_registry_revision r
+          ON r.tenant_id=c.tenant_id AND r.registry_id=c.registry_id
+          AND r.revision=c.registry_revision AND r.semantic_digest=c.registry_semantic_digest"""
+        if metadata
+        else ""
+    )
+    row = (
         connection.execute(
             text(
-                "SELECT * FROM platform.search_generation WHERE tenant_id=:tenant AND state='active'"
+                """SELECT g.*, security.suppressed_items, policy.admitted,
+          clock_timestamp() AS authority_now"""
+                + artifact_columns
+                + """
+
+          FROM (SELECT 1) anchor
+          LEFT JOIN platform.search_generation g
+            ON g.tenant_id=:tenant AND g.state='active'
+          LEFT JOIN platform.indexed_search_security security ON security.tenant_id=:tenant
+          LEFT JOIN platform.source_search_policy policy
+            ON policy.tenant_id=:tenant AND policy.source_id=:source """
+                + artifact_joins
             ),
-            {"tenant": claims.tenant_id},
+            {"tenant": claims.tenant_id, "source": claims.source_id},
         )
         .mappings()
-        .one_or_none()
+        .one()
     )
+    generation = dict(row) if row["generation_id"] is not None else None
+    return (
+        generation,
+        sorted(set(row["suppressed_items"] or [])),
+        row["authority_now"],
+        row["admitted"],
+    )
+
+
+def _authority(
+    connection: Any, claims: Claims, *, metadata: bool = False
+) -> tuple[dict[str, Any], list[str]]:
+    generation, suppressed, _, admitted = _control(connection, claims, metadata=metadata)
     if generation is None or generation["generation_plan_id"] is None:
         raise AcceptanceError(
             409, "COMPILED_PROFILE_REQUIRED", "A managed compiled serving generation is required."
         )
     if generation["physical_index"] != index_name(generation["generation_id"]):
         raise EngineFailure("ENGINE_GENERATION_IDENTITY_INVALID")
-    suppressed = (
-        connection.execute(
-            text(
-                "SELECT suppressed_items FROM platform.indexed_search_security WHERE tenant_id=:tenant"
-            ),
-            {"tenant": claims.tenant_id},
-        ).scalar_one_or_none()
-        or []
-    )
-    admitted = connection.execute(
-        text(
-            "SELECT admitted FROM platform.source_search_policy WHERE tenant_id=:tenant AND source_id=:source"
-        ),
-        {"tenant": claims.tenant_id, "source": claims.source_id},
-    ).scalar_one_or_none()
-    if admitted is False:
+    if generation["admitted"] is False:
         raise AcceptanceError(
             403, "TRAFFIC_NOT_ADMITTED", "This source is outside the admitted serving rollout."
         )
-    return dict(generation), sorted(set(suppressed))
+    return generation, suppressed
 
 
 def _binding(generation: dict[str, Any]) -> tuple[Any, ...]:
@@ -285,6 +320,66 @@ def _facets(
     return facets, metadata
 
 
+# The durable object contains only the bounded public facet response, not hits
+# or the catalog. Its enclosing immutable session supplies all authority,
+# fingerprint, PIT and expiry bindings. Legacy/oversize sessions recompute.
+_FACET_VALUES = TypeAdapter(dict[str, list[FacetBucket]])
+_FACET_METADATA = TypeAdapter(dict[str, FacetMetadata])
+
+
+def _facet_snapshot(
+    facets: dict[str, list[FacetBucket]],
+    metadata: dict[str, FacetMetadata],
+    settings: Settings,
+) -> dict[str, Any] | None:
+    if not facets:
+        return None
+    limit = min(65536, settings.search_aggregate_bytes) // 2
+    # Reject before model_dump/JSON allocation. Six bytes per code point bounds
+    # JSON escapes and UTF-8; constants cover both keys and fixed metadata.
+    # Oversize public responses still work, but do not allocate a cache copy.
+    estimated = 64
+    for name, buckets in facets.items():
+        estimated += 12 * len(name) + 256
+        for bucket in buckets:
+            estimated += 6 * len(bucket.value) + len(str(bucket.count)) + 32
+            if estimated > limit:
+                return None
+        if estimated > limit:
+            return None
+    value = {
+        "values": {
+            name: [bucket.model_dump() for bucket in buckets] for name, buckets in facets.items()
+        },
+        "metadata": {name: entry.model_dump() for name, entry in metadata.items()},
+    }
+    # Conservative room for PostgreSQL jsonb's whitespace representation.
+    if len(canonical_json(value).encode()) * 2 > min(65536, settings.search_aggregate_bytes):
+        return None
+    return value
+
+
+def _restore_facets(
+    value: Any, request: ProfileSearchRequest, settings: Settings
+) -> tuple[dict[str, list[FacetBucket]], dict[str, FacetMetadata]]:
+    try:
+        if not isinstance(value, dict) or set(value) != {"values", "metadata"}:
+            raise ValueError
+        if len(canonical_json(value).encode()) * 2 > min(65536, settings.search_aggregate_bytes):
+            raise ValueError
+        facets = _FACET_VALUES.validate_python(value["values"], strict=True)
+        metadata = _FACET_METADATA.validate_python(value["metadata"], strict=True)
+        if set(facets) != set(request.facets) or set(metadata) != set(request.facets):
+            raise ValueError
+        if any(bucket.count < 0 for buckets in facets.values() for bucket in buckets):
+            raise ValueError
+        if any(entry.scope != "indexed_pit_matches" for entry in metadata.values()):
+            raise ValueError
+        return facets, metadata
+    except (ValueError, TypeError, ValidationError) as exc:
+        raise EngineFailure("ENGINE_CURSOR_FACETS_INVALID") from exc
+
+
 def _group_budget(groups: list[str], settings: Settings) -> None:
     # These are indexed group keys, never product proofs or full result payloads.
     if len(groups) > 100000 or sum(len(key.encode()) + 8 for key in groups) > min(
@@ -432,39 +527,6 @@ def _group_page(
     raise EngineFailure("ENGINE_GROUP_PAGE_INCOMPLETE")
 
 
-def _store_groups(
-    connection: Any, claims: Claims, token_hash: str, page: int, hits: list[dict[str, Any]]
-) -> None:
-    expected = [hit["group_key"] for hit in hits]
-    parameters = [
-        {
-            "tenant": claims.tenant_id,
-            "source": claims.source_id,
-            "token": token_hash,
-            "page": page,
-            "slot": slot,
-            "group": key,
-        }
-        for slot, key in enumerate(expected)
-    ]
-    connection.execute(
-        text("""INSERT INTO platform.indexed_search_group
-      (tenant_id,source_id,token_hash,page,slot,group_key)
-      VALUES(:tenant,:source,:token,:page,:slot,:group) ON CONFLICT DO NOTHING"""),
-        parameters,
-    )
-    actual = list(
-        connection.execute(
-            text(
-                "SELECT group_key FROM platform.indexed_search_group WHERE token_hash=:token AND page=:page ORDER BY slot"
-            ),
-            {"token": token_hash, "page": page},
-        ).scalars()
-    )
-    if actual != expected:
-        raise EngineFailure("ENGINE_GROUP_REPLAY_CONFLICT")
-
-
 def release(
     engine: Engine, adapter: OpenSearch, settings: Settings, claims: Claims, cursor: str
 ) -> None:
@@ -494,6 +556,7 @@ def run(
     page = 0
     after = None
     previous_groups: list[str] = []
+    saved_facets: Any = None
     group_total: int | None = None
     item_total: int | None = None
     grouped = request.grouping == "canonical_group"
@@ -505,19 +568,30 @@ def run(
             _budget(engine, claims) as budget,
         ):
             with authenticated_transaction(engine, claims, compact=True) as (connection, _):
-                generation, suppressed = _authority(connection, claims)
-                compiled_index_construction._verify_plan_binding(connection, generation)
-                artifact = compiled_index_construction._load_artifact(connection, generation)
+                generation, suppressed = _authority(connection, claims, metadata=True)
+                compiled_index_construction.verify_plan_binding(generation, generation["plan_row"])
+                compilation = generation["compilation_row"]
+                if compilation is None:
+                    raise AcceptanceError(
+                        404, "COMPILATION_NOT_FOUND", "Compilation was not found."
+                    )
+                verify_registry_row(compilation, generation["registry_row"])
+                artifact = compiled_index_construction.verify_artifact_binding(
+                    generation, compilation, _response(compilation).compiled_artifact
+                )
                 body, size, fingerprint = compile_query(artifact, request, claims.tenant_id)
-                now = connection.execute(text("SELECT clock_timestamp()")).scalar_one()
+                now = generation["authority_now"]
                 expiry = now + timedelta(seconds=min(120, settings.search_cursor_seconds))
                 if request.cursor:
                     row = (
                         connection.execute(
                             text(
-                                "SELECT *,expires_at>clock_timestamp() AS live FROM platform.indexed_search_session WHERE token_hash=:token"
+                                """SELECT s.*,s.expires_at>clock_timestamp() AS live,
+                            (SELECT boundary FROM platform.indexed_search_boundary b
+                              WHERE b.token_hash=s.token_hash AND b.page=:page) AS boundary
+                            FROM platform.indexed_search_session s WHERE s.token_hash=:token"""
                             ),
-                            {"token": token_hash},
+                            {"token": token_hash, "page": page},
                         )
                         .mappings()
                         .one_or_none()
@@ -540,12 +614,8 @@ def run(
                     if row["request_hash"] != fingerprint:
                         raise invalid("SEARCH_CURSOR_MISMATCH")
                     pit, now, expiry = row["pit_id"], row["frozen_at"], row["expires_at"]
-                    after = connection.execute(
-                        text(
-                            "SELECT boundary FROM platform.indexed_search_boundary WHERE token_hash=:token AND page=:page"
-                        ),
-                        {"token": token_hash, "page": page},
-                    ).scalar_one_or_none()
+                    saved_facets = row["facet_snapshot"]
+                    after = row["boundary"]
                     if after is None:
                         raise invalid("INVALID_SEARCH_CURSOR")
                     if grouped:
@@ -651,9 +721,12 @@ def run(
                     or total["value"] < len(hits)
                 ):
                     raise EngineFailure("ENGINE_TOTAL_INEXACT")
-            facets, metadata = _facets(
-                adapter, settings, artifact, request, body, pit, now.isoformat()
-            )
+            if saved_facets is None:
+                facets, metadata = _facets(
+                    adapter, settings, artifact, request, body, pit, now.isoformat()
+                )
+            else:
+                facets, metadata = _restore_facets(saved_facets, request, settings)
             more = len(hits) > size
             if more and page >= 100000:
                 raise AcceptanceError(
@@ -683,77 +756,50 @@ def run(
                     or final_suppressed != suppressed
                 ):
                     raise AcceptanceError(409, "SEARCH_CURSOR_STALE", "Serving authority changed.")
-                if (
-                    connection.execute(
-                        text("SELECT clock_timestamp()<:expiry"), {"expiry": expiry}
-                    ).scalar_one()
-                    is not True
-                ):
+                if final_generation["authority_now"] >= expiry:
                     raise AcceptanceError(410, "SEARCH_CURSOR_EXPIRED", "Search cursor expired.")
                 if more:
+                    session = None
                     if not retained:
-                        connection.execute(
-                            text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"),
-                            {"key": f"indexed-search:{claims.tenant_id}:{claims.source_id}"},
-                        )
-                        connection.execute(
-                            text(
-                                "DELETE FROM platform.indexed_search_session WHERE expires_at<=clock_timestamp()"
-                            )
-                        )
-                        count = connection.execute(
-                            text("SELECT platform.indexed_cursor_count()")
-                        ).scalar_one()
-                        if count >= settings.search_cursor_limit:
-                            raise AcceptanceError(
-                                429, "SEARCH_CURSOR_LIMIT", "Too many active source cursors."
-                            )
-                        connection.execute(
-                            text("""INSERT INTO platform.indexed_search_session
-                          (tenant_id,source_id,token_hash,principal_id,credential_version,generation_id,generation_version,generation_epoch,compiled_semantic_digest,request_hash,security_hash,pit_id,frozen_at,expires_at,indexed_item_total,indexed_group_total) VALUES
-                          (:tenant,:source,:token,:principal,:credential,:generation,:version,:epoch,:digest,:request,:security,:pit,:now,:expiry,:item_total,:group_total)"""),
-                            {
-                                "tenant": claims.tenant_id,
-                                "source": claims.source_id,
-                                "token": token_hash,
-                                "principal": claims.sub,
-                                "credential": claims.credential_version,
-                                "generation": generation["generation_id"],
-                                "version": generation["version"],
-                                "epoch": generation["epoch"],
-                                "digest": generation["compiled_semantic_digest"],
-                                "request": fingerprint,
-                                "security": _digest(suppressed),
-                                "pit": pit,
-                                "now": now,
-                                "expiry": expiry,
-                                "item_total": item_total,
-                                "group_total": group_total,
-                            },
-                        )
-                    if grouped:
-                        _store_groups(connection, claims, token_hash, page, hits[:size])
-                    inserted = connection.execute(
-                        text(
-                            """INSERT INTO platform.indexed_search_boundary VALUES(:tenant,:source,:token,:page,CAST(:boundary AS jsonb)) ON CONFLICT DO NOTHING RETURNING page"""
-                        ),
+                        session = {
+                            "generation": str(generation["generation_id"]),
+                            "version": generation["version"],
+                            "epoch": generation["epoch"],
+                            "digest": generation["compiled_semantic_digest"],
+                            "request": fingerprint,
+                            "security": _digest(suppressed),
+                            "pit": pit,
+                            "now": now.isoformat(),
+                            "expiry": expiry.isoformat(),
+                            "item_total": item_total,
+                            "group_total": group_total,
+                            "facets": _facet_snapshot(facets, metadata, settings),
+                        }
+                    result = connection.execute(
+                        text("""SELECT platform.persist_indexed_cursor(
+                          :token,:page,CAST(:boundary AS jsonb),CAST(:groups AS jsonb),
+                          CAST(:session AS jsonb),:limit)"""),
                         {
-                            "tenant": claims.tenant_id,
-                            "source": claims.source_id,
                             "token": token_hash,
-                            "page": page + 1,
+                            "page": page,
                             "boundary": canonical_json(hits[size - 1]["order"]),
+                            "groups": canonical_json([hit["group_key"] for hit in hits[:size]])
+                            if grouped
+                            else None,
+                            "session": canonical_json(session) if session is not None else None,
+                            "limit": settings.search_cursor_limit,
                         },
-                    ).scalar_one_or_none()
-                    if inserted is None:
-                        stored = connection.execute(
-                            text(
-                                "SELECT boundary FROM platform.indexed_search_boundary WHERE token_hash=:token AND page=:page"
-                            ),
-                            {"token": token_hash, "page": page + 1},
-                        ).scalar_one()
-                        if stored != hits[size - 1]["order"]:
-                            raise EngineFailure("ENGINE_CURSOR_BOUNDARY_CONFLICT")
+                    ).scalar_one()
+                    if result == "limit":
+                        raise AcceptanceError(
+                            429, "SEARCH_CURSOR_LIMIT", "Too many active source cursors."
+                        )
+                    if result != "ok":
+                        raise EngineFailure(
+                            "ENGINE_GROUP_REPLAY_CONFLICT"
+                            if result == "group_conflict"
+                            else "ENGINE_CURSOR_BOUNDARY_CONFLICT"
+                        )
                 connection.execute(
                     text("SELECT platform.release_search_budget(CAST(:lease AS uuid))"),
                     {"lease": budget["lease"]},
@@ -806,36 +852,12 @@ def lexical(
         raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Search query must not be blank.")
 
     def resolve(connection: Any) -> tuple[dict[str, Any] | None, list[str]]:
-        row = (
-            connection.execute(
-                text(
-                    "SELECT * FROM platform.search_generation WHERE tenant_id=:tenant AND state='active'"
-                ),
-                {"tenant": claims.tenant_id},
-            )
-            .mappings()
-            .one_or_none()
-        )
-        suppressed = (
-            connection.execute(
-                text(
-                    "SELECT suppressed_items FROM platform.indexed_search_security WHERE tenant_id=:tenant"
-                ),
-                {"tenant": claims.tenant_id},
-            ).scalar_one_or_none()
-            or []
-        )
-        policy = connection.execute(
-            text(
-                "SELECT admitted FROM platform.source_search_policy WHERE tenant_id=:tenant AND source_id=:source"
-            ),
-            {"tenant": claims.tenant_id, "source": claims.source_id},
-        ).scalar_one_or_none()
-        if policy is False:
+        generation, suppressed, _, admitted = _control(connection, claims)
+        if admitted is False:
             raise AcceptanceError(
                 403, "TRAFFIC_NOT_ADMITTED", "This source is outside the admitted serving rollout."
             )
-        return (dict(row) if row else None), sorted(set(suppressed))
+        return generation, suppressed
 
     try:
         with (

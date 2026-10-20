@@ -1,0 +1,20 @@
+{
+  "services": {
+    "probe": {
+      "image": "sha256:e4ba5190e22ca59b110b841d3b9b2fc43cab5acd50fd4ef7161260597854eda0",
+      "cpus": 1.5,
+      "mem_limit": "768m",
+      "volumes": [
+        "/home/babi/Documents/Codes/SaasSearchEngine/tests:/app/tests:ro",
+        "/home/babi/Documents/Codes/SaasSearchEngine/qualification:/app/qualification:ro"
+      ],
+      "environment": {
+        "PYTHONPATH": "/app:/app/src:/app/tests",
+        "DATABASE_POOL_SIZE": "5",
+        "SEARCH_INDEXED_ENABLED": "false",
+        "WORKER_DB_PASSWORD": "${WORKER_DB_PASSWORD}",
+        "PYTEST_ADDOPTS": "-rs"
+      }
+    }
+  }
+}

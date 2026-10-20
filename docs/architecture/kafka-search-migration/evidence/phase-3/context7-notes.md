@@ -1,0 +1,7 @@
+# Targeted documentation consultation
+
+Installed versions are checked in every actual API startup identity: Uvicorn 0.52.4, SQLAlchemy 2.0.52, Psycopg 3.3.5, HTTPX 0.28.1, FastAPI 0.141.1, Starlette 1.6.0, AnyIO 4.15.1. Phase 1 SQLAlchemy connection lifetime/pooling findings and Phase 2 immutable-content findings are reused.
+
+Context7 resolve Uvicorn selected `/websites/uvicorn_dev`; one targeted query on built-in multiprocess/lifespan/restart returned official https://uvicorn.dev/deployment, https://uvicorn.dev/concepts/lifespan and https://uvicorn.dev/settings. Built-in workers use spawn, each application instance executes its own lifespan, the supervisor monitors and replaces dead/stuck children, and worker healthcheck timeout defaults to five seconds. These facts support inspecting per-worker startup ownership and testing replacement rather than sharing a pre-created engine/client.
+
+Local source: main.lifespan creates Settings, build_engine and OpenSearch within each worker and closes/disposes on shutdown. QueuePool has max_overflow=0, pool_timeout=5, pre-ping true; driver connect_timeout=5 and statement_timeout=5000. The ordinary application has no asymmetric allocator. The historical Phase 1 qualification allocator deliberately invalidates worker replacement; Phase 3 uses uniform pools and per-PID qualification slot paths so replacement can initialize the same bounded pool. No production source patch or readiness override is used.

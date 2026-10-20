@@ -15,6 +15,7 @@ from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapProp
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from search_platform.infrastructure import slow_requests
 from search_platform.infrastructure.performance import measuring
 from search_platform.infrastructure.tracing import using
 
@@ -96,8 +97,16 @@ class RequestTelemetry:
             "",
         )
         parent_context = TraceContextTextMapPropagator().extract({"traceparent": parent})
+        threshold = scope["app"].state.settings.search_slow_request_ms
+        slow_enabled = threshold > 0 and scope["path"] in (
+            "/v1/search",
+            "/v1/search/cursors/release",
+        )
         with (
-            measuring(scope["app"].state.settings.performance_diagnostics) as phases,
+            slow_requests.capture(slow_enabled) as slow_trace,
+            measuring(
+                scope["app"].state.settings.performance_diagnostics or slow_enabled
+            ) as phases,
             using(runtime),
             request_tracer.start_as_current_span(
                 "http.request",
@@ -137,7 +146,26 @@ class RequestTelemetry:
                     status,
                     elapsed,
                 )
-                if phases is not None and route in ("/v1/search", "/v1/search/cursors/release"):
+                if slow_trace is not None and elapsed >= threshold:
+                    slow_event = {
+                        "request_id": request_id,
+                        "operation": "release" if route.endswith("/release") else "search",
+                        "method": method,
+                        "status": status,
+                        "http_ms": elapsed,
+                        "phases": dict(phases or {}),
+                        "sql": list(slow_trace.sql),
+                        "sql_events_dropped": max(0, slow_trace.statements - 32),
+                        "loop_lag_last_ms": scope["app"].state.slow_requests.loop_lag_ms,
+                        "pressure": slow_requests.pressure(),
+                    }
+                    scope["app"].state.slow_requests.append(slow_event)
+                    logger.info("slow_search %s", json.dumps(slow_event))
+                if (
+                    scope["app"].state.settings.performance_diagnostics
+                    and phases is not None
+                    and route in ("/v1/search", "/v1/search/cursors/release")
+                ):
                     logger.info(
                         "search_phases %s",
                         json.dumps(

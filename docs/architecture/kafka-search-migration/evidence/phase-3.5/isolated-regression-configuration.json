@@ -1,0 +1,35 @@
+{
+  "services": {
+    "tests": {
+      "image": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+      "cpus": 2,
+      "mem_limit": "1536m",
+      "volumes": [
+        "/home/babi/Documents/Codes/SaasSearchEngine/tests:/app/tests:ro",
+        "/home/babi/Documents/Codes/SaasSearchEngine/qualification:/app/qualification:ro"
+      ],
+      "environment": {
+        "DATABASE_POOL_SIZE": "5",
+        "SEARCH_INDEXED_ENABLED": "false",
+        "PYTHONPATH": "/app:/app/src:/app/tests",
+        "PYTEST_ADDOPTS": "-rs"
+      }
+    },
+    "test-migrate": {
+      "image": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+      "cpus": 2,
+      "mem_limit": "1536m"
+    },
+    "test-postgres": {
+      "cpus": 1.25,
+      "mem_limit": "1g"
+    },
+    "test-opensearch": {
+      "cpus": 2,
+      "mem_limit": "3g",
+      "environment": {
+        "OPENSEARCH_JAVA_OPTS": "-Xms1g -Xmx1g"
+      }
+    }
+  }
+}

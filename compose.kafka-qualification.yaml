@@ -1,5 +1,6 @@
 # Fixed eight-CPU-host qualification allocation; apply after Kafka worker overlay.
 # Regressions run separately using the established test profile.
+x-qualified-image: &qualified-image "${QUALIFICATION_APP_IMAGE:-sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e}"
 x-bounded-logs: &bounded-logs
   logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
 services:
@@ -16,15 +17,17 @@ services:
     environment:
       OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
   api:
+    image: *qualified-image
     <<: *bounded-logs
     cpus: 1.5
     mem_limit: 768m
     environment:
-      DATABASE_POOL_SIZE: "5"
+      DATABASE_POOL_SIZE: "3"
       SEARCH_SCALABLE_ENABLED: "true"
       PERFORMANCE_DIAGNOSTICS: ${PERFORMANCE_DIAGNOSTICS:-false}
-    command: [uvicorn, search_platform.main:app, --host, 0.0.0.0, --port, "8000", --workers, "1", --limit-concurrency, "128", --no-access-log]
+    command: [uvicorn, search_platform.main:app, --host, 0.0.0.0, --port, "8000", --workers, "2", --limit-concurrency, "128", --no-access-log]
   worker:
+    image: *qualified-image
     cpus: 0.25
     mem_limit: 256m
     environment:
@@ -32,11 +35,13 @@ services:
       WORKER_POLL_SECONDS: "0.1"
       KAFKA_BATCH_SIZE: "16"
   kafka-consumer:
+    image: *qualified-image
     cpus: 0.75
     mem_limit: 512m
     environment:
       DATABASE_POOL_SIZE: "2"
   indexer:
+    image: *qualified-image
     cpus: 0.5
     mem_limit: 384m
     environment:
@@ -44,6 +49,7 @@ services:
       WORKER_POLL_SECONDS: "0.1"
       WORKER_INDEX_BATCH_SIZE: "8"
   reconciler:
+    image: *qualified-image
     <<: *bounded-logs
     cpus: 0.125
     mem_limit: 384m
@@ -51,14 +57,23 @@ services:
       DATABASE_POOL_SIZE: "1"
       WORKER_RECONCILIATION_SCAN_SECONDS: "30"
   snapshot-applier:
+    image: *qualified-image
     <<: *bounded-logs
     cpus: 0.125
     mem_limit: 256m
     environment:
       DATABASE_POOL_SIZE: "1"
   migrate:
+    image: *qualified-image
     cpus: 0.5
     mem_limit: 512m
   catalog-object-init:
+    image: *qualified-image
     cpus: 0.25
     mem_limit: 128m
+  probe:
+    image: *qualified-image
+  tests:
+    image: *qualified-image
+  test-migrate:
+    image: *qualified-image

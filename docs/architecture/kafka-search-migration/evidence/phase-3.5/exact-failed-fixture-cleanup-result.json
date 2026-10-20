@@ -1,0 +1,33 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--project-name",
+    "search-pilot-20261009-pilot",
+    "--env-file",
+    "/home/babi/.cache/search-platform-pilot/20261009-pilot/pilot.env",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "compose.kafka.yaml",
+    "-f",
+    "compose.kafka-workers.yaml",
+    "-f",
+    "compose.kafka-qualification.yaml",
+    "-f",
+    "/home/babi/Documents/Codes/SaasSearchEngine/qualification/kafka/.runtime/phase35/established-full.json",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "--name",
+    "phase35-exact-fixture-cleanup",
+    "probe",
+    "python",
+    "-m",
+    "qualification.kafka.phase35_cleanup"
+  ],
+  "exit": 0,
+  "elapsed_seconds": 8.037855625152588
+}

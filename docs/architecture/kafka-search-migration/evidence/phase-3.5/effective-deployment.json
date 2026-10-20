@@ -1,0 +1,52 @@
+{
+  "application_images": {
+    "api": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "worker": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "kafka-consumer": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "indexer": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "reconciler": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "snapshot-applier": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "migrate": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "catalog-object-init": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "probe": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "tests": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "test-migrate": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e"
+  },
+  "api": {
+    "image": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e",
+    "command": [
+      "uvicorn",
+      "search_platform.main:app",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8000",
+      "--workers",
+      "2",
+      "--limit-concurrency",
+      "128",
+      "--no-access-log"
+    ],
+    "cpus": 1.5,
+    "mem_limit": "805306368"
+  },
+  "pool_per_worker": "3",
+  "opensearch_jvm": "-Xms1g -Xmx1g",
+  "other_limits": {
+    "postgres": {
+      "image": "postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641",
+      "cpus": 1.25,
+      "mem_limit": "1073741824"
+    },
+    "opensearch": {
+      "image": "opensearchproject/opensearch:3.8.0@sha256:bcc1797519726ceb6d651d4a3e60b7c30da91793914a8dfe75fd441d4f641509",
+      "cpus": 2,
+      "mem_limit": "3221225472"
+    },
+    "kafka": {
+      "image": "apache/kafka:4.1.2@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e",
+      "cpus": 1,
+      "mem_limit": "1610612736"
+    }
+  }
+}

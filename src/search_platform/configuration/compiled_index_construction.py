@@ -1,7 +1,7 @@
 """Leased execution of one generation's exact compiled OpenSearch contract."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -53,6 +53,14 @@ def _load_artifact(
     compilation, artifact = load_verified(
         connection, generation["tenant_id"], generation["compilation_id"]
     )
+    return verify_artifact_binding(generation, compilation, artifact)
+
+
+def verify_artifact_binding(
+    generation: RowMapping | Mapping[str, Any],
+    compilation: RowMapping | Mapping[str, Any],
+    artifact: CompiledLexicalRegistry,
+) -> CompiledLexicalRegistry:
     pairs = (
         ("registry_id", "registry_id"),
         ("target_registry_revision", "registry_revision"),
@@ -87,6 +95,12 @@ def _verify_plan_binding(connection: Connection, generation: RowMapping | dict[s
         .mappings()
         .one_or_none()
     )
+    verify_plan_binding(generation, plan)
+
+
+def verify_plan_binding(
+    generation: RowMapping | Mapping[str, Any], plan: RowMapping | Mapping[str, Any] | None
+) -> None:
     pairs = (
         ("registry_id", "registry_id"),
         ("activation_id", "activation_id"),

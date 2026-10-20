@@ -1,0 +1,40 @@
+{
+  "compose_exit": 0,
+  "application_images": {
+    "api": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "worker": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "indexer": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "kafka-consumer": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "reconciler": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "snapshot-applier": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "migrate": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "catalog-object-init": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "probe": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "tests": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "test-migrate": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7"
+  },
+  "api": {
+    "image": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+    "cpus": 1.5,
+    "mem_limit": "805306368",
+    "command": [
+      "uvicorn",
+      "search_platform.main:app",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8000",
+      "--workers",
+      "2",
+      "--limit-concurrency",
+      "128",
+      "--no-access-log"
+    ]
+  },
+  "pool_per_process": 3,
+  "slow_request_default": "0 (Settings default)",
+  "performance_diagnostics": "false",
+  "search_indexed_default": "false",
+  "historical_local_tag_preserved": "sha256:c11c3d5b4d5dfa2be9fac8b7b74f27a8b8d91badf07cf172674649822d9003c7",
+  "validation_note": "Initial config assertion expected an integer mem_limit; Compose JSON emits a decimal string. Normalized with int; actual byte limit unchanged and quiet validation passed on first attempt."
+}

@@ -1,0 +1,5 @@
+# PostgreSQL17 wait interpretation
+
+Official PostgreSQL17 monitoring documentation defines `WalSync` as waiting for WAL to reach durable storage: [I/O wait events](https://www.postgresql.org/docs/17/monitoring-stats.html#WAIT-EVENT-IO-TABLE). Official [WAL settings](https://www.postgresql.org/docs/17/runtime-config-wal.html) explain that synchronous commit waits for local WAL flush and that asynchronous commit permits acknowledged recent transactions to be lost on a crash. Neither fsync nor synchronous commit was weakened in this phase.
+
+The actual local evidence is `commit-tail-investigation.json`: during the6.28s pagination operation the observer captured24 active COMMIT/WalSync states and no blockers. This supports a WAL synchronization wait diagnosis for that event, not an identification of the physical device, host process or VM mechanism. The matching API commit envelopes are~1.363s first-page,4.026s continuation,0.712s release. No engine-time PostgreSQL connection ownership was introduced; these are required commit phases after/before engine boundaries.

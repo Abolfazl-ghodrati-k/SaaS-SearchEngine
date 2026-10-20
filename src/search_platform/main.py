@@ -1,6 +1,7 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -19,6 +20,7 @@ from search_platform.infrastructure.api_roles import ApiRoleBoundary
 from search_platform.infrastructure.database import build_engine, check_database
 from search_platform.infrastructure.http_boundary import HttpBoundary
 from search_platform.infrastructure.opensearch import OpenSearch
+from search_platform.infrastructure.slow_requests import SlowRequests
 from search_platform.infrastructure.telemetry import HttpMetrics, RequestTelemetry
 from search_platform.infrastructure.telemetry import router as telemetry_router
 from search_platform.infrastructure.tracing import configure
@@ -38,11 +40,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.trace_runtime = configure(settings, settings.api_role)
     app.state.http_metrics = HttpMetrics()
     app.state.settings = settings
+    app.state.slow_requests = SlowRequests()
+    heartbeat = (
+        asyncio.create_task(app.state.slow_requests.heartbeat())
+        if settings.search_slow_request_ms
+        else None
+    )
     app.state.engine = engine
     app.state.search_engine = search_engine
     try:
         yield
     finally:
+        if heartbeat is not None:
+            heartbeat.cancel()
+            with suppress(asyncio.CancelledError):
+                await heartbeat
         if search_engine is not None:
             search_engine.close()
         engine.dispose()

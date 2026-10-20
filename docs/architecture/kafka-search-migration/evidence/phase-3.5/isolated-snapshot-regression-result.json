@@ -1,0 +1,27 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--project-name",
+    "search-phase35-regression",
+    "--env-file",
+    "/home/babi/.cache/search-platform-pilot/20261009-pilot/pilot.env",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "/home/babi/Documents/Codes/SaasSearchEngine/qualification/kafka/.runtime/phase35/isolated-regression.json",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "--name",
+    "phase35-isolated-snapshot-regression",
+    "tests",
+    "sh",
+    "-c",
+    "python -m compileall -q /app/src /app/tests /app/.venv/lib/python3.12/site-packages /usr/local/lib/python3.12 && pytest -q -p no:cacheprovider tests/test_snapshot_apply.py::test_fresh_empty_snapshot_uses_canonical_absence_for_active_item"
+  ],
+  "exit": 0,
+  "elapsed_seconds": 26.8222074508667
+}

@@ -1,0 +1,6 @@
+2026-10-19 17:54:27.828 UTC [520440] ERROR:  update or delete on table "snapshot" violates foreign key constraint "snapshot_apply_placement_bucket_tenant_id_source_id_snapsh_fkey" on table "snapshot_apply"
+2026-10-19 17:54:27.828 UTC [520440] DETAIL:  Key (placement_bucket, tenant_id, source_id, snapshot_id)=(0, acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, source, snapshot-1) is still referenced from table "snapshot_apply".
+2026-10-19 17:54:27.828 UTC [520440] STATEMENT:  DELETE FROM platform.snapshot WHERE tenant_id IN ($1,$2)
+2026-10-19 17:54:28.150 UTC [520440] ERROR:  update or delete on table "ownership_scope" violates foreign key constraint "snapshot_tenant_id_scope_id_fkey" on table "snapshot"
+2026-10-19 17:54:28.150 UTC [520440] DETAIL:  Key (tenant_id, scope_id)=(acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, items) is still referenced from table "snapshot".
+2026-10-19 17:54:28.150 UTC [520440] STATEMENT:  DELETE FROM platform.ownership_scope WHERE tenant_id IN ($1,$2)

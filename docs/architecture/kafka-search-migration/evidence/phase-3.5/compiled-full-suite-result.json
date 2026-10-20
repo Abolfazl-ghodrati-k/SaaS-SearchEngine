@@ -1,0 +1,33 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "--project-name",
+    "search-pilot-20261009-pilot",
+    "--env-file",
+    "/home/babi/.cache/search-platform-pilot/20261009-pilot/pilot.env",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "compose.kafka.yaml",
+    "-f",
+    "compose.kafka-workers.yaml",
+    "-f",
+    "compose.kafka-qualification.yaml",
+    "-f",
+    "/home/babi/Documents/Codes/SaasSearchEngine/qualification/kafka/.runtime/phase35/compiled-full.json",
+    "--profile",
+    "test",
+    "run",
+    "--rm",
+    "--no-deps",
+    "--name",
+    "phase35-compiled-full-suite",
+    "probe",
+    "sh",
+    "-c",
+    "python -m compileall -q /app/src /app/tests /app/.venv/lib/python3.12/site-packages /usr/local/lib/python3.12 && pytest -q -p no:cacheprovider"
+  ],
+  "exit": 1,
+  "elapsed_seconds": 4482.876223325729
+}

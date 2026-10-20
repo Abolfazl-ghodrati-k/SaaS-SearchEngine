@@ -1,6 +1,7 @@
 """Transactional persistence for deterministic lexical registry compilations."""
 
 import json
+from collections.abc import Mapping
 from datetime import datetime
 from functools import lru_cache
 from typing import Any
@@ -21,6 +22,7 @@ from search_platform.contracts.lexical_registry import (
     LexicalRegistryCompilationRequest,
     LexicalRegistryCompilationResponse,
 )
+from search_platform.infrastructure.performance import timed
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 
@@ -50,22 +52,30 @@ def _verify_registry(connection: Connection, compilation: RowMapping) -> None:
         .mappings()
         .one_or_none()
     )
+    verify_registry_row(compilation, registry)
+
+
+@timed("registry_verification")
+def verify_registry_row(
+    compilation: RowMapping | Mapping[str, Any], registry: RowMapping | Mapping[str, Any] | None
+) -> None:
     if registry is None:
         raise AcceptanceError(
             500,
             "COMPILATION_INPUT_INTEGRITY_FAILURE",
             "Stored compilation input binding verification failed.",
         )
-    normalized = reconstruct_normalized(registry)
+    raw = json.dumps(
+        registry["normalized_configuration"],
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    configuration = _registry_configuration(raw, registry["semantic_digest"])
     if (
         compilation["compiler_version"] in ("1.0", "1.1")
         and _compiled_registry_digest(
-            json.dumps(
-                normalized.model_dump(mode="json"),
-                sort_keys=True,
-                ensure_ascii=False,
-                separators=(",", ":"),
-            ),
+            configuration,
             compilation["compiler_version"],
         )
         != compilation["compiled_semantic_digest"]
@@ -77,18 +87,47 @@ def _verify_registry(connection: Connection, compilation: RowMapping) -> None:
         )
 
 
-def _response(
-    row: RowMapping, *, duplicate: bool | None = None
-) -> LexicalRegistryCompilationResponse | LexicalRegistryCompilationCreationResponse:
-    if row["compiler_version"] not in ("1.0", "1.1"):
+# Administrative repair can change these rows; neither stored digests nor IDs
+# justify skipping fresh reads. Keys include exact freshly loaded JSON bytes and
+# every interpretation version/digest. Oversized values bypass bounded caches.
+CACHE_CONTENT_BYTES = 65536
+
+
+@lru_cache(maxsize=64)
+def _registry_configuration_cached(content: str, digest: str) -> str:
+    normalized = reconstruct_normalized(
+        {"normalized_configuration": json.loads(content), "semantic_digest": digest}
+    )
+    return json.dumps(
+        normalized.model_dump(mode="json"),
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+
+def _registry_configuration(content: str, digest: str) -> str:
+    verifier = (
+        _registry_configuration_cached
+        if len(content.encode()) <= CACHE_CONTENT_BYTES
+        else _registry_configuration_cached.__wrapped__
+    )
+    return verifier(content, digest)
+
+
+@lru_cache(maxsize=64)
+def _validated_artifact(
+    content: str, compiler: str, schema: str, digest: str
+) -> CompiledLexicalRegistry:
+    if compiler not in ("1.0", "1.1"):
         raise AcceptanceError(
             500,
             "COMPILER_VERSION_UNSUPPORTED",
             "Stored compilation uses an unsupported compiler version.",
         )
-    artifact = CompiledLexicalRegistry.model_validate(row["compiled_artifact"])
+    artifact = CompiledLexicalRegistry.model_validate_json(content)
     if (
-        row["artifact_schema_version"] != ARTIFACT_SCHEMA_VERSION
+        schema != ARTIFACT_SCHEMA_VERSION
         or artifact.artifact_schema_version != ARTIFACT_SCHEMA_VERSION
     ):
         raise AcceptanceError(
@@ -96,7 +135,7 @@ def _response(
             "COMPILED_ARTIFACT_SCHEMA_UNSUPPORTED",
             "Stored compilation uses an unsupported artifact schema.",
         )
-    expected_analyzer = "catalog_text_v1" if row["compiler_version"] == "1.0" else "catalog_text_v2"
+    expected_analyzer = "catalog_text_v1" if compiler == "1.0" else "catalog_text_v2"
     if any(
         analyzer.name != expected_analyzer
         for analyzer in artifact.index_contract.settings.analyzers
@@ -106,12 +145,34 @@ def _response(
             "COMPILATION_SEMANTICS_MISMATCH",
             "Compiler analyzer identity does not match artifact.",
         )
-    if compiled_digest(artifact) != row["compiled_semantic_digest"]:
+    if compiled_digest(artifact) != digest:
         raise AcceptanceError(
             500,
             "COMPILED_ARTIFACT_INTEGRITY_FAILURE",
             "Stored compiled artifact integrity verification failed.",
         )
+    return artifact
+
+
+@timed("artifact_response")
+def _response(
+    row: RowMapping | Mapping[str, Any], *, duplicate: bool | None = None
+) -> LexicalRegistryCompilationResponse | LexicalRegistryCompilationCreationResponse:
+    content = json.dumps(
+        row["compiled_artifact"], sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    )
+    validator = (
+        _validated_artifact
+        if len(content.encode()) <= CACHE_CONTENT_BYTES
+        else _validated_artifact.__wrapped__
+    )
+    # Models contain mutable nested lists/dicts. Never expose cached instances.
+    artifact = validator(
+        content,
+        row["compiler_version"],
+        row["artifact_schema_version"],
+        row["compiled_semantic_digest"],
+    ).model_copy(deep=True)
     values: dict[str, Any] = {
         "tenant_id": row["tenant_id"],
         "compilation_id": row["compilation_id"],

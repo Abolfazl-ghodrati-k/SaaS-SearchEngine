@@ -1,0 +1,232 @@
+ Container phase35-migration-test Creating 
+ Container phase35-migration-test Created 
+F
+Failure captured immediately: tests/test_phase35_migration.py::test_snapshot_migration_preserves_rls_privileges_and_old_helper
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f6c16a5bda0>
+
+    def test_snapshot_migration_preserves_rls_privileges_and_old_helper(monkeypatch):
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        database = "phase35_migration_" + uuid4().hex
+        isolated = create_engine(admin.url.set(database=database))
+        config = Config("alembic.ini")
+        inventory = text(
+            "SELECT oid::regclass::text,relrowsecurity,relforcerowsecurity,relacl::text FROM pg_class WHERE relnamespace='platform'::regnamespace ORDER BY 1"
+        )
+        try:
+            with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+                c.execute(text(f'CREATE DATABASE "{database}"'))
+            monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
+>           command.upgrade(config, "0082")
+
+tests/test_phase35_migration.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/alembic/command.py:487: in upgrade
+    script.run_env()
+.venv/lib/python3.12/site-packages/alembic/script/base.py:550: in run_env
+    util.load_python_file(self.dir, "env.py")
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:114: in load_python_file
+    module = load_module_py(module_id, path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:132: in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap_external>:999: in exec_module
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+migrations/env.py:15: in <module>
+    context.run_migrations()
+<string>:8: in run_migrations
+    ???
+.venv/lib/python3.12/site-packages/alembic/runtime/environment.py:970: in run_migrations
+    self.get_context().run_migrations(**kw)
+.venv/lib/python3.12/site-packages/alembic/runtime/migration.py:616: in run_migrations
+    step.migration_fn(**kw)
+migrations/versions/0003_projection.py:19: in upgrade
+    password = os.environ["WORKER_DB_PASSWORD"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = environ({'PATH': '/app/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOSTNA...RENT_TEST': 'tests/test_phase35_migration.py::test_snapshot_migration_preserves_rls_privileges_and_old_helper (call)'})
+key = 'WORKER_DB_PASSWORD'
+
+>   ???
+E   KeyError: 'WORKER_DB_PASSWORD'
+
+<frozen os>:714: KeyError
+F
+Failure captured immediately: tests/test_phase2_migration.py::test_upgrade_downgrade_preserves_existing_schema_and_private_semantics
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f6c17382d80>
+
+    def test_upgrade_downgrade_preserves_existing_schema_and_private_semantics(monkeypatch):
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        database = "phase2_migration_" + uuid4().hex
+        isolated = create_engine(admin.url.set(database=database))
+        config = Config("alembic.ini")
+        inventory = text(
+            "SELECT oid::regclass::text,relrowsecurity,relforcerowsecurity,relacl::text FROM pg_class WHERE relnamespace='platform'::regnamespace ORDER BY 1"
+        )
+        try:
+            with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+                c.execute(text(f'CREATE DATABASE "{database}"'))
+            monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
+>           command.upgrade(config, "0081")
+
+tests/test_phase2_migration.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/alembic/command.py:487: in upgrade
+    script.run_env()
+.venv/lib/python3.12/site-packages/alembic/script/base.py:550: in run_env
+    util.load_python_file(self.dir, "env.py")
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:114: in load_python_file
+    module = load_module_py(module_id, path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:132: in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap_external>:999: in exec_module
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+migrations/env.py:15: in <module>
+    context.run_migrations()
+<string>:8: in run_migrations
+    ???
+.venv/lib/python3.12/site-packages/alembic/runtime/environment.py:970: in run_migrations
+    self.get_context().run_migrations(**kw)
+.venv/lib/python3.12/site-packages/alembic/runtime/migration.py:616: in run_migrations
+    step.migration_fn(**kw)
+migrations/versions/0003_projection.py:19: in upgrade
+    password = os.environ["WORKER_DB_PASSWORD"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = environ({'PATH': '/app/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOSTNA...EST': 'tests/test_phase2_migration.py::test_upgrade_downgrade_preserves_existing_schema_and_private_semantics (call)'})
+key = 'WORKER_DB_PASSWORD'
+
+>   ???
+E   KeyError: 'WORKER_DB_PASSWORD'
+
+<frozen os>:714: KeyError
+                                                                       [100%]
+=================================== FAILURES ===================================
+_______ test_snapshot_migration_preserves_rls_privileges_and_old_helper ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f6c16a5bda0>
+
+    def test_snapshot_migration_preserves_rls_privileges_and_old_helper(monkeypatch):
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        database = "phase35_migration_" + uuid4().hex
+        isolated = create_engine(admin.url.set(database=database))
+        config = Config("alembic.ini")
+        inventory = text(
+            "SELECT oid::regclass::text,relrowsecurity,relforcerowsecurity,relacl::text FROM pg_class WHERE relnamespace='platform'::regnamespace ORDER BY 1"
+        )
+        try:
+            with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+                c.execute(text(f'CREATE DATABASE "{database}"'))
+            monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
+>           command.upgrade(config, "0082")
+
+tests/test_phase35_migration.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/alembic/command.py:487: in upgrade
+    script.run_env()
+.venv/lib/python3.12/site-packages/alembic/script/base.py:550: in run_env
+    util.load_python_file(self.dir, "env.py")
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:114: in load_python_file
+    module = load_module_py(module_id, path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:132: in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap_external>:999: in exec_module
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+migrations/env.py:15: in <module>
+    context.run_migrations()
+<string>:8: in run_migrations
+    ???
+.venv/lib/python3.12/site-packages/alembic/runtime/environment.py:970: in run_migrations
+    self.get_context().run_migrations(**kw)
+.venv/lib/python3.12/site-packages/alembic/runtime/migration.py:616: in run_migrations
+    step.migration_fn(**kw)
+migrations/versions/0003_projection.py:19: in upgrade
+    password = os.environ["WORKER_DB_PASSWORD"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = environ({'PATH': '/app/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOSTNA...RENT_TEST': 'tests/test_phase35_migration.py::test_snapshot_migration_preserves_rls_privileges_and_old_helper (call)'})
+key = 'WORKER_DB_PASSWORD'
+
+>   ???
+E   KeyError: 'WORKER_DB_PASSWORD'
+
+<frozen os>:714: KeyError
+____ test_upgrade_downgrade_preserves_existing_schema_and_private_semantics ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f6c17382d80>
+
+    def test_upgrade_downgrade_preserves_existing_schema_and_private_semantics(monkeypatch):
+        admin = create_engine(os.environ["TEST_ADMIN_URL"])
+        database = "phase2_migration_" + uuid4().hex
+        isolated = create_engine(admin.url.set(database=database))
+        config = Config("alembic.ini")
+        inventory = text(
+            "SELECT oid::regclass::text,relrowsecurity,relforcerowsecurity,relacl::text FROM pg_class WHERE relnamespace='platform'::regnamespace ORDER BY 1"
+        )
+        try:
+            with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+                c.execute(text(f'CREATE DATABASE "{database}"'))
+            monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
+>           command.upgrade(config, "0081")
+
+tests/test_phase2_migration.py:26: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/alembic/command.py:487: in upgrade
+    script.run_env()
+.venv/lib/python3.12/site-packages/alembic/script/base.py:550: in run_env
+    util.load_python_file(self.dir, "env.py")
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:114: in load_python_file
+    module = load_module_py(module_id, path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:132: in load_module_py
+    spec.loader.exec_module(module)  # type: ignore
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap_external>:999: in exec_module
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+migrations/env.py:15: in <module>
+    context.run_migrations()
+<string>:8: in run_migrations
+    ???
+.venv/lib/python3.12/site-packages/alembic/runtime/environment.py:970: in run_migrations
+    self.get_context().run_migrations(**kw)
+.venv/lib/python3.12/site-packages/alembic/runtime/migration.py:616: in run_migrations
+    step.migration_fn(**kw)
+migrations/versions/0003_projection.py:19: in upgrade
+    password = os.environ["WORKER_DB_PASSWORD"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = environ({'PATH': '/app/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'HOSTNA...EST': 'tests/test_phase2_migration.py::test_upgrade_downgrade_preserves_existing_schema_and_private_semantics (call)'})
+key = 'WORKER_DB_PASSWORD'
+
+>   ???
+E   KeyError: 'WORKER_DB_PASSWORD'
+
+<frozen os>:714: KeyError
+=============================== warnings summary ===============================
+tests/test_phase35_migration.py::test_snapshot_migration_preserves_rls_privileges_and_old_helper
+tests/test_phase2_migration.py::test_upgrade_downgrade_preserves_existing_schema_and_private_semantics
+  /app/.venv/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_phase35_migration.py::test_snapshot_migration_preserves_rls_privileges_and_old_helper
+FAILED tests/test_phase2_migration.py::test_upgrade_downgrade_preserves_existing_schema_and_private_semantics
+2 failed, 2 warnings in 2.96s
+

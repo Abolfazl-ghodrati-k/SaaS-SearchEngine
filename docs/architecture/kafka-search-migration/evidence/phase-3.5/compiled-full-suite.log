@@ -1,0 +1,450 @@
+ Container phase35-compiled-full-suite Creating 
+ Container phase35-compiled-full-suite Created 
+........................................................................ [  5%]
+........................................................................ [ 10%]
+........................................................................ [ 16%]
+........................................................................ [ 21%]
+........................................................................ [ 26%]
+........................................................................ [ 32%]
+........................................................................ [ 37%]
+........................................................................ [ 42%]
+......................................................s.......ss........ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 59%]
+........................................................................ [ 64%]
+........................................................................ [ 69%]
+........................................................................ [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 85%]
+......................................................
+Failure captured immediately: tests/test_snapshot_apply.py::test_fresh_empty_snapshot_uses_canonical_absence_for_active_item
+apply_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@postgres:5432/search), 'runtime': Engine(postgresql+psycopg://s...'tenants': ['acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'], ...}
+
+    def test_fresh_empty_snapshot_uses_canonical_absence_for_active_item(apply_setup):
+        created = post(apply_setup).json()
+        visible = body(
+            event_id="activate-before-empty",
+            domain="lifecycle",
+            operation="set_visibility",
+            incarnation=created["entity"]["incarnation"],
+            ordering={
+                "mode": "platform_cas",
+                "expected_head_revision": 1,
+                "expected_domain_revision": 1,
+            },
+            payload={"active": True},
+        )
+        assert post(apply_setup, visible).status_code == 202
+        ready(apply_setup, [])
+>       assert request(apply_setup).status_code == 202
+E       AssertionError: assert 503 == 202
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+E        +    where <Response [503 Service Unavailable]> = request({'admin': Engine(postgresql+psycopg://search_admin:***@postgres:5432/search), 'runtime': Engine(postgresql+psycopg://s...'tenants': ['acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'], ...})
+
+tests/test_snapshot_apply.py:138: AssertionError
+Captured log call
+WARNING  search_platform.audit:main.py:84 request_rejected code=DURABILITY_UNAVAILABLE request_id=5c4549d3-e827-4420-8acf-ebf4d34fb41e tenant=acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317 source=source
+FE
+Failure captured immediately: tests/test_snapshot_apply.py::test_fresh_empty_snapshot_uses_canonical_absence_for_active_item
++ Exception Group Traceback (most recent call last):
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 361, in from_call
+  |     result: TResult | None = func()
+  |                              ^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 250, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds),
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+  |     raise exception
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     teardown.throw(exception)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 873, in pytest_runtest_teardown
+  |     yield
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     teardown.throw(exception)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 905, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+  |     res = hook_impl.function(*args)
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 199, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 579, in teardown_exact
+  |     raise exceptions[0]
+  | ExceptionGroup: errors while tearing down <Function test_fresh_empty_snapshot_uses_canonical_absence_for_active_item> (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "ownership_scope" violates foreign key constraint "snapshot_tenant_id_scope_id_fkey" on table "snapshot"
+    | DETAIL:  Key (tenant_id, scope_id)=(acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, items) is still referenced from table "snapshot".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_acceptance.py", line 70, in setup
+    |     with ExitStack() as resources:
+    |          ^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 610, in __exit__
+    |     raise exc_details[1]
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 595, in __exit__
+    |     if cb(*exc_details):
+    |        ^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 478, in _exit_wrapper
+    |     callback(*args, **kwds)
+    |   File "/app/tests/test_acceptance.py", line 125, in cleanup_tenants
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "ownership_scope" violates foreign key constraint "snapshot_tenant_id_scope_id_fkey" on table "snapshot"
+    | DETAIL:  Key (tenant_id, scope_id)=(acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, items) is still referenced from table "snapshot".
+    | [SQL: DELETE FROM platform.ownership_scope WHERE tenant_id IN (%(a)s,%(b)s)]
+    | [parameters: {'a': 'acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'b': 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "snapshot" violates foreign key constraint "snapshot_apply_placement_bucket_tenant_id_source_id_snapsh_fkey" on table "snapshot_apply"
+    | DETAIL:  Key (placement_bucket, tenant_id, source_id, snapshot_id)=(0, acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, source, snapshot-1) is still referenced from table "snapshot_apply".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_snapshot.py", line 17, in snapshot_setup
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "snapshot" violates foreign key constraint "snapshot_apply_placement_bucket_tenant_id_source_id_snapsh_fkey" on table "snapshot_apply"
+    | DETAIL:  Key (placement_bucket, tenant_id, source_id, snapshot_id)=(0, acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, source, snapshot-1) is still referenced from table "snapshot_apply".
+    | [SQL: DELETE FROM platform.snapshot WHERE tenant_id IN (%(a)s,%(b)s)]
+    | [parameters: {'a': 'acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'b': 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +------------------------------------
+Captured log call
+WARNING  search_platform.audit:main.py:84 request_rejected code=DURABILITY_UNAVAILABLE request_id=5c4549d3-e827-4420-8acf-ebf4d34fb41e tenant=acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317 source=source
+................ [ 91%]
+........................................................................ [ 96%]
+.............................................E                           [100%]
+Failure captured immediately: tests/test_worker_evidence_reads.py::test_bundled_visibility_reads_keep_immutable_work_and_forced_rls
+@pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+        assert not children, ("Surviving fixture children", children)
+        assert not new_sessions, ("Leaked PostgreSQL sessions", new_sessions)
+>       assert not differences, ("Leaked or removed dependency resources", differences)
+E       AssertionError: ('Leaked or removed dependency resources', {'tenants': {'added': {'acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'}, 'removed': set()}})
+E       assert not {'tenants': {'added': {'acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'}, 'removed': set()}}
+
+tests/conftest.py:116: AssertionError
+
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_fresh_empty_snapshot_uses_canonical_absence_for_active_item _
+  + Exception Group Traceback (most recent call last):
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 361, in from_call
+  |     result: TResult | None = func()
+  |                              ^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 250, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds),
+  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_hooks.py", line 512, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 167, in _multicall
+  |     raise exception
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     teardown.throw(exception)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/logging.py", line 873, in pytest_runtest_teardown
+  |     yield
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     teardown.throw(exception)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/capture.py", line 905, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/pluggy/_callers.py", line 121, in _multicall
+  |     res = hook_impl.function(*args)
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 199, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 579, in teardown_exact
+  |     raise exceptions[0]
+  | ExceptionGroup: errors while tearing down <Function test_fresh_empty_snapshot_uses_canonical_absence_for_active_item> (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "ownership_scope" violates foreign key constraint "snapshot_tenant_id_scope_id_fkey" on table "snapshot"
+    | DETAIL:  Key (tenant_id, scope_id)=(acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, items) is still referenced from table "snapshot".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_acceptance.py", line 70, in setup
+    |     with ExitStack() as resources:
+    |          ^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 610, in __exit__
+    |     raise exc_details[1]
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 595, in __exit__
+    |     if cb(*exc_details):
+    |        ^^^^^^^^^^^^^^^^
+    |   File "/usr/local/lib/python3.12/contextlib.py", line 478, in _exit_wrapper
+    |     callback(*args, **kwds)
+    |   File "/app/tests/test_acceptance.py", line 125, in cleanup_tenants
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "ownership_scope" violates foreign key constraint "snapshot_tenant_id_scope_id_fkey" on table "snapshot"
+    | DETAIL:  Key (tenant_id, scope_id)=(acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, items) is still referenced from table "snapshot".
+    | [SQL: DELETE FROM platform.ownership_scope WHERE tenant_id IN (%(a)s,%(b)s)]
+    | [parameters: {'a': 'acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'b': 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | psycopg.errors.ForeignKeyViolation: update or delete on table "snapshot" violates foreign key constraint "snapshot_apply_placement_bucket_tenant_id_source_id_snapsh_fkey" on table "snapshot_apply"
+    | DETAIL:  Key (placement_bucket, tenant_id, source_id, snapshot_id)=(0, acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, source, snapshot-1) is still referenced from table "snapshot_apply".
+    | 
+    | The above exception was the direct cause of the following exception:
+    | 
+    | Traceback (most recent call last):
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/runner.py", line 568, in teardown_exact
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1166, in finish
+    |     raise exceptions[0]
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1156, in finish
+    |     fin()
+    |   File "/app/.venv/lib/python3.12/site-packages/_pytest/fixtures.py", line 1014, in _teardown_yield_fixture
+    |     next(it)
+    |   File "/app/tests/test_snapshot.py", line 17, in snapshot_setup
+    |     connection.execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    |     return meth(
+    |            ^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    |     return connection._execute_clauseelement(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    |     ret = self._execute_context(
+    |           ^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    |     return self._exec_single_context(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    |     self._handle_dbapi_exception(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    |     self.dialect.do_execute(
+    |   File "/app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    |     cursor.execute(statement, parameters)
+    |   File "/app/.venv/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    |     raise ex.with_traceback(None)
+    | sqlalchemy.exc.IntegrityError: (psycopg.errors.ForeignKeyViolation) update or delete on table "snapshot" violates foreign key constraint "snapshot_apply_placement_bucket_tenant_id_source_id_snapsh_fkey" on table "snapshot_apply"
+    | DETAIL:  Key (placement_bucket, tenant_id, source_id, snapshot_id)=(0, acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317, source, snapshot-1) is still referenced from table "snapshot_apply".
+    | [SQL: DELETE FROM platform.snapshot WHERE tenant_id IN (%(a)s,%(b)s)]
+    | [parameters: {'a': 'acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'b': 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'}]
+    | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+    +------------------------------------
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:84 request_rejected code=DURABILITY_UNAVAILABLE request_id=5c4549d3-e827-4420-8acf-ebf4d34fb41e tenant=acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317 source=source
+_ ERROR at teardown of test_bundled_visibility_reads_keep_immutable_work_and_forced_rls _
+
+    @pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+        assert not children, ("Surviving fixture children", children)
+        assert not new_sessions, ("Leaked PostgreSQL sessions", new_sessions)
+>       assert not differences, ("Leaked or removed dependency resources", differences)
+E       AssertionError: ('Leaked or removed dependency resources', {'tenants': {'added': {'acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'}, 'removed': set()}})
+E       assert not {'tenants': {'added': {'acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'}, 'removed': set()}}
+
+tests/conftest.py:116: AssertionError
+=================================== FAILURES ===================================
+_______ test_fresh_empty_snapshot_uses_canonical_absence_for_active_item _______
+
+apply_setup = {'admin': Engine(postgresql+psycopg://search_admin:***@postgres:5432/search), 'runtime': Engine(postgresql+psycopg://s...'tenants': ['acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'], ...}
+
+    def test_fresh_empty_snapshot_uses_canonical_absence_for_active_item(apply_setup):
+        created = post(apply_setup).json()
+        visible = body(
+            event_id="activate-before-empty",
+            domain="lifecycle",
+            operation="set_visibility",
+            incarnation=created["entity"]["incarnation"],
+            ordering={
+                "mode": "platform_cas",
+                "expected_head_revision": 1,
+                "expected_domain_revision": 1,
+            },
+            payload={"active": True},
+        )
+        assert post(apply_setup, visible).status_code == 202
+        ready(apply_setup, [])
+>       assert request(apply_setup).status_code == 202
+E       AssertionError: assert 503 == 202
+E        +  where 503 = <Response [503 Service Unavailable]>.status_code
+E        +    where <Response [503 Service Unavailable]> = request({'admin': Engine(postgresql+psycopg://search_admin:***@postgres:5432/search), 'runtime': Engine(postgresql+psycopg://s...'tenants': ['acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317', 'acceptance-8768bdb4-b768-4071-a27d-44084b700760'], ...})
+
+tests/test_snapshot_apply.py:138: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:84 request_rejected code=DURABILITY_UNAVAILABLE request_id=5c4549d3-e827-4420-8acf-ebf4d34fb41e tenant=acceptance-77ce51be-78a9-46a9-aa6b-2ed94ab78317 source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/test_kafka_retention.py: 4 warnings
+tests/test_phase2_migration.py: 5 warnings
+tests/test_phase35_migration.py: 5 warnings
+  /app/.venv/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_kafka_integration.py:268: real broker required
+SKIPPED [1] tests/test_kafka_integration.py:551: real broker required
+SKIPPED [1] tests/test_kafka_integration.py:636: real broker required
+1 failed, 1336 passed, 3 skipped, 16 warnings, 2 errors in 4463.24s (1:14:23)
+

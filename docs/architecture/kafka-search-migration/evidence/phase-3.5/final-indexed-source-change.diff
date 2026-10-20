@@ -1,0 +1,117 @@
+--- phase3/indexed.py
++++ final-phase35/indexed.py
+@@ -13,6 +13,7 @@
+ from datetime import timedelta
+ from typing import Any
+ 
++from pydantic import TypeAdapter, ValidationError
+ from pydantic_core import from_json
+ from sqlalchemy import Engine, text
+ 
+@@ -319,6 +320,66 @@
+     return facets, metadata
+ 
+ 
++# The durable object contains only the bounded public facet response, not hits
++# or the catalog. Its enclosing immutable session supplies all authority,
++# fingerprint, PIT and expiry bindings. Legacy/oversize sessions recompute.
++_FACET_VALUES = TypeAdapter(dict[str, list[FacetBucket]])
++_FACET_METADATA = TypeAdapter(dict[str, FacetMetadata])
++
++
++def _facet_snapshot(
++    facets: dict[str, list[FacetBucket]],
++    metadata: dict[str, FacetMetadata],
++    settings: Settings,
++) -> dict[str, Any] | None:
++    if not facets:
++        return None
++    limit = min(65536, settings.search_aggregate_bytes) // 2
++    # Reject before model_dump/JSON allocation. Six bytes per code point bounds
++    # JSON escapes and UTF-8; constants cover both keys and fixed metadata.
++    # Oversize public responses still work, but do not allocate a cache copy.
++    estimated = 64
++    for name, buckets in facets.items():
++        estimated += 12 * len(name) + 256
++        for bucket in buckets:
++            estimated += 6 * len(bucket.value) + len(str(bucket.count)) + 32
++            if estimated > limit:
++                return None
++        if estimated > limit:
++            return None
++    value = {
++        "values": {
++            name: [bucket.model_dump() for bucket in buckets] for name, buckets in facets.items()
++        },
++        "metadata": {name: entry.model_dump() for name, entry in metadata.items()},
++    }
++    # Conservative room for PostgreSQL jsonb's whitespace representation.
++    if len(canonical_json(value).encode()) * 2 > min(65536, settings.search_aggregate_bytes):
++        return None
++    return value
++
++
++def _restore_facets(
++    value: Any, request: ProfileSearchRequest, settings: Settings
++) -> tuple[dict[str, list[FacetBucket]], dict[str, FacetMetadata]]:
++    try:
++        if not isinstance(value, dict) or set(value) != {"values", "metadata"}:
++            raise ValueError
++        if len(canonical_json(value).encode()) * 2 > min(65536, settings.search_aggregate_bytes):
++            raise ValueError
++        facets = _FACET_VALUES.validate_python(value["values"], strict=True)
++        metadata = _FACET_METADATA.validate_python(value["metadata"], strict=True)
++        if set(facets) != set(request.facets) or set(metadata) != set(request.facets):
++            raise ValueError
++        if any(bucket.count < 0 for buckets in facets.values() for bucket in buckets):
++            raise ValueError
++        if any(entry.scope != "indexed_pit_matches" for entry in metadata.values()):
++            raise ValueError
++        return facets, metadata
++    except (ValueError, TypeError, ValidationError) as exc:
++        raise EngineFailure("ENGINE_CURSOR_FACETS_INVALID") from exc
++
++
+ def _group_budget(groups: list[str], settings: Settings) -> None:
+     # These are indexed group keys, never product proofs or full result payloads.
+     if len(groups) > 100000 or sum(len(key.encode()) + 8 for key in groups) > min(
+@@ -495,6 +556,7 @@
+     page = 0
+     after = None
+     previous_groups: list[str] = []
++    saved_facets: Any = None
+     group_total: int | None = None
+     item_total: int | None = None
+     grouped = request.grouping == "canonical_group"
+@@ -552,6 +614,7 @@
+                     if row["request_hash"] != fingerprint:
+                         raise invalid("SEARCH_CURSOR_MISMATCH")
+                     pit, now, expiry = row["pit_id"], row["frozen_at"], row["expires_at"]
++                    saved_facets = row["facet_snapshot"]
+                     after = row["boundary"]
+                     if after is None:
+                         raise invalid("INVALID_SEARCH_CURSOR")
+@@ -658,9 +721,12 @@
+                     or total["value"] < len(hits)
+                 ):
+                     raise EngineFailure("ENGINE_TOTAL_INEXACT")
+-            facets, metadata = _facets(
+-                adapter, settings, artifact, request, body, pit, now.isoformat()
+-            )
++            if saved_facets is None:
++                facets, metadata = _facets(
++                    adapter, settings, artifact, request, body, pit, now.isoformat()
++                )
++            else:
++                facets, metadata = _restore_facets(saved_facets, request, settings)
+             more = len(hits) > size
+             if more and page >= 100000:
+                 raise AcceptanceError(
+@@ -707,6 +773,7 @@
+                             "expiry": expiry.isoformat(),
+                             "item_total": item_total,
+                             "group_total": group_total,
++                            "facets": _facet_snapshot(facets, metadata, settings),
+                         }
+                     result = connection.execute(
+                         text("""SELECT platform.persist_indexed_cursor(

@@ -1,0 +1,94 @@
+{
+  "source_revision": "1ce46714f4adfae4e709f2accf3020359f1a3a9c",
+  "frozen_source_manifest_entries": 355,
+  "changed_manifest_paths": [],
+  "active_services": [
+    {
+      "name": "search-pilot-20261009-pilot-kafka-1",
+      "image": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+      "state": "running",
+      "health": "healthy",
+      "cpus": 1.0,
+      "memory": 1610612736
+    },
+    {
+      "name": "search-pilot-20261009-pilot-opensearch-1",
+      "image": "sha256:d1df36acebbe9404e158fbdcc35084883469d754ee6e191621c5f3a75ad685f5",
+      "state": "running",
+      "health": "healthy",
+      "cpus": 2.0,
+      "memory": 3221225472
+    },
+    {
+      "name": "search-pilot-20261009-pilot-postgres-1",
+      "image": "sha256:144950fc417143e9cb6b561a4d141a9f582700f442d0713c722a3c39a3d5b5ff",
+      "state": "running",
+      "health": "healthy",
+      "cpus": 1.25,
+      "memory": 1073741824
+    }
+  ],
+  "api_observers_drivers_stopped": true,
+  "focused_tests": {
+    "command": "PYTHONPATH=.:src .venv/bin/pytest -q qualification/kafka/phase1_diagnostics_test.py tests/test_indexed_search.py tests/test_indexed_grouping.py tests/test_indexed_expiry.py -k 'not live'",
+    "passed": 26,
+    "skipped": 1,
+    "deselected": 1,
+    "exit": 0
+  },
+  "lint_exit": 0,
+  "format_exit": 0,
+  "commands": [
+    {
+      "command": [
+        ".venv/bin/pytest",
+        "-q",
+        "qualification/kafka/phase1_diagnostics_test.py",
+        "tests/test_indexed_search.py",
+        "tests/test_indexed_grouping.py",
+        "tests/test_indexed_expiry.py",
+        "-k",
+        "not live"
+      ],
+      "exit": 0,
+      "log": "focused-tests-final.log"
+    },
+    {
+      "command": [
+        ".venv/bin/ruff",
+        "check",
+        "src",
+        "tests",
+        "qualification/kafka/phase1_analyze.py",
+        "qualification/kafka/phase1_campaign.py",
+        "qualification/kafka/phase1_diagnostics_test.py",
+        "qualification/kafka/phase1_explain.py",
+        "qualification/kafka/phase1_load.py",
+        "qualification/kafka/phase1_observer.py",
+        "qualification/kafka/phase1_runtime.py"
+      ],
+      "exit": 0,
+      "log": "lint.log"
+    },
+    {
+      "command": [
+        ".venv/bin/ruff",
+        "format",
+        "--check",
+        "qualification/kafka/phase1_analyze.py",
+        "qualification/kafka/phase1_campaign.py",
+        "qualification/kafka/phase1_diagnostics_test.py",
+        "qualification/kafka/phase1_explain.py",
+        "qualification/kafka/phase1_load.py",
+        "qualification/kafka/phase1_observer.py",
+        "qualification/kafka/phase1_runtime.py"
+      ],
+      "exit": 0,
+      "log": "format.log"
+    }
+  ],
+  "scheduled_diagnostic_seconds": 660,
+  "diagnostic_operations_correct": 4591,
+  "cpu_profiles_rejected": 8,
+  "corrected_single_user_cpu_profiles_valid": 6
+}

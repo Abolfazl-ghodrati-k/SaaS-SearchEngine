@@ -1,0 +1,14 @@
+{
+  "configuration": "D",
+  "processes": 2,
+  "pool_per_process": 3,
+  "combined_pool": 6,
+  "max_overflow": 0,
+  "pool_timeout_seconds": 5,
+  "pre_ping": true,
+  "api_cpus": 1.5,
+  "api_memory_bytes": 805306368,
+  "image": "sha256:b1debec4545fac76e37d36a5aa56b7b903a50098f0896ec386d405a79f60ffd7",
+  "schema": "0082",
+  "rationale": "Two workers outperform one at both equal budgets in both repetitions. D selected for lower observed worst tails and stable throughput. B/D distributions overlap; no precise causal gain from pool4 to pool6 is established. Two additional connections are within max_connections64, with no resource-limit increase. All frozen gates remain mandatory and currently failed."
+}

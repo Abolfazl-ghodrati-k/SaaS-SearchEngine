@@ -1,6 +1,7 @@
 """Transactional tenant-scoped lexical registry revision publication and reads."""
 
 import json
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
@@ -18,7 +19,7 @@ from search_platform.contracts.lexical_registry import (
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 
-def reconstruct_normalized(row: RowMapping) -> NormalizedLexicalRegistry:
+def reconstruct_normalized(row: RowMapping | Mapping[str, Any]) -> NormalizedLexicalRegistry:
     value = NormalizedLexicalRegistry.model_validate(row["normalized_configuration"])
     if digest(value) != row["semantic_digest"]:
         raise AcceptanceError(

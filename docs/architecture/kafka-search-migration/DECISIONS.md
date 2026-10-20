@@ -60,3 +60,13 @@ gates146/21 pass, including all17 new cases. Capacity, automatic maintenance and
 noisy-tenant fairness still need separate evidence. Retained upgrade requires
 explicit approval following automatic review rejection; source qualification does
 not itself authorize that live schema change.
+
+## D05 — Laptop-first SMB deployment and Phase3.5 boundary
+
+The approved initial product serves small and medium businesses on one physical laptop with existing Compose services. Keep two API workers, pool3 each/overflow0 and shared1.5CPU/768MiB while measuring source improvements. PostgreSQL remains canonical and immediately authoritative; Kafka transports durable intents; OpenSearch serves the indexed projection. No additional nodes, cache service, placement system, ML or orchestration is introduced. Phase3.5 uses the three existing eligible5K catalogs plus bounded500-product checks. The five-tenant startup/medium-business fairness workload, controlled50K synthetic eligibility repair and simultaneous live indexing belong to Phase4A. Original400ms p95/800ms p99 engineering gates remain; any500ms pilot objective is separately labeled.
+
+## D06 — Bounded exact facets in the existing durable PIT owner row
+
+Facets represent full filtered fixed-PIT matches, including exact reverse-nested item counts, rather than a page's membership. Store only the bounded public buckets and completeness metadata in the existing immutable owned session. Nullable migration0083 adds a64KiB database bound; application encoding uses conservative room under both database and aggregate limits. Legacy/oversize/empty-facet cursors use existing exact recomputation. No global cache, result catalog or new lifecycle is introduced. Existing RLS, credential owner, generation/config/query/security/PIT/time bindings, both live authority checks, expiry and explicit release apply unchanged. Retention depends on focused correctness and controlled performance/resource evidence; this decision does not itself claim qualification.
+
+D06 allocation refinement: conservatively bound JSON escaping/UTF-8 size before copying facet models or encoding JSON. A public response exceeding the storage bound falls back exactly without building a discarded cache copy. Database cap remains64KiB; conservative representation room and bounded bucket/character work protect request memory. This changes only the optional reuse decision, never response counts/completeness.

@@ -14,11 +14,12 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.pool import QueuePool
 
 from search_platform.configuration.settings import Settings
+from search_platform.infrastructure import slow_requests
 from search_platform.infrastructure.performance import current, record, sql_category, timed
 from search_platform.infrastructure.tracing import active
 from search_platform.tenancy.context import TenantContext
 
-SCHEMA_REVISION = "0081"
+SCHEMA_REVISION = "0083"
 Result = TypeVar("Result")
 
 
@@ -143,6 +144,8 @@ def build_engine(settings: Settings) -> Engine:
         if started is not None:
             record("sql", started)
             record(sql_category(statement), started)
+            if slow_requests.current.get() is not None:
+                slow_requests.sql(statement, started, cursor.connection.info.backend_pid)
         span = getattr(context, "search_trace_span", None)
         if span is not None:
             span.end()
@@ -154,6 +157,12 @@ def build_engine(settings: Settings) -> Engine:
         if started is not None:
             record("sql", started)
             record("sql.failed", started)
+            if slow_requests.current.get() is not None:
+                cursor = context.cursor
+                backend = None
+                if cursor is not None and not cursor.connection.closed:
+                    backend = cursor.connection.info.backend_pid
+                slow_requests.sql(context.statement or "", started, backend)
         span = getattr(context.execution_context, "search_trace_span", None)
         if span is not None:
             span.set_status(StatusCode.ERROR)
