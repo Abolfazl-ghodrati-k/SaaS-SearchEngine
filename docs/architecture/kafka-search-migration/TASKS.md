@@ -427,3 +427,48 @@ Starting state: main at 1ce46714f4adfae4e709f2accf3020359f1a3a9c; accumulated Ph
 |3.6.7|COMPLETE|Committed/rebuilt364-path manifest checks, schema0083, RLS10tables, unchanged inventories and zero sessions/leases/opentransactions.|New Ruff/format/strictmypy142/head checksPASS; historical1337PASS/3SKIP reused, not rerun. Phase4A conditional on synthetic renewal/monitoring; not started.|
 
 Phase3.6 engineering COMPLETE; historical original latency qualification remains FAILED_TESTS. Root-cause identification and larger-fixture preparation remain NEEDS_FOLLOWUP as described in the report. Final report/evidence commit is the closing commit in Git history; exact paths and starting state are preserved. No branch change or push.
+
+
+## 2026-10-20 — Phase 3.7 started
+
+Baseline audit and bounded first-page request-fusion investigation IN_PROGRESS. Starting HEAD `7e67e9665092c2a74fa2f1b23cb7a82df23a2bbb`, clean worktree on main. Tasks 3.7.1–3.7.11 tracked in the Phase 3.7 report; original performance gates remain frozen. No Phase 4 implementation or remote push.
+
+
+### Phase 3.7 task ledger
+
+Shared source scope: no production, migration, dependency or shared-test changes retained. New helpers are `qualification/kafka/phase37_*.py`; sanitized records are `evidence/phase-3.7/`. Final findings/tests/commands and risks are detailed by section in `performance/PHASE-3.7-FINAL-QUALIFICATION.md`. Historical phases and failures above remain unchanged.
+
+|ID|Objective|Dependencies|Current status|Source changes|Tests / benchmark evidence|Findings / remaining risks|Decision|
+|---|---|---|---|---|---|---|---|
+|3.7.1|Verify and freeze baseline|Phase3.6|COMPLETE|Baseline/coverage helpers only|starting-baseline.json; coverage-n500/5000.json|HEAD7e67e96;364paths match both images;schema0083;all6 catalogs eligible. Validity expires.|Use tested31379c6 control; rebuild not independently qualified.|
+|3.7.2|Investigate first-page fusion|3.7.1|COMPLETE|Bounded fusion diagnostic only|fusion-probe.json and command/log|PIT + hits/exact total + initial + terminal facets. Representative fusion matches; shared-byte guard differs.|Reject unconditional fusion.|
+|3.7.3|Retain only safe optimization|3.7.2|COMPLETE|None in production|Synthetic real-adapter boundary rejection; live9replays|Independent1.26MB bodies fit;2.52MB fused fails2MiB guard. Conditional fallback/deadline safety unproved.|Keep existing implementation; no new campaign.|
+|3.7.4|Focused correctness|3.7.3|IN_PROGRESS|No shared tests changed|Fresh focused run pending; unchanged historical coverage retained|Exact facets/replay/owner/revocation/SQL17/no engine-SQL overlap need fresh focused gate.|Run established focused selection after traffic.|
+|3.7.5|Bounded WAL observability|3.7.1|IN_PROGRESS|Reuse existing diagnostics|Per-run before/after PG; separate30s detail pending|No durability change; historical physical cause unknown; backend correlation limited.|Preserve bounded diagnostics; no root-cause campaign.|
+|3.7.6|Matched comparison if candidate retained|3.7.3,3.7.4|IN_PROGRESS|Campaign wrapper only|Final native5K/u15 completed1368/1368;842.2/1312.7ms|All original latency gates fail. No retained candidate; paired campaign condition not met.|Skip redundant candidate pairs; finish selected-source analysis.|
+|3.7.7|500-product regression|3.7.1,3.7.3|IN_PROGRESS|None in production|Native1/5/15users60s planned|Eligible fixture; historical comparisons unpaired; small-cohort tails uncertain.|Retain every sample and cohort gate.|
+|3.7.8|Final correctness/security/static gate|3.7.4,3.7.5,3.7.7|PENDING|None in production|Focused/static pending; historicalfull1337/3skip/16warnings|Exact364path identity justifies full-suite reuse; no new whole-suite claim.|No test weakening; source/schema/security unchanged.|
+|3.7.9|Final qualification decision|3.7.6–3.7.8|PENDING|Report only|Fresh native original gates FAIL|Engineering completion and release qualification separate; WAL risk persists.|No performance PASS or product-readiness claim.|
+|3.7.10|Freeze and local checkpoint|3.7.8,3.7.9|IN_PROGRESS|Manifest/evidence/docs only|starting manifest complete; finalaudit pending|Private/runtime/credentials excluded; imageIDs local-only.|Explicit reviewed staging; local commit; no push.|
+|3.7.11|Database-per-tenant handoff|3.7.1,3.7.2|COMPLETE|Planning document only|DATABASE-PER-TENANT-HANDOFF.md source map|Current auth/canonical/outbox/generation/cursor transactions cross naive split; shared WAL/CPU/IO persist.|ADR/authority/atomic-unit decisions before routing; noPhase4code.|
+
+
+### Phase 3.7 closing status — authoritative final ledger
+
+The initial task table above records the in-progress checkpoint. The following closing statuses supersede it. Engineering **COMPLETE — PERFORMANCE FAIL**; original release qualification **FAILED_TESTS**. No production/shared-test/schema changes were retained and no Phase 4 implementation began.
+
+|ID|Final status|Final evidence / decision / remaining risk|
+|---|---|---|
+|3.7.1|COMPLETE|Starting HEAD7e67e96;364paths verified in host/commit/both images;schema0083;500/5K full scans pass all6 tenants. Expiry must be rechecked before replay.|
+|3.7.2|COMPLETE|Live9 fusion replays preserve hits/totals/initial buckets; four first-page roles traced to source/captured requests. Terminal enumeration remains.|
+|3.7.3|COMPLETE|Unconditional fusion rejected on the shared streamed-response limit. No production change; conditional safety/performance not established.|
+|3.7.4|COMPLETE|Fresh focused88PASS/2upstream warnings/318.26s/exit0. Existing exact facets, replay/owner/fencing, failure cleanup and17SQL/no-engine-overlap assertions unchanged.|
+|3.7.5|COMPLETE|Separate30s diagnostic26/26correct;51HTTP correlated;commitmax21.50ms;0sampled WAL waits/threshold records; historical multi-second stall not reproduced, physical cause still unknown.|
+|3.7.6|COMPLETE|No candidate retained, so matched pairs omitted after targeted rejection. Final native5K/u15/120s1368/1368correct,p95/p99842.2/1312.7ms FAIL. No causal comparison claim.|
+|3.7.7|COMPLETE|Native500/u1,u5,u15/60s:53/53,255/255,647/647correct; full original gates PASS/FAIL/FAIL. All cohorts retained; historical comparisons unpaired.|
+|3.7.8|COMPLETE|Fresh focused88PASS; Ruff/373-file format/strictmypy142/head0083 PASS. Exact unchanged source/image justifies historical full1337PASS/3SKIP/16warnings reuse, not a newly executed full suite.|
+|3.7.9|COMPLETE|Explicit ENGINEERING COMPLETE — PERFORMANCE FAIL. Original400/800ms,99%,cohort/exactness/security gates unchanged; commercial performance NOT QUALIFIED; WAL/host/quota risks retained.|
+|3.7.10|COMPLETE|Final manifests/raw evidence/preservation/privacy audit pass; reviewed explicit paths checkpointed locally. Commit IDs in closing-checkpoint.json and Git history; private/runtime state excluded. No push.|
+|3.7.11|COMPLETE|DATABASE-PER-TENANT-HANDOFF.md maps transactions/FKs/authority/pools/workers/migrations/recovery and implementation dependencies. Shared-instance CPU/WAL/IO bottlenecks persist. Planning only.|
+
+Final source scope: diagnostic/reproducibility helpers, report, handoff, appended ledgers and sanitized evidence only. Tests and benchmark commands, exact outcomes and limitations: `performance/PHASE-3.7-FINAL-QUALIFICATION.md` A–Q and `evidence/phase-3.7/COMMANDS.md`. All previous phase reports/failures and original ledger prefixes are preserved. Stop before Phase 4 implementation.

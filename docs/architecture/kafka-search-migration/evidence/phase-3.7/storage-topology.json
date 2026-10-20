@@ -1,0 +1,154 @@
+{
+  "docker": {
+    "ServerVersion": "29.8.1",
+    "Driver": "overlay2",
+    "DriverStatus": [
+      [
+        "Backing Filesystem",
+        "extfs"
+      ],
+      [
+        "Supports d_type",
+        "true"
+      ],
+      [
+        "Using metacopy",
+        "false"
+      ],
+      [
+        "Native Overlay Diff",
+        "true"
+      ],
+      [
+        "userxattr",
+        "false"
+      ]
+    ],
+    "DockerRootDir": "/var/lib/docker",
+    "OperatingSystem": "Docker Desktop",
+    "OSType": "linux",
+    "Architecture": "x86_64",
+    "KernelVersion": "7.0.14-linuxkit",
+    "NCPU": 8,
+    "MemTotal": 25196257280
+  },
+  "containers": [
+    {
+      "name": "/search-pilot-20261009-pilot-postgres-1",
+      "image": "sha256:144950fc417143e9cb6b561a4d141a9f582700f442d0713c722a3c39a3d5b5ff",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Source": "/host_mnt/home/babi/Documents/Codes/SaasSearchEngine/infrastructure/postgres/init.sh",
+          "Destination": "/docker-entrypoint-initdb.d/10-app-role.sh",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "volume",
+          "Name": "search-pilot-20261009-pilot_postgres-data",
+          "Source": "/var/lib/docker/volumes/search-pilot-20261009-pilot_postgres-data/_data",
+          "Destination": "/var/lib/postgresql/data",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ],
+      "cpus": 1250000000,
+      "memory": 1073741824,
+      "health": "healthy"
+    },
+    {
+      "name": "/search-pilot-20261009-pilot-opensearch-1",
+      "image": "sha256:d1df36acebbe9404e158fbdcc35084883469d754ee6e191621c5f3a75ad685f5",
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "search-pilot-20261009-pilot_opensearch-data",
+          "Source": "/var/lib/docker/volumes/search-pilot-20261009-pilot_opensearch-data/_data",
+          "Destination": "/usr/share/opensearch/data",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ],
+      "cpus": 2000000000,
+      "memory": 3221225472,
+      "health": "healthy"
+    },
+    {
+      "name": "/search-pilot-20261009-pilot-kafka-1",
+      "image": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "7297831784c0b1f93da9e703423a49ebe45670d1d7e2b6e4af6fc7b8699beea1",
+          "Source": "/var/lib/docker/volumes/7297831784c0b1f93da9e703423a49ebe45670d1d7e2b6e4af6fc7b8699beea1/_data",
+          "Destination": "/etc/kafka/secrets",
+          "Driver": "local",
+          "Mode": "",
+          "RW": true,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Name": "bf91958160492d5ce98985ea336941e135f8111900d2c8f0bcf8a3873c0fe883",
+          "Source": "/var/lib/docker/volumes/bf91958160492d5ce98985ea336941e135f8111900d2c8f0bcf8a3873c0fe883/_data",
+          "Destination": "/mnt/shared/config",
+          "Driver": "local",
+          "Mode": "",
+          "RW": true,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Name": "search-pilot-20261009-pilot_kafka-data",
+          "Source": "/var/lib/docker/volumes/search-pilot-20261009-pilot_kafka-data/_data",
+          "Destination": "/var/lib/kafka/data",
+          "Driver": "local",
+          "Mode": "rw",
+          "RW": true,
+          "Propagation": ""
+        }
+      ],
+      "cpus": 1000000000,
+      "memory": 1610612736,
+      "health": "healthy"
+    }
+  ],
+  "postgres_mounts": {
+    "exit": 0,
+    "stdout": "/var/lib/postgresql/data/pg_wal\noverlay / overlay rw,relatime,lowerdir=/var/lib/docker/overlay2/l/2X7NHEDYEDC42GCLPWN6BFMJTI:/var/lib/docker/overlay2/l/ZBKCWATPU75TOWKO3PSXQXUQ46:/var/lib/docker/overlay2/l/Z4RAVPMOG43Z4JXX7JEZOGTWO5:/var/lib/docker/overlay2/l/Y3HCMQZYJBO2TFEQBEJT37PVSM:/var/lib/docker/overlay2/l/3I6ZLJ4CYCW6UEF35SRWONY2CH:/var/lib/docker/overlay2/l/ZKI474SRZTOZ4Q7SCB5WJVNYDG:/var/lib/docker/overlay2/l/7JBRQWYPK3LMSUMO4UL3HT55DL:/var/lib/docker/overlay2/l/RAJJX6SWUKBUVELEN6MF7SL7T2:/var/lib/docker/overlay2/l/S4S4L7B7IAG46GSHZ557JDDY2W:/var/lib/docker/overlay2/l/S2FSXBJAGHEF2WAVKYQ6URF66J:/var/lib/docker/overlay2/l/OP5AE44UN5NGKTXEUXF4JUNJIY:/var/lib/docker/overlay2/l/WDKIAGGCNQOKFUSN3XAMM6C7TN:/var/lib/docker/overlay2/l/LYYG36G33LEGDFRB3XH7F6IZ4J:/var/lib/docker/overlay2/l/ZFWZGNHEDRSJK6SHJDKJU2DQQN:/var/lib/docker/overlay2/l/3633BZV6CEJLCUG3DT4MW5X2MW,upperdir=/var/lib/docker/overlay2/d7dac21946c6b4c6ca07c77ae743945fc91ab74d5252ac2ad0aef3e653e09598/diff,workdir=/var/lib/docker/overlay2/d7dac21946c6b4c6ca07c77ae743945fc91ab74d5252ac2ad0aef3e653e09598/work,nouserxattr 0 0\nproc /proc proc rw,nosuid,nodev,noexec,relatime 0 0\ntmpfs /dev tmpfs rw,nosuid,size=65536k,mode=755 0 0\ndevpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=666 0 0\nsysfs /sys sysfs ro,nosuid,nodev,noexec,relatime 0 0\ncgroup /sys/fs/cgroup cgroup2 ro,nosuid,nodev,noexec,relatime 0 0\nmqueue /dev/mqueue mqueue rw,nosuid,nodev,noexec,relatime 0 0\nshm /dev/shm tmpfs rw,nosuid,nodev,noexec,relatime,size=131072k 0 0\n/run/host_mark/home /docker-entrypoint-initdb.d/10-app-role.sh fakeowner ro,nosuid,nodev,relatime,fakeowner 0 0\n/dev/vda1 /etc/hostname ext4 rw,relatime,discard 0 0\n/dev/vda1 /etc/hosts ext4 rw,relatime,discard 0 0\n/dev/vda1 /etc/resolv.conf ext4 rw,relatime,discard 0 0\n/dev/vda1 /var/lib/postgresql/data ext4 rw,relatime,discard 0 0\nproc /proc/bus proc ro,nosuid,nodev,noexec,relatime 0 0\nproc /proc/fs proc ro,nosuid,nodev,noexec,relatime 0 0\nproc /proc/irq proc ro,nosuid,nodev,noexec,relatime 0 0\nproc /proc/sys proc ro,nosuid,nodev,noexec,relatime 0 0\nproc /proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime 0 0\ntmpfs /proc/acpi tmpfs ro,relatime,size=4k,nr_inodes=1 0 0\ntmpfs /proc/interrupts tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /proc/kcore tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /proc/keys tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /proc/timer_list tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /sys/firmware tmpfs ro,relatime,size=4k,nr_inodes=1 0 0\n254:0 rbytes=195181850624 wbytes=41986441216 rios=3405768 wios=1679787 dbytes=0 dios=0\nsome avg10=0.36 avg60=0.06 avg300=0.01 total=426549875\nfull avg10=0.36 avg60=0.06 avg300=0.01 total=423299741\n   1       0 ram0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       1 ram1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       2 ram2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       3 ram3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       4 ram4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       5 ram5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       6 ram6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       7 ram7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       8 ram8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1       9 ram9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1      10 ram10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1      11 ram11 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1      12 ram12 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1      13 ram13 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1      14 ram14 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   1      15 ram15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       0 loop0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       1 loop1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       2 loop2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       3 loop3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       4 loop4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       5 loop5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       6 loop6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       7 loop7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43       0 nbd0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43      32 nbd1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43      64 nbd2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43      96 nbd3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     128 nbd4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     160 nbd5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     192 nbd6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     224 nbd7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     256 nbd8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     288 nbd9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     320 nbd10 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     352 nbd11 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     384 nbd12 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     416 nbd13 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     448 nbd14 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n  43     480 nbd15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n 254       0 vda 18745666 2436655 5571040650 14141257 12313011 8140693 264140152 33359602 0 17930187 67639419 609705 0 3121702040 90146 6319535 20048412\n 254       1 vda1 18745595 2436655 5571038290 14141150 12313011 8140693 264140152 33359602 0 20399775 47590900 609705 0 3121702040 90146 0 0\n 254      16 vdb 740 0 614704 2989 0 0 0 0 0 1568 2989 0 0 0 0 0 0\n",
+    "stderr": ""
+  },
+  "host": {
+    "diskstats": "   7       0 loop0 43 0 694 36 0 0 0 0 0 36 36 0 0 0 0 0 0\n   7       1 loop1 14 0 34 3 0 0 0 0 0 3 3 0 0 0 0 0 0\n   7       2 loop2 44 0 696 37 0 0 0 0 0 35 37 0 0 0 0 0 0\n   7       3 loop3 66 0 2580 79 0 0 0 0 0 51 79 0 0 0 0 0 0\n   7       4 loop4 43 0 694 49 0 0 0 0 0 46 49 0 0 0 0 0 0\n   7       5 loop5 48 0 718 38 0 0 0 0 0 38 38 0 0 0 0 0 0\n   7       6 loop6 1532 0 66504 310 0 0 0 0 0 237 310 0 0 0 0 0 0\n   7       7 loop7 45 0 698 24 0 0 0 0 0 25 24 0 0 0 0 0 0\n   8       0 sda 1243479 311726 108795668 1312600 15702836 3919594 451873682 24206764 0 13212528 37885072 144825 0 1140017296 43299 4849688 12322408\n   8       1 sda1 150 2147 17034 108 2 0 2 0 0 76 109 1 0 2184688 0 0 0\n   8       2 sda2 1243224 309579 108774194 1312463 15702834 3919594 451873680 24206764 0 13942535 25562526 144824 0 1137832608 43298 0 0\n  11       0 sr0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       8 loop8 692 0 48874 731 0 0 0 0 0 686 731 0 0 0 0 0 0\n   7       9 loop9 55 0 2168 197 0 0 0 0 0 96 197 0 0 0 0 0 0\n   7      10 loop10 58 0 2142 174 0 0 0 0 0 96 174 0 0 0 0 0 0\n   7      11 loop11 59 0 2204 188 0 0 0 0 0 90 188 0 0 0 0 0 0\n   7      12 loop12 62 0 2184 175 0 0 0 0 0 107 175 0 0 0 0 0 0\n   7      13 loop13 1823 0 67724 439 0 0 0 0 0 380 439 0 0 0 0 0 0\n   7      14 loop14 55 0 2142 155 0 0 0 0 0 114 155 0 0 0 0 0 0\n   7      15 loop15 62 0 2264 216 0 0 0 0 0 91 216 0 0 0 0 0 0\n   7      16 loop16 43 0 696 46 0 0 0 0 0 46 46 0 0 0 0 0 0\n   7      17 loop17 1202 0 105424 235 0 0 0 0 0 257 235 0 0 0 0 0 0\n   7      18 loop18 57 0 2194 149 0 0 0 0 0 116 149 0 0 0 0 0 0\n   7      19 loop19 59 0 2170 137 0 0 0 0 0 93 137 0 0 0 0 0 0\n   7      20 loop20 55 0 2136 169 0 0 0 0 0 112 169 0 0 0 0 0 0\n   7      21 loop21 62 0 2186 190 0 0 0 0 0 124 190 0 0 0 0 0 0\n   7      22 loop22 54 0 2160 161 0 0 0 0 0 118 161 0 0 0 0 0 0\n   7      23 loop23 59 0 2216 179 0 0 0 0 0 112 179 0 0 0 0 0 0\n   7      24 loop24 60 0 2174 183 0 0 0 0 0 111 183 0 0 0 0 0 0\n   7      25 loop25 1594 0 61038 643 0 0 0 0 0 536 643 0 0 0 0 0 0\n   7      26 loop26 1934 0 11340 283 0 0 0 0 0 212 283 0 0 0 0 0 0\n   7      27 loop27 57 0 2130 154 0 0 0 0 0 102 154 0 0 0 0 0 0\n   7      28 loop28 64 0 2206 187 0 0 0 0 0 118 187 0 0 0 0 0 0\n   7      29 loop29 52 0 2166 168 0 0 0 0 0 110 168 0 0 0 0 0 0\n   7      30 loop30 54 0 2144 91 0 0 0 0 0 85 91 0 0 0 0 0 0\n   7      31 loop31 230 0 12196 221 0 0 0 0 0 194 221 0 0 0 0 0 0\n   7      32 loop32 59 0 2254 39 0 0 0 0 0 36 39 0 0 0 0 0 0\n   7      33 loop33 57 0 2138 50 0 0 0 0 0 31 50 0 0 0 0 0 0\n   7      34 loop34 59 0 2202 38 0 0 0 0 0 29 38 0 0 0 0 0 0\n   7      35 loop35 43 0 696 20 0 0 0 0 0 22 20 0 0 0 0 0 0\n   7      37 loop37 48 0 714 20 0 0 0 0 0 19 20 0 0 0 0 0 0\n   7      36 loop36 45 0 698 16 0 0 0 0 0 18 16 0 0 0 0 0 0\n   7      38 loop38 8921 0 710186 2813 0 0 0 0 0 2835 2813 0 0 0 0 0 0\n   7      39 loop39 21 0 118 7 0 0 0 0 0 6 7 0 0 0 0 0 0\n   7      40 loop40 62 0 2032 19 0 0 0 0 0 21 19 0 0 0 0 0 0\n   7      41 loop41 53 0 2174 53 0 0 0 0 0 31 53 0 0 0 0 0 0\n   7      42 loop42 74 0 2316 75 0 0 0 0 0 44 75 0 0 0 0 0 0\n   7      43 loop43 60 0 2192 65 0 0 0 0 0 45 65 0 0 0 0 0 0\n   7      44 loop44 58 0 2194 56 0 0 0 0 0 44 56 0 0 0 0 0 0\n   7      45 loop45 54 0 2168 64 0 0 0 0 0 41 64 0 0 0 0 0 0\n   7      46 loop46 59 0 2194 56 0 0 0 0 0 46 56 0 0 0 0 0 0\n   7      47 loop47 58 0 2202 61 0 0 0 0 0 48 61 0 0 0 0 0 0\n   7      48 loop48 39 0 264 34 0 0 0 0 0 33 34 0 0 0 0 0 0\n   7      49 loop49 47 0 500 28 0 0 0 0 0 29 28 0 0 0 0 0 0\n   7      50 loop50 14678 0 1303886 6874 0 0 0 0 0 6464 6874 0 0 0 0 0 0\n",
+    "pressure/io": "some avg10=0.00 avg60=0.00 avg300=0.05 total=2131800682\nfull avg10=0.00 avg60=0.00 avg300=0.03 total=1618646703\n",
+    "vmstat": "nr_free_pages 191610\nnr_free_pages_blocks 33280\nnr_zone_inactive_anon 611567\nnr_zone_active_anon 5049013\nnr_zone_inactive_file 2130753\nnr_zone_active_file 325569\nnr_zone_unevictable 8\nnr_zone_write_pending 1191\nnr_mlock 8\nnr_zspages 0\nnr_free_cma 14513\nnr_unaccepted 0\nnuma_hit 955864997\nnuma_miss 0\nnuma_foreign 0\nnuma_interleave 1180\nnuma_local 955864986\nnuma_other 0\nnr_inactive_anon 611567\nnr_active_anon 5049013\nnr_inactive_file 2130753\nnr_active_file 325569\nnr_unevictable 8\nnr_slab_reclaimable 157076\nnr_slab_unreclaimable 80008\nnr_isolated_anon 0\nnr_isolated_file 0\nworkingset_nodes 82320\nworkingset_refault_anon 287994\nworkingset_refault_file 5284936\nworkingset_activate_anon 178659\nworkingset_activate_file 107639\nworkingset_restore_anon 116416\nworkingset_restore_file 111931\nworkingset_nodereclaim 199070\nnr_anon_pages 738059\nnr_mapped 4082818\nnr_file_pages 7379787\nnr_dirty 1191\nnr_writeback 0\nnr_shmem 4902195\nnr_shmem_hugepages 0\nnr_shmem_pmdmapped 0\nnr_file_hugepages 338\nnr_file_pmdmapped 0\nnr_anon_transparent_hugepages 0\nnr_vmscan_write 1476964\nnr_vmscan_immediate_reclaim 16\nnr_dirtied 179673295\nnr_written 180677577\nnr_throttled_written 0\nnr_kernel_misc_reclaimable 0\nnr_foll_pin_acquired 40\nnr_foll_pin_released 40\nnr_kernel_stack 25508\nnr_page_table_pages 37703\nnr_sec_page_table_pages 11865\nnr_iommu_pages 817\nnr_swapcached 21275\npgpromote_success 0\npgpromote_candidate 0\npgpromote_candidate_nrl 0\npgdemote_kswapd 0\npgdemote_direct 0\npgdemote_khugepaged 0\npgdemote_proactive 0\nnr_hugetlb 0\nnr_balloon_pages 0\nnr_kernel_file_pages 0\nnr_gpu_active 56478\nnr_gpu_reclaim 0\nnr_dirty_threshold 515959\nnr_dirty_background_threshold 257664\nnr_memmap_pages 0\nnr_memmap_boot_pages 139264\npgpgin 55626846\npgpgout 225936841\npswpin 277305\npswpout 1394074\npgalloc_dma 1024\npgalloc_dma32 35640351\npgalloc_normal 1043526406\npgalloc_movable 0\npgalloc_device 0\nallocstall_dma 0\nallocstall_dma32 0\nallocstall_normal 1937\nallocstall_movable 1610\nallocstall_device 0\npgskip_dma 0\npgskip_dma32 64\npgskip_normal 421\npgskip_movable 0\npgskip_device 0\npgfree 1093385149\npgactivate 3736515\npgdeactivate 0\npglazyfree 32\npgfault 1052871415\npgmajfault 193337\npglazyfreed 0\npgrefill 13328740\npgreuse 200689249\npgsteal_kswapd 26949468\npgsteal_direct 576998\npgsteal_khugepaged 44443\npgsteal_proactive 0\npgscan_kswapd 31539055\npgscan_direct 1024140\npgscan_khugepaged 52768\npgscan_proactive 0\npgscan_direct_throttle 0\npgscan_anon 6364512\npgscan_file 26251451\npgsteal_anon 1479474\npgsteal_file 26091435\nzone_reclaim_success 0\nzone_reclaim_failed 0\npginodesteal 0\nslabs_scanned 4487074\nkswapd_inodesteal 528306\nkswapd_low_wmark_hit_quickly 2548\nkswapd_high_wmark_hit_quickly 26\npageoutrun 3723\npgrotated 1462501\ndrop_pagecache 0\ndrop_slab 0\noom_kill 0\nnuma_pte_updates 0\nnuma_huge_pte_updates 0\nnuma_hint_faults 0\nnuma_hint_faults_local 0\nnuma_pages_migrated 0\npgmigrate_success 13160795\npgmigrate_fail 484189\nthp_migration_success 0\nthp_migration_fail 0\nthp_migration_split 0\ncompact_migrate_scanned 433777295\ncompact_free_scanned 2244670266\ncompact_isolated 27299398\ncompact_stall 3139\ncompact_fail 1183\ncompact_success 1956\ncompact_daemon_wake 3113\ncompact_daemon_migrate_scanned 431704001\ncompact_daemon_free_scanned 2227830404\nhtlb_buddy_alloc_success 0\nhtlb_buddy_alloc_fail 0\ncma_alloc_success 0\ncma_alloc_fail 0\nunevictable_pgs_culled 30266\nunevictable_pgs_scanned 2050\nunevictable_pgs_rescued 3012\nunevictable_pgs_mlocked 970\nunevictable_pgs_munlocked 956\nunevictable_pgs_cleared 0\nunevictable_pgs_stranded 6\nthp_fault_alloc 1\nthp_fault_fallback 0\nthp_fault_fallback_charge 0\nthp_collapse_alloc 29269\nthp_collapse_alloc_failed 11\nthp_file_alloc 0\nthp_file_fallback 0\nthp_file_fallback_charge 0\nthp_file_mapped 2944\nthp_split_page 29270\nthp_split_page_failed 7092\nthp_deferred_split_page 0\nthp_underused_split_page 0\nthp_split_pmd 29270\nthp_scan_exceed_none_pte 0\nthp_scan_exceed_swap_pte 0\nthp_scan_exceed_share_pte 0\nthp_split_pud 0\nthp_zero_page_alloc 0\nthp_zero_page_alloc_failed 0\nthp_swpout 0\nthp_swpout_fallback 0\nballoon_inflate 0\nballoon_deflate 0\nballoon_migrate 0\nswap_ra 173661\nswap_ra_hit 142106\nswpin_zero 10773\nswpout_zero 82890\nksm_swpin_copy 0\ncow_ksm 0\nzswpin 0\nzswpout 0\nzswpwb 0\ndirect_map_level2_splits 252\ndirect_map_level3_splits 14\ndirect_map_level2_collapses 0\ndirect_map_level3_collapses 0\nnr_unstable 0\n",
+    "meminfo": "MemTotal:       34750016 kB\nMemFree:          766440 kB\nMemAvailable:   10751520 kB\nBuffers:          590100 kB\nCached:         28843948 kB\nSwapCached:        85100 kB\nActive:         21498328 kB\nInactive:       10969280 kB\nActive(anon):   20196052 kB\nInactive(anon):  2446268 kB\nActive(file):    1302276 kB\nInactive(file):  8523012 kB\nUnevictable:          32 kB\nMlocked:              32 kB\nSwapTotal:       4194300 kB\nSwapFree:           1160 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:              4764 kB\nWriteback:             0 kB\nAnonPages:       2952236 kB\nMapped:         16331272 kB\nShmem:          19608780 kB\nKReclaimable:     628304 kB\nSlab:             948336 kB\nSReclaimable:     628304 kB\nSUnreclaim:       320032 kB\nKernelStack:       25508 kB\nPageTables:       150812 kB\nSecPageTables:     47460 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    21569308 kB\nCommitted_AS:   44009172 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       93528 kB\nVmallocChunk:          0 kB\nPercpu:            10272 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:    692224 kB\nFilePmdMapped:         0 kB\nCmaTotal:              0 kB\nCmaFree:           58052 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nGPUActive:        225912 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      541264 kB\nDirectMap2M:    19255296 kB\nDirectMap1G:    15728640 kB\n",
+    "version": "Linux version 7.0.0-38-generic (buildd@lcy02-amd64-063) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #38~24.04.4-Ubuntu SMP PREEMPT_DYNAMIC Mon Sep 14 16:37:11 UTC 2\n",
+    "lsblk": {
+      "exit": 0,
+      "stdout": "NAME   TYPE   SIZE FSTYPE   MOUNTPOINTS                           MODEL\nloop0  loop  30.3M squashfs /snap/bun-js/86                       \nloop1  loop     4K squashfs /snap/bare/5                          \nloop2  loop  30.4M squashfs /snap/bun-js/87                       \nloop3  loop 529.8M squashfs /snap/code/268                        \nloop4  loop  55.5M squashfs /snap/core18/2999                     \nloop5  loop  55.5M squashfs /snap/core18/3084                     \nloop6  loop 615.3M squashfs /snap/gnome-46-2404/168               \nloop7  loop  63.8M squashfs /snap/core20/2866                     \nloop8  loop  63.8M squashfs /snap/core20/2922                     \nloop9  loop    74M squashfs /snap/core22/2437                     \nloop10 loop  66.8M squashfs /snap/core24/1643                     \nloop11 loop    74M squashfs /snap/core22/2955                     \nloop12 loop 150.3M squashfs /snap/figma-linux/197                 \nloop13 loop  66.8M squashfs /snap/core24/2124                     \nloop14 loop 262.3M squashfs /snap/firefox/9036                    \nloop15 loop 283.8M squashfs /snap/firefox/9057                    \nloop16 loop  16.5M squashfs /snap/firmware-updater/226            \nloop17 loop  12.7M squashfs /snap/firmware-updater/262            \nloop18 loop   193M squashfs /snap/gaming-graphics-core22/184      \nloop19 loop 242.6M squashfs /snap/gaming-graphics-core24/13       \nloop20 loop 245.3M squashfs /snap/gaming-graphics-core24/20       \nloop21 loop 164.8M squashfs /snap/gnome-3-28-1804/198             \nloop22 loop 531.4M squashfs /snap/gnome-42-2204/247               \nloop23 loop 531.5M squashfs /snap/gnome-42-2204/263               \nloop25 loop 614.5M squashfs /snap/gnome-46-2404/164               \nloop26 loop  91.7M squashfs /snap/gtk-common-themes/1535          \nloop27 loop 138.8M squashfs /snap/mc-installer/649                \nloop28 loop 138.8M squashfs /snap/mc-installer/651                \nloop29 loop   395M squashfs /snap/mesa-2404/1165                  \nloop30 loop  90.9M squashfs /snap/notion-snap-reborn/51           \nloop31 loop   402M squashfs /snap/mesa-2404/1839                  \nloop32 loop  93.4M squashfs /snap/notion-snap-reborn/54           \nloop33 loop 182.3M squashfs /snap/skype/392                       \nloop34 loop 173.2M squashfs /snap/skype/394                       \nloop35 loop  11.8M squashfs /snap/snap-store/1419                 \nloop36 loop  50.3M squashfs /snap/snapd/27738                     \nloop37 loop  11.8M squashfs /snap/snap-store/1427                 \nloop38 loop  44.7M squashfs /snap/snapd/28254                     \nloop39 loop   828K squashfs /snap/snapd-desktop-integration/387   \nloop40 loop   828K squashfs /snap/snapd-desktop-integration/391   \nloop41 loop 291.2M squashfs /snap/steam/271                       \nloop42 loop 291.2M squashfs /snap/steam/279                       \nloop43 loop 406.7M squashfs /snap/wine-platform/154               \nloop44 loop 322.9M squashfs /snap/wine-platform-6-stable/19       \nloop45 loop 346.9M squashfs /snap/wine-platform-runtime/404       \nloop46 loop 178.9M squashfs /snap/wine-platform-runtime-core24/23 \nloop47 loop 346.7M squashfs /snap/wine-platform-runtime/409       \nloop48 loop   4.5M squashfs /snap/winrar/6                        \nloop49 loop   5.2M squashfs /snap/winrar/9                        \nloop50 loop 514.4M squashfs /snap/code/271                        \nsda    disk 953.9G                                                Lexar SSD NS100 1TB\n\u251c\u2500sda1 part     1G vfat     /boot/efi                             \n\u2514\u2500sda2 part 952.8G ext4     /                                     \nsr0    rom   1024M                                                HL-DT-ST DVDRAM GUE1N\n",
+      "stderr": ""
+    },
+    "filesystem": {
+      "exit": 0,
+      "stdout": "TARGET SOURCE    FSTYPE OPTIONS\n/      /dev/sda2 ext4   rw,relatime\n",
+      "stderr": ""
+    },
+    "virtualization": {
+      "exit": 1,
+      "stdout": "none\n",
+      "stderr": ""
+    }
+  },
+  "selected_image": {
+    "exit": 0,
+    "stdout": "sha256:31379c6fb3a737fbeab656db708bc1361ed0812d678c3e68083f1043b28dca0e\n",
+    "stderr": ""
+  }
+}

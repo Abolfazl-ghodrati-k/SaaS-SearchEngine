@@ -1,0 +1,124 @@
+{
+  "passed": true,
+  "verified_workloads": [
+    "native-n500-u1",
+    "native-n500-u15",
+    "native-n500-u5",
+    "native-n5000-u15",
+    "wal-detail-n5000-u1"
+  ],
+  "qualification_helper_hashes": {
+    "qualification/kafka/phase37_analyze.py": "df751391453c4b2a720c46876435743ffaf1d079a911d50611ab4d82e988d44e",
+    "qualification/kafka/phase37_baseline.py": "5a48e9c58805e1e6bcde65c5b741009a5d4d275a16e17ecfb9b4e199e4a4b93f",
+    "qualification/kafka/phase37_campaign.py": "85cd908f13e943bd1360b03685cd1ea53bcd9ded78f0367dd73426d200e945ff",
+    "qualification/kafka/phase37_fusion_probe.py": "0d1b66953eccb2a3ed12e051faaa231bd38a1a6f28cabde987f6e1a7fd3ef517",
+    "qualification/kafka/phase37_probe_controller.py": "ebeedce6f563746827b39a552e240470844b7eb516fa0ebe6fbbf7b7060faecf",
+    "qualification/kafka/phase37_regression.py": "99842e60054ac23732df8716e0833f76a42bf724a1393089299401f318209e10",
+    "qualification/kafka/phase37_report.py": "8b7fe42f491a66fdb5e16a82f4005a72babb53b56bf8e9e76337a147181b03a5",
+    "qualification/kafka/phase37_verify.py": "2757563b6148c3acdfc549bd2dab634f451fc63c23d65cc0bd8bd0f24e03f68e"
+  },
+  "starting_commit": "7e67e9665092c2a74fa2f1b23cb7a82df23a2bbb",
+  "source_manifest_paths": 364,
+  "unchanged_build_runtime_inputs": {
+    "Dockerfile": "c58d8b1d5610e457514c4d6f7fa98dfebb3c34f34559a9f3ba6f28add8af0590",
+    ".dockerignore": "99b84bbcc25efa4d1a996e083e6b1763c69041312d0286f8f4880c98b0fead0a",
+    "pyproject.toml": "d2b75a5b251f11dcf8845e6edca2928dc9ff99e9920c3aaab3ee9a3029183809",
+    "uv.lock": "3ac54bb0fadd332292d7064d5b4ec6f81e45affbbd639932fe64357a964e15f5",
+    "alembic.ini": "7532ac32eec15df4a5476ed7aafe3396d51d4538f89b37fe22a8c05da370935f",
+    "compose.yaml": "67b5421d3b7896b886c7e643cc6bc2f8108f7f1c0ff8e63a73778c3f439488d7",
+    "compose.kafka.yaml": "4310c593406a19dc8b41bc8a5549f59d9172aee6de6ccf1e9d2b8ca7174c04c9",
+    "compose.kafka-workers.yaml": "868e763abdfa7535900baf70e8d1b59aed04eadb1eb5eee82fba5a8e949731cc",
+    "compose.kafka-qualification.yaml": "07400603764df7923fc71668a74cd020951727acf87787ba0f04c3caa17ff94d",
+    "infrastructure/kafka/init-topics.sh": "7d92f7a03d55fe095ddb707d1db568b8751ace49d0171bca341e2a6336c54d24",
+    "infrastructure/postgres/init.sh": "9105969d7379f78f7287b2048264873bd800e856ba471a1db69ed73e8e4cbe5c"
+  },
+  "preserved_inventory_keys": [
+    "catalog",
+    "outbox",
+    "fanout",
+    "index_work",
+    "transport",
+    "compilations",
+    "revisions",
+    "generations"
+  ],
+  "protected_settings_unchanged": [
+    "fsync",
+    "synchronous_commit",
+    "full_page_writes",
+    "wal_sync_method",
+    "max_connections",
+    "track_wal_io_timing",
+    "track_io_timing"
+  ],
+  "schema": "0083",
+  "sessions": 0,
+  "leases": 0,
+  "forced_rls_tables": 10,
+  "other_open_client_transactions": 0,
+  "services": [
+    {
+      "name": "search-pilot-20261009-pilot-kafka-1",
+      "image": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+      "cpus": 1.0,
+      "memory": 1610612736,
+      "command": [
+        "/etc/kafka/docker/run"
+      ],
+      "safe_environment": {
+        "KAFKA_PROCESS_ROLES": "broker,controller",
+        "KAFKA_AUTO_CREATE_TOPICS_ENABLE": "false",
+        "KAFKA_NUM_PARTITIONS": "6",
+        "KAFKA_LOG_RETENTION_BYTES": "268435456",
+        "KAFKA_MIN_INSYNC_REPLICAS": "1",
+        "KAFKA_LOG_RETENTION_HOURS": "168",
+        "KAFKA_HEAP_OPTS": "-Xms512m -Xmx512m",
+        "KAFKA_DEFAULT_REPLICATION_FACTOR": "1",
+        "KAFKA_NODE_ID": "1"
+      },
+      "healthy": true
+    },
+    {
+      "name": "search-pilot-20261009-pilot-opensearch-1",
+      "image": "sha256:d1df36acebbe9404e158fbdcc35084883469d754ee6e191621c5f3a75ad685f5",
+      "cpus": 2.0,
+      "memory": 3221225472,
+      "command": [
+        "opensearch"
+      ],
+      "safe_environment": {
+        "OPENSEARCH_JAVA_OPTS": "-Xms1g -Xmx1g"
+      },
+      "healthy": true
+    },
+    {
+      "name": "search-pilot-20261009-pilot-postgres-1",
+      "image": "sha256:144950fc417143e9cb6b561a4d141a9f582700f442d0713c722a3c39a3d5b5ff",
+      "cpus": 1.25,
+      "memory": 1073741824,
+      "command": [
+        "postgres",
+        "-c",
+        "max_connections=64",
+        "-c",
+        "shared_buffers=128MB",
+        "-c",
+        "work_mem=8MB"
+      ],
+      "safe_environment": {},
+      "healthy": true
+    }
+  ],
+  "private_literals_checked": 5,
+  "private_value_scan_findings": [],
+  "historical_full_suite_reused": {
+    "passed": 1337,
+    "skipped": 3,
+    "warnings": 16,
+    "exit": 0,
+    "fresh": false
+  },
+  "no_production_or_shared_test_change": true,
+  "ledger_prefixes_preserved": true,
+  "scope": "Scans known private literals/JWT/private-key patterns, not a proof against all unknown secrets."
+}
