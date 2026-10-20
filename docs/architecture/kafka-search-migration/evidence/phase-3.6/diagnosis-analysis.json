@@ -1,0 +1,3781 @@
+{
+  "wal-u1-r1": {
+    "summary": {
+      "workload_version": "phase1-five-cases-closed-loop-scheduling-v1",
+      "serving_path": "indexed",
+      "harness_sha256": "ffc490b986b3c2108367645e1fe4b68ece56a3c0c11bc2a100051e2fb563a0f5",
+      "targets_sha256": "445d9927cd3c16fe2bbd0e02fc60a29f2e345b6b9b5f1846faf9081afc500147",
+      "operation_p50_ms": 136.36895100353286,
+      "http_p50_ms": 66.1418039817363,
+      "catalog_count": 5000,
+      "users": 1,
+      "tenants": 3,
+      "scheduled_seconds": 30,
+      "elapsed_seconds": 31.054800970014185,
+      "attempted": 27,
+      "successful": 27,
+      "success_fraction": 1.0,
+      "successful_operations_per_second": 0.8694307854708389,
+      "operation_p95_ms": 227.04254399286583,
+      "operation_p99_ms": 257.02546100365,
+      "http_p95_ms": 135.51089802058414,
+      "http_p99_ms": 157.8774549998343,
+      "scope": "One or two public search pages plus actual authenticated release; one-second think time; five fixed cases; clean paired workload, separately labeled from historical mixed-load profiles",
+      "cases": {
+        "identifier": {
+          "operations": 6,
+          "p95_ms": 158.01975701469928,
+          "p99_ms": 158.01975701469928,
+          "errors": 0,
+          "success_fraction": 1.0
+        },
+        "moderate": {
+          "operations": 6,
+          "p95_ms": 168.97397401044145,
+          "p99_ms": 168.97397401044145,
+          "errors": 0,
+          "success_fraction": 1.0
+        },
+        "broad": {
+          "operations": 5,
+          "p95_ms": 159.3726499704644,
+          "p99_ms": 159.3726499704644,
+          "errors": 0,
+          "success_fraction": 1.0
+        },
+        "facets": {
+          "operations": 5,
+          "p95_ms": 159.63880700292066,
+          "p99_ms": 159.63880700292066,
+          "errors": 0,
+          "success_fraction": 1.0
+        },
+        "pagination": {
+          "operations": 5,
+          "p95_ms": 257.02546100365,
+          "p99_ms": 257.02546100365,
+          "errors": 0,
+          "success_fraction": 1.0
+        }
+      },
+      "statuses": {
+        "200": 27
+      },
+      "http_by_kind": {
+        "first_search": {
+          "requests": 27,
+          "p95_ms": 139.88233299460262,
+          "p99_ms": 157.8774549998343,
+          "statuses": {
+            "200": 27
+          }
+        },
+        "continuation": {
+          "requests": 5,
+          "p95_ms": 112.25977097637951,
+          "p99_ms": 112.25977097637951,
+          "statuses": {
+            "200": 5
+          }
+        },
+        "release": {
+          "requests": 21,
+          "p95_ms": 55.8695700019598,
+          "p99_ms": 85.1749149733223,
+          "statuses": {
+            "204": 21
+          }
+        }
+      },
+      "per_tenant": {
+        "pilot-focused-20261015-pars": {
+          "operations": 9,
+          "success_fraction": 1.0,
+          "p95_ms": 257.02546100365,
+          "p99_ms": 257.02546100365
+        },
+        "pilot-focused-20261015-aria": {
+          "operations": 9,
+          "success_fraction": 1.0,
+          "p95_ms": 227.04254399286583,
+          "p99_ms": 227.04254399286583
+        },
+        "pilot-focused-20261015-khaneh": {
+          "operations": 9,
+          "success_fraction": 1.0,
+          "p95_ms": 186.5228849928826,
+          "p99_ms": 186.5228849928826
+        }
+      },
+      "passed": true
+    },
+    "commit_envelopes_ms": {
+      "n": 85,
+      "p50": 3.6281360080465674,
+      "p95": 8.138673030771315,
+      "p99": 32.67785697244108,
+      "max": 32.67785697244108
+    },
+    "http_correlations": {
+      "mode": "full timeline",
+      "expected": 53,
+      "matched": 53
+    },
+    "dropped_events": 0,
+    "postgres": {
+      "states": {
+        "idle in transaction:ClientRead": 3,
+        "idle:ClientRead": 227
+      },
+      "blocked_samples": 0,
+      "max_app_connections": 2,
+      "max_xact_seconds": 0.046302
+    },
+    "host": {
+      "seconds": 27.675675175,
+      "cpu_busy_fraction": 0.6004698590422873,
+      "cpu_iowait_fraction": 0.001849445166450065,
+      "cpu_steal_fraction": 0.0,
+      "vmstat_delta": {
+        "pswpin": 5,
+        "pswpout": 0,
+        "pgmajfault": 3
+      },
+      "cpu_pressure_some_seconds": 4.024506,
+      "cpu_pressure_full_seconds": 0.0,
+      "memory_pressure_some_seconds": 0.000406,
+      "memory_pressure_full_seconds": 0.000277,
+      "io_pressure_some_seconds": 0.093749,
+      "io_pressure_full_seconds": 0.050989,
+      "sda": {
+        "utilization_fraction": 0.026810547360024795,
+        "average_read_write_await_ms": 0.9183796856106409,
+        "completed_read_write_ios": 1654
+      }
+    },
+    "postgres_full_io_pressure_seconds": 0.105599,
+    "wal_wait_samples": [],
+    "operations": [
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 0,
+        "case": "identifier",
+        "utc": "2026-10-20T05:54:22.451867+00:00",
+        "operation_ms": 158.01975701469928,
+        "requests": [
+          {
+            "request_id": "b5afa0a2-a1c9-4741-afaf-09bc8248183a",
+            "api_pid": 10,
+            "utc_ns": 1792475662456346469,
+            "kind": "search",
+            "server_ms": 152.89441699860618,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 81.03480900172144,
+                "ms": 4.48214600328356,
+                "thread_cpu_ms": 0.5154609999999948
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 139.71954298904166,
+                "ms": 3.3504929742775857,
+                "thread_cpu_ms": 0.41045099999997836
+              }
+            ],
+            "engine_took_ms": 8,
+            "exclusive_ms": {
+              "server_residual": 40.86695791920647,
+              "pool_queue_get": 0.04384003113955259,
+              "sql": 60.95111311879009,
+              "dbapi_commit": 7.832638977561146,
+              "other_engine_adapter": 43.199866951908916
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 1,
+        "case": "moderate",
+        "utc": "2026-10-20T05:54:23.610189+00:00",
+        "operation_ms": 120.73872901964933,
+        "requests": [
+          {
+            "request_id": "dd1f0c12-7763-4518-88f3-5f1cd283c331",
+            "api_pid": 10,
+            "utc_ns": 1792475663612800539,
+            "kind": "search",
+            "server_ms": 86.06689504813403,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 25.515184039250016,
+                "ms": 3.135256003588438,
+                "thread_cpu_ms": 0.416274000000022
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 72.07818300230429,
+                "ms": 9.235828998498619,
+                "thread_cpu_ms": 0.4885379999999828
+              }
+            ],
+            "engine_took_ms": 7,
+            "exclusive_ms": {
+              "server_residual": 28.43932999530807,
+              "pool_queue_get": 0.04842097405344248,
+              "sql": 25.8993610041216,
+              "dbapi_commit": 12.371085002087057,
+              "other_engine_adapter": 19.308698072563857
+            }
+          },
+          {
+            "request_id": "3d7aa35d-f38e-4ad6-92bb-b6458a676549",
+            "api_pid": 10,
+            "utc_ns": 1792475663700707133,
+            "kind": "release",
+            "server_ms": 30.00731603242457,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 15.108994033653289,
+                "ms": 4.186763952020556,
+                "thread_cpu_ms": 0.7321269999999991
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 11.309968074783683,
+              "pool_queue_get": 0.03483099862933159,
+              "sql": 6.3787560211494565,
+              "dbapi_commit": 4.186763952020556,
+              "other_engine_adapter": 8.096996985841542
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 2,
+        "case": "broad",
+        "utc": "2026-10-20T05:54:24.740556+00:00",
+        "operation_ms": 152.27525698719546,
+        "requests": [
+          {
+            "request_id": "04a59bab-6234-42cb-8794-9f255c7674db",
+            "api_pid": 10,
+            "utc_ns": 1792475664743208680,
+            "kind": "search",
+            "server_ms": 114.071020972915,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 42.08565998123959,
+                "ms": 5.902183009311557,
+                "thread_cpu_ms": 0.6497360000000119
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 103.62822498427704,
+                "ms": 6.385748973116279,
+                "thread_cpu_ms": 0.45069600000000043
+              }
+            ],
+            "engine_took_ms": 15,
+            "exclusive_ms": {
+              "server_residual": 41.064181947149336,
+              "pool_queue_get": 0.049491936806589365,
+              "sql": 23.013630066998303,
+              "dbapi_commit": 12.287931982427835,
+              "other_engine_adapter": 37.65578503953293
+            }
+          },
+          {
+            "request_id": "1533ad95-0450-4eae-a0cd-ae846b017cbd",
+            "api_pid": 10,
+            "utc_ns": 1792475664861939447,
+            "kind": "release",
+            "server_ms": 31.080291024409235,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 12.156624987255782,
+                "ms": 3.530753019731492,
+                "thread_cpu_ms": 0.5406769999999894
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 10.615216102451086,
+              "pool_queue_get": 0.018773949705064297,
+              "sql": 3.985317947808653,
+              "dbapi_commit": 3.530753019731492,
+              "other_engine_adapter": 12.93023000471294
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 3,
+        "case": "facets",
+        "utc": "2026-10-20T05:54:25.893041+00:00",
+        "operation_ms": 156.51283599436283,
+        "requests": [
+          {
+            "request_id": "a3f94061-a662-4422-94a8-672cba8f951e",
+            "api_pid": 10,
+            "utc_ns": 1792475665894997754,
+            "kind": "search",
+            "server_ms": 124.86072699539363,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 25.863776041660458,
+                "ms": 4.724095982965082,
+                "thread_cpu_ms": 0.43895599999999035
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 109.70456199720502,
+                "ms": 6.660209037363529,
+                "thread_cpu_ms": 0.6452290000000249
+              }
+            ],
+            "engine_took_ms": 19,
+            "exclusive_ms": {
+              "server_residual": 32.79680595733225,
+              "pool_queue_get": 0.05524599691852927,
+              "sql": 27.212043991312385,
+              "dbapi_commit": 11.384305020328611,
+              "other_engine_adapter": 21.4075930416584,
+              "facets_adapter": 32.004732987843454
+            }
+          },
+          {
+            "request_id": "6a2a9ead-68ca-4e7e-ae16-99dd63f1c855",
+            "api_pid": 10,
+            "utc_ns": 1792475666022754528,
+            "kind": "release",
+            "server_ms": 27.110613009426743,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 11.09480403829366,
+                "ms": 7.031984976492822,
+                "thread_cpu_ms": 0.5028700000000441
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 9.327015024609864,
+              "pool_queue_get": 0.019525992684066296,
+              "sql": 5.269474990200251,
+              "dbapi_commit": 7.031984976492822,
+              "other_engine_adapter": 5.462612025439739
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 4,
+        "case": "pagination",
+        "utc": "2026-10-20T05:54:27.050809+00:00",
+        "operation_ms": 227.04254399286583,
+        "requests": [
+          {
+            "request_id": "d56162b3-4500-4668-b9b0-a0f723ea44a2",
+            "api_pid": 10,
+            "utc_ns": 1792475667052981134,
+            "kind": "search",
+            "server_ms": 87.9175949958153,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 20.44132602168247,
+                "ms": 3.0638279858976603,
+                "thread_cpu_ms": 0.3750619999999816
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 79.64316301513463,
+                "ms": 3.42337298206985,
+                "thread_cpu_ms": 0.5051110000000025
+              }
+            ],
+            "engine_took_ms": 12,
+            "exclusive_ms": {
+              "server_residual": 29.333623009733856,
+              "pool_queue_get": 0.03941304748877883,
+              "sql": 16.461951017845422,
+              "dbapi_commit": 6.48720096796751,
+              "other_engine_adapter": 14.52316896757111,
+              "facets_adapter": 21.07223798520863
+            }
+          },
+          {
+            "request_id": "cb138b0e-622b-4065-a65e-c4e665e3a509",
+            "api_pid": 10,
+            "utc_ns": 1792475667143073166,
+            "kind": "search",
+            "server_ms": 102.04739402979612,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 35.479307000059634,
+                "ms": 4.755166009999812,
+                "thread_cpu_ms": 0.6052169999999912
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 90.05707502365112,
+                "ms": 6.684005027636886,
+                "thread_cpu_ms": 0.5188990000000171
+              }
+            ],
+            "engine_took_ms": 15,
+            "exclusive_ms": {
+              "server_residual": 27.89387886878103,
+              "pool_queue_get": 0.04598300438374281,
+              "sql": 38.929204107262194,
+              "dbapi_commit": 11.439171037636697,
+              "other_engine_adapter": 23.73915701173246
+            }
+          },
+          {
+            "request_id": "8ad0c15a-0078-4313-826a-498cf5013119",
+            "api_pid": 10,
+            "utc_ns": 1792475667253588213,
+            "kind": "release",
+            "server_ms": 24.25126201706007,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 10.012158018071204,
+                "ms": 3.467698988970369,
+                "thread_cpu_ms": 0.4800019999999794
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 9.63561306707561,
+              "pool_queue_get": 0.01856498420238495,
+              "sql": 3.365555952768773,
+              "dbapi_commit": 3.467698988970369,
+              "other_engine_adapter": 7.763829024042934
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 5,
+        "case": "identifier",
+        "utc": "2026-10-20T05:54:28.282527+00:00",
+        "operation_ms": 48.590157995931804,
+        "requests": [
+          {
+            "request_id": "12a1b603-0e35-419a-b964-01494b92a6c8",
+            "api_pid": 10,
+            "utc_ns": 1792475668284684863,
+            "kind": "search",
+            "server_ms": 46.005638025235385,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 17.722730000969023,
+                "ms": 3.184158995281905,
+                "thread_cpu_ms": 0.34618899999999675
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 36.85892000794411,
+                "ms": 2.8541390202008188,
+                "thread_cpu_ms": 0.2622369999999985
+              }
+            ],
+            "engine_took_ms": 1,
+            "exclusive_ms": {
+              "server_residual": 16.884611977729946,
+              "pool_queue_get": 0.03984797513112426,
+              "sql": 10.345110029447824,
+              "dbapi_commit": 6.038298015482724,
+              "other_engine_adapter": 12.697770027443767
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 6,
+        "case": "moderate",
+        "utc": "2026-10-20T05:54:29.331303+00:00",
+        "operation_ms": 88.59129896154627,
+        "requests": [
+          {
+            "request_id": "4d36ad91-b4ee-4a70-92da-5ed2dd35fc4e",
+            "api_pid": 10,
+            "utc_ns": 1792475669333783506,
+            "kind": "search",
+            "server_ms": 64.44179400568828,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 19.103961007203907,
+                "ms": 3.578211006242782,
+                "thread_cpu_ms": 0.5365850000000338
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 57.713360991328955,
+                "ms": 3.1043130438774824,
+                "thread_cpu_ms": 0.38762400000003083
+              }
+            ],
+            "engine_took_ms": 4,
+            "exclusive_ms": {
+              "server_residual": 24.384759017266333,
+              "pool_queue_get": 0.034092983696609735,
+              "sql": 14.911970938555896,
+              "dbapi_commit": 6.682524050120264,
+              "other_engine_adapter": 18.428447016049176
+            }
+          },
+          {
+            "request_id": "774823e5-48b1-4248-8da2-3cb984a7d16f",
+            "api_pid": 10,
+            "utc_ns": 1792475669399563845,
+            "kind": "release",
+            "server_ms": 20.161151012871414,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 11.136128974612802,
+                "ms": 3.0715580214746296,
+                "thread_cpu_ms": 0.3888940000000285
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 8.621361863333732,
+              "pool_queue_get": 0.013846030924469233,
+              "sql": 4.554497078061104,
+              "dbapi_commit": 3.0715580214746296,
+              "other_engine_adapter": 3.89988801907748
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 7,
+        "case": "broad",
+        "utc": "2026-10-20T05:54:30.420115+00:00",
+        "operation_ms": 159.3726499704644,
+        "requests": [
+          {
+            "request_id": "63ae8c0f-cae6-436d-94ba-43d71c1df66e",
+            "api_pid": 10,
+            "utc_ns": 1792475670423594864,
+            "kind": "search",
+            "server_ms": 99.11459602881223,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 41.91231000004336,
+                "ms": 7.273402996361256,
+                "thread_cpu_ms": 0.716608000000063
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 92.20723604084924,
+                "ms": 3.124890965409577,
+                "thread_cpu_ms": 0.4377580000000103
+              }
+            ],
+            "engine_took_ms": 9,
+            "exclusive_ms": {
+              "server_residual": 38.64702011924237,
+              "pool_queue_get": 0.07998000364750624,
+              "sql": 22.866657935082912,
+              "dbapi_commit": 10.398293961770833,
+              "other_engine_adapter": 27.12264400906861
+            }
+          },
+          {
+            "request_id": "e45e4fa0-9e03-430a-a364-91964b6e71d3",
+            "api_pid": 10,
+            "utc_ns": 1792475670525259623,
+            "kind": "release",
+            "server_ms": 55.079321027733386,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 12.87298504030332,
+                "ms": 32.67785697244108,
+                "thread_cpu_ms": 0.4639560000000431
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 10.737782111391425,
+              "pool_queue_get": 0.013524957466870546,
+              "sql": 6.231558974832296,
+              "dbapi_commit": 32.67785697244108,
+              "other_engine_adapter": 5.418598011601716
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 8,
+        "case": "facets",
+        "utc": "2026-10-20T05:54:31.579651+00:00",
+        "operation_ms": 137.98754900926724,
+        "requests": [
+          {
+            "request_id": "e76c26aa-c3cc-4fc3-a28d-d8c1647e6d68",
+            "api_pid": 10,
+            "utc_ns": 1792475671583086238,
+            "kind": "search",
+            "server_ms": 115.95435795607045,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 38.69929496431723,
+                "ms": 3.582775010727346,
+                "thread_cpu_ms": 0.6087240000000049
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 109.32847298681736,
+                "ms": 3.0013640061952174,
+                "thread_cpu_ms": 0.3529070000000134
+              }
+            ],
+            "engine_took_ms": 20,
+            "exclusive_ms": {
+              "server_residual": 42.3486377694644,
+              "pool_queue_get": 0.04259002162143588,
+              "sql": 16.098363092169166,
+              "dbapi_commit": 6.584139016922563,
+              "other_engine_adapter": 18.78518599551171,
+              "facets_adapter": 32.095442060381174
+            }
+          },
+          {
+            "request_id": "8773ef2a-437b-4157-a109-fae2c9133ee1",
+            "api_pid": 10,
+            "utc_ns": 1792475671700706618,
+            "kind": "release",
+            "server_ms": 16.76507299998775,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 8.589078963268548,
+                "ms": 2.936661010608077,
+                "thread_cpu_ms": 0.29768300000010406
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 7.009913097135723,
+              "pool_queue_get": 0.017872953321784735,
+              "sql": 3.5602019634097815,
+              "dbapi_commit": 2.936661010608077,
+              "other_engine_adapter": 3.2404239755123854
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 9,
+        "case": "pagination",
+        "utc": "2026-10-20T05:54:32.719136+00:00",
+        "operation_ms": 257.02546100365,
+        "requests": [
+          {
+            "request_id": "2716048c-c236-46bc-afe3-6d25f8f4e1bb",
+            "api_pid": 10,
+            "utc_ns": 1792475672721902515,
+            "kind": "search",
+            "server_ms": 113.97576902527362,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 21.95463504176587,
+                "ms": 5.949629994574934,
+                "thread_cpu_ms": 0.5519170000000129
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 98.40815799543634,
+                "ms": 11.44919905345887,
+                "thread_cpu_ms": 0.40370100000008957
+              }
+            ],
+            "engine_took_ms": 20,
+            "exclusive_ms": {
+              "server_residual": 27.36271289177239,
+              "pool_queue_get": 0.031226954888552427,
+              "sql": 16.392054094467312,
+              "dbapi_commit": 17.398829048033804,
+              "other_engine_adapter": 29.026795062236488,
+              "facets_adapter": 23.764150973875076
+            }
+          },
+          {
+            "request_id": "ec24362d-d63b-4e6a-96b6-aee43b45d618",
+            "api_pid": 10,
+            "utc_ns": 1792475672837590219,
+            "kind": "search",
+            "server_ms": 108.74583601253107,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 27.640887012239546,
+                "ms": 4.535462998319417,
+                "thread_cpu_ms": 0.6227129999999415
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 95.22024996113032,
+                "ms": 9.31392703205347,
+                "thread_cpu_ms": 0.6812929999999717
+              }
+            ],
+            "engine_took_ms": 6,
+            "exclusive_ms": {
+              "server_residual": 38.556624902412295,
+              "pool_queue_get": 0.048107001930475235,
+              "sql": 18.89750809641555,
+              "dbapi_commit": 13.849390030372888,
+              "other_engine_adapter": 37.394205981399864
+            }
+          },
+          {
+            "request_id": "aec5d075-0005-49a9-b78a-18b6f3acaf51",
+            "api_pid": 10,
+            "utc_ns": 1792475672950575613,
+            "kind": "release",
+            "server_ms": 25.78738098964095,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 12.216040981002152,
+                "ms": 4.922716994769871,
+                "thread_cpu_ms": 1.1483450000000506
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 11.583521030843258,
+              "pool_queue_get": 0.017129990737885237,
+              "sql": 3.70079098502174,
+              "dbapi_commit": 4.922716994769871,
+              "other_engine_adapter": 5.563221988268197
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 10,
+        "case": "identifier",
+        "utc": "2026-10-20T05:54:33.976559+00:00",
+        "operation_ms": 140.0839440175332,
+        "requests": [
+          {
+            "request_id": "d0b99752-b54a-495d-8f49-9cd2d338b3df",
+            "api_pid": 10,
+            "utc_ns": 1792475673979385842,
+            "kind": "search",
+            "server_ms": 137.049994955305,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 60.85652799811214,
+                "ms": 4.577578976750374,
+                "thread_cpu_ms": 0.5622570000000104
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 119.19428396504372,
+                "ms": 4.423778038471937,
+                "thread_cpu_ms": 0.6841789999999515
+              }
+            ],
+            "engine_took_ms": 2,
+            "exclusive_ms": {
+              "server_residual": 47.77292691869661,
+              "pool_queue_get": 0.04530302248895168,
+              "sql": 51.49262596387416,
+              "dbapi_commit": 9.001357015222311,
+              "other_engine_adapter": 28.737782035022974
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 11,
+        "case": "moderate",
+        "utc": "2026-10-20T05:54:35.116802+00:00",
+        "operation_ms": 96.53883997816592,
+        "requests": [
+          {
+            "request_id": "506ff5f4-f0e0-4f34-b2c1-4fbd5606bb6e",
+            "api_pid": 10,
+            "utc_ns": 1792475675118767806,
+            "kind": "search",
+            "server_ms": 72.58720404934138,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 20.298403047490865,
+                "ms": 3.4619339858181775,
+                "thread_cpu_ms": 0.4304119999999356
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 64.13842900656164,
+                "ms": 4.392110044136643,
+                "thread_cpu_ms": 0.6000449999999935
+              }
+            ],
+            "engine_took_ms": 7,
+            "exclusive_ms": {
+              "server_residual": 24.125644005835056,
+              "pool_queue_get": 0.049385998863726854,
+              "sql": 18.764023028779775,
+              "dbapi_commit": 7.854044029954821,
+              "other_engine_adapter": 21.794106985908
+            }
+          },
+          {
+            "request_id": "5470466a-8805-444e-8a5b-e428666e75c5",
+            "api_pid": 10,
+            "utc_ns": 1792475675193218051,
+            "kind": "release",
+            "server_ms": 20.046469988301396,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 9.582491009496152,
+                "ms": 3.4955329610966146,
+                "thread_cpu_ms": 0.6845580000000018
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 8.481666969601065,
+              "pool_queue_get": 0.018179009202867746,
+              "sql": 3.4343930310569704,
+              "dbapi_commit": 3.4955329610966146,
+              "other_engine_adapter": 4.616698017343879
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 12,
+        "case": "broad",
+        "utc": "2026-10-20T05:54:36.213499+00:00",
+        "operation_ms": 93.03875803016126,
+        "requests": [
+          {
+            "request_id": "23ef96ba-9696-4c63-af77-96258b0029b4",
+            "api_pid": 10,
+            "utc_ns": 1792475676215613158,
+            "kind": "search",
+            "server_ms": 64.5723839988932,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 20.06044302834198,
+                "ms": 3.269353008363396,
+                "thread_cpu_ms": 0.38738400000004614
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 56.55641300836578,
+                "ms": 3.1687020091339946,
+                "thread_cpu_ms": 0.35625999999999713
+              }
+            ],
+            "engine_took_ms": 5,
+            "exclusive_ms": {
+              "server_residual": 22.124927781987935,
+              "pool_queue_get": 0.029515009373426437,
+              "sql": 19.493502157274634,
+              "dbapi_commit": 6.4380550174973905,
+              "other_engine_adapter": 16.486384032759815
+            }
+          },
+          {
+            "request_id": "07946cd5-dcd5-4f37-b312-ef10429e1b7a",
+            "api_pid": 10,
+            "utc_ns": 1792475676283414797,
+            "kind": "release",
+            "server_ms": 23.131544003263116,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 13.020190002862364,
+                "ms": 3.727157018147409,
+                "thread_cpu_ms": 0.7858189999999654
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 12.535785033833236,
+              "pool_queue_get": 0.01954601611942053,
+              "sql": 3.282498975750059,
+              "dbapi_commit": 3.727157018147409,
+              "other_engine_adapter": 3.566556959412992
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 13,
+        "case": "facets",
+        "utc": "2026-10-20T05:54:37.306726+00:00",
+        "operation_ms": 136.36895100353286,
+        "requests": [
+          {
+            "request_id": "46ba442b-1631-47e8-b74d-868486fd0073",
+            "api_pid": 10,
+            "utc_ns": 1792475677308672599,
+            "kind": "search",
+            "server_ms": 107.43634297978133,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 22.83600700320676,
+                "ms": 5.159377004019916,
+                "thread_cpu_ms": 0.524485000000019
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 98.99762697750703,
+                "ms": 4.1428530239500105,
+                "thread_cpu_ms": 0.6022789999999834
+              }
+            ],
+            "engine_took_ms": 14,
+            "exclusive_ms": {
+              "server_residual": 26.922772987745702,
+              "pool_queue_get": 0.04605500726029277,
+              "sql": 26.077090005856007,
+              "dbapi_commit": 9.302230027969927,
+              "other_engine_adapter": 20.086787932086736,
+              "facets_adapter": 25.001407018862665
+            }
+          },
+          {
+            "request_id": "20c7ca51-84b5-489f-bdb8-1586127c5b56",
+            "api_pid": 10,
+            "utc_ns": 1792475677420421350,
+            "kind": "release",
+            "server_ms": 23.575513041578233,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 11.862739047501236,
+                "ms": 3.785028005950153,
+                "thread_cpu_ms": 0.5736639999999182
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 11.228400049731135,
+              "pool_queue_get": 0.016740988940000534,
+              "sql": 4.326633992604911,
+              "dbapi_commit": 3.785028005950153,
+              "other_engine_adapter": 4.218710004352033
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 14,
+        "case": "pagination",
+        "utc": "2026-10-20T05:54:38.443271+00:00",
+        "operation_ms": 186.5228849928826,
+        "requests": [
+          {
+            "request_id": "399eda63-4a60-460c-8e6c-151e4ecfc26a",
+            "api_pid": 10,
+            "utc_ns": 1792475678445255633,
+            "kind": "search",
+            "server_ms": 87.15564396698028,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 18.078456982038915,
+                "ms": 3.3005959703586996,
+                "thread_cpu_ms": 0.4013940000000549
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 75.11300395708531,
+                "ms": 6.150270986836404,
+                "thread_cpu_ms": 0.3076020000000179
+              }
+            ],
+            "engine_took_ms": 20,
+            "exclusive_ms": {
+              "server_residual": 21.363095089327544,
+              "pool_queue_get": 0.04055502358824015,
+              "sql": 15.021651925053447,
+              "dbapi_commit": 9.450866957195103,
+              "other_engine_adapter": 17.339771962724626,
+              "facets_adapter": 23.939703009091318
+            }
+          },
+          {
+            "request_id": "b6cdd6a5-d85b-473e-9a85-5abbef92ca9f",
+            "api_pid": 10,
+            "utc_ns": 1792475678535798699,
+            "kind": "search",
+            "server_ms": 71.5363509953022,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 25.67558898590505,
+                "ms": 4.229268990457058,
+                "thread_cpu_ms": 0.5947790000000452
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 63.077287981286645,
+                "ms": 4.991122987121344,
+                "thread_cpu_ms": 0.4822389999999954
+              }
+            ],
+            "engine_took_ms": 6,
+            "exclusive_ms": {
+              "server_residual": 26.35394094977528,
+              "pool_queue_get": 0.045275024604052305,
+              "sql": 20.000188087578863,
+              "dbapi_commit": 9.220391977578402,
+              "other_engine_adapter": 15.916554955765605
+            }
+          },
+          {
+            "request_id": "5b68d347-a6f9-4f73-9132-61b221cbc379",
+            "api_pid": 10,
+            "utc_ns": 1792475678609774947,
+            "kind": "release",
+            "server_ms": 19.96814599260688,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 10.365663969423622,
+                "ms": 3.4702480188570917,
+                "thread_cpu_ms": 0.5582830000000483
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 9.044144069775939,
+              "pool_queue_get": 0.020531995687633753,
+              "sql": 3.2996429363265634,
+              "dbapi_commit": 3.4702480188570917,
+              "other_engine_adapter": 4.1335789719596505
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 15,
+        "case": "identifier",
+        "utc": "2026-10-20T05:54:39.630069+00:00",
+        "operation_ms": 51.185671996790916,
+        "requests": [
+          {
+            "request_id": "28560bf4-c2d0-4a22-b86a-c522dc271939",
+            "api_pid": 10,
+            "utc_ns": 1792475679632175157,
+            "kind": "search",
+            "server_ms": 48.94376499578357,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 15.90731495525688,
+                "ms": 3.8322570035234094,
+                "thread_cpu_ms": 0.44619499999987156
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 39.319750969298184,
+                "ms": 3.1150690047070384,
+                "thread_cpu_ms": 0.36702700000001975
+              }
+            ],
+            "engine_took_ms": 1,
+            "exclusive_ms": {
+              "server_residual": 16.28434401936829,
+              "pool_queue_get": 0.03806303720921278,
+              "sql": 10.662807966582477,
+              "dbapi_commit": 6.947326008230448,
+              "other_engine_adapter": 15.011223964393139
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 16,
+        "case": "moderate",
+        "utc": "2026-10-20T05:54:40.681451+00:00",
+        "operation_ms": 168.97397401044145,
+        "requests": [
+          {
+            "request_id": "81b09b02-d33f-440a-b333-cf2891e5d5e4",
+            "api_pid": 10,
+            "utc_ns": 1792475680684258103,
+            "kind": "search",
+            "server_ms": 83.20195402484387,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 20.35883499775082,
+                "ms": 3.9431159966625273,
+                "thread_cpu_ms": 0.4972110000001084
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 71.3823219994083,
+                "ms": 3.467979026027024,
+                "thread_cpu_ms": 0.398885000000071
+              }
+            ],
+            "engine_took_ms": 6,
+            "exclusive_ms": {
+              "server_residual": 30.430248007178307,
+              "pool_queue_get": 0.03990100231021643,
+              "sql": 22.619378985837102,
+              "dbapi_commit": 7.411095022689551,
+              "other_engine_adapter": 22.701331006828696
+            }
+          },
+          {
+            "request_id": "34699ce3-af68-4fe0-ba09-c798fe41eb92",
+            "api_pid": 10,
+            "utc_ns": 1792475680770536954,
+            "kind": "release",
+            "server_ms": 80.13235696125776,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 66.14028400508687,
+                "ms": 5.810848961118609,
+                "thread_cpu_ms": 0.45903699999993997
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 65.64456201158464,
+              "pool_queue_get": 0.03694399492815137,
+              "sql": 3.476031997706741,
+              "dbapi_commit": 5.810848961118609,
+              "other_engine_adapter": 5.163969995919615
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 17,
+        "case": "broad",
+        "utc": "2026-10-20T05:54:41.850669+00:00",
+        "operation_ms": 85.99705505184829,
+        "requests": [
+          {
+            "request_id": "7649bda5-8ed0-4295-8860-19ba27c5e358",
+            "api_pid": 10,
+            "utc_ns": 1792475681853019854,
+            "kind": "search",
+            "server_ms": 64.1941400244832,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 18.217256001662463,
+                "ms": 3.377569024451077,
+                "thread_cpu_ms": 0.5965959999998383
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 56.134344020392746,
+                "ms": 3.7688890006393194,
+                "thread_cpu_ms": 0.4566859999999284
+              }
+            ],
+            "engine_took_ms": 6,
+            "exclusive_ms": {
+              "server_residual": 24.92260606959462,
+              "pool_queue_get": 0.03311102045699954,
+              "sql": 13.733738975133747,
+              "dbapi_commit": 7.146458025090396,
+              "other_engine_adapter": 18.35822593420744
+            }
+          },
+          {
+            "request_id": "96cc802f-34c1-4879-a556-e197e90c8232",
+            "api_pid": 10,
+            "utc_ns": 1792475681918622787,
+            "kind": "release",
+            "server_ms": 17.07445696229115,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 7.78388895560056,
+                "ms": 3.1908350065350533,
+                "thread_cpu_ms": 0.4014440000001951
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 7.638807932380587,
+              "pool_queue_get": 0.013365002814680338,
+              "sql": 1.9177189678885043,
+              "dbapi_commit": 3.1908350065350533,
+              "other_engine_adapter": 4.313730052672327
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 18,
+        "case": "facets",
+        "utc": "2026-10-20T05:54:42.937269+00:00",
+        "operation_ms": 130.31255605164915,
+        "requests": [
+          {
+            "request_id": "71febcac-a621-4d97-95fe-c771c3b1f1b7",
+            "api_pid": 10,
+            "utc_ns": 1792475682940371930,
+            "kind": "search",
+            "server_ms": 107.06199199194089,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 28.487984964158386,
+                "ms": 5.144627997651696,
+                "thread_cpu_ms": 0.6170690000000256
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 100.4847819567658,
+                "ms": 3.1476260046474636,
+                "thread_cpu_ms": 0.45169100000008733
+              }
+            ],
+            "engine_took_ms": 16,
+            "exclusive_ms": {
+              "server_residual": 27.714282972738147,
+              "pool_queue_get": 0.03540999023243785,
+              "sql": 19.86494305310771,
+              "dbapi_commit": 8.29225400229916,
+              "other_engine_adapter": 26.711939019151032,
+              "facets_adapter": 24.4431629544124
+            }
+          },
+          {
+            "request_id": "46a7ce89-0038-49d2-9d9d-aa48ae254788",
+            "api_pid": 10,
+            "utc_ns": 1792475683049760468,
+            "kind": "release",
+            "server_ms": 17.58287096163258,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 8.396001008804888,
+                "ms": 3.6281360080465674,
+                "thread_cpu_ms": 0.38593300000000497
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 7.935632951557636,
+              "pool_queue_get": 0.029241957236081362,
+              "sql": 2.3167330073192716,
+              "dbapi_commit": 3.6281360080465674,
+              "other_engine_adapter": 3.673127037473023
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 19,
+        "case": "pagination",
+        "utc": "2026-10-20T05:54:44.068660+00:00",
+        "operation_ms": 142.3141190316528,
+        "requests": [
+          {
+            "request_id": "eea28c06-8171-4e22-b003-6e48f5908c97",
+            "api_pid": 10,
+            "utc_ns": 1792475684070271929,
+            "kind": "search",
+            "server_ms": 73.9221180556342,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 17.102579004131258,
+                "ms": 3.131308010779321,
+                "thread_cpu_ms": 0.4662300000000119
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 64.72059001680464,
+                "ms": 3.0021140119060874,
+                "thread_cpu_ms": 0.37600400000004086
+              }
+            ],
+            "engine_took_ms": 13,
+            "exclusive_ms": {
+              "server_residual": 24.21262807911262,
+              "pool_queue_get": 0.034383032470941544,
+              "sql": 10.79495094018057,
+              "dbapi_commit": 6.133422022685409,
+              "other_engine_adapter": 15.737325011286885,
+              "facets_adapter": 17.009408969897777
+            }
+          },
+          {
+            "request_id": "8a44935e-a5f2-430c-8771-010b83e1f8fe",
+            "api_pid": 10,
+            "utc_ns": 1792475684146348550,
+            "kind": "search",
+            "server_ms": 47.630515007767826,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 16.407829010859132,
+                "ms": 3.2833010191097856,
+                "thread_cpu_ms": 0.4780459999997877
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 41.28675599349663,
+                "ms": 3.0525190522894263,
+                "thread_cpu_ms": 0.29644200000000787
+              }
+            ],
+            "engine_took_ms": 4,
+            "exclusive_ms": {
+              "server_residual": 20.617230038624257,
+              "pool_queue_get": 0.037680030800402164,
+              "sql": 10.617849882692099,
+              "dbapi_commit": 6.335820071399212,
+              "other_engine_adapter": 10.021934984251857
+            }
+          },
+          {
+            "request_id": "eeb2eb6f-39ef-41cf-83c8-e1e49eb9ad37",
+            "api_pid": 10,
+            "utc_ns": 1792475684196159077,
+            "kind": "release",
+            "server_ms": 14.603479008655995,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 7.277982018422335,
+                "ms": 2.8126019751653075,
+                "thread_cpu_ms": 0.32443300000006836
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 6.364548054989427,
+              "pool_queue_get": 0.010880001354962587,
+              "sql": 2.2718909895047545,
+              "dbapi_commit": 2.8126019751653075,
+              "other_engine_adapter": 3.143557987641543
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 20,
+        "case": "identifier",
+        "utc": "2026-10-20T05:54:45.211175+00:00",
+        "operation_ms": 54.15538797387853,
+        "requests": [
+          {
+            "request_id": "fe7cd255-ed18-4494-ac37-fc125ea0fe3b",
+            "api_pid": 10,
+            "utc_ns": 1792475685213419313,
+            "kind": "search",
+            "server_ms": 51.62424099398777,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 17.542766989208758,
+                "ms": 3.628670994658023,
+                "thread_cpu_ms": 0.3334500000000684
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 39.64194201398641,
+                "ms": 3.2487830030731857,
+                "thread_cpu_ms": 0.3906440000001066
+              }
+            ],
+            "engine_took_ms": 1,
+            "exclusive_ms": {
+              "server_residual": 17.607348156161606,
+              "pool_queue_get": 0.048102985601872206,
+              "sql": 10.359483887441456,
+              "dbapi_commit": 6.877453997731209,
+              "other_engine_adapter": 16.731851967051625
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 21,
+        "case": "moderate",
+        "utc": "2026-10-20T05:54:46.265733+00:00",
+        "operation_ms": 92.00731699820608,
+        "requests": [
+          {
+            "request_id": "7800ab66-2a76-4a5f-b5d8-e193cc6d4811",
+            "api_pid": 10,
+            "utc_ns": 1792475686267702964,
+            "kind": "search",
+            "server_ms": 65.57960598729551,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 20.633724983781576,
+                "ms": 3.8610739866271615,
+                "thread_cpu_ms": 0.4820279999999677
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 56.44717998802662,
+                "ms": 3.024287987500429,
+                "thread_cpu_ms": 0.3358030000000234
+              }
+            ],
+            "engine_took_ms": 4,
+            "exclusive_ms": {
+              "server_residual": 24.655884131789207,
+              "pool_queue_get": 0.033552933018654585,
+              "sql": 16.24971895944327,
+              "dbapi_commit": 6.885361974127591,
+              "other_engine_adapter": 17.755087988916785
+            }
+          },
+          {
+            "request_id": "6ad0fd6a-1bf7-4296-9599-fdef128cd018",
+            "api_pid": 10,
+            "utc_ns": 1792475686335058959,
+            "kind": "release",
+            "server_ms": 22.20779500203207,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 12.111849035136402,
+                "ms": 3.414694976527244,
+                "thread_cpu_ms": 0.48635899999993626
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 10.060789994895458,
+              "pool_queue_get": 0.016690988559275866,
+              "sql": 4.059438011609018,
+              "dbapi_commit": 3.414694976527244,
+              "other_engine_adapter": 4.656181030441076
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 22,
+        "case": "broad",
+        "utc": "2026-10-20T05:54:47.357924+00:00",
+        "operation_ms": 78.764998994302,
+        "requests": [
+          {
+            "request_id": "ca1b9923-eed8-4cfe-b2ef-dddd93a7b7ca",
+            "api_pid": 10,
+            "utc_ns": 1792475687360186551,
+            "kind": "search",
+            "server_ms": 55.46043696813285,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 18.00577697576955,
+                "ms": 3.0675780144520104,
+                "thread_cpu_ms": 0.35200700000004304
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 49.14703097892925,
+                "ms": 3.2091140164993703,
+                "thread_cpu_ms": 0.36009600000008746
+              }
+            ],
+            "engine_took_ms": 5,
+            "exclusive_ms": {
+              "server_residual": 22.092211002018303,
+              "pool_queue_get": 0.03619701601564884,
+              "sql": 11.609188979491591,
+              "dbapi_commit": 6.276692030951381,
+              "other_engine_adapter": 15.44614793965593
+            }
+          },
+          {
+            "request_id": "c9eeb8e5-ed91-4b0b-b314-eb03e9e05ff3",
+            "api_pid": 10,
+            "utc_ns": 1792475687417539513,
+            "kind": "release",
+            "server_ms": 18.957255000714213,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 8.712724025826901,
+                "ms": 3.056825022213161,
+                "thread_cpu_ms": 0.339521999999981
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 9.199511026963592,
+              "pool_queue_get": 0.013785960618406534,
+              "sql": 2.528394979890436,
+              "dbapi_commit": 3.056825022213161,
+              "other_engine_adapter": 4.158738011028618
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 23,
+        "case": "facets",
+        "utc": "2026-10-20T05:54:48.436845+00:00",
+        "operation_ms": 159.63880700292066,
+        "requests": [
+          {
+            "request_id": "420b76b8-199a-4aca-bd62-7f232b1bfc6c",
+            "api_pid": 10,
+            "utc_ns": 1792475688439688018,
+            "kind": "search",
+            "server_ms": 132.22747802501544,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 22.3406029981561,
+                "ms": 5.238933023065329,
+                "thread_cpu_ms": 0.49230200000005553
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 114.84768200898543,
+                "ms": 6.126706022769213,
+                "thread_cpu_ms": 0.4624369999999267
+              }
+            ],
+            "engine_took_ms": 31,
+            "exclusive_ms": {
+              "server_residual": 37.24392899312079,
+              "pool_queue_get": 0.037120014894753695,
+              "sql": 15.113360946998,
+              "dbapi_commit": 11.365639045834541,
+              "other_engine_adapter": 39.63345102965832,
+              "facets_adapter": 28.83397799450904
+            }
+          },
+          {
+            "request_id": "8cd64f19-9bb0-4bc0-84e5-d911c6b41cee",
+            "api_pid": 10,
+            "utc_ns": 1792475688574400459,
+            "kind": "release",
+            "server_ms": 22.134004975669086,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 9.149024961516261,
+                "ms": 6.072440999560058,
+                "thread_cpu_ms": 0.5438810000000238
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 8.64834594540298,
+              "pool_queue_get": 0.014616991393268108,
+              "sql": 3.0481740250252187,
+              "dbapi_commit": 6.072440999560058,
+              "other_engine_adapter": 4.350427014287561
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 24,
+        "case": "pagination",
+        "utc": "2026-10-20T05:54:49.596757+00:00",
+        "operation_ms": 149.434647988528,
+        "requests": [
+          {
+            "request_id": "baaed3b5-2844-4fd5-bea2-aa31e249682e",
+            "api_pid": 10,
+            "utc_ns": 1792475689599481855,
+            "kind": "search",
+            "server_ms": 70.89665095554665,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 14.3222909537144,
+                "ms": 2.724735008087009,
+                "thread_cpu_ms": 0.21659699999987403
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 64.48737095342949,
+                "ms": 3.331833053380251,
+                "thread_cpu_ms": 0.3802610000001039
+              }
+            ],
+            "engine_took_ms": 18,
+            "exclusive_ms": {
+              "server_residual": 18.920236791018397,
+              "pool_queue_get": 0.03804994048550725,
+              "sql": 10.461188096087426,
+              "dbapi_commit": 6.05656806146726,
+              "other_engine_adapter": 16.440704057458788,
+              "facets_adapter": 18.97990400902927
+            }
+          },
+          {
+            "request_id": "948026ba-3829-4265-853c-c608a70f7908",
+            "api_pid": 10,
+            "utc_ns": 1792475689672377604,
+            "kind": "search",
+            "server_ms": 54.15877903578803,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 15.567166032269597,
+                "ms": 2.7733430033549666,
+                "thread_cpu_ms": 0.3150670000000577
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 47.11066203890368,
+                "ms": 3.1223389669321477,
+                "thread_cpu_ms": 0.31130099999998606
+              }
+            ],
+            "engine_took_ms": 6,
+            "exclusive_ms": {
+              "server_residual": 16.968897834885865,
+              "pool_queue_get": 0.023373053409159184,
+              "sql": 17.21359114162624,
+              "dbapi_commit": 5.895681970287114,
+              "other_engine_adapter": 14.057235035579652
+            }
+          },
+          {
+            "request_id": "09ea4e69-ca15-44c1-9bbf-4121d564abd9",
+            "api_pid": 10,
+            "utc_ns": 1792475689728352369,
+            "kind": "release",
+            "server_ms": 17.68885098863393,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 6.640181003604084,
+                "ms": 3.2329150126315653,
+                "thread_cpu_ms": 0.3080609999999151
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 8.008420991245657,
+              "pool_queue_get": 0.012493983376771212,
+              "sql": 1.9266000017523766,
+              "dbapi_commit": 3.2329150126315653,
+              "other_engine_adapter": 4.50842099962756
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 25,
+        "case": "identifier",
+        "utc": "2026-10-20T05:54:50.746413+00:00",
+        "operation_ms": 81.68335596565157,
+        "requests": [
+          {
+            "request_id": "a2a49cc8-0544-48e7-acf5-2ca97f42bf41",
+            "api_pid": 10,
+            "utc_ns": 1792475690749307828,
+            "kind": "search",
+            "server_ms": 78.70506000472233,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 21.466614969540387,
+                "ms": 8.138673030771315,
+                "thread_cpu_ms": 0.5992049999998805
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 63.36030300008133,
+                "ms": 5.873396003153175,
+                "thread_cpu_ms": 0.41968000000003336
+              }
+            ],
+            "engine_took_ms": 2,
+            "exclusive_ms": {
+              "server_residual": 23.69454497238621,
+              "pool_queue_get": 0.11460797395557165,
+              "sql": 16.22688607312739,
+              "dbapi_commit": 14.01206903392449,
+              "other_engine_adapter": 24.656951951328665
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 26,
+        "case": "moderate",
+        "utc": "2026-10-20T05:54:51.828276+00:00",
+        "operation_ms": 102.88991598645225,
+        "requests": [
+          {
+            "request_id": "4b5f201d-0d58-48a8-900a-b2787c2f6f68",
+            "api_pid": 10,
+            "utc_ns": 1792475691831126740,
+            "kind": "search",
+            "server_ms": 77.33343000290915,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 22.189231996890157,
+                "ms": 5.700985959265381,
+                "thread_cpu_ms": 0.5092300000000272
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 64.31280495598912,
+                "ms": 6.6859780345112085,
+                "thread_cpu_ms": 0.5418530000000921
+              }
+            ],
+            "engine_took_ms": 4,
+            "exclusive_ms": {
+              "server_residual": 25.415014009922743,
+              "pool_queue_get": 0.03724696580320597,
+              "sql": 16.229970031417906,
+              "dbapi_commit": 12.38696399377659,
+              "other_engine_adapter": 23.26423500198871
+            }
+          },
+          {
+            "request_id": "e9eab5e0-009a-4791-b762-749a80d9ebab",
+            "api_pid": 10,
+            "utc_ns": 1792475691910928275,
+            "kind": "release",
+            "server_ms": 20.12819203082472,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 10.202114994172007,
+                "ms": 4.2681750492192805,
+                "thread_cpu_ms": 0.3900489999999479
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 8.26403294922784,
+              "pool_queue_get": 0.015785975847393274,
+              "sql": 3.860333061311394,
+              "dbapi_commit": 4.2681750492192805,
+              "other_engine_adapter": 3.7198649952188134
+            }
+          }
+        ]
+      }
+    ],
+    "limitations": "Application request IDs join exactly. Fast traces do not record backend PID; observer PIDs are sampled and cannot uniquely join each commit. No request exceeded 400ms slow-capture threshold. Commit envelopes include client/runtime and ACK latency. r1 eligibility query overlapped; r2 offline rebuild overlapped observation. These are diagnostics, not capacity qualification."
+  },
+  "wal-u1-r2": {
+    "summary": {
+      "workload_version": "phase1-five-cases-closed-loop-scheduling-v1",
+      "serving_path": "indexed",
+      "harness_sha256": "ffc490b986b3c2108367645e1fe4b68ece56a3c0c11bc2a100051e2fb563a0f5",
+      "targets_sha256": "445d9927cd3c16fe2bbd0e02fc60a29f2e345b6b9b5f1846faf9081afc500147",
+      "operation_p50_ms": 128.8299619918689,
+      "http_p50_ms": 63.7712039751932,
+      "catalog_count": 5000,
+      "users": 1,
+      "tenants": 3,
+      "scheduled_seconds": 30,
+      "elapsed_seconds": 30.284468314959668,
+      "attempted": 26,
+      "successful": 26,
+      "success_fraction": 1.0,
+      "successful_operations_per_second": 0.8585258862595497,
+      "operation_p95_ms": 246.03202799335122,
+      "operation_p99_ms": 334.0676249936223,
+      "http_p95_ms": 211.33244200609624,
+      "http_p99_ms": 333.9342669933103,
+      "scope": "One or two public search pages plus actual authenticated release; one-second think time; five fixed cases; clean paired workload, separately labeled from historical mixed-load profiles",
+      "cases": {
+        "identifier": {
+          "operations": 6,
+          "p95_ms": 334.0676249936223,
+          "p99_ms": 334.0676249936223,
+          "errors": 0,
+          "success_fraction": 1.0
+        },
+        "moderate": {
+          "operations": 5,
+          "p95_ms": 147.53441902576014,
+          "p99_ms": 147.53441902576014,
+          "errors": 0,
+          "success_fraction": 1.0
+        },
+        "broad": {
+          "operations": 5,
+          "p95_ms": 146.73162600956857,
+          "p99_ms": 146.73162600956857,
+          "errors": 0,
+          "success_fraction": 1.0
+        },
+        "facets": {
+          "operations": 5,
+          "p95_ms": 237.6880249939859,
+          "p99_ms": 237.6880249939859,
+          "errors": 0,
+          "success_fraction": 1.0
+        },
+        "pagination": {
+          "operations": 5,
+          "p95_ms": 233.1640840275213,
+          "p99_ms": 233.1640840275213,
+          "errors": 0,
+          "success_fraction": 1.0
+        }
+      },
+      "statuses": {
+        "200": 26
+      },
+      "http_by_kind": {
+        "first_search": {
+          "requests": 26,
+          "p95_ms": 245.78880396438763,
+          "p99_ms": 333.9342669933103,
+          "statuses": {
+            "200": 26
+          }
+        },
+        "continuation": {
+          "requests": 5,
+          "p95_ms": 71.19183702161536,
+          "p99_ms": 71.19183702161536,
+          "statuses": {
+            "200": 5
+          }
+        },
+        "release": {
+          "requests": 20,
+          "p95_ms": 51.07339797541499,
+          "p99_ms": 60.393014980945736,
+          "statuses": {
+            "204": 20
+          }
+        }
+      },
+      "per_tenant": {
+        "pilot-focused-20261015-pars": {
+          "operations": 9,
+          "success_fraction": 1.0,
+          "p95_ms": 334.0676249936223,
+          "p99_ms": 334.0676249936223
+        },
+        "pilot-focused-20261015-aria": {
+          "operations": 9,
+          "success_fraction": 1.0,
+          "p95_ms": 246.03202799335122,
+          "p99_ms": 246.03202799335122
+        },
+        "pilot-focused-20261015-khaneh": {
+          "operations": 8,
+          "success_fraction": 1.0,
+          "p95_ms": 233.1640840275213,
+          "p99_ms": 233.1640840275213
+        }
+      },
+      "passed": true
+    },
+    "commit_envelopes_ms": {
+      "n": 82,
+      "p50": 3.4307599999010563,
+      "p95": 6.219581991899759,
+      "p99": 9.512148972135037,
+      "max": 9.512148972135037
+    },
+    "http_correlations": {
+      "mode": "full timeline",
+      "expected": 51,
+      "matched": 51
+    },
+    "dropped_events": 0,
+    "postgres": {
+      "states": {
+        "idle:ClientRead": 217,
+        "active:WalSync": 2,
+        "idle in transaction:ClientRead": 2,
+        "active:": 2
+      },
+      "blocked_samples": 0,
+      "max_app_connections": 2,
+      "max_xact_seconds": 0.039662
+    },
+    "host": {
+      "seconds": 26.986400943,
+      "cpu_busy_fraction": 0.6214907536187091,
+      "cpu_iowait_fraction": 0.002163498686447226,
+      "cpu_steal_fraction": 0.0,
+      "vmstat_delta": {
+        "pswpin": 71,
+        "pswpout": 0,
+        "pgmajfault": 56
+      },
+      "cpu_pressure_some_seconds": 4.090393,
+      "cpu_pressure_full_seconds": 0.0,
+      "memory_pressure_some_seconds": 0.001222,
+      "memory_pressure_full_seconds": 0.000794,
+      "io_pressure_some_seconds": 0.110158,
+      "io_pressure_full_seconds": 0.058129,
+      "sda": {
+        "utilization_fraction": 0.03234962683034054,
+        "average_read_write_await_ms": 0.787243947858473,
+        "completed_read_write_ios": 2148
+      }
+    },
+    "postgres_full_io_pressure_seconds": 0.053995,
+    "wal_wait_samples": [
+      {
+        "utc_ns": 1792475769889202844,
+        "pid": 618776,
+        "state": "active",
+        "wait_event_type": "IO",
+        "wait_event": "WalSync",
+        "blockers": [],
+        "xact_seconds": 0.039662,
+        "command": "COMMIT"
+      },
+      {
+        "utc_ns": 1792475780007912022,
+        "pid": 618776,
+        "state": "active",
+        "wait_event_type": "IO",
+        "wait_event": "WalSync",
+        "blockers": [],
+        "xact_seconds": 0.019878,
+        "command": "COMMIT"
+      }
+    ],
+    "operations": [
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 0,
+        "case": "identifier",
+        "utc": "2026-10-20T05:56:08.452233+00:00",
+        "operation_ms": 334.0676249936223,
+        "requests": [
+          {
+            "request_id": "592aac78-c8d6-4cd2-a512-7fb1c1e3574e",
+            "api_pid": 10,
+            "utc_ns": 1792475768457980690,
+            "kind": "search",
+            "server_ms": 326.82640198618174,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 276.55750699341297,
+                "ms": 3.213230986148119,
+                "thread_cpu_ms": 0.5568900000000043
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 312.0412519783713,
+                "ms": 3.2201060093939304,
+                "thread_cpu_ms": 0.4155709999999965
+              }
+            ],
+            "engine_took_ms": 1,
+            "exclusive_ms": {
+              "server_residual": 259.05623799189925,
+              "pool_queue_get": 0.055611017160117626,
+              "sql": 31.161666964180768,
+              "dbapi_commit": 6.433336995542049,
+              "other_engine_adapter": 30.11954901739955
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 1,
+        "case": "moderate",
+        "utc": "2026-10-20T05:56:09.786649+00:00",
+        "operation_ms": 147.53441902576014,
+        "requests": [
+          {
+            "request_id": "7fd4f689-4818-4e69-9c91-85424f3ab045",
+            "api_pid": 10,
+            "utc_ns": 1792475769788752869,
+            "kind": "search",
+            "server_ms": 105.80457298783585,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 28.308794018812478,
+                "ms": 3.2600740087218583,
+                "thread_cpu_ms": 0.49075699999999445
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 95.13447701465338,
+                "ms": 5.35205501364544,
+                "thread_cpu_ms": 0.5145109999999953
+              }
+            ],
+            "engine_took_ms": 7,
+            "exclusive_ms": {
+              "server_residual": 37.646664946805686,
+              "pool_queue_get": 0.047568988520652056,
+              "sql": 37.97476697945967,
+              "dbapi_commit": 8.612129022367299,
+              "other_engine_adapter": 21.523443050682545
+            }
+          },
+          {
+            "request_id": "59e9adfc-f01e-4a7e-8ca1-4c74548a85d0",
+            "api_pid": 10,
+            "utc_ns": 1792475769900443099,
+            "kind": "release",
+            "server_ms": 33.77928398549557,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 19.932613999117166,
+                "ms": 3.9616559515707195,
+                "thread_cpu_ms": 0.6663949999999863
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 15.90349804610014,
+              "pool_queue_get": 0.031117000617086887,
+              "sql": 6.565365998540074,
+              "dbapi_commit": 3.9616559515707195,
+              "other_engine_adapter": 7.317646988667548
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 2,
+        "case": "broad",
+        "utc": "2026-10-20T05:56:10.934380+00:00",
+        "operation_ms": 128.8299619918689,
+        "requests": [
+          {
+            "request_id": "7a776480-30ce-4e90-a586-378faa1c11cc",
+            "api_pid": 10,
+            "utc_ns": 1792475770937253935,
+            "kind": "search",
+            "server_ms": 90.82680498249829,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 46.818744973279536,
+                "ms": 3.461462038103491,
+                "thread_cpu_ms": 0.44395500000002364
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 84.01648700237274,
+                "ms": 3.1753400107845664,
+                "thread_cpu_ms": 0.36257600000000334
+              }
+            ],
+            "engine_took_ms": 5,
+            "exclusive_ms": {
+              "server_residual": 32.20285690622404,
+              "pool_queue_get": 0.05276198498904705,
+              "sql": 33.27989304671064,
+              "dbapi_commit": 6.6368020488880575,
+              "other_engine_adapter": 18.6544909956865
+            }
+          },
+          {
+            "request_id": "0313e141-19db-4a08-9464-e6bacf0505c1",
+            "api_pid": 10,
+            "utc_ns": 1792475771030144870,
+            "kind": "release",
+            "server_ms": 32.73225296288729,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 10.050427983514965,
+                "ms": 3.431377001106739,
+                "thread_cpu_ms": 0.4484540000000148
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 10.101846943143755,
+              "pool_queue_get": 0.01902499934658408,
+              "sql": 3.6119860014878213,
+              "dbapi_commit": 3.431377001106739,
+              "other_engine_adapter": 15.568018017802387
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 3,
+        "case": "facets",
+        "utc": "2026-10-20T05:56:12.063376+00:00",
+        "operation_ms": 121.6762219555676,
+        "requests": [
+          {
+            "request_id": "41f413ac-3c47-42eb-8a02-d9cd5d35cf90",
+            "api_pid": 10,
+            "utc_ns": 1792475772066597933,
+            "kind": "search",
+            "server_ms": 92.35398803139105,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 19.587890012189746,
+                "ms": 3.3430610201321542,
+                "thread_cpu_ms": 0.47650199999998977
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 84.68670502770692,
+                "ms": 3.6143260076642036,
+                "thread_cpu_ms": 0.5267379999999988
+              }
+            ],
+            "engine_took_ms": 20,
+            "exclusive_ms": {
+              "server_residual": 22.35249796649441,
+              "pool_queue_get": 0.041157996747642756,
+              "sql": 17.725783050991595,
+              "dbapi_commit": 6.957387027796358,
+              "other_engine_adapter": 17.23877596668899,
+              "facets_adapter": 28.038386022672057
+            }
+          },
+          {
+            "request_id": "4eee201f-7adc-4422-89c8-6b51a1806e27",
+            "api_pid": 10,
+            "utc_ns": 1792475772161776650,
+            "kind": "release",
+            "server_ms": 23.026025970466435,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 12.174724019132555,
+                "ms": 3.0742419767193496,
+                "thread_cpu_ms": 0.3959299999999888
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 10.664914909284562,
+              "pool_queue_get": 0.03951997496187687,
+              "sql": 3.613665059674531,
+              "dbapi_commit": 3.0742419767193496,
+              "other_engine_adapter": 5.633684049826115
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 4,
+        "case": "pagination",
+        "utc": "2026-10-20T05:56:13.185664+00:00",
+        "operation_ms": 178.35256998660043,
+        "requests": [
+          {
+            "request_id": "74519447-f08b-4a04-b208-891445dc673b",
+            "api_pid": 10,
+            "utc_ns": 1792475773187475379,
+            "kind": "search",
+            "server_ms": 94.80834100395441,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 23.721524979919195,
+                "ms": 4.742507007904351,
+                "thread_cpu_ms": 0.36118399999995887
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 86.04183397255838,
+                "ms": 3.202421998139471,
+                "thread_cpu_ms": 0.5490660000000425
+              }
+            ],
+            "engine_took_ms": 14,
+            "exclusive_ms": {
+              "server_residual": 29.686544148717076,
+              "pool_queue_get": 0.04582892870530486,
+              "sql": 19.058301928453147,
+              "dbapi_commit": 7.944929006043822,
+              "other_engine_adapter": 18.13259400660172,
+              "facets_adapter": 19.94014298543334
+            }
+          },
+          {
+            "request_id": "e0a990d9-0f6f-47df-8446-118214ca2e68",
+            "api_pid": 10,
+            "utc_ns": 1792475773284853075,
+            "kind": "search",
+            "server_ms": 60.32889900961891,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 21.821152011398226,
+                "ms": 3.258001001086086,
+                "thread_cpu_ms": 0.4030640000000085
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 52.92597401421517,
+                "ms": 3.352403989993036,
+                "thread_cpu_ms": 0.486360000000019
+              }
+            ],
+            "engine_took_ms": 6,
+            "exclusive_ms": {
+              "server_residual": 22.42193289566785,
+              "pool_queue_get": 0.059151032473891973,
+              "sql": 17.971302091609687,
+              "dbapi_commit": 6.610404991079122,
+              "other_engine_adapter": 13.266107998788357
+            }
+          },
+          {
+            "request_id": "ea6bab27-cf78-495f-bc89-e3ae76bdf591",
+            "api_pid": 10,
+            "utc_ns": 1792475773347415448,
+            "kind": "release",
+            "server_ms": 16.501540027093142,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 7.857802032958716,
+                "ms": 3.113807993941009,
+                "thread_cpu_ms": 0.4221060000000332
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 6.826010998338461,
+              "pool_queue_get": 0.01308502396568656,
+              "sql": 3.0024130246602,
+              "dbapi_commit": 3.113807993941009,
+              "other_engine_adapter": 3.546222986187786
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 5,
+        "case": "identifier",
+        "utc": "2026-10-20T05:56:14.364418+00:00",
+        "operation_ms": 72.5240430328995,
+        "requests": [
+          {
+            "request_id": "8edacca1-458e-495f-924d-d595a8932693",
+            "api_pid": 10,
+            "utc_ns": 1792475774367094800,
+            "kind": "search",
+            "server_ms": 69.6253830101341,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 19.436872971709818,
+                "ms": 5.555400042794645,
+                "thread_cpu_ms": 0.4879990000000167
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 57.79260600684211,
+                "ms": 3.956360975280404,
+                "thread_cpu_ms": 0.48567599999999045
+              }
+            ],
+            "engine_took_ms": 3,
+            "exclusive_ms": {
+              "server_residual": 19.765106902923435,
+              "pool_queue_get": 0.05318800685927272,
+              "sql": 19.0929010277614,
+              "dbapi_commit": 9.511761018075049,
+              "other_engine_adapter": 21.202426054514945
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 6,
+        "case": "moderate",
+        "utc": "2026-10-20T05:56:15.437089+00:00",
+        "operation_ms": 94.1778090200387,
+        "requests": [
+          {
+            "request_id": "c8fce90a-5049-4005-9f80-557a4ce970d1",
+            "api_pid": 10,
+            "utc_ns": 1792475775440133714,
+            "kind": "search",
+            "server_ms": 72.28427403606474,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 22.055767010897398,
+                "ms": 5.415024992544204,
+                "thread_cpu_ms": 0.4832320000000001
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 63.96041199332103,
+                "ms": 3.358652989845723,
+                "thread_cpu_ms": 0.4936610000000341
+              }
+            ],
+            "engine_took_ms": 4,
+            "exclusive_ms": {
+              "server_residual": 25.37010592641309,
+              "pool_queue_get": 0.06846699398010969,
+              "sql": 21.340474137105048,
+              "dbapi_commit": 8.773677982389927,
+              "other_engine_adapter": 16.73154899617657
+            }
+          },
+          {
+            "request_id": "ecc8d3e3-9d03-424d-9c30-f88a29b85f2f",
+            "api_pid": 10,
+            "utc_ns": 1792475775514660506,
+            "kind": "release",
+            "server_ms": 16.141321044415236,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 8.187399012967944,
+                "ms": 3.0911809881217778,
+                "thread_cpu_ms": 0.45019000000001697
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 6.822819996159524,
+              "pool_queue_get": 0.013585027772933245,
+              "sql": 2.876226033549756,
+              "dbapi_commit": 3.0911809881217778,
+              "other_engine_adapter": 3.337508998811245
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 7,
+        "case": "broad",
+        "utc": "2026-10-20T05:56:16.531470+00:00",
+        "operation_ms": 79.07183299539611,
+        "requests": [
+          {
+            "request_id": "a592f858-085e-4345-8deb-de333e617a2a",
+            "api_pid": 10,
+            "utc_ns": 1792475776533597991,
+            "kind": "search",
+            "server_ms": 59.33046399150044,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 18.580717034637928,
+                "ms": 3.4307599999010563,
+                "thread_cpu_ms": 0.419912999999994
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 53.34952101111412,
+                "ms": 3.018094983417541,
+                "thread_cpu_ms": 0.3791549999999644
+              }
+            ],
+            "engine_took_ms": 5,
+            "exclusive_ms": {
+              "server_residual": 20.00200003385544,
+              "pool_queue_get": 0.04651094786822796,
+              "sql": 16.60622702911496,
+              "dbapi_commit": 6.448854983318597,
+              "other_engine_adapter": 16.226870997343212
+            }
+          },
+          {
+            "request_id": "a2c86563-515b-4eb3-92b2-0d0dfaa04bb5",
+            "api_pid": 10,
+            "utc_ns": 1792475776595024636,
+            "kind": "release",
+            "server_ms": 14.927098003681749,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 6.689150002785027,
+                "ms": 3.2509719603694975,
+                "thread_cpu_ms": 0.43516100000001723
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 5.996114108711481,
+              "pool_queue_get": 0.010229996405541897,
+              "sql": 2.156160946469754,
+              "dbapi_commit": 3.2509719603694975,
+              "other_engine_adapter": 3.5136209917254746
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 8,
+        "case": "facets",
+        "utc": "2026-10-20T05:56:17.611337+00:00",
+        "operation_ms": 185.35256700124592,
+        "requests": [
+          {
+            "request_id": "6d60e625-c90e-4642-b3be-587701f90173",
+            "api_pid": 10,
+            "utc_ns": 1792475777614122023,
+            "kind": "search",
+            "server_ms": 128.70081095024943,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 30.950702959671617,
+                "ms": 5.138137028552592,
+                "thread_cpu_ms": 0.8136580000000504
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 118.09016996994615,
+                "ms": 5.577855976298451,
+                "thread_cpu_ms": 0.5789920000000004
+              }
+            ],
+            "engine_took_ms": 22,
+            "exclusive_ms": {
+              "server_residual": 34.19766103615984,
+              "pool_queue_get": 0.05575595423579216,
+              "sql": 27.116632962133735,
+              "dbapi_commit": 10.715993004851043,
+              "other_engine_adapter": 24.424155009910464,
+              "facets_adapter": 32.190612982958555
+            }
+          },
+          {
+            "request_id": "7ff680c3-2157-4dec-9834-0a0422b1d58d",
+            "api_pid": 10,
+            "utc_ns": 1792475777749165804,
+            "kind": "release",
+            "server_ms": 47.05621401080862,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 31.97297698352486,
+                "ms": 5.174817051738501,
+                "thread_cpu_ms": 0.5958429999999293
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 30.584464024286717,
+              "pool_queue_get": 0.021760992240160704,
+              "sql": 4.266241972800344,
+              "dbapi_commit": 5.174817051738501,
+              "other_engine_adapter": 7.008929969742894
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 9,
+        "case": "pagination",
+        "utc": "2026-10-20T05:56:18.796854+00:00",
+        "operation_ms": 176.18669400690123,
+        "requests": [
+          {
+            "request_id": "361540df-1a98-4a31-8cbb-5fe3de3c3a61",
+            "api_pid": 10,
+            "utc_ns": 1792475778798573806,
+            "kind": "search",
+            "server_ms": 84.413158998359,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 19.060355960391462,
+                "ms": 3.216303011868149,
+                "thread_cpu_ms": 0.46242900000004195
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 78.02995998645201,
+                "ms": 3.337699978146702,
+                "thread_cpu_ms": 0.5061409999999045
+              }
+            ],
+            "engine_took_ms": 16,
+            "exclusive_ms": {
+              "server_residual": 19.419340940658003,
+              "pool_queue_get": 0.03938301233574748,
+              "sql": 16.245528997387737,
+              "dbapi_commit": 6.554002990014851,
+              "other_engine_adapter": 22.923028038349003,
+              "facets_adapter": 19.231875019613653
+            }
+          },
+          {
+            "request_id": "292c8cfb-843b-4ca5-a8e5-1268368f3ec0",
+            "api_pid": 10,
+            "utc_ns": 1792475778885792582,
+            "kind": "search",
+            "server_ms": 66.55814999248832,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 25.952869036700577,
+                "ms": 3.4813819802366197,
+                "thread_cpu_ms": 0.565005999999979
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 59.360334009397775,
+                "ms": 3.192734031472355,
+                "thread_cpu_ms": 0.38981900000001346
+              }
+            ],
+            "engine_took_ms": 7,
+            "exclusive_ms": {
+              "server_residual": 27.16313407290727,
+              "pool_queue_get": 0.04319899016991258,
+              "sql": 16.69262396171689,
+              "dbapi_commit": 6.674116011708975,
+              "other_engine_adapter": 15.985076955985278
+            }
+          },
+          {
+            "request_id": "5ed5a661-83bd-4b7c-9760-8e1c05190b10",
+            "api_pid": 10,
+            "utc_ns": 1792475778955868732,
+            "kind": "release",
+            "server_ms": 17.07359601277858,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 7.5862479861825705,
+                "ms": 3.3992960234172642,
+                "thread_cpu_ms": 0.4702130000000526
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 6.781534932088107,
+              "pool_queue_get": 0.05956902168691158,
+              "sql": 2.54270201548934,
+              "dbapi_commit": 3.3992960234172642,
+              "other_engine_adapter": 4.290494020096958
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 10,
+        "case": "identifier",
+        "utc": "2026-10-20T05:56:19.973586+00:00",
+        "operation_ms": 79.04143497580662,
+        "requests": [
+          {
+            "request_id": "79938b31-e17d-4597-9d08-9f964a9f565d",
+            "api_pid": 10,
+            "utc_ns": 1792475779979208059,
+            "kind": "search",
+            "server_ms": 72.67234101891518,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 24.126931035425514,
+                "ms": 4.244429001118988,
+                "thread_cpu_ms": 0.6656709999999233
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 59.26565499976277,
+                "ms": 3.4898550366051495,
+                "thread_cpu_ms": 0.6470610000000043
+              }
+            ],
+            "engine_took_ms": 2,
+            "exclusive_ms": {
+              "server_residual": 27.053183934185654,
+              "pool_queue_get": 0.12439501006156206,
+              "sql": 15.893722011242062,
+              "dbapi_commit": 7.734284037724137,
+              "other_engine_adapter": 21.86675602570176
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 11,
+        "case": "moderate",
+        "utc": "2026-10-20T05:56:21.052481+00:00",
+        "operation_ms": 82.42268400499597,
+        "requests": [
+          {
+            "request_id": "42d41a5b-ab00-4f26-8a90-2eecef4f80d7",
+            "api_pid": 10,
+            "utc_ns": 1792475781054538140,
+            "kind": "search",
+            "server_ms": 58.887057995889336,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 16.720258980058134,
+                "ms": 3.121696994639933,
+                "thread_cpu_ms": 0.360228000000018
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 52.40618099924177,
+                "ms": 2.9987359885126352,
+                "thread_cpu_ms": 0.356303999999974
+              }
+            ],
+            "engine_took_ms": 5,
+            "exclusive_ms": {
+              "server_residual": 22.32386317336932,
+              "pool_queue_get": 0.04664692096412182,
+              "sql": 13.620511919725686,
+              "dbapi_commit": 6.120432983152568,
+              "other_engine_adapter": 16.77560299867764
+            }
+          },
+          {
+            "request_id": "5012b730-97ec-4dce-b124-17fa4ce5f0fc",
+            "api_pid": 10,
+            "utc_ns": 1792475781116200455,
+            "kind": "release",
+            "server_ms": 17.794739978853613,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 7.128787983674556,
+                "ms": 4.950165981426835,
+                "thread_cpu_ms": 0.4215819999999759
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 6.583785987459123,
+              "pool_queue_get": 0.01468701520934701,
+              "sql": 2.4667619727551937,
+              "dbapi_commit": 4.950165981426835,
+              "other_engine_adapter": 3.7793390220031142
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 12,
+        "case": "broad",
+        "utc": "2026-10-20T05:56:22.135114+00:00",
+        "operation_ms": 90.46343102818355,
+        "requests": [
+          {
+            "request_id": "498a0546-6200-4cb6-a3fb-5e18a42edf2a",
+            "api_pid": 10,
+            "utc_ns": 1792475782137517760,
+            "kind": "search",
+            "server_ms": 67.79423297848552,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 25.133710994850844,
+                "ms": 4.49265498900786,
+                "thread_cpu_ms": 0.44162500000000104
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 58.82256996119395,
+                "ms": 3.0438780086115003,
+                "thread_cpu_ms": 0.3051540000000852
+              }
+            ],
+            "engine_took_ms": 5,
+            "exclusive_ms": {
+              "server_residual": 25.56836185976863,
+              "pool_queue_get": 0.04109297879040241,
+              "sql": 18.06080713868141,
+              "dbapi_commit": 7.536532997619361,
+              "other_engine_adapter": 16.58743800362572
+            }
+          },
+          {
+            "request_id": "70d5649b-3bbf-4637-941a-144b9a540b8f",
+            "api_pid": 10,
+            "utc_ns": 1792475782206825748,
+            "kind": "release",
+            "server_ms": 18.685144023038447,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 9.602055011782795,
+                "ms": 3.078860987443477,
+                "thread_cpu_ms": 0.3172730000000623
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 9.610409964807332,
+              "pool_queue_get": 0.015730038285255432,
+              "sql": 2.165812999010086,
+              "dbapi_commit": 3.078860987443477,
+              "other_engine_adapter": 3.814330033492297
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 13,
+        "case": "facets",
+        "utc": "2026-10-20T05:56:23.225740+00:00",
+        "operation_ms": 175.48520700074732,
+        "requests": [
+          {
+            "request_id": "462496cf-39c6-4a6e-98d4-afcd3bad8f2b",
+            "api_pid": 10,
+            "utc_ns": 1792475783227847051,
+            "kind": "search",
+            "server_ms": 140.3775950311683,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 41.155738988891244,
+                "ms": 6.0908920131623745,
+                "thread_cpu_ms": 0.5230720000000133
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 129.45019599283114,
+                "ms": 5.411884048953652,
+                "thread_cpu_ms": 0.6235609999999392
+              }
+            ],
+            "engine_took_ms": 22,
+            "exclusive_ms": {
+              "server_residual": 46.46153817884624,
+              "pool_queue_get": 0.0419659772887826,
+              "sql": 26.229090930428356,
+              "dbapi_commit": 11.502776062116027,
+              "other_engine_adapter": 30.329702945891768,
+              "facets_adapter": 25.81252093659714
+            }
+          },
+          {
+            "request_id": "2a8e309f-2321-4df2-aa58-9731a7a8a496",
+            "api_pid": 10,
+            "utc_ns": 1792475783373846746,
+            "kind": "release",
+            "server_ms": 27.738553995732218,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 16.552669985685498,
+                "ms": 3.339078975841403,
+                "thread_cpu_ms": 0.45610100000004206
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 11.619552969932556,
+              "pool_queue_get": 0.015238008927553892,
+              "sql": 8.292652026284486,
+              "dbapi_commit": 3.339078975841403,
+              "other_engine_adapter": 4.472032014746219
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 14,
+        "case": "pagination",
+        "utc": "2026-10-20T05:56:24.402414+00:00",
+        "operation_ms": 233.1640840275213,
+        "requests": [
+          {
+            "request_id": "e2c8b322-f5c2-43f1-8cb8-f3e4b99b67bc",
+            "api_pid": 10,
+            "utc_ns": 1792475784405991421,
+            "kind": "search",
+            "server_ms": 133.91534896800295,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 30.97195696318522,
+                "ms": 6.315078004263341,
+                "thread_cpu_ms": 0.5816430000000761
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 113.74197900295258,
+                "ms": 9.512148972135037,
+                "thread_cpu_ms": 6.579671000000009
+              }
+            ],
+            "engine_took_ms": 19,
+            "exclusive_ms": {
+              "server_residual": 36.135233007371426,
+              "pool_queue_get": 0.04033598816022277,
+              "sql": 22.12624903768301,
+              "dbapi_commit": 15.827226976398379,
+              "other_engine_adapter": 37.38321497803554,
+              "facets_adapter": 22.40308898035437
+            }
+          },
+          {
+            "request_id": "a1eda3fa-f824-4d21-b031-9eaec0842d05",
+            "api_pid": 10,
+            "utc_ns": 1792475784542302392,
+            "kind": "search",
+            "server_ms": 68.83638200815767,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 26.657701993826777,
+                "ms": 3.61331197200343,
+                "thread_cpu_ms": 0.36351899999997883
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 60.27868500677869,
+                "ms": 3.266403975430876,
+                "thread_cpu_ms": 0.47078400000000187
+              }
+            ],
+            "engine_took_ms": 7,
+            "exclusive_ms": {
+              "server_residual": 27.996490185614675,
+              "pool_queue_get": 0.05121197318658233,
+              "sql": 19.478291913401335,
+              "dbapi_commit": 6.879715947434306,
+              "other_engine_adapter": 14.430671988520771
+            }
+          },
+          {
+            "request_id": "112d9040-87fd-4ed5-9215-cd11f3540bdc",
+            "api_pid": 10,
+            "utc_ns": 1792475784613383557,
+            "kind": "release",
+            "server_ms": 21.85484499204904,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 10.689664981327951,
+                "ms": 5.278204043861479,
+                "thread_cpu_ms": 0.37720899999993396
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 8.020360954105854,
+              "pool_queue_get": 0.0197970075532794,
+              "sql": 4.301779030356556,
+              "dbapi_commit": 5.278204043861479,
+              "other_engine_adapter": 4.23470395617187
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 15,
+        "case": "identifier",
+        "utc": "2026-10-20T05:56:25.635842+00:00",
+        "operation_ms": 67.72412598365918,
+        "requests": [
+          {
+            "request_id": "4ce810d1-2372-4555-8cd0-99c171cb26a8",
+            "api_pid": 10,
+            "utc_ns": 1792475785638148564,
+            "kind": "search",
+            "server_ms": 65.1146229938604,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 24.71957600209862,
+                "ms": 3.5280989832244813,
+                "thread_cpu_ms": 0.48479199999995615
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 54.250520013738424,
+                "ms": 3.648194018751383,
+                "thread_cpu_ms": 0.477875000000072
+              }
+            ],
+            "engine_took_ms": 1,
+            "exclusive_ms": {
+              "server_residual": 24.77822796208784,
+              "pool_queue_get": 0.04440097836777568,
+              "sql": 17.194470099639148,
+              "dbapi_commit": 7.176293001975864,
+              "other_engine_adapter": 15.921230951789767
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 16,
+        "case": "moderate",
+        "utc": "2026-10-20T05:56:26.703706+00:00",
+        "operation_ms": 111.13971803570166,
+        "requests": [
+          {
+            "request_id": "22aae3d2-0151-4675-80ee-4e18929d54a2",
+            "api_pid": 10,
+            "utc_ns": 1792475786706736896,
+            "kind": "search",
+            "server_ms": 85.875442950055,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 24.773475946858525,
+                "ms": 3.066574048716575,
+                "thread_cpu_ms": 0.5116379999999809
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 78.88438698137179,
+                "ms": 3.2173849758692086,
+                "thread_cpu_ms": 0.42362400000006684
+              }
+            ],
+            "engine_took_ms": 9,
+            "exclusive_ms": {
+              "server_residual": 30.1955200266093,
+              "pool_queue_get": 0.052487943321466446,
+              "sql": 16.78694598376751,
+              "dbapi_commit": 6.2839590245857835,
+              "other_engine_adapter": 32.55652997177094
+            }
+          },
+          {
+            "request_id": "4cdfeb4e-50dd-4e0c-803b-94ca65064d3a",
+            "api_pid": 10,
+            "utc_ns": 1792475786795188656,
+            "kind": "release",
+            "server_ms": 19.098112010397017,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 8.900780987460166,
+                "ms": 4.815932014025748,
+                "thread_cpu_ms": 0.5836989999999931
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 7.367852958850563,
+              "pool_queue_get": 0.013365002814680338,
+              "sql": 3.180850006174296,
+              "dbapi_commit": 4.815932014025748,
+              "other_engine_adapter": 3.72011202853173
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 17,
+        "case": "broad",
+        "utc": "2026-10-20T05:56:27.815031+00:00",
+        "operation_ms": 97.06195699982345,
+        "requests": [
+          {
+            "request_id": "f91ec30d-4585-4ad5-a70a-9d8747d279d4",
+            "api_pid": 10,
+            "utc_ns": 1792475787817633286,
+            "kind": "search",
+            "server_ms": 73.68687499547377,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 23.53023801697418,
+                "ms": 4.227745987009257,
+                "thread_cpu_ms": 0.6184889999999443
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 66.42502098111436,
+                "ms": 2.9801380005665123,
+                "thread_cpu_ms": 0.33095500000013267
+              }
+            ],
+            "engine_took_ms": 7,
+            "exclusive_ms": {
+              "server_residual": 27.32898812973872,
+              "pool_queue_get": 0.0458809663541615,
+              "sql": 17.15165696805343,
+              "dbapi_commit": 7.207883987575769,
+              "other_engine_adapter": 21.952464943751693
+            }
+          },
+          {
+            "request_id": "5ae71d84-3f53-457c-b033-c1d7f4d0a276",
+            "api_pid": 10,
+            "utc_ns": 1792475787893944859,
+            "kind": "release",
+            "server_ms": 18.04889499908313,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 9.375559980981052,
+                "ms": 3.6484849988482893,
+                "thread_cpu_ms": 0.5078720000000203
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 7.954044092912227,
+              "pool_queue_get": 0.013995973858982325,
+              "sql": 3.3137069549411535,
+              "dbapi_commit": 3.6484849988482893,
+              "other_engine_adapter": 3.1186629785224795
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 18,
+        "case": "facets",
+        "utc": "2026-10-20T05:56:28.912474+00:00",
+        "operation_ms": 237.6880249939859,
+        "requests": [
+          {
+            "request_id": "87e85ac9-0259-4f7d-a16c-821e09f101ee",
+            "api_pid": 10,
+            "utc_ns": 1792475788921935917,
+            "kind": "search",
+            "server_ms": 201.65130897657946,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 38.30854099942371,
+                "ms": 6.219581991899759,
+                "thread_cpu_ms": 0.7454410000000689
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 190.6299489783123,
+                "ms": 4.512107989285141,
+                "thread_cpu_ms": 0.5376570000001912
+              }
+            ],
+            "engine_took_ms": 21,
+            "exclusive_ms": {
+              "server_residual": 44.60169596131891,
+              "pool_queue_get": 0.053333991672843695,
+              "sql": 60.124467010609806,
+              "dbapi_commit": 10.7316899811849,
+              "other_engine_adapter": 22.918897040653974,
+              "facets_adapter": 63.221224991139024
+            }
+          },
+          {
+            "request_id": "398eaf7a-1e0e-4029-b88f-529ba2dc489b",
+            "api_pid": 10,
+            "utc_ns": 1792475789128788107,
+            "kind": "release",
+            "server_ms": 21.089632995426655,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 10.304487019311637,
+                "ms": 3.2874610042199492,
+                "thread_cpu_ms": 0.44019900000003
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 9.156469022855163,
+              "pool_queue_get": 0.02158398274332285,
+              "sql": 3.901342977769673,
+              "dbapi_commit": 3.2874610042199492,
+              "other_engine_adapter": 4.722776007838547
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 19,
+        "case": "pagination",
+        "utc": "2026-10-20T05:56:30.150348+00:00",
+        "operation_ms": 144.8674039565958,
+        "requests": [
+          {
+            "request_id": "86f4d427-c7fb-4ed6-bc29-322f154457de",
+            "api_pid": 10,
+            "utc_ns": 1792475790152284638,
+            "kind": "search",
+            "server_ms": 68.03948996821418,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 13.227448973339051,
+                "ms": 2.888114016968757,
+                "thread_cpu_ms": 0.3649709999999917
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 60.91172498418018,
+                "ms": 3.4253739868290722,
+                "thread_cpu_ms": 0.45101999999985765
+              }
+            ],
+            "engine_took_ms": 11,
+            "exclusive_ms": {
+              "server_residual": 19.52067401725799,
+              "pool_queue_get": 0.03165897214785218,
+              "sql": 12.553106003906578,
+              "dbapi_commit": 6.313488003797829,
+              "other_engine_adapter": 14.220825978554785,
+              "facets_adapter": 15.399736992549151
+            }
+          },
+          {
+            "request_id": "30a0e9f6-601c-4f88-82e6-3b931dc83dfe",
+            "api_pid": 10,
+            "utc_ns": 1792475790222830203,
+            "kind": "search",
+            "server_ms": 52.074297971557826,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 20.30380896758288,
+                "ms": 3.8459899951703846,
+                "thread_cpu_ms": 0.3352229999999956
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 45.710693986620754,
+                "ms": 2.8641839744523168,
+                "thread_cpu_ms": 0.2972430000001136
+              }
+            ],
+            "engine_took_ms": 4,
+            "exclusive_ms": {
+              "server_residual": 22.186230053193867,
+              "pool_queue_get": 0.05339499330148101,
+              "sql": 12.328328972216696,
+              "dbapi_commit": 6.710173969622701,
+              "other_engine_adapter": 10.79616998322308
+            }
+          },
+          {
+            "request_id": "17f12f91-31a6-4613-aa8d-b4a4e194e6b2",
+            "api_pid": 10,
+            "utc_ns": 1792475790277177077,
+            "kind": "release",
+            "server_ms": 18.00649199867621,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 9.290813992265612,
+                "ms": 3.270205983426422,
+                "thread_cpu_ms": 0.3587849999999726
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 6.401129008736461,
+              "pool_queue_get": 0.013304990716278553,
+              "sql": 4.832495003938675,
+              "dbapi_commit": 3.270205983426422,
+              "other_engine_adapter": 3.489357011858374
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 20,
+        "case": "identifier",
+        "utc": "2026-10-20T05:56:31.297806+00:00",
+        "operation_ms": 64.01205901056528,
+        "requests": [
+          {
+            "request_id": "8179fa55-eea5-48e3-a55a-ee25a3e70411",
+            "api_pid": 10,
+            "utc_ns": 1792475791300063833,
+            "kind": "search",
+            "server_ms": 61.55812495853752,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 20.576946961227804,
+                "ms": 3.3337740460410714,
+                "thread_cpu_ms": 0.5734310000000686
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 48.51302900351584,
+                "ms": 3.3497829572297633,
+                "thread_cpu_ms": 0.5269690000000438
+              }
+            ],
+            "engine_took_ms": 2,
+            "exclusive_ms": {
+              "server_residual": 24.149786913767457,
+              "pool_queue_get": 0.03998097963631153,
+              "sql": 10.18192304763943,
+              "dbapi_commit": 6.683557003270835,
+              "other_engine_adapter": 20.502877014223486
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 21,
+        "case": "moderate",
+        "utc": "2026-10-20T05:56:32.361983+00:00",
+        "operation_ms": 81.85888297157362,
+        "requests": [
+          {
+            "request_id": "b7af79a2-28b0-4743-9dba-35fc6bf08b22",
+            "api_pid": 10,
+            "utc_ns": 1792475792363844341,
+            "kind": "search",
+            "server_ms": 57.28898901725188,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 14.76785697741434,
+                "ms": 3.252627036999911,
+                "thread_cpu_ms": 0.4816029999998861
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 48.88884199317545,
+                "ms": 3.8669990026392043,
+                "thread_cpu_ms": 0.4281539999999584
+              }
+            ],
+            "engine_took_ms": 5,
+            "exclusive_ms": {
+              "server_residual": 21.10457996604964,
+              "pool_queue_get": 0.07072597509250045,
+              "sql": 12.222477060277015,
+              "dbapi_commit": 7.119626039639115,
+              "other_engine_adapter": 16.771579976193607
+            }
+          },
+          {
+            "request_id": "0a74f515-c324-4746-b93e-9adc595691d0",
+            "api_pid": 10,
+            "utc_ns": 1792475792423308791,
+            "kind": "release",
+            "server_ms": 20.651859987992793,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 10.602876951452345,
+                "ms": 4.053611017297953,
+                "thread_cpu_ms": 0.6449889999999847
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 8.574373030569404,
+              "pool_queue_get": 0.016279984265565872,
+              "sql": 4.093082970939577,
+              "dbapi_commit": 4.053611017297953,
+              "other_engine_adapter": 3.914512984920293
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 22,
+        "case": "broad",
+        "utc": "2026-10-20T05:56:33.443998+00:00",
+        "operation_ms": 146.73162600956857,
+        "requests": [
+          {
+            "request_id": "0f3ed2d5-4ed8-4427-aabe-8c349d7cff87",
+            "api_pid": 10,
+            "utc_ns": 1792475793445996035,
+            "kind": "search",
+            "server_ms": 85.40435699978843,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 19.10551602486521,
+                "ms": 3.2932249596342444,
+                "thread_cpu_ms": 0.44294700000002685
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 73.2080300222151,
+                "ms": 5.314934998750687,
+                "thread_cpu_ms": 0.7236019999998788
+              }
+            ],
+            "engine_took_ms": 7,
+            "exclusive_ms": {
+              "server_residual": 30.01952706836164,
+              "pool_queue_get": 0.055473996326327324,
+              "sql": 22.02797296922654,
+              "dbapi_commit": 8.608159958384931,
+              "other_engine_adapter": 24.693223007488996
+            }
+          },
+          {
+            "request_id": "cf7feabc-7091-407c-870f-1f666877a3ae",
+            "api_pid": 10,
+            "utc_ns": 1792475793551433602,
+            "kind": "release",
+            "server_ms": 38.89018000336364,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 23.23736099060625,
+                "ms": 4.8275680164806545,
+                "thread_cpu_ms": 0.5862499999997883
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 12.889601988717914,
+              "pool_queue_get": 0.02042704727500677,
+              "sql": 12.741402955725789,
+              "dbapi_commit": 4.8275680164806545,
+              "other_engine_adapter": 8.411179995164275
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-khaneh",
+        "user": 0,
+        "sequence": 23,
+        "case": "facets",
+        "utc": "2026-10-20T05:56:34.590925+00:00",
+        "operation_ms": 129.6786519815214,
+        "requests": [
+          {
+            "request_id": "626f9870-ef5e-495e-9554-400d7285858e",
+            "api_pid": 10,
+            "utc_ns": 1792475794593213919,
+            "kind": "search",
+            "server_ms": 100.75107897864655,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 17.741071991622448,
+                "ms": 3.685755014885217,
+                "thread_cpu_ms": 0.4722809999999633
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 93.87598698958755,
+                "ms": 3.2829790143296123,
+                "thread_cpu_ms": 0.4679050000000462
+              }
+            ],
+            "engine_took_ms": 24,
+            "exclusive_ms": {
+              "server_residual": 23.265434021595865,
+              "pool_queue_get": 0.04414102295413613,
+              "sql": 15.501446963753551,
+              "dbapi_commit": 6.968734029214829,
+              "other_engine_adapter": 23.171826964244246,
+              "facets_adapter": 31.799495976883918
+            }
+          },
+          {
+            "request_id": "72cbf9e4-d99b-459f-855f-a8775cfefa2c",
+            "api_pid": 10,
+            "utc_ns": 1792475794697080917,
+            "kind": "release",
+            "server_ms": 23.622178996447474,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 11.035775009077042,
+                "ms": 4.232097009662539,
+                "thread_cpu_ms": 0.5726919999999858
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 10.36502601346001,
+              "pool_queue_get": 0.021195970475673676,
+              "sql": 3.2799210166558623,
+              "dbapi_commit": 4.232097009662539,
+              "other_engine_adapter": 5.723938986193389
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-pars",
+        "user": 0,
+        "sequence": 24,
+        "case": "pagination",
+        "utc": "2026-10-20T05:56:35.720869+00:00",
+        "operation_ms": 179.97114796889946,
+        "requests": [
+          {
+            "request_id": "f21927f6-74d1-4545-91d4-1e861144b75f",
+            "api_pid": 10,
+            "utc_ns": 1792475795723611267,
+            "kind": "search",
+            "server_ms": 89.32997798547149,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 22.834050992969424,
+                "ms": 3.6276319879107177,
+                "thread_cpu_ms": 0.5081890000000477
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 82.4205829994753,
+                "ms": 3.37725697318092,
+                "thread_cpu_ms": 0.4737489999999678
+              }
+            ],
+            "engine_took_ms": 16,
+            "exclusive_ms": {
+              "server_residual": 24.83132592169568,
+              "pool_queue_get": 0.05313300061970949,
+              "sql": 19.698890042491257,
+              "dbapi_commit": 7.004888961091638,
+              "other_engine_adapter": 16.80636004311964,
+              "facets_adapter": 20.935380016453564
+            }
+          },
+          {
+            "request_id": "05de003b-6e03-4901-bb5c-cb27bc8deaaa",
+            "api_pid": 10,
+            "utc_ns": 1792475795815339631,
+            "kind": "search",
+            "server_ms": 61.64401996647939,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 20.94096696237102,
+                "ms": 3.185133042279631,
+                "thread_cpu_ms": 0.39018599999995907
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 51.75983300432563,
+                "ms": 6.206960999406874,
+                "thread_cpu_ms": 0.5245650000000879
+              }
+            ],
+            "engine_took_ms": 5,
+            "exclusive_ms": {
+              "server_residual": 22.30746386339888,
+              "pool_queue_get": 0.04881300264969468,
+              "sql": 17.476857057772577,
+              "dbapi_commit": 9.392094041686505,
+              "other_engine_adapter": 12.418792000971735
+            }
+          },
+          {
+            "request_id": "b9c74ef7-c0f9-4561-a921-e1209f4b3479",
+            "api_pid": 10,
+            "utc_ns": 1792475795880004284,
+            "kind": "release",
+            "server_ms": 20.7089550094679,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 11.350913962814957,
+                "ms": 3.2476470223627985,
+                "thread_cpu_ms": 0.4004590000001862
+              }
+            ],
+            "engine_took_ms": 0,
+            "exclusive_ms": {
+              "server_residual": 9.462232992518693,
+              "pool_queue_get": 0.03578001633286476,
+              "sql": 4.192819003947079,
+              "dbapi_commit": 3.2476470223627985,
+              "other_engine_adapter": 3.770475974306464
+            }
+          }
+        ]
+      },
+      {
+        "tenant": "pilot-focused-20261015-aria",
+        "user": 0,
+        "sequence": 25,
+        "case": "identifier",
+        "utc": "2026-10-20T05:56:36.903361+00:00",
+        "operation_ms": 246.03202799335122,
+        "requests": [
+          {
+            "request_id": "e5154160-1bf0-45f4-a2a5-1510c0aae86d",
+            "api_pid": 10,
+            "utc_ns": 1792475796906305251,
+            "kind": "search",
+            "server_ms": 153.06240803329274,
+            "commit_intervals": [
+              {
+                "name": "dbapi_commit",
+                "start_ms": 73.90242803376168,
+                "ms": 8.181008975952864,
+                "thread_cpu_ms": 0.5447680000001398
+              },
+              {
+                "name": "dbapi_commit",
+                "start_ms": 134.10751899937168,
+                "ms": 6.638066028244793,
+                "thread_cpu_ms": 2.6405679999998988
+              }
+            ],
+            "engine_took_ms": 4,
+            "exclusive_ms": {
+              "server_residual": 36.22538800118491,
+              "pool_queue_get": 0.05566596519201994,
+              "sql": 64.59880800684914,
+              "dbapi_commit": 14.819075004197657,
+              "other_engine_adapter": 37.36347105586901
+            }
+          }
+        ]
+      }
+    ],
+    "limitations": "Application request IDs join exactly. Fast traces do not record backend PID; observer PIDs are sampled and cannot uniquely join each commit. No request exceeded 400ms slow-capture threshold. Commit envelopes include client/runtime and ACK latency. r1 eligibility query overlapped; r2 offline rebuild overlapped observation. These are diagnostics, not capacity qualification."
+  },
+  "r1-bounding": {
+    "start_utc": "2026-10-20T05:53:13.04781+00:00",
+    "end_utc": "2026-10-20T05:54:59.65936+00:00",
+    "wal_delta": {
+      "wal_records": 721,
+      "wal_fpi": 37,
+      "wal_bytes": 206255,
+      "wal_buffers_full": 0,
+      "wal_write": 98,
+      "wal_sync": 98,
+      "wal_write_time": 5.045999999972992,
+      "wal_sync_time": 340.7479999959469
+    },
+    "checkpointer_delta": {
+      "num_timed": 0,
+      "num_requested": 0,
+      "restartpoints_timed": 0,
+      "restartpoints_req": 0,
+      "restartpoints_done": 0,
+      "write_time": 0,
+      "sync_time": 0,
+      "buffers_written": 0
+    },
+    "bgwriter_delta": {
+      "buffers_clean": 2,
+      "maxwritten_clean": 0,
+      "buffers_alloc": 16469
+    },
+    "database_delta": {
+      "numbackends": 0,
+      "xact_commit": 456,
+      "xact_rollback": 21,
+      "blks_read": 272590,
+      "blks_hit": 163092,
+      "tup_returned": 5601096,
+      "tup_fetched": 92838,
+      "tup_inserted": 79,
+      "tup_updated": 67,
+      "tup_deleted": 79,
+      "conflicts": 0,
+      "temp_files": 0,
+      "temp_bytes": 0,
+      "deadlocks": 0,
+      "blk_read_time": 3537.20900000073,
+      "blk_write_time": 0.28099999998812564,
+      "session_time": 171924.90400004387,
+      "active_time": 5444.875,
+      "idle_in_transaction_time": 1210.6620000004768,
+      "sessions": 43,
+      "sessions_abandoned": 1,
+      "sessions_fatal": 0,
+      "sessions_killed": 0
+    },
+    "note": "Cluster/database-wide bounding deltas include startup, background work, health checks and observers; not per-operation WAL."
+  },
+  "r2-bounding": {
+    "start_utc": "2026-10-20T05:54:59.65936+00:00",
+    "end_utc": "2026-10-20T05:56:54.280422+00:00",
+    "wal_delta": {
+      "wal_records": 642,
+      "wal_fpi": 4,
+      "wal_bytes": 92269,
+      "wal_buffers_full": 0,
+      "wal_write": 91,
+      "wal_sync": 91,
+      "wal_write_time": 4.269000000029337,
+      "wal_sync_time": 255.96000000089407
+    },
+    "checkpointer_delta": {
+      "num_timed": 1,
+      "num_requested": 0,
+      "restartpoints_timed": 0,
+      "restartpoints_req": 0,
+      "restartpoints_done": 0,
+      "write_time": 2046,
+      "sync_time": 8,
+      "buffers_written": 20
+    },
+    "bgwriter_delta": {
+      "buffers_clean": 51,
+      "maxwritten_clean": 0,
+      "buffers_alloc": 29073
+    },
+    "database_delta": {
+      "numbackends": 1,
+      "xact_commit": 464,
+      "xact_rollback": 21,
+      "blks_read": 230450,
+      "blks_hit": 148836,
+      "tup_returned": 5418871,
+      "tup_fetched": 92347,
+      "tup_inserted": 76,
+      "tup_updated": 69,
+      "tup_deleted": 76,
+      "conflicts": 0,
+      "temp_files": 0,
+      "temp_bytes": 0,
+      "deadlocks": 0,
+      "blk_read_time": 4244.606000000611,
+      "blk_write_time": 0.1369999999878928,
+      "session_time": 158505.29800009727,
+      "active_time": 4812.879000008106,
+      "idle_in_transaction_time": 1265.1220000088215,
+      "sessions": 45,
+      "sessions_abandoned": 1,
+      "sessions_fatal": 0,
+      "sessions_killed": 0
+    },
+    "note": "Cluster/database-wide bounding deltas include startup, background work, health checks and observers; not per-operation WAL."
+  },
+  "wal_one_second_samples": {
+    "count": 91,
+    "max_interval_sync_ms": 16.75,
+    "max_interval_sync_count": 5,
+    "note": "Observer autocommit snapshots; counters may lag. A one-second aggregate interval does not measure any individual commit."
+  }
+}

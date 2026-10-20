@@ -1,0 +1,78 @@
+#1 [internal] load build definition from Dockerfile
+#1 sha256:0442ac75ce63f275c8cf59634a3f26cf3d9b97c5fc2a4d45ab23c1e1b6787dd2
+#1 transferring dockerfile: 804B 0.0s done
+#1 DONE 0.0s
+
+#3 [internal] load metadata for ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82
+#3 sha256:4eb779bd60c978eaf38d9926c5854e7af6aee359a98030324a54bc175444f219
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+#2 sha256:fdd6f5a1c127d5f707a9e2af6f62690c74b4d0d16cf0d657c33afd7545ce258d
+#2 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 sha256:a72dd16d215a2797fb8070408fcc37363112abf0f1eed7aab5a453fa02fe5a34
+#4 transferring context: 139B done
+#4 DONE 0.0s
+
+#15 [uv 1/1] FROM ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82
+#15 sha256:741f95f9f9359a447563d3c7bbcd222098d06f1386044353c0ecab847c3ffaf5
+#15 DONE 0.0s
+
+#10 [stage-1  1/11] FROM docker.io/library/python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+#10 sha256:23e3f4722af45bf4cefbfe1f2ed72a155a29312b7b18ca8dcf85fc2e08371763
+#10 DONE 0.0s
+
+#12 [internal] load build context
+#12 sha256:4df436cd010a1cf84c6de7e1c19ff0fb6a889dd7fd3837711ae28d108d3827f6
+#12 transferring context: 24.28kB 0.0s done
+#12 DONE 0.1s
+
+#14 [stage-1  2/11] COPY --from=uv /uv /usr/local/bin/uv
+#14 sha256:c545fa652cee8d7c63ed251198d0b4b2a268d1d49def44bf50809f6692bbbca1
+#14 CACHED
+
+#13 [stage-1  3/11] WORKDIR /app
+#13 sha256:77b268aa3fe2096f028b2410053cd26605a327917c9d89e5126242b363186e7e
+#13 CACHED
+
+#11 [stage-1  4/11] COPY pyproject.toml uv.lock ./
+#11 sha256:30878cb1cd93883b9b00a7bed75189fe6c08673ab668b1da58c3f7bec6f70e1d
+#11 CACHED
+
+#17 [stage-1  5/11] RUN uv sync --frozen --no-install-project
+#17 sha256:506c03ccd0db5ef2d9b94fa0b345ef78a00122f4374e8372a9e0f5e9cbee761e
+#17 CACHED
+
+#9 [stage-1  6/11] COPY src ./src
+#9 sha256:ea2a9d2c46e497aef09e885d8ca1d178d57e4cbdb9d3c999a212b0acaaac18f7
+#9 DONE 0.1s
+
+#8 [stage-1  7/11] COPY migrations ./migrations
+#8 sha256:d0dbaa01cf31642de22909b9ad99085ceb917bd7ef6e517d820d1bb8500b2e05
+#8 DONE 0.1s
+
+#7 [stage-1  8/11] COPY infrastructure ./infrastructure
+#7 sha256:a1d179d2fdcd5f52d92543a9e2f6f7591d53590b61b5ce69af1a066bfe92a36b
+#7 DONE 0.1s
+
+#6 [stage-1  9/11] COPY alembic.ini ./
+#6 sha256:a3cc3e3064f8c9d284967bf8266c51085d779459f457c9ecf65192d733d186a2
+#6 DONE 0.1s
+
+#5 [stage-1 10/11] COPY tests ./tests
+#5 sha256:a55e881ba4c90e1f3d526ec4fb95b31d2c9cf644f73914d374e975927925db47
+#5 DONE 0.1s
+
+#16 [stage-1 11/11] RUN useradd --uid 10001 --create-home app
+#16 sha256:3f27f68cf1ac243af8a995c94d922efc14701368fb4796d7c6751689c84c0186
+#16 DONE 0.5s
+
+#18 exporting to image
+#18 sha256:cdd0704dbbb272b885ea005a0f78b7a55451dcb15e81fc8db8dd9d8234f17c0a
+#18 exporting layers
+#18 exporting layers 0.3s done
+#18 writing image sha256:c5960194e50019423178c20cf6afe68f514ae607b741126cac9c5180604f347e done
+#18 naming to docker.io/library/search-platform-phase36:checkpoint 0.0s done
+#18 DONE 0.4s

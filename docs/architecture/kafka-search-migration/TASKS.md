@@ -414,14 +414,16 @@ P3.5 final checkpoint: ENGINEERING COMPLETE; original PERFORMANCE QUALIFICATION 
 
 ## Phase 3.6 — baseline checkpoint and bounded WAL diagnosis
 
-Starting state: main at 1ce46714f4adfae4e709f2accf3020359f1a3a9c; accumulated Phase 1–3.5 implementation, schema 0083 and failed original latency qualification. Evidence: evidence/phase-3.6/. Production source and retained catalogs must remain unchanged.
+Starting state: main at 1ce46714f4adfae4e709f2accf3020359f1a3a9c; accumulated Phase1–3.5 source, schema0083 and failed original latency qualification. Final report: performance/PHASE-3.6-WAL-DIAGNOSIS.md. Evidence: evidence/phase-3.6/. No production behavior, settings or catalogs changed.
 
-| Task | Status | Objective / actions / evidence | Uncertainty / tests / next action |
+| Task | Status | Objective / actions / evidence | Findings / uncertainty / tests / next action |
 |---|---|---|---|
-|3.6.1|COMPLETE|Inventoried 1,234 inherited paths, staged state empty; 364 tested source hashes match; known private-value and JWT/private-key scan clear. starting-inventory.json.|Ignored runtime, environments and private fixtures excluded; review explicit commit list.|
-|3.6.2|IN_PROGRESS|Checkpoint reviewed implementation, migrations, tooling, documentation and historical evidence.|Record commit SHA and verify tree bytes.|
-|3.6.3|IN_PROGRESS|Review historical COMMIT/WalSync and collect PostgreSQL 17 statistics without reset/config changes.|Separate counters, waits and commit envelopes.|
-|3.6.4|IN_PROGRESS|Inspect Docker/host storage and pressure read-only.|Physical cause remains unproven.|
-|3.6.5|PENDING|Bounded single-user 5K diagnostic with required release.|Verify current eligibility before interpreting results.|
-|3.6.6|PENDING|Prioritized evidence-based next actions.|No speculative remediation or durability relaxation.|
-|3.6.7|PENDING|Exact Phase 4A source/image/schema and dataset prerequisites.|No Phase 4A provisioning.|
+|3.6.1|COMPLETE|Categorized1,234 inherited paths; private-value/JWT/key screening; starting-inventory.json.|All364 tested source hashes match; private runtime excluded. No unrelated tracked changes identified.|
+|3.6.2|COMPLETE|Explicit reviewed paths checkpointed at6d0ed082dbf92b2a28f4002b56a7d06cc4c83c67; checkpoint-paths.json.|Rebuild from committed source PASS; preserve historical whitespace warnings. Final evidence/report commit follows; no push.|
+|3.6.3|COMPLETE|Historical incident, livePG17.9 WAL/IO/bgwriter/checkpointer/database counters; before/after/final snapshots.|Timing already enabled; historical24WalSync samples confirmed; original per-transaction WAL/checkpoint deltas unavailable. Physical cause remains unknown.|
+|3.6.4|COMPLETE|Read-only Docker/VM/named-volume/filesystem/device/PSI inspection; storage-topology.json.|Data/WAL shareguestext4 volume; hostSSD/VM path verified. No physical-layer root cause proved; monitor recurrence.|
+|3.6.5|COMPLETE|Two30s/u1/5K runs, unchanged selected image/two workers/pool3/limits; diagnosis-analysis.json.|53/53correct,104/104HTTP correlations,41releases204, no dropped events. Two briefWalSync samples; multi-second stall not reproduced. Overlapping eligibility query/offline build disclosed; no capacity claim.|
+|3.6.6|COMPLETE|Prioritized decision table in reportJ; no speculative fix.|Retain durability and architecture; prepare bounded monitoring. Physical cause and future slow-event PID joining NEEDS_FOLLOWUP.|
+|3.6.7|COMPLETE|Committed/rebuilt364-path manifest checks, schema0083, RLS10tables, unchanged inventories and zero sessions/leases/opentransactions.|New Ruff/format/strictmypy142/head checksPASS; historical1337PASS/3SKIP reused, not rerun. Phase4A conditional on synthetic renewal/monitoring; not started.|
+
+Phase3.6 engineering COMPLETE; historical original latency qualification remains FAILED_TESTS. Root-cause identification and larger-fixture preparation remain NEEDS_FOLLOWUP as described in the report. Final report/evidence commit is the closing commit in Git history; exact paths and starting state are preserved. No branch change or push.

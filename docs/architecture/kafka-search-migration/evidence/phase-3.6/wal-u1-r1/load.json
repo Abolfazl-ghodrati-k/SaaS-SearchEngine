@@ -1,0 +1,955 @@
+{
+  "summary": {
+    "workload_version": "phase1-five-cases-closed-loop-scheduling-v1",
+    "serving_path": "indexed",
+    "harness_sha256": "ffc490b986b3c2108367645e1fe4b68ece56a3c0c11bc2a100051e2fb563a0f5",
+    "targets_sha256": "445d9927cd3c16fe2bbd0e02fc60a29f2e345b6b9b5f1846faf9081afc500147",
+    "operation_p50_ms": 136.36895100353286,
+    "http_p50_ms": 66.1418039817363,
+    "catalog_count": 5000,
+    "users": 1,
+    "tenants": 3,
+    "scheduled_seconds": 30,
+    "elapsed_seconds": 31.054800970014185,
+    "attempted": 27,
+    "successful": 27,
+    "success_fraction": 1.0,
+    "successful_operations_per_second": 0.8694307854708389,
+    "operation_p95_ms": 227.04254399286583,
+    "operation_p99_ms": 257.02546100365,
+    "http_p95_ms": 135.51089802058414,
+    "http_p99_ms": 157.8774549998343,
+    "scope": "One or two public search pages plus actual authenticated release; one-second think time; five fixed cases; clean paired workload, separately labeled from historical mixed-load profiles",
+    "cases": {
+      "identifier": {
+        "operations": 6,
+        "p95_ms": 158.01975701469928,
+        "p99_ms": 158.01975701469928,
+        "errors": 0,
+        "success_fraction": 1.0
+      },
+      "moderate": {
+        "operations": 6,
+        "p95_ms": 168.97397401044145,
+        "p99_ms": 168.97397401044145,
+        "errors": 0,
+        "success_fraction": 1.0
+      },
+      "broad": {
+        "operations": 5,
+        "p95_ms": 159.3726499704644,
+        "p99_ms": 159.3726499704644,
+        "errors": 0,
+        "success_fraction": 1.0
+      },
+      "facets": {
+        "operations": 5,
+        "p95_ms": 159.63880700292066,
+        "p99_ms": 159.63880700292066,
+        "errors": 0,
+        "success_fraction": 1.0
+      },
+      "pagination": {
+        "operations": 5,
+        "p95_ms": 257.02546100365,
+        "p99_ms": 257.02546100365,
+        "errors": 0,
+        "success_fraction": 1.0
+      }
+    },
+    "statuses": {
+      "200": 27
+    },
+    "http_by_kind": {
+      "first_search": {
+        "requests": 27,
+        "p95_ms": 139.88233299460262,
+        "p99_ms": 157.8774549998343,
+        "statuses": {
+          "200": 27
+        }
+      },
+      "continuation": {
+        "requests": 5,
+        "p95_ms": 112.25977097637951,
+        "p99_ms": 112.25977097637951,
+        "statuses": {
+          "200": 5
+        }
+      },
+      "release": {
+        "requests": 21,
+        "p95_ms": 55.8695700019598,
+        "p99_ms": 85.1749149733223,
+        "statuses": {
+          "204": 21
+        }
+      }
+    },
+    "per_tenant": {
+      "pilot-focused-20261015-pars": {
+        "operations": 9,
+        "success_fraction": 1.0,
+        "p95_ms": 257.02546100365,
+        "p99_ms": 257.02546100365
+      },
+      "pilot-focused-20261015-aria": {
+        "operations": 9,
+        "success_fraction": 1.0,
+        "p95_ms": 227.04254399286583,
+        "p99_ms": 227.04254399286583
+      },
+      "pilot-focused-20261015-khaneh": {
+        "operations": 9,
+        "success_fraction": 1.0,
+        "p95_ms": 186.5228849928826,
+        "p99_ms": 186.5228849928826
+      }
+    },
+    "passed": true
+  },
+  "samples": [
+    {
+      "scheduled_monotonic": 294862.13431818,
+      "started_monotonic": 294862.709919011,
+      "utc": "2026-10-20T05:54:22.451867+00:00",
+      "scheduling_lateness_ms": 575.6008310127072,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 0,
+      "case": "identifier",
+      "expected_matches": 1,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.042879022657871246,
+          "ms": 157.8774549998343,
+          "status": 200,
+          "request_id": "b5afa0a2-a1c9-4741-afaf-09bc8248183a"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 158.01975701469928
+    },
+    {
+      "scheduled_monotonic": 294863.86794509,
+      "started_monotonic": 294863.868228964,
+      "utc": "2026-10-20T05:54:23.610189+00:00",
+      "scheduling_lateness_ms": 0.28387398924678564,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 1,
+      "case": "moderate",
+      "expected_matches": 1000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.099505006801337,
+          "ms": 88.53398001519963,
+          "status": 200,
+          "request_id": "dd1f0c12-7763-4518-88f3-5f1cd283c331"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 88.82280299440026,
+          "ms": 31.89377603121102,
+          "status": 204,
+          "request_id": "3d7aa35d-f38e-4ad6-92bb-b6458a676549"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 120.73872901964933
+    },
+    {
+      "scheduled_monotonic": 294864.98897693,
+      "started_monotonic": 294864.998602184,
+      "utc": "2026-10-20T05:54:24.740556+00:00",
+      "scheduling_lateness_ms": 9.625254024285823,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 2,
+      "case": "broad",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.07284502498805523,
+          "ms": 119.37177495565265,
+          "status": 200,
+          "request_id": "04a59bab-6234-42cb-8794-9f255c7674db"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 119.60825399728492,
+          "ms": 32.65071002533659,
+          "status": 204,
+          "request_id": "1533ad95-0450-4eae-a0cd-ae846b017cbd"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 152.27525698719546
+    },
+    {
+      "scheduled_monotonic": 294866.15088767,
+      "started_monotonic": 294866.151089087,
+      "utc": "2026-10-20T05:54:25.893041+00:00",
+      "scheduling_lateness_ms": 0.2014170167967677,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 3,
+      "case": "facets",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.05935999797657132,
+          "ms": 127.08323897095397,
+          "status": 200,
+          "request_id": "a3f94061-a662-4422-94a8-672cba8f951e"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 127.36774096265435,
+          "ms": 29.132432013284415,
+          "status": 204,
+          "request_id": "6a2a9ead-68ca-4e7e-ae16-99dd63f1c855"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 156.51283599436283
+    },
+    {
+      "scheduled_monotonic": 294867.307608987,
+      "started_monotonic": 294867.308852953,
+      "utc": "2026-10-20T05:54:27.050809+00:00",
+      "scheduling_lateness_ms": 1.243966049514711,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 4,
+      "case": "pagination",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.07195095531642437,
+          "ms": 90.13647300889716,
+          "status": 200,
+          "request_id": "d56162b3-4500-4668-b9b0-a0f723ea44a2"
+        },
+        {
+          "kind": "search",
+          "page": 1,
+          "start_offset_ms": 90.41194000747055,
+          "ms": 105.71867995895445,
+          "status": 200,
+          "request_id": "cb138b0e-622b-4065-a65e-c4e665e3a509"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 196.46400900091976,
+          "ms": 30.56858596391976,
+          "status": 204,
+          "request_id": "8ad0c15a-0078-4313-826a-498cf5013119"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 227.04254399286583
+    },
+    {
+      "scheduled_monotonic": 294868.53590293,
+      "started_monotonic": 294868.540574886,
+      "utc": "2026-10-20T05:54:28.282527+00:00",
+      "scheduling_lateness_ms": 4.671956005040556,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 5,
+      "case": "identifier",
+      "expected_matches": 1,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.07901596836745739,
+          "ms": 48.32298599649221,
+          "status": 200,
+          "request_id": "12a1b603-0e35-419a-b964-01494b92a6c8"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 48.590157995931804
+    },
+    {
+      "scheduled_monotonic": 294869.58917338,
+      "started_monotonic": 294869.589346504,
+      "utc": "2026-10-20T05:54:29.331303+00:00",
+      "scheduling_lateness_ms": 0.1731240190565586,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 6,
+      "case": "moderate",
+      "expected_matches": 1000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.0714609632268548,
+          "ms": 66.64301099954173,
+          "status": 200,
+          "request_id": "4d36ad91-b4ee-4a70-92da-5ed2dd35fc4e"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 66.88242498785257,
+          "ms": 21.69906598282978,
+          "status": 204,
+          "request_id": "774823e5-48b1-4248-8da2-3cb984a7d16f"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 88.59129896154627
+    },
+    {
+      "scheduled_monotonic": 294870.677945087,
+      "started_monotonic": 294870.678155184,
+      "utc": "2026-10-20T05:54:30.420115+00:00",
+      "scheduling_lateness_ms": 0.21009700139984488,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 7,
+      "case": "broad",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.08311495184898376,
+          "ms": 103.24166703503579,
+          "status": 200,
+          "request_id": "63ae8c0f-cae6-436d-94ba-43d71c1df66e"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 103.49221096839756,
+          "ms": 55.8695700019598,
+          "status": 204,
+          "request_id": "e45e4fa0-9e03-430a-a364-91964b6e71d3"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 159.3726499704644
+    },
+    {
+      "scheduled_monotonic": 294871.837535288,
+      "started_monotonic": 294871.83769336,
+      "utc": "2026-10-20T05:54:31.579651+00:00",
+      "scheduling_lateness_ms": 0.15807198360562325,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 8,
+      "case": "facets",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.08015701314434409,
+          "ms": 119.32645901106298,
+          "status": 200,
+          "request_id": "e76c26aa-c3cc-4fc3-a28d-d8c1647e6d68"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 119.61570201674476,
+          "ms": 18.363161012530327,
+          "status": 204,
+          "request_id": "8773ef2a-437b-4157-a109-fae2c9133ee1"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 137.98754900926724
+    },
+    {
+      "scheduled_monotonic": 294872.975687872,
+      "started_monotonic": 294872.97718382,
+      "utc": "2026-10-20T05:54:32.719136+00:00",
+      "scheduling_lateness_ms": 1.4959480031393468,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 9,
+      "case": "pagination",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.08593604434281588,
+          "ms": 116.49938195478171,
+          "status": 200,
+          "request_id": "2716048c-c236-46bc-afe3-6d25f8f4e1bb"
+        },
+        {
+          "kind": "search",
+          "page": 1,
+          "start_offset_ms": 116.78386002313346,
+          "ms": 112.25977097637951,
+          "status": 200,
+          "request_id": "ec24362d-d63b-4e6a-96b6-aee43b45d618"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 229.23476301366463,
+          "ms": 27.780949021689594,
+          "status": 204,
+          "request_id": "aec5d075-0005-49a9-b78a-18b6f3acaf51"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 257.02546100365
+    },
+    {
+      "scheduled_monotonic": 294874.234216684,
+      "started_monotonic": 294874.234606267,
+      "utc": "2026-10-20T05:54:33.976559+00:00",
+      "scheduling_lateness_ms": 0.38958300137892365,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 10,
+      "case": "identifier",
+      "expected_matches": 1,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.08216098649427295,
+          "ms": 139.88233299460262,
+          "status": 200,
+          "request_id": "d0b99752-b54a-495d-8f49-9cd2d338b3df"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 140.0839440175332
+    },
+    {
+      "scheduled_monotonic": 294875.374696783,
+      "started_monotonic": 294875.374850303,
+      "utc": "2026-10-20T05:54:35.116802+00:00",
+      "scheduling_lateness_ms": 0.15351996989920735,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 11,
+      "case": "moderate",
+      "expected_matches": 1000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.10150001617148519,
+          "ms": 74.31367499521002,
+          "status": 200,
+          "request_id": "506ff5f4-f0e0-4f34-b2c1-4fbd5606bb6e"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 74.61093901656568,
+          "ms": 21.917973004747182,
+          "status": 204,
+          "request_id": "5470466a-8805-444e-8a5b-e428666e75c5"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 96.53883997816592
+    },
+    {
+      "scheduled_monotonic": 294876.471395696,
+      "started_monotonic": 294876.471548902,
+      "utc": "2026-10-20T05:54:36.213499+00:00",
+      "scheduling_lateness_ms": 0.1532059977762401,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 12,
+      "case": "broad",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.05312898429110646,
+          "ms": 66.67653901968151,
+          "status": 200,
+          "request_id": "23ef96ba-9696-4c63-af77-96258b0029b4"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 67.0439469977282,
+          "ms": 25.980033038649708,
+          "status": 204,
+          "request_id": "07946cd5-dcd5-4f37-b312-ef10429e1b7a"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 93.03875803016126
+    },
+    {
+      "scheduled_monotonic": 294877.564595805,
+      "started_monotonic": 294877.564771286,
+      "utc": "2026-10-20T05:54:37.306726+00:00",
+      "scheduling_lateness_ms": 0.17548096366226673,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 13,
+      "case": "facets",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.0926920329220593,
+          "ms": 109.68413099180907,
+          "status": 200,
+          "request_id": "46ba442b-1631-47e8-b74d-868486fd0073"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 110.06445699604228,
+          "ms": 26.273657043930143,
+          "status": 204,
+          "request_id": "20c7ca51-84b5-489f-bdb8-1586127c5b56"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 136.36895100353286
+    },
+    {
+      "scheduled_monotonic": 294878.701162759,
+      "started_monotonic": 294878.701319682,
+      "utc": "2026-10-20T05:54:38.443271+00:00",
+      "scheduling_lateness_ms": 0.1569230225868523,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 14,
+      "case": "pagination",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.05482102278620005,
+          "ms": 89.73652898566797,
+          "status": 200,
+          "request_id": "399eda63-4a60-460c-8e6c-151e4ecfc26a"
+        },
+        {
+          "kind": "search",
+          "page": 1,
+          "start_offset_ms": 90.09257098659873,
+          "ms": 74.16926301084459,
+          "status": 200,
+          "request_id": "b6cdd6a5-d85b-473e-9a85-5abbef92ca9f"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 164.53168500447646,
+          "ms": 21.981360972858965,
+          "status": 204,
+          "request_id": "5b68d347-a6f9-4f73-9132-61b221cbc379"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 186.5228849928826
+    },
+    {
+      "scheduled_monotonic": 294879.887855313,
+      "started_monotonic": 294879.88811438,
+      "utc": "2026-10-20T05:54:39.630069+00:00",
+      "scheduling_lateness_ms": 0.2590669901110232,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 15,
+      "case": "identifier",
+      "expected_matches": 1,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.08436100324615836,
+          "ms": 51.0064410045743,
+          "status": 200,
+          "request_id": "28560bf4-c2d0-4a22-b86a-c522dc271939"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 51.185671996790916
+    },
+    {
+      "scheduled_monotonic": 294880.93932009,
+      "started_monotonic": 294880.939497536,
+      "utc": "2026-10-20T05:54:40.681451+00:00",
+      "scheduling_lateness_ms": 0.17744599608704448,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 16,
+      "case": "moderate",
+      "expected_matches": 1000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.07288699271157384,
+          "ms": 83.5502150002867,
+          "status": 200,
+          "request_id": "81b09b02-d33f-440a-b333-cf2891e5d5e4"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 83.78809702116996,
+          "ms": 85.1749149733223,
+          "status": 204,
+          "request_id": "34699ce3-af68-4fe0-ba09-c798fe41eb92"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 168.97397401044145
+    },
+    {
+      "scheduled_monotonic": 294882.108584206,
+      "started_monotonic": 294882.108717019,
+      "utc": "2026-10-20T05:54:41.850669+00:00",
+      "scheduling_lateness_ms": 0.1328129437752068,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 17,
+      "case": "broad",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.054220028687268496,
+          "ms": 66.1418039817363,
+          "status": 200,
+          "request_id": "7649bda5-8ed0-4295-8860-19ba27c5e358"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 66.38343899976462,
+          "ms": 19.602925051003695,
+          "status": 204,
+          "request_id": "96cc802f-34c1-4879-a556-e197e90c8232"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 85.99705505184829
+    },
+    {
+      "scheduled_monotonic": 294883.194784827,
+      "started_monotonic": 294883.195314537,
+      "utc": "2026-10-20T05:54:42.937269+00:00",
+      "scheduling_lateness_ms": 0.5297099705785513,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 18,
+      "case": "facets",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.0825830502435565,
+          "ms": 110.23756198119372,
+          "status": 200,
+          "request_id": "71febcac-a621-4d97-95fe-c771c3b1f1b7"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 110.51419301657006,
+          "ms": 19.78816499467939,
+          "status": 204,
+          "request_id": "46a7ce89-0038-49d2-9d9d-aa48ae254788"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 130.31255605164915
+    },
+    {
+      "scheduled_monotonic": 294884.325634147,
+      "started_monotonic": 294884.325798572,
+      "utc": "2026-10-20T05:54:44.068660+00:00",
+      "scheduling_lateness_ms": 0.16442500054836273,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 19,
+      "case": "pagination",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.06303400732576847,
+          "ms": 75.4499559989199,
+          "status": 200,
+          "request_id": "eea28c06-8171-4e22-b003-6e48f5908c97"
+        },
+        {
+          "kind": "search",
+          "page": 1,
+          "start_offset_ms": 75.78480604570359,
+          "ms": 49.46850799024105,
+          "status": 200,
+          "request_id": "8a44935e-a5f2-430c-8771-010b83e1f8fe"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 125.51665102364495,
+          "ms": 16.79149700794369,
+          "status": 204,
+          "request_id": "eeb2eb6f-39ef-41cf-83c8-e1e49eb9ad37"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 142.3141190316528
+    },
+    {
+      "scheduled_monotonic": 294885.468119779,
+      "started_monotonic": 294885.468313782,
+      "utc": "2026-10-20T05:54:45.211175+00:00",
+      "scheduling_lateness_ms": 0.19400299061089754,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 20,
+      "case": "identifier",
+      "expected_matches": 1,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.06783497519791126,
+          "ms": 53.939464036375284,
+          "status": 200,
+          "request_id": "fe7cd255-ed18-4494-ac37-fc125ea0fe3b"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 54.15538797387853
+    },
+    {
+      "scheduled_monotonic": 294886.522475622,
+      "started_monotonic": 294886.522871659,
+      "utc": "2026-10-20T05:54:46.265733+00:00",
+      "scheduling_lateness_ms": 0.396037008613348,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 21,
+      "case": "moderate",
+      "expected_matches": 1000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.06273697363212705,
+          "ms": 67.37770303152502,
+          "status": 200,
+          "request_id": "7800ab66-2a76-4a5f-b5d8-e193cc6d4811"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 67.67152599059045,
+          "ms": 24.319883959833533,
+          "status": 204,
+          "request_id": "6ad0fd6a-1bf7-4296-9599-fdef128cd018"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 92.00731699820608
+    },
+    {
+      "scheduled_monotonic": 294887.614887682,
+      "started_monotonic": 294887.615063467,
+      "utc": "2026-10-20T05:54:47.357924+00:00",
+      "scheduling_lateness_ms": 0.17578498227521777,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 22,
+      "case": "broad",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.060332007706165314,
+          "ms": 57.7658360125497,
+          "status": 200,
+          "request_id": "ca1b9923-eed8-4cfe-b2ef-dddd93a7b7ca"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 58.05156996939331,
+          "ms": 20.690079021733254,
+          "status": 204,
+          "request_id": "c9eeb8e5-ed91-4b0b-b314-eb03e9e05ff3"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 78.764998994302
+    },
+    {
+      "scheduled_monotonic": 294888.693838906,
+      "started_monotonic": 294888.693983147,
+      "utc": "2026-10-20T05:54:48.436845+00:00",
+      "scheduling_lateness_ms": 0.1442409702576697,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 23,
+      "case": "facets",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.08843099931254983,
+          "ms": 135.51089802058414,
+          "status": 200,
+          "request_id": "420b76b8-199a-4aca-bd62-7f232b1bfc6c"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 135.85173402680084,
+          "ms": 23.778005968779325,
+          "status": 204,
+          "request_id": "8cd64f19-9bb0-4bc0-84e5-d911c6b41cee"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 159.63880700292066
+    },
+    {
+      "scheduled_monotonic": 294889.853629488,
+      "started_monotonic": 294889.853894826,
+      "utc": "2026-10-20T05:54:49.596757+00:00",
+      "scheduling_lateness_ms": 0.2653380506671965,
+      "tenant": "pilot-focused-20261015-pars",
+      "user": 0,
+      "sequence": 24,
+      "case": "pagination",
+      "expected_matches": 5000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.08041999535635114,
+          "ms": 73.69804196059704,
+          "status": 200,
+          "request_id": "baaed3b5-2844-4fd5-bea2-aa31e249682e"
+        },
+        {
+          "kind": "search",
+          "page": 1,
+          "start_offset_ms": 73.98433500202373,
+          "ms": 55.91174494475126,
+          "status": 200,
+          "request_id": "948026ba-3829-4265-853c-c608a70f7908"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 130.22194197401404,
+          "ms": 19.18400701833889,
+          "status": 204,
+          "request_id": "09ea4e69-ca15-44c1-9bbf-4121d564abd9"
+        }
+      ],
+      "status": 200,
+      "generation": "15788664-5534-4e5a-923d-ed3bbf26000b",
+      "operation_ms": 149.434647988528
+    },
+    {
+      "scheduled_monotonic": 294891.003341537,
+      "started_monotonic": 294891.003547616,
+      "utc": "2026-10-20T05:54:50.746413+00:00",
+      "scheduling_lateness_ms": 0.20607898477464914,
+      "tenant": "pilot-focused-20261015-aria",
+      "user": 0,
+      "sequence": 25,
+      "case": "identifier",
+      "expected_matches": 1,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.10624696733430028,
+          "ms": 81.44132699817419,
+          "status": 200,
+          "request_id": "a2a49cc8-0544-48e7-acf5-2ca97f42bf41"
+        }
+      ],
+      "status": 200,
+      "generation": "1ffb741d-8919-4110-9581-fb3e3841e08b",
+      "operation_ms": 81.68335596565157
+    },
+    {
+      "scheduled_monotonic": 294892.085237755,
+      "started_monotonic": 294892.085410272,
+      "utc": "2026-10-20T05:54:51.828276+00:00",
+      "scheduling_lateness_ms": 0.17251702956855297,
+      "tenant": "pilot-focused-20261015-khaneh",
+      "user": 0,
+      "sequence": 26,
+      "case": "moderate",
+      "expected_matches": 1000,
+      "http": [
+        {
+          "kind": "search",
+          "page": 0,
+          "start_offset_ms": 0.1002189819701016,
+          "ms": 80.05026902537793,
+          "status": 200,
+          "request_id": "4b5f201d-0d58-48a8-900a-b2787c2f6f68"
+        },
+        {
+          "kind": "release",
+          "start_offset_ms": 80.34247701289132,
+          "ms": 22.538552002515644,
+          "status": 204,
+          "request_id": "e9eab5e0-009a-4791-b762-749a80d9ebab"
+        }
+      ],
+      "status": 200,
+      "generation": "ec132347-b811-4f48-95b9-20647901199e",
+      "operation_ms": 102.88991598645225
+    }
+  ],
+  "oracles": {
+    "counts": [
+      5000,
+      5000,
+      5000
+    ]
+  }
+}

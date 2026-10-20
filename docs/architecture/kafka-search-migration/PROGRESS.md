@@ -391,3 +391,14 @@ P3.5 final checkpoint: ENGINEERING COMPLETE; original PERFORMANCE QUALIFICATION 
 ## 2026-10-20 — Phase 3.6 audit
 
 Audit complete: inherited branch main/1ce46714, no staged changes; 1,234 project paths (227,230,056 bytes) identified. All 364 final selected-image source-manifest paths match exactly. Five private environment secret literals checked in plain/compressed inherited files; no matches, JWT patterns or private-key headers found. Runtime/fixture/environment/cache files remain excluded. No production source or historical evidence changed. Original performance qualification remains FAILED_TESTS. Checkpoint and read-only PostgreSQL/storage diagnosis in progress.
+
+
+## 2026-10-20 — Phase 3.6 bounded diagnosis complete
+
+Safe local checkpoint6d0ed082dbf92b2a28f4002b56a7d06cc4c83c67 preserves reviewedPhase1–3.5 implementation/migrations/tests/tooling and historical evidence. All364 final31379c6 source-manifest paths match committed source. Rebuild from committed files succeeded as localc5960194e50019423178c20cf6afe68f514ae607b741126cac9c5180604f347e after an offline attempt failed on an uncached dependency; no lock/source change. Exact path/privacy inventories retained; ignored private/runtime/fixture state excluded.
+
+Read-onlyPG17.9 shows track_wal_io_timing/track_io_timing alreadyon and protected durability unchanged. Docker29.8.1/Desktop/LinuxKit verified; local named data/WAL volume onguestvda1ext4, Docker.raw onhostext4/LexarSSD. Historical24activeCOMMIT/WalSync states and5.264sPostgreSQLIOPSI confirm the immediate wait; exact physical cause remains unknown. Incident-local WAL/checkpoint deltas cannot be reconstructed.
+
+Two30s/u1/eligible5K diagnostics53/53correct; operationp95/p99227.0/257.0and246.0/334.1ms. Individualcommitmax32.68/9.51ms; repeat captured2briefWalSync samples/no blockers. Multi-secondstall didnotreproduce; no fix claim.104/104HTTP requests correlate,41requiredreleases204,0droppedtraceevents. Fast traces cannot uniquely join backendPIDs; bounded threshold capture didnotfire. r1eligibility-query andr2offline-build overlap explicitly disclosed; no comparative capacityclaim.
+
+New Ruff/format/strictmypy142/Alembichead0083/source-rebuild/preservationchecksPASS. Historical1337PASS/3SKIP/16warnings/exit0 reused through exact source identity, not newlyrun. Retainedcatalog/head/work/config/generation inventories unchanged; forcedRLS10tables, sessions0/leases0/openclienttransactions0; onlyoriginal3healthyservicesrunning. Originalperformancequalification remainsFAILED_TESTS. No durability/security/resourcechanges, fixture repairs, new tenants, remote push orPhase4Awork. Reportperformance/PHASE-3.6-WAL-DIAGNOSIS.md A–O complete. EngineeringCOMPLETE; physicalcause andrenewal/monitoringprerequisites NEEDS_FOLLOWUP. StopbeforePhase4A.
