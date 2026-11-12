@@ -16,6 +16,7 @@ from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse, FieldError
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.indexing.api import router as indexing_router
+from search_platform.indexing.automatic_api import router as automatic_index_router
 from search_platform.infrastructure.api_roles import ApiRoleBoundary
 from search_platform.infrastructure.database import build_engine, check_database
 from search_platform.infrastructure.http_boundary import HttpBoundary
@@ -74,6 +75,7 @@ app.include_router(publication_router)
 app.include_router(search_router)
 app.include_router(snapshot_router)
 app.include_router(indexing_router)
+app.include_router(automatic_index_router)
 app.include_router(configuration_router)
 app.include_router(serving_baseline_router)
 logger = logging.getLogger("search_platform.audit")

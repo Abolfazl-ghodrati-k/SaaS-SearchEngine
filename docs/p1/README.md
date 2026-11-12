@@ -22,6 +22,8 @@ For a first read, start with [local development](LOCAL_DEVELOPMENT.md), [public 
 
 ## Processing and search
 
+- [Automatic first-index setup and incremental updates](AUTOMATIC_INDEXING.md)
+- [Automatic indexing verification — 2026-11-12](AUTOMATIC_INDEXING_VERIFICATION.md)
 - [Durable projection and materialization](DURABLE_PROJECTION.md)
 - [Canonical projection reconciliation and repair](RECONCILIATION.md)
 - [Generation-bound indexing](GENERATION_INDEXING.md)

@@ -20,12 +20,15 @@ from search_platform.tenancy.authentication import authenticated_transaction, ve
 
 TABLES = ("outbox", "mutation_journal", "mutation_receipt", "canonical_item")
 CLEANUP_TABLES = (
+    "automatic_index_setup",
     "generation_rebuild_item",
     "generation_rebuild",
     "generation_index_construction",
     "generation_plan",
     "serving_compatibility_analysis",
     "serving_baseline",
+    "contextual_facet_policy_head",
+    "contextual_facet_policy_revision",
     "lexical_registry_compilation",
     "lexical_registry_compatibility_analysis",
     "lexical_registry_activation_intent",

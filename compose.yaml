@@ -68,7 +68,7 @@ services:
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-1}
     command: [python, -m, search_platform.projection.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.projection.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, projection]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -99,7 +99,7 @@ services:
       OPENSEARCH_VERIFY_CERTS: "false"
     command: [python, -m, search_platform.indexing.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.indexing.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, indexing]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -112,7 +112,7 @@ services:
       OPENSEARCH_VERIFY_CERTS: "false"
     command: [python, -m, search_platform.reconciliation.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.reconciliation.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, reconciliation]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -125,10 +125,21 @@ services:
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-1}
     command: [python, -m, search_platform.snapshot.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.snapshot.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, snapshot]
       interval: 5s
       timeout: 5s
       retries: 12
+  automatic-indexer:
+    <<: *app
+    environment:
+      <<: *environment
+      WORKER_DATABASE_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+    command: [python, -m, search_platform.indexing.automatic_worker]
+    healthcheck:
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, automatic]
+      interval: 10s
+      timeout: 5s
+      retries: 6
   generations:
     <<: *app
     profiles: [tools]
@@ -152,7 +163,7 @@ services:
     volumes: [catalog-objects:/artifacts]
     command: [python, -m, search_platform.ingestion.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.ingestion.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, ingestion]
       interval: 10s
       timeout: 5s
       retries: 3
