@@ -1,5 +1,9 @@
 # Search feature checkpoint — 12 November 2026
 
+Latest update: self-service accounts, prepaid IRR wallets, agreements, mock payments
+and billed search are implemented at schema 0088. See the [API flow](p1/ACCOUNT_BILLING.md)
+and [focused verification](p1/ACCOUNT_BILLING_VERIFICATION.md).
+
 Later update: automatic first-index setup and a default search configuration are
 implemented at schema 0087. See [behavior](p1/AUTOMATIC_INDEXING.md) and
 [focused live verification](p1/AUTOMATIC_INDEXING_VERIFICATION.md). The earlier

@@ -18,6 +18,7 @@ The search foundation is implemented, but production readiness remains unqualifi
 | Understand how the existing system works | [Architecture overview](docs/ARCHITECTURE.md) |
 | Find a guide or technical contract | [Documentation index](docs/README.md) |
 | Review the next steps | [Roadmap](docs/ROADMAP.md) |
+| Complete signup, wallet funding and search through APIs | [Account and prepaid IRR flow](docs/p1/ACCOUNT_BILLING.md) |
 | Start a local environment when development resumes | [Local development](docs/p1/LOCAL_DEVELOPMENT.md) |
 | Operate the existing implementation | [Operations](docs/p1/OPERATIONS.md) |
 

@@ -6,6 +6,14 @@ x-app: &app
   environment: &environment
     AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY:?Add AUTH_SIGNING_KEY from .env.example}
     DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD:?Copy .env.example to .env}@postgres:5432/search
+    AUTH_MOCK_DELIVERY_ENABLED: ${AUTH_MOCK_DELIVERY_ENABLED:-false}
+    MOCK_PAYMENTS_ENABLED: ${MOCK_PAYMENTS_ENABLED:-false}
+    AUTH_SMTP_HOST: ${AUTH_SMTP_HOST:-}
+    AUTH_SMTP_PORT: ${AUTH_SMTP_PORT:-587}
+    AUTH_SMTP_USERNAME: ${AUTH_SMTP_USERNAME:-}
+    AUTH_SMTP_PASSWORD: ${AUTH_SMTP_PASSWORD:-}
+    AUTH_SMTP_FROM: ${AUTH_SMTP_FROM:-accounts@localhost}
+    AUTH_SMTP_STARTTLS: ${AUTH_SMTP_STARTTLS:-true}
     OPENSEARCH_URL: ${OPENSEARCH_URL:-https://opensearch:9200}
     OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://object-storage:9000}
     OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-search-artifacts}

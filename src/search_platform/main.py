@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from search_platform.accounts.api import router as accounts_router
 from search_platform.canonical_acceptance.api import router as canonical_router
 from search_platform.catalog.api import router as catalog_router
 from search_platform.configuration.api import router as configuration_router
@@ -68,6 +69,7 @@ app.add_middleware(ApiRoleBoundary)
 app.add_middleware(HttpBoundary)
 app.add_middleware(RequestTelemetry)
 app.include_router(telemetry_router)
+app.include_router(accounts_router)
 app.include_router(canonical_router)
 app.include_router(catalog_router)
 app.include_router(ingestion_router)

@@ -1,6 +1,7 @@
-"""Privileged local provisioning and 15-minute trusted-issuer workload credentials.
+"""Privileged workload provisioning and shared 15-minute access-token issuance.
 
-No public token minting endpoint. Run only with the local admin database URL.
+The CLI provisions operator-managed sources with the local admin database URL.
+Customer login reuses issue_token after validating self-service account credentials.
 """
 
 import argparse

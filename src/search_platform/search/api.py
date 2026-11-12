@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
+from search_platform.accounts.search_billing import BilledSearchRoute, BillingKey
 from search_platform.canonical_acceptance.api import authenticate, errors
 from search_platform.contracts.contextual_facets import (
     ContextRelease,
@@ -28,7 +29,7 @@ from search_platform.search.scheduling import serving_slot
 from search_platform.search.service import search
 from search_platform.tenancy.authentication import Claims
 
-router = APIRouter()
+router = APIRouter(route_class=BilledSearchRoute)
 logger = logging.getLogger(__name__)
 
 
@@ -61,11 +62,14 @@ def profile_search(
     request: Request,
     body: ProfileSearchRequest,
     claims: Annotated[Claims, Depends(authenticate)],
+    idempotency_key: BillingKey = None,
 ) -> ProfileSearchResponse:
     if request.query_params:
         raise AcceptanceError(
             400, "INVALID_SEARCH_REQUEST", "Search parameters belong in the body."
         )
+    if getattr(request.state, "billing_managed", False) and body.size is None:
+        body = body.model_copy(update={"size": request.state.billing_quote["page_size"]})
     result = None
     engine, settings = request.app.state.engine, request.app.state.settings
     if (settings.search_indexed_enabled and body.cursor is None) or (
@@ -114,6 +118,7 @@ def lexical_search(
     request: Request,
     claims: Annotated[Claims, Depends(authenticate)],
     q: Annotated[str, Query(min_length=1, max_length=256)],
+    idempotency_key: BillingKey = None,
 ) -> SearchResponse:
     if set(request.query_params) != {"q"} or len(request.query_params.getlist("q")) != 1:
         raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Only one q parameter is supported.")
@@ -136,6 +141,7 @@ def contextual_search(
     request: Request,
     body: ContextualFirst | ContextualCursor,
     claims: Annotated[Claims, Depends(authenticate)],
+    idempotency_key: BillingKey = None,
 ) -> Response:
     from search_platform.search.contextual import run
 
@@ -143,6 +149,12 @@ def contextual_search(
         raise AcceptanceError(
             400, "INVALID_SEARCH_REQUEST", "Search parameters belong in the body."
         )
+    if (
+        isinstance(body, ContextualFirst)
+        and getattr(request.state, "billing_managed", False)
+        and body.size is None
+    ):
+        body = body.model_copy(update={"size": request.state.billing_quote["page_size"]})
     return Response(
         run(
             request.app.state.engine,
@@ -160,6 +172,7 @@ def contextual_facet_more(
     request: Request,
     body: ContextualCursor,
     claims: Annotated[Claims, Depends(authenticate)],
+    idempotency_key: BillingKey = None,
 ) -> Response:
     from search_platform.search.contextual import run
 

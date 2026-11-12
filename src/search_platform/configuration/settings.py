@@ -78,6 +78,14 @@ class Settings(BaseSettings):
     auth_signing_key: SecretStr = Field(min_length=32)
     auth_issuer: str = "search-local-issuer"
     auth_audience: str = "search-canonical-api"
+    auth_mock_delivery_enabled: bool = False
+    mock_payments_enabled: bool = False
+    auth_smtp_host: str | None = None
+    auth_smtp_port: int = Field(default=587, ge=1, le=65535)
+    auth_smtp_username: str | None = None
+    auth_smtp_password: SecretStr | None = None
+    auth_smtp_from: str = "accounts@localhost"
+    auth_smtp_starttls: bool = True
     opensearch_url: str = "https://opensearch:9200"
     opensearch_username: str = "admin"
     opensearch_password: SecretStr | None = None
