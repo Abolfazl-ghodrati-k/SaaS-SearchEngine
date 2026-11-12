@@ -59,6 +59,11 @@ def cleanup_indexes(projection, adapter):
 def cleanup_generation_rows(projection):
     with projection["admin"].begin() as connection:
         params = {"a": projection["tenants"][0], "b": projection["tenants"][1]}
+        for private_table in ("indexed_search_session", "search_request_lease"):
+            connection.execute(
+                text(f"DELETE FROM platform.{private_table} WHERE tenant_id IN (:a,:b)"),
+                params,
+            )
         # Plan-bound identities point to plans, while historical plan evidence can
         # point through a serving baseline to another generation. Remove only the
         # constructed, still-unexecuted fixture rows before the older cleanup order.

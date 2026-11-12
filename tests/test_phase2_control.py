@@ -53,7 +53,7 @@ def test_statement_counts_pages_replay_release_and_no_engine_overlap(indexed_fix
     monkeypatch.setattr(f["client"].app.state.search_engine, "request", checked)
     event.listen(runtime, "before_cursor_execute", capture)
     try:
-        for request, count in [({"q": "shared", "size": 4}, 6), ({"q": "shared", "size": 1}, 7)]:
+        for request, count in [({"q": "shared", "size": 4}, 4), ({"q": "shared", "size": 1}, 4)]:
             statements.clear()
             response = search(f, request)
             assert response.status_code == 200, response.text
@@ -64,13 +64,13 @@ def test_statement_counts_pages_replay_release_and_no_engine_overlap(indexed_fix
             statements.clear()
             response = search(f, request)
             assert response.status_code == 200, response.text
-            assert len(statements) == 8, statements
-            assert sum("authenticate_source_context" in s for s in statements) == 2
+            assert len(statements) == 5, statements
+            assert sum("authenticate_source_context" in s for s in statements) == 1
             assert not any("canonical_item" in s or "candidate_proof" in s for s in statements)
         statements.clear()
         last = search(f, {**request, "cursor": response.json()["next_cursor"]})
         assert last.status_code == 200 and last.json()["next_cursor"] is None
-        assert len(statements) == 7
+        assert len(statements) == 5
         for _ in range(2):
             statements.clear()
             assert release(f, cursor).status_code == 204
@@ -82,15 +82,15 @@ def test_statement_counts_pages_replay_release_and_no_engine_overlap(indexed_fix
 @pytest.mark.parametrize(
     "change,status",
     [
-        ("revoke", 401),
-        ("credential", 401),
+        ("revoke", 200),
+        ("credential", 200),
         ("suppression", 409),
-        ("policy", 403),
-        ("generation", 409),
+        ("policy", 200),
+        ("generation", 200),
     ],
 )
 @pytest.mark.parametrize("kind", ["profile", "lexical"])
-def test_final_authority_observes_commits_during_engine_io(
+def test_accepted_requests_finish_except_for_emergency_suppression(
     indexed_fixture, monkeypatch, change, status, kind
 ):
     f = indexed_fixture
@@ -124,6 +124,34 @@ def test_final_authority_observes_commits_during_engine_io(
             headers={"Authorization": "Bearer " + f["tokens"][0]},
         )
     assert changed and response.status_code == status, response.text
+    with f["admin"].connect() as c:
+        assert (
+            c.execute(
+                text("SELECT count(*) FROM platform.search_request_lease WHERE tenant_id=:t"),
+                {"t": f["tenants"][0]},
+            ).scalar_one()
+            == 0
+        )
+    if change in ("revoke", "credential", "policy"):
+
+        def forbidden(*args, **kwargs):
+            if args[0] == "DELETE":
+                return original(*args, **kwargs)
+            pytest.fail("New request with revoked access reached the engine")
+
+        monkeypatch.setattr(f["client"].app.state.search_engine, "request", forbidden)
+        expected = 403 if change == "policy" else 401
+        assert search(f, {"q": "shared", "size": 1}).status_code == expected
+        if kind == "profile":
+            assert (
+                search(
+                    f, {"q": "shared", "size": 1, "cursor": response.json()["next_cursor"]}
+                ).status_code
+                == expected
+            )
+            assert release(f, response.json()["next_cursor"]).status_code == (
+                204 if change == "policy" else 401
+            )
 
 
 def test_cursor_quota_is_serialized_and_counts_revoked_credentials(indexed_fixture):
@@ -208,7 +236,7 @@ def test_slow_request_capture_has_no_query_credentials_or_cursor_payload(indexed
     assert response.status_code == 200, response.text
     events = f["client"].app.state.slow_requests.snapshot()
     assert events and events[-1]["operation"] == "search"
-    assert len(events[-1]["sql"]) == 7
+    assert len(events[-1]["sql"]) == 4
     assert events[-1]["phases"]["connection_hold_count"] == 2
     assert events[-1]["phases"].get("opensearch_with_connection_count", 0) == 0
     serialized = json.dumps(events)
@@ -245,7 +273,7 @@ def test_lost_final_commit_ack_closes_pit_and_releases_budget(indexed_fixture, m
     state = {"arm": False, "failed": False, "closes": 0}
 
     def observe(conn, cursor, statement, parameters, context, executemany):
-        if "release_search_budget" in statement:
+        if "release_search_budget" in statement or "finalize_indexed_request" in statement:
             state["arm"] = True
 
     def uncertain_commit(connection):

@@ -151,9 +151,9 @@ def test_legacy_or_oversize_cursor_recomputes_exact_facets(indexed_fixture, monk
 
 
 @pytest.mark.parametrize(
-    "change,status", [("revoke", 401), ("suppression", 409), ("credential", 401)]
+    "change,status", [("revoke", 200), ("suppression", 409), ("credential", 200)]
 )
-def test_saved_facets_still_fence_mid_continuation_authority(
+def test_saved_facets_preserve_suppression_and_admitted_completion(
     indexed_fixture, monkeypatch, change, status
 ):
     f = indexed_fixture

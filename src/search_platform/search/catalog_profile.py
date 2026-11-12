@@ -159,7 +159,7 @@ def offer_scope_required(artifact: CompiledLexicalRegistry, request: ProfileSear
 
 def matches(value: Any, operator: str, expected: Any) -> bool:
     if operator == "exists":
-        return bool((value is not None) == expected)
+        return bool((value is not None and value != []) == expected)
     if value is None:
         return False
     values = value if isinstance(value, list) else [value]

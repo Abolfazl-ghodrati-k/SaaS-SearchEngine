@@ -7,6 +7,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from search_platform.canonical_acceptance.api import authenticate, errors
+from search_platform.contracts.contextual_facets import (
+    ContextRelease,
+    ContextualCursor,
+    ContextualFirst,
+    ContextualMoreResponse,
+    ContextualSearchResponse,
+)
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.profile_search import (
     CursorReleaseRequest,
@@ -122,3 +129,70 @@ def lexical_search(
         )
     with budget(request.app.state.engine, claims) as connection:
         return search(connection, request.app.state.search_engine, claims, q)
+
+
+@router.post("/v2/search", response_model=ContextualSearchResponse, responses=errors)
+def contextual_search(
+    request: Request,
+    body: ContextualFirst | ContextualCursor,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> Response:
+    from search_platform.search.contextual import run
+
+    if request.query_params:
+        raise AcceptanceError(
+            400, "INVALID_SEARCH_REQUEST", "Search parameters belong in the body."
+        )
+    return Response(
+        run(
+            request.app.state.engine,
+            request.app.state.search_engine,
+            request.app.state.settings,
+            claims,
+            body,
+        ),
+        media_type="application/json",
+    )
+
+
+@router.post("/v2/search/facets/more", response_model=ContextualMoreResponse, responses=errors)
+def contextual_facet_more(
+    request: Request,
+    body: ContextualCursor,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> Response:
+    from search_platform.search.contextual import run
+
+    if request.query_params:
+        raise AcceptanceError(400, "INVALID_SEARCH_REQUEST", "Facet cursor belongs in the body.")
+    return Response(
+        run(
+            request.app.state.engine,
+            request.app.state.search_engine,
+            request.app.state.settings,
+            claims,
+            body,
+            facet=True,
+        ),
+        media_type="application/json",
+    )
+
+
+@router.post("/v2/search/contexts/release", status_code=204, responses=errors)
+def contextual_release(
+    request: Request,
+    body: ContextRelease,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> Response:
+    from search_platform.search.contextual import release
+
+    if request.query_params:
+        raise AcceptanceError(400, "INVALID_SEARCH_REQUEST", "Context belongs in the body.")
+    release(
+        request.app.state.engine,
+        request.app.state.search_engine,
+        request.app.state.settings,
+        claims,
+        body.context,
+    )
+    return Response(status_code=204)

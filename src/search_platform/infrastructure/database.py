@@ -19,7 +19,7 @@ from search_platform.infrastructure.performance import current, record, sql_cate
 from search_platform.infrastructure.tracing import active
 from search_platform.tenancy.context import TenantContext
 
-SCHEMA_REVISION = "0083"
+SCHEMA_REVISION = "0086"
 Result = TypeVar("Result")
 
 

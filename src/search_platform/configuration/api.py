@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Path, Request, Response
 
 from search_platform.canonical_acceptance.api import authenticate, errors
 from search_platform.contracts.acceptance import OpaqueId
+from search_platform.contracts.contextual_facets import PolicyPublication, PolicyResponse
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.lexical_registry import (
     LexicalRegistryActivationCreationResponse,
@@ -301,3 +302,53 @@ def get_registry_compatibility_analysis(
         activation_id,
         analysis_id,
     )
+
+
+@router.post("/v1/contextual-facet-policies/revisions", status_code=201, responses=errors)
+def publish_contextual_policy(
+    publication: "PolicyPublication",
+    request: Request,
+    response: Response,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> "PolicyResponse":
+    from .contextual_facets_store import publish as publish_policy
+
+    key = request.headers.get("idempotency-key")
+    if key is not None and key != publication.publication_id:
+        raise AcceptanceError(400, "INVALID_REQUEST", "Idempotency-Key must equal publication_id.")
+    result = publish_policy(request.app.state.engine, claims, publication, request.state.request_id)
+    response.status_code = 200 if result.duplicate else 201
+    logger.info(
+        "contextual_policy_published tenant=%s compilation=%s revision=%s request_id=%s",
+        claims.tenant_id,
+        result.compilation_id,
+        result.revision,
+        request.state.request_id,
+    )
+    return result
+
+
+@router.get("/v1/contextual-facet-policies/head", responses=errors)
+def get_contextual_policy_head(
+    compilation_id: OpaqueId,
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> "PolicyResponse":
+    from .contextual_facets_store import read
+
+    return read(request.app.state.engine, claims, compilation_id)
+
+
+@router.get(
+    "/v1/contextual-facet-policies/compilations/{compilation_id}/revisions/{revision}",
+    responses=errors,
+)
+def get_contextual_policy_revision(
+    compilation_id: OpaqueId,
+    revision: Annotated[int, Path(ge=1, le=9223372036854775807)],
+    request: Request,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> "PolicyResponse":
+    from .contextual_facets_store import read
+
+    return read(request.app.state.engine, claims, compilation_id, revision)

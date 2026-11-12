@@ -133,6 +133,12 @@ def request(
             )
             return _status(result)
     except IntegrityError as exc:
+        if str(exc.orig).splitlines()[0] == "GENERATION_SEARCH_PINNED":
+            raise AcceptanceError(
+                409,
+                "GENERATION_SEARCH_PINNED",
+                "Valid indexed search work still uses this generation.",
+            ) from exc
         if getattr(exc.orig, "sqlstate", None) == "23505":
             raise AcceptanceError(
                 409, "IDEMPOTENCY_CONFLICT", "Retirement identity or target already used."

@@ -93,6 +93,11 @@ def setup():
 
 def cleanup_tenants(admin, tenants):
     with admin.begin() as connection:
+        for private_table in ("indexed_search_session", "search_request_lease"):
+            connection.execute(
+                text(f"DELETE FROM platform.{private_table} WHERE tenant_id IN (:a,:b)"),
+                {"a": tenants[0], "b": tenants[1]},
+            )
         connection.execute(
             text("""DELETE FROM platform.generation_rebuild_item
               WHERE tenant_id IN (:a,:b)"""),

@@ -21,13 +21,23 @@ class ApiRoleBoundary:
             path == prefix or path.startswith(prefix + "/")
             for prefix in ("/v1/canonical", "/v1/catalog", "/v1/snapshots", "/v1/publications")
         )
-        search = path == "/v1/search"
+        search = path in (
+            "/v1/search",
+            "/v1/search/cursors/release",
+            "/v2/search",
+            "/v2/search/facets/more",
+            "/v2/search/contexts/release",
+        )
+        contextual_policy = path == "/v1/contextual-facet-policies" or path.startswith(
+            "/v1/contextual-facet-policies/"
+        )
+        control = contextual_policy or (path.startswith("/v1/") and not ingestion and not search)
         allowed = (
             role == "all"
             or operational
             or (role == "search" and search)
             or (role == "ingestion" and ingestion)
-            or (role == "control" and path.startswith("/v1/") and not ingestion and not search)
+            or (role == "control" and control)
         )
         if not allowed:
             error = ErrorResponse(
