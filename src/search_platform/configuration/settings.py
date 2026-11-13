@@ -80,6 +80,8 @@ class Settings(BaseSettings):
     auth_audience: str = "search-canonical-api"
     auth_mock_delivery_enabled: bool = False
     mock_payments_enabled: bool = False
+    admin_invitation_base_url: str = "http://localhost:3002/set-password"
+    admin_invitation_delivery: Literal["link", "smtp"] = "link"
     auth_smtp_host: str | None = None
     auth_smtp_port: int = Field(default=587, ge=1, le=65535)
     auth_smtp_username: str | None = None

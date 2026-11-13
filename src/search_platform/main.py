@@ -9,6 +9,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from search_platform.accounts.api import router as accounts_router
+from search_platform.administration.api import router as admin_router
+from search_platform.administration.auth_api import router as admin_auth_router
+from search_platform.administration.invitation_api import router as admin_invitation_router
+from search_platform.administration.setup_api import router as admin_setup_router
 from search_platform.canonical_acceptance.api import router as canonical_router
 from search_platform.catalog.api import router as catalog_router
 from search_platform.configuration.api import router as configuration_router
@@ -69,6 +73,11 @@ app.add_middleware(ApiRoleBoundary)
 app.add_middleware(HttpBoundary)
 app.add_middleware(RequestTelemetry)
 app.include_router(telemetry_router)
+
+app.include_router(admin_setup_router)
+app.include_router(admin_invitation_router)
+app.include_router(admin_auth_router)
+app.include_router(admin_router)
 app.include_router(accounts_router)
 app.include_router(canonical_router)
 app.include_router(catalog_router)
