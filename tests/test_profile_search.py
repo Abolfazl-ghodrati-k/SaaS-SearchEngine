@@ -237,6 +237,10 @@ def cleanup_second_profile(fixture):
     # removes its predecessor. Audit foreign keys remain enforced throughout.
     with fixture["admin"].begin() as connection:
         params = {"tenant": fixture["tenants"][0]}
+        for table in ("indexed_search_session", "search_request_lease"):
+            connection.execute(
+                text(f"DELETE FROM platform.{table} WHERE tenant_id=:tenant"), params
+            )
         for table in (
             "generation_cleanup",
             "generation_abandonment",
@@ -361,12 +365,16 @@ def test_incremental_rebuild_configuration_boundary_and_rollback(transitioning_p
             assert original["items"] == rebuilt["items"]
         assert rebuilt["generation_id"] == target["generation_id"]
     assert after[0]["items"][0]["item_id"] == ("shared" if new_weight == 10 else "a")
-    assert search(indexing, {**cursor_request, "cursor": cursor}).status_code == 409
+    assert search(indexing, {**cursor_request, "cursor": cursor}).status_code == (
+        200 if indexing["client"].app.state.settings.search_indexed_enabled else 409
+    )
     rollback_request, identifier = request_rollback(indexing, previous["generation_id"])
     assert rollback_request.status_code == 202, rollback_request.text
     assert finish_rollback(indexing, identifier)["status"] == "rolled_back"
     assert [search(indexing, request).json() for request in requests] == before
-    assert search(indexing, {**cursor_request, "cursor": cursor}).status_code == 409
+    assert search(indexing, {**cursor_request, "cursor": cursor}).status_code == (
+        200 if indexing["client"].app.state.settings.search_indexed_enabled else 409
+    )
 
 
 @pytest.mark.parametrize("weight,first", [(10, "shared"), (0.1, "a")])

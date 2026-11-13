@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-10-17.
+Updated: 2026-11-12.
 
 ## Active work
 
@@ -12,9 +12,11 @@ Old pilot container names and running-environment descriptions in reports are hi
 
 ## Existing implementation
 
+Self-service account signup, email verification, login and recovery, versioned agreement acceptance, prepaid Iranian-rial wallets, mock payments and receipts, and billed search are implemented at schema 0088. The [API flow guide](p1/ACCOUNT_BILLING.md) includes the executable endpoint-only walkthrough and verification scope. Mock payments transfer no real money.
+
 The repository contains authenticated catalog ingestion, durable receipts and background processing, rich catalog references, snapshot and bulk ingestion, lexical search, immutable configuration, and managed index generation lifecycles. See the [implementation guide index](p1/README.md).
 
-The current database adapter expects schema revision **0080**, matching the latest migration in the working tree. Isolated fresh schema construction and focused regression evidence are recorded in the migration ledger. Earlier reports describe older revisions.
+The current database adapter expects schema revision **0088**, matching the latest migration in the working tree. Isolated fresh schema construction and focused regression evidence are recorded in the migration ledger. Earlier reports describe older revisions.
 
 ## Readiness and evidence
 

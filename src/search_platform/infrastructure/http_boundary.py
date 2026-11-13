@@ -24,6 +24,21 @@ class HttpBoundary:
 
         async def correlated_send(message: Message) -> None:
             if message["type"] == "http.response.start":
+                if scope["path"].startswith(
+                    (
+                        "/v1/auth/",
+                        "/v1/contracts",
+                        "/v1/payments",
+                        "/v1/wallet",
+                        "/v1/financial/",
+                        "/v1/onboarding",
+                    )
+                ):
+                    message["headers"] = [
+                        (k, v)
+                        for k, v in message.get("headers", [])
+                        if k.lower() != b"cache-control"
+                    ] + [(b"cache-control", b"no-store")]
                 message = {
                     **message,
                     "headers": [
@@ -43,9 +58,16 @@ class HttpBoundary:
         limit = (
             1048576 if is_bulk_records else MAX_SNAPSHOT_CHUNK_BYTES if is_chunk else MAX_BODY_BYTES
         )
-        bounded = scope["path"] in ("/v1/canonical/mutations", "/v1/search") or scope[
-            "path"
-        ].startswith(("/v1/snapshots", "/v1/catalog", "/v1/canonical/bulk-operations"))
+        customer = scope["path"].startswith(
+            ("/v1/auth/", "/v1/contracts", "/v1/payments", "/v1/billing/")
+        )
+        bounded = (
+            customer
+            or scope["path"] in ("/v1/canonical/mutations", "/v1/search")
+            or scope["path"].startswith(
+                ("/v1/snapshots", "/v1/catalog", "/v1/canonical/bulk-operations", "/v2/search")
+            )
+        )
         if bounded and scope["method"] in ("POST", "PUT"):
             body = bytearray()
             while True:

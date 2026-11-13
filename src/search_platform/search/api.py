@@ -6,7 +6,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
+from search_platform.accounts.search_billing import BilledSearchRoute, BillingKey
 from search_platform.canonical_acceptance.api import authenticate, errors
+from search_platform.contracts.contextual_facets import (
+    ContextRelease,
+    ContextualCursor,
+    ContextualFirst,
+    ContextualMoreResponse,
+    ContextualSearchResponse,
+)
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.profile_search import (
     CursorReleaseRequest,
@@ -21,7 +29,7 @@ from search_platform.search.scheduling import serving_slot
 from search_platform.search.service import search
 from search_platform.tenancy.authentication import Claims
 
-router = APIRouter()
+router = APIRouter(route_class=BilledSearchRoute)
 logger = logging.getLogger(__name__)
 
 
@@ -54,11 +62,14 @@ def profile_search(
     request: Request,
     body: ProfileSearchRequest,
     claims: Annotated[Claims, Depends(authenticate)],
+    idempotency_key: BillingKey = None,
 ) -> ProfileSearchResponse:
     if request.query_params:
         raise AcceptanceError(
             400, "INVALID_SEARCH_REQUEST", "Search parameters belong in the body."
         )
+    if getattr(request.state, "billing_managed", False) and body.size is None:
+        body = body.model_copy(update={"size": request.state.billing_quote["page_size"]})
     result = None
     engine, settings = request.app.state.engine, request.app.state.settings
     if (settings.search_indexed_enabled and body.cursor is None) or (
@@ -107,6 +118,7 @@ def lexical_search(
     request: Request,
     claims: Annotated[Claims, Depends(authenticate)],
     q: Annotated[str, Query(min_length=1, max_length=256)],
+    idempotency_key: BillingKey = None,
 ) -> SearchResponse:
     if set(request.query_params) != {"q"} or len(request.query_params.getlist("q")) != 1:
         raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Only one q parameter is supported.")
@@ -122,3 +134,78 @@ def lexical_search(
         )
     with budget(request.app.state.engine, claims) as connection:
         return search(connection, request.app.state.search_engine, claims, q)
+
+
+@router.post("/v2/search", response_model=ContextualSearchResponse, responses=errors)
+def contextual_search(
+    request: Request,
+    body: ContextualFirst | ContextualCursor,
+    claims: Annotated[Claims, Depends(authenticate)],
+    idempotency_key: BillingKey = None,
+) -> Response:
+    from search_platform.search.contextual import run
+
+    if request.query_params:
+        raise AcceptanceError(
+            400, "INVALID_SEARCH_REQUEST", "Search parameters belong in the body."
+        )
+    if (
+        isinstance(body, ContextualFirst)
+        and getattr(request.state, "billing_managed", False)
+        and body.size is None
+    ):
+        body = body.model_copy(update={"size": request.state.billing_quote["page_size"]})
+    return Response(
+        run(
+            request.app.state.engine,
+            request.app.state.search_engine,
+            request.app.state.settings,
+            claims,
+            body,
+        ),
+        media_type="application/json",
+    )
+
+
+@router.post("/v2/search/facets/more", response_model=ContextualMoreResponse, responses=errors)
+def contextual_facet_more(
+    request: Request,
+    body: ContextualCursor,
+    claims: Annotated[Claims, Depends(authenticate)],
+    idempotency_key: BillingKey = None,
+) -> Response:
+    from search_platform.search.contextual import run
+
+    if request.query_params:
+        raise AcceptanceError(400, "INVALID_SEARCH_REQUEST", "Facet cursor belongs in the body.")
+    return Response(
+        run(
+            request.app.state.engine,
+            request.app.state.search_engine,
+            request.app.state.settings,
+            claims,
+            body,
+            facet=True,
+        ),
+        media_type="application/json",
+    )
+
+
+@router.post("/v2/search/contexts/release", status_code=204, responses=errors)
+def contextual_release(
+    request: Request,
+    body: ContextRelease,
+    claims: Annotated[Claims, Depends(authenticate)],
+) -> Response:
+    from search_platform.search.contextual import release
+
+    if request.query_params:
+        raise AcceptanceError(400, "INVALID_SEARCH_REQUEST", "Context belongs in the body.")
+    release(
+        request.app.state.engine,
+        request.app.state.search_engine,
+        request.app.state.settings,
+        claims,
+        body.context,
+    )
+    return Response(status_code=204)

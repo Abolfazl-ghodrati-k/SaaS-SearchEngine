@@ -32,7 +32,7 @@ def request(f, kind="profile"):
 
 
 @pytest.mark.parametrize("kind", ["profile", "lexical"])
-def test_success_uses_two_authority_transactions_and_never_holds_sql_during_engine_io(
+def test_success_authenticates_once_and_never_holds_sql_during_engine_io(
     indexing, monkeypatch, kind
 ):
     f = indexing
@@ -53,7 +53,7 @@ def test_success_uses_two_authority_transactions_and_never_holds_sql_during_engi
         if first_engine_call:
             # Shared admission-policy lock must not cover plan/artifact/cursor
             # SQL, which would serialize unrelated tenants behind that work.
-            assert "acquire_search_budget" in statements[-1]
+            assert "acquire_indexed_budget" in statements[-1]
             first_engine_call = False
         return original(*args, **kwargs)
 
@@ -62,9 +62,9 @@ def test_success_uses_two_authority_transactions_and_never_holds_sql_during_engi
     try:
         response = request(f, kind)
         assert response.status_code == 200, response.text
-        assert sum("authenticate_source_context" in s for s in statements) == 2
-        assert sum("acquire_search_budget" in s for s in statements) == 1
-        assert sum("release_search_budget" in s for s in statements) == 1
+        assert sum("authenticate_source_context" in s for s in statements) == 1
+        assert sum("acquire_indexed_budget" in s for s in statements) == 1
+        assert sum("finalize_indexed_request" in s for s in statements) == 1
         assert leases(f) == 0
     finally:
         event.remove(runtime, "before_cursor_execute", capture)
@@ -98,7 +98,10 @@ def test_final_control_commit_failure_rolls_back_cursor_and_fallback_releases_bu
     state = {"release": 0, "failed": False}
 
     def observe(conn, cursor, statement, parameters, context, executemany):
-        if "platform.release_search_budget" in statement:
+        if (
+            "platform.release_search_budget" in statement
+            or "platform.finalize_indexed_request" in statement
+        ):
             state["release"] += 1
 
     def fail_commit(conn):
@@ -141,7 +144,7 @@ def test_empty_lexical_search_still_consumes_rate_budget_and_releases_in_one_tra
         response = request(f, "lexical")
         assert response.status_code == 200 and response.json()["items"] == []
         assert sum("authenticate_source_context" in s for s in statements) == 1
-        assert sum("acquire_search_budget" in s for s in statements) == 1
+        assert sum("acquire_indexed_budget" in s for s in statements) == 1
         assert sum("release_search_budget" in s for s in statements) == 1
         assert leases(f) == 0
     finally:

@@ -14,6 +14,8 @@ Start with the [project status](STATUS.md) and [architecture overview](ARCHITECT
 
 ## Current guidance and reference material
 
+- [Account and prepaid IRR API flow](p1/ACCOUNT_BILLING.md): signup, agreements, mock payments, wallets and paid search.
+
 - [Status](STATUS.md): current direction, implementation baseline and readiness limits.
 - [Architecture overview](ARCHITECTURE.md): a short explanation of the existing system.
 - [Roadmap](ROADMAP.md): architecture review and subsequent delivery steps.

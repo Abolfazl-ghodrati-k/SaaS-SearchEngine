@@ -6,6 +6,16 @@ x-app: &app
   environment: &environment
     AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY:?Add AUTH_SIGNING_KEY from .env.example}
     DATABASE_URL: postgresql+psycopg://search_app:${APP_DB_PASSWORD:?Copy .env.example to .env}@postgres:5432/search
+    AUTH_MOCK_DELIVERY_ENABLED: ${AUTH_MOCK_DELIVERY_ENABLED:-false}
+    MOCK_PAYMENTS_ENABLED: ${MOCK_PAYMENTS_ENABLED:-false}
+    ADMIN_INVITATION_DELIVERY: ${ADMIN_INVITATION_DELIVERY:-link}
+    ADMIN_INVITATION_BASE_URL: ${ADMIN_INVITATION_BASE_URL:-http://localhost:3002/set-password}
+    AUTH_SMTP_HOST: ${AUTH_SMTP_HOST:-}
+    AUTH_SMTP_PORT: ${AUTH_SMTP_PORT:-587}
+    AUTH_SMTP_USERNAME: ${AUTH_SMTP_USERNAME:-}
+    AUTH_SMTP_PASSWORD: ${AUTH_SMTP_PASSWORD:-}
+    AUTH_SMTP_FROM: ${AUTH_SMTP_FROM:-accounts@localhost}
+    AUTH_SMTP_STARTTLS: ${AUTH_SMTP_STARTTLS:-true}
     OPENSEARCH_URL: ${OPENSEARCH_URL:-https://opensearch:9200}
     OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://object-storage:9000}
     OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-search-artifacts}
@@ -68,7 +78,7 @@ services:
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-1}
     command: [python, -m, search_platform.projection.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.projection.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, projection]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -99,7 +109,7 @@ services:
       OPENSEARCH_VERIFY_CERTS: "false"
     command: [python, -m, search_platform.indexing.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.indexing.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, indexing]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -112,7 +122,7 @@ services:
       OPENSEARCH_VERIFY_CERTS: "false"
     command: [python, -m, search_platform.reconciliation.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.reconciliation.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, reconciliation]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -125,10 +135,21 @@ services:
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-1}
     command: [python, -m, search_platform.snapshot.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.snapshot.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, snapshot]
       interval: 5s
       timeout: 5s
       retries: 12
+  automatic-indexer:
+    <<: *app
+    environment:
+      <<: *environment
+      WORKER_DATABASE_URL: postgresql+psycopg://search_worker:${WORKER_DB_PASSWORD}@postgres:5432/search
+    command: [python, -m, search_platform.indexing.automatic_worker]
+    healthcheck:
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, automatic]
+      interval: 10s
+      timeout: 5s
+      retries: 6
   generations:
     <<: *app
     profiles: [tools]
@@ -152,7 +173,7 @@ services:
     volumes: [catalog-objects:/artifacts]
     command: [python, -m, search_platform.ingestion.worker]
     healthcheck:
-      test: [CMD, python, -m, search_platform.ingestion.worker, --healthcheck]
+      test: [CMD, python, -m, search_platform.infrastructure.worker_health, ingestion]
       interval: 10s
       timeout: 5s
       retries: 3

@@ -11,11 +11,12 @@ import secrets
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
+from time import perf_counter
 from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 from pydantic_core import from_json
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from search_platform.configuration import compiled_index_construction
 from search_platform.configuration.lexical_registry_compilation_store import (
@@ -33,13 +34,18 @@ from search_platform.contracts.profile_search import (
 from search_platform.contracts.search import SearchItem, SearchResponse
 from search_platform.indexing.document import canonical_json, index_name
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
-from search_platform.infrastructure.performance import current
+from search_platform.infrastructure.performance import current, record
 from search_platform.search.admission import check_deadline, execution_deadline
 from search_platform.search.candidates import complete_shards, freeze_time, order_before
 from search_platform.search.catalog_profile import attribute_selector, clauses, qualifying_offers
+from search_platform.search.indexed_fields import hit_fields
 from search_platform.search.profile import _parse_page, compile_query, invalid
 from search_platform.search.scalable import selected_offer
-from search_platform.tenancy.authentication import Claims, authenticated_transaction
+from search_platform.tenancy.authentication import (
+    Claims,
+    _engine_transaction,
+    authenticated_transaction,
+)
 
 
 def _digest(value: Any) -> str:
@@ -65,32 +71,122 @@ def decode(value: str, settings: Settings) -> tuple[str, int, str]:
 
 
 @contextmanager
-def _budget(engine: Engine, claims: Claims) -> Iterator[dict[str, Any]]:
-    # Acquisition and ordinary release use the initial/final authenticated
-    # control transactions. Failure cleanup needs its own transaction only when
-    # the final transaction did not commit. No connection crosses engine I/O.
-    state: dict[str, Any] = {"lease": None, "released": False}
+def _completion(engine: Engine, lease: Any = None) -> Iterator[Connection]:
+    """Private capability for already admitted work; never accepts HTTP ownership.
+
+    Normal completion establishes context inside the finalizer. Only fallback
+    cleanup supplies a lease here to restore its original SET LOCAL owner.
+    Persistence remains SECURITY INVOKER under forced RLS.
+    """
+    started = perf_counter()
+    finish_started = None
+    try:
+        with _engine_transaction(engine) as connection:
+            record("pool_checkout", started)
+            if lease is not None:
+                valid = connection.execute(
+                    text("SELECT platform.resume_indexed_request(CAST(:lease AS uuid))"),
+                    {"lease": lease},
+                ).scalar_one()
+                if not valid:
+                    raise EngineFailure("ENGINE_ADMISSION_LOST")
+            body_started = perf_counter()
+            try:
+                yield connection
+            finally:
+                record("transaction_body", body_started)
+                finish_started = perf_counter()
+    finally:
+        if finish_started is not None:
+            record("transaction_finish", finish_started)
+
+
+@contextmanager
+def _budget(engine: Engine) -> Iterator[dict[str, Any]]:
+    # No connection crosses engine I/O. Lease expiry bounds recovery after
+    # process loss; cleanup uses the accepted capability even after revocation.
+    state: dict[str, Any] = {"lease": None, "released": False, "binding": secrets.token_urlsafe(32)}
     try:
         yield state
         check_deadline()
     finally:
         if state["lease"] is not None and not state["released"]:
             try:
-                with authenticated_transaction(engine, claims, compact=True) as (connection, _):
+                with _completion(engine, state["lease"]) as connection:
                     connection.execute(
                         text("SELECT platform.release_search_budget(CAST(:lease AS uuid))"),
                         {"lease": state["lease"]},
                     )
-            except AcceptanceError:
+            except Exception:
+                # Do not mask the original failure/cancellation. Durable leases
+                # expire in <=300s, even if the database is unavailable here.
                 pass
 
 
+def _finalize(
+    engine: Engine, budget: dict[str, Any], result: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    # Sequential PL/pgSQL establishes the accepted context before invoker/RLS
+    # reads. One operation/transaction, with rollback on every non-ok result.
+    with _completion(engine) as connection:
+        status = connection.execute(
+            text("""SELECT platform.finalize_indexed_request(
+              CAST(:lease AS uuid),:binding,CAST(:result AS jsonb))"""),
+            {
+                "lease": budget["lease"],
+                "binding": budget["binding"],
+                "result": canonical_json(result) if result is not None else None,
+            },
+        ).scalar_one()
+        committed = None
+        if isinstance(status, str) and status.startswith("{"):
+            committed = from_json(status)
+            status = committed["status"]
+        if status == "stale":
+            raise AcceptanceError(409, "SEARCH_CURSOR_STALE", "Suppression changed.")
+        if status == "expired":
+            raise AcceptanceError(410, "SEARCH_CURSOR_EXPIRED", "Search cursor expired.")
+        if status == "cursor_invalid":
+            raise invalid("INVALID_SEARCH_CURSOR")
+        if status == "limit":
+            raise AcceptanceError(429, "SEARCH_CURSOR_LIMIT", "Too many active source cursors.")
+        if status == "facet_state_limit":
+            raise AcceptanceError(
+                422,
+                "SEARCH_FACET_STATE_LIMIT",
+                "Facet state limit reached.",
+                details={"complete": "false", "completion_reason": "state_limit", "limit": 65536},
+            )
+        if status == "response_limit":
+            raise AcceptanceError(
+                422,
+                "SEARCH_RESPONSE_LIMIT",
+                "Response state exceeds its byte limit.",
+                details={"stage": "session_state", "limit": 65536},
+            )
+        if status != "ok":
+            raise EngineFailure(
+                "ENGINE_GROUP_REPLAY_CONFLICT"
+                if status == "group_conflict"
+                else "ENGINE_CURSOR_BOUNDARY_CONFLICT"
+                if status == "boundary_conflict"
+                else "ENGINE_ADMISSION_BINDING_INVALID"
+            )
+
+        return committed
+
+
 def _control(
-    connection: Any, claims: Claims, *, metadata: bool = False
+    connection: Any,
+    claims: Claims,
+    *,
+    metadata: bool = False,
+    generation_id: Any = None,
+    contextual: bool = False,
+    policy_revision: int | None = None,
 ) -> tuple[dict[str, Any] | None, list[str], Any, bool | None]:
-    # Authentication has already established SET LOCAL context in a separate
-    # statement. One RLS-governed snapshot reads mutable authority at each of
-    # the two temporal boundaries; no GUC-setting CTE or authority cache.
+    # Only admission reads mutable access policy. Continuations explicitly
+    # resolve their original immutable artifacts, regardless of active generation.
     artifact_columns = (
         ", to_jsonb(p) AS plan_row, to_jsonb(c) AS compilation_row, to_jsonb(r) AS registry_row"
         if metadata
@@ -107,6 +203,13 @@ def _control(
         if metadata
         else ""
     )
+    if contextual:
+        artifact_columns += ", to_jsonb(cp) AS policy_row"
+        artifact_joins += """ LEFT JOIN platform.contextual_facet_policy_head ch
+          ON ch.tenant_id=g.tenant_id AND ch.compilation_id=g.compilation_id
+          LEFT JOIN platform.contextual_facet_policy_revision cp
+          ON cp.tenant_id=g.tenant_id AND cp.compilation_id=g.compilation_id
+          AND cp.revision=COALESCE(:policy_revision,ch.revision)"""
     row = (
         connection.execute(
             text(
@@ -117,13 +220,20 @@ def _control(
 
           FROM (SELECT 1) anchor
           LEFT JOIN platform.search_generation g
-            ON g.tenant_id=:tenant AND g.state='active'
+            ON g.tenant_id=:tenant AND """
+                + ("g.state='active'" if generation_id is None else "g.generation_id=:generation")
+                + """
           LEFT JOIN platform.indexed_search_security security ON security.tenant_id=:tenant
           LEFT JOIN platform.source_search_policy policy
             ON policy.tenant_id=:tenant AND policy.source_id=:source """
                 + artifact_joins
             ),
-            {"tenant": claims.tenant_id, "source": claims.source_id},
+            {
+                "tenant": claims.tenant_id,
+                "source": claims.source_id,
+                "generation": generation_id,
+                "policy_revision": policy_revision,
+            },
         )
         .mappings()
         .one()
@@ -138,9 +248,17 @@ def _control(
 
 
 def _authority(
-    connection: Any, claims: Claims, *, metadata: bool = False
+    connection: Any,
+    claims: Claims,
+    *,
+    metadata: bool = False,
+    generation_id: Any = None,
+    contextual: bool = False,
+    policy_revision: int | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
-    generation, suppressed, _, admitted = _control(connection, claims, metadata=metadata)
+    generation, suppressed, _, admitted = _control(
+        connection, claims, metadata=metadata, generation_id=generation_id
+    )
     if generation is None or generation["generation_plan_id"] is None:
         raise AcceptanceError(
             409, "COMPILED_PROFILE_REQUIRED", "A managed compiled serving generation is required."
@@ -155,9 +273,7 @@ def _authority(
 
 
 def _binding(generation: dict[str, Any]) -> tuple[Any, ...]:
-    return tuple(
-        generation[key] for key in ("generation_id", "version", "epoch", "compiled_semantic_digest")
-    )
+    return tuple(generation[key] for key in ("generation_id", "compiled_semantic_digest"))
 
 
 def _json(adapter: OpenSearch, settings: Settings, body: dict[str, Any]) -> dict[str, Any]:
@@ -484,6 +600,8 @@ def _group_page(
     size: int,
     after: Any,
     previous_groups: list[str],
+    *,
+    winner_sorts: int = 0,
 ) -> list[dict[str, Any]]:
     """Return first-ranked representatives without rescanning already emitted groups."""
     excluded = list(previous_groups)
@@ -505,7 +623,12 @@ def _group_page(
         if boundary is not None:
             request["search_after"] = boundary
         payload = _json(adapter, settings, request)
-        hits = _parse_page(adapter, payload, body, tenant, size + 1, rich=True)
+        if winner_sorts:
+            from search_platform.search.offer_retrieval import parse_page
+
+            hits = parse_page(adapter, payload, body, tenant, size + 1, winner_sorts=winner_sorts)
+        else:
+            hits = _parse_page(adapter, payload, body, tenant, size + 1, rich=True)
         for hit in hits:
             if boundary is not None and not order_before(boundary, hit["order"], body["sort"]):
                 raise EngineFailure("ENGINE_SEARCH_RESPONSE_INVALID")
@@ -534,7 +657,7 @@ def release(
     with authenticated_transaction(engine, claims, compact=True) as (connection, _):
         pit = connection.execute(
             text(
-                "DELETE FROM platform.indexed_search_session WHERE token_hash=:token RETURNING pit_id"
+                "DELETE FROM platform.indexed_search_session WHERE token_hash=:token AND search_contract='legacy-v1' RETURNING pit_id"
             ),
             {"token": token_hash},
         ).scalar_one_or_none()
@@ -565,10 +688,36 @@ def run(
     try:
         with (
             execution_deadline(settings.search_execution_seconds),
-            _budget(engine, claims) as budget,
+            _budget(engine) as budget,
         ):
             with authenticated_transaction(engine, claims, compact=True) as (connection, _):
-                generation, suppressed = _authority(connection, claims, metadata=True)
+                row = None
+                if request.cursor:
+                    row = (
+                        connection.execute(
+                            text(
+                                """SELECT s.*,s.expires_at>clock_timestamp() AS live,
+                            (SELECT boundary FROM platform.indexed_search_boundary b
+                              WHERE b.token_hash=s.token_hash AND b.page=:page) AS boundary
+                            FROM platform.indexed_search_session s WHERE s.token_hash=:token AND s.search_contract='legacy-v1'"""
+                            ),
+                            {"token": token_hash, "page": page},
+                        )
+                        .mappings()
+                        .one_or_none()
+                    )
+                    if row is None:
+                        raise invalid("INVALID_SEARCH_CURSOR")
+                    if not row["live"]:
+                        raise AcceptanceError(
+                            410, "SEARCH_CURSOR_EXPIRED", "Search cursor expired."
+                        )
+                generation, suppressed = _authority(
+                    connection,
+                    claims,
+                    metadata=True,
+                    generation_id=row["generation_id"] if row is not None else None,
+                )
                 compiled_index_construction.verify_plan_binding(generation, generation["plan_row"])
                 compilation = generation["compilation_row"]
                 if compilation is None:
@@ -582,30 +731,9 @@ def run(
                 body, size, fingerprint = compile_query(artifact, request, claims.tenant_id)
                 now = generation["authority_now"]
                 expiry = now + timedelta(seconds=min(120, settings.search_cursor_seconds))
-                if request.cursor:
-                    row = (
-                        connection.execute(
-                            text(
-                                """SELECT s.*,s.expires_at>clock_timestamp() AS live,
-                            (SELECT boundary FROM platform.indexed_search_boundary b
-                              WHERE b.token_hash=s.token_hash AND b.page=:page) AS boundary
-                            FROM platform.indexed_search_session s WHERE s.token_hash=:token"""
-                            ),
-                            {"token": token_hash, "page": page},
-                        )
-                        .mappings()
-                        .one_or_none()
-                    )
-                    if row is None:
-                        raise invalid("INVALID_SEARCH_CURSOR")
-                    if not row["live"]:
-                        raise AcceptanceError(
-                            410, "SEARCH_CURSOR_EXPIRED", "Search cursor expired."
-                        )
+                if row is not None:
                     if (
                         row["generation_id"],
-                        row["generation_version"],
-                        row["generation_epoch"],
                         row["compiled_semantic_digest"],
                     ) != _binding(generation) or row["security_hash"] != _digest(suppressed):
                         raise AcceptanceError(
@@ -637,7 +765,31 @@ def run(
                 # Keep the shared admission-policy row lock out of plan,
                 # compilation and cursor work; reserve only before engine I/O.
                 budget["lease"] = connection.execute(
-                    text("SELECT platform.acquire_search_budget()")
+                    text("""SELECT platform.acquire_indexed_budget(
+                      CAST(:generation AS uuid),CAST(:operation AS jsonb))"""),
+                    {
+                        "generation": generation["generation_id"],
+                        "operation": canonical_json(
+                            {
+                                "kind": "profile",
+                                "binding": budget["binding"],
+                                "token": token_hash,
+                                "page": page,
+                                "request": fingerprint,
+                                "suppressed": suppressed,
+                                "security": _digest(suppressed),
+                                "digest": generation["compiled_semantic_digest"],
+                                "version": generation["version"],
+                                "epoch": generation["epoch"],
+                                "pit": pit,
+                                "now": now.isoformat(),
+                                "expiry": expiry.isoformat(),
+                                "size": size,
+                                "grouped": grouped,
+                                "limit": settings.search_cursor_limit,
+                            }
+                        ),
+                    },
                 ).scalar_one()
                 if budget["lease"] is None:
                     raise AcceptanceError(
@@ -672,25 +824,12 @@ def run(
                     raise EngineFailure("ENGINE_PIT_INVALID")
                 pit = payload["pit_id"]
                 complete_shards(payload)
-            fields = [
-                "tenant_id",
-                "item_id",
-                "incarnation",
-                "canonical_revision",
-                "projection_revision",
-                "projection_hash",
-                "title",
-            ]
             rich = artifact.index_contract.schema_version.startswith("catalog-index-")
-            if rich:
-                from search_platform.catalog.projection import ROOT_TYPES
-
-                fields += list(ROOT_TYPES) + ["offers", "attributes", "catalog_dependencies"]
             query = {
                 **body,
                 "size": size + 1,
                 "pit": {"id": pit},
-                "_source": fields,
+                "_source": hit_fields(artifact, request),
                 "track_total_hits": True,
             }
             if after is not None:
@@ -749,64 +888,25 @@ def run(
                 )
                 if chosen is not None:
                     selected[hit["item_id"]] = chosen
-            with authenticated_transaction(engine, claims, compact=True) as (connection, _):
-                final_generation, final_suppressed = _authority(connection, claims)
-                if (
-                    _binding(final_generation) != _binding(generation)
-                    or final_suppressed != suppressed
-                ):
-                    raise AcceptanceError(409, "SEARCH_CURSOR_STALE", "Serving authority changed.")
-                if final_generation["authority_now"] >= expiry:
-                    raise AcceptanceError(410, "SEARCH_CURSOR_EXPIRED", "Search cursor expired.")
-                if more:
-                    session = None
-                    if not retained:
-                        session = {
-                            "generation": str(generation["generation_id"]),
-                            "version": generation["version"],
-                            "epoch": generation["epoch"],
-                            "digest": generation["compiled_semantic_digest"],
-                            "request": fingerprint,
-                            "security": _digest(suppressed),
-                            "pit": pit,
-                            "now": now.isoformat(),
-                            "expiry": expiry.isoformat(),
-                            "item_total": item_total,
-                            "group_total": group_total,
-                            "facets": _facet_snapshot(facets, metadata, settings),
-                        }
-                    result = connection.execute(
-                        text("""SELECT platform.persist_indexed_cursor(
-                          :token,:page,CAST(:boundary AS jsonb),CAST(:groups AS jsonb),
-                          CAST(:session AS jsonb),:limit)"""),
-                        {
-                            "token": token_hash,
-                            "page": page,
-                            "boundary": canonical_json(hits[size - 1]["order"]),
-                            "groups": canonical_json([hit["group_key"] for hit in hits[:size]])
-                            if grouped
-                            else None,
-                            "session": canonical_json(session) if session is not None else None,
-                            "limit": settings.search_cursor_limit,
-                        },
-                    ).scalar_one()
-                    if result == "limit":
-                        raise AcceptanceError(
-                            429, "SEARCH_CURSOR_LIMIT", "Too many active source cursors."
-                        )
-                    if result != "ok":
-                        raise EngineFailure(
-                            "ENGINE_GROUP_REPLAY_CONFLICT"
-                            if result == "group_conflict"
-                            else "ENGINE_CURSOR_BOUNDARY_CONFLICT"
-                        )
-                connection.execute(
-                    text("SELECT platform.release_search_budget(CAST(:lease AS uuid))"),
-                    {"lease": budget["lease"]},
-                )
-            # Mark only after the authenticated transaction commit succeeded.
-            # A rollback/lost commit acknowledgement still invokes idempotent
-            # fallback cleanup, without bypassing credential checks.
+            _finalize(
+                engine,
+                budget,
+                {
+                    "pit": pit,
+                    "more": more,
+                    "boundary": hits[size - 1]["order"] if more else None,
+                    "groups": [hit["group_key"] for hit in hits[:size]]
+                    if grouped and more
+                    else None,
+                    "item_total": item_total,
+                    "group_total": group_total,
+                    "facets": _facet_snapshot(facets, metadata, settings)
+                    if more and not retained
+                    else None,
+                },
+            )
+            # Mark only after commit acknowledgement; fallback cleanup is
+            # capability-bound and safe after revocation or an uncertain commit.
             budget["released"] = True
             retained = retained or more
             phases = current.get()
@@ -862,12 +962,25 @@ def lexical(
     try:
         with (
             execution_deadline(settings.search_execution_seconds),
-            _budget(engine, claims) as budget,
+            _budget(engine) as budget,
         ):
             with authenticated_transaction(engine, claims, compact=True) as (connection, _):
                 generation, suppressed = resolve(connection)
                 budget["lease"] = connection.execute(
-                    text("SELECT platform.acquire_search_budget()")
+                    text("""SELECT platform.acquire_indexed_budget(
+                      CAST(:generation AS uuid),CAST(:operation AS jsonb))"""),
+                    {
+                        "generation": generation["generation_id"]
+                        if generation is not None
+                        else None,
+                        "operation": canonical_json(
+                            {
+                                "kind": "lexical",
+                                "binding": budget["binding"],
+                                "suppressed": suppressed,
+                            }
+                        ),
+                    },
                 ).scalar_one()
                 if budget["lease"] is None:
                     raise AcceptanceError(
@@ -921,18 +1034,7 @@ def lexical(
             payload = from_json(response.content, allow_inf_nan=False)
             complete_shards(payload)
             hits = adapter.parse_candidate_payload(payload, 20, claims.tenant_id)
-            with authenticated_transaction(engine, claims, compact=True) as (connection, _):
-                final_generation, final_suppressed = resolve(connection)
-                if (
-                    final_generation is None
-                    or _binding(final_generation) != _binding(generation)
-                    or final_suppressed != suppressed
-                ):
-                    raise AcceptanceError(409, "SEARCH_CURSOR_STALE", "Serving authority changed.")
-                connection.execute(
-                    text("SELECT platform.release_search_budget(CAST(:lease AS uuid))"),
-                    {"lease": budget["lease"]},
-                )
+            _finalize(engine, budget, None)
             budget["released"] = True
             return SearchResponse(
                 items=[SearchItem(item_id=hit["item_id"], title=hit["title"]) for hit in hits]

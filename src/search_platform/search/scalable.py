@@ -77,7 +77,7 @@ def selected_offer(
     if definition is not None and definition.path.startswith("offers."):
         assert request.sort is not None
         key = definition.path[7:]
-        present = [o for o in offers if o.get(key) is not None]
+        present = [o for o in offers if o.get(key) is not None and o[key] != []]
         if present:
             boundary = (min if request.sort.direction == "asc" else max)(
                 value
