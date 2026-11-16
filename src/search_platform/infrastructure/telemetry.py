@@ -6,7 +6,7 @@ import os
 import resource
 from hmac import compare_digest
 from threading import Lock
-from time import perf_counter
+from time import perf_counter, time_ns
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -16,7 +16,14 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from search_platform.infrastructure import slow_requests
-from search_platform.infrastructure.performance import measuring
+from search_platform.infrastructure.performance import (
+    framework_cursor,
+    framework_step,
+    measuring,
+    partition,
+    record,
+    timeline,
+)
 from search_platform.infrastructure.tracing import using
 
 BOUNDS = (5, 10, 25, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 30000)
@@ -75,16 +82,33 @@ class RequestTelemetry:
         if scope["type"] != "http" or scope["path"] == "/metrics":
             await self.app(scope, receive, send)
             return
+        start = perf_counter()  # earliest application middleware ingress; excludes Uvicorn
         metrics: HttpMetrics = scope["app"].state.http_metrics
         metrics.start()
-        start = perf_counter()
+        started_utc_ns = time_ns()
         status = 500
 
         async def observed_send(message: Message) -> None:
             nonlocal status
             if message["type"] == "http.response.start":
                 status = message["status"]
-            await send(message)
+            sending = framework_step("response_ready")
+            if sending is None:
+                sending = perf_counter()
+            try:
+                await send(message)
+            finally:
+                ended = perf_counter()
+                record("response_send", sending, ended=ended)
+                if framework_cursor.get() is not None:
+                    framework_cursor.set(ended)
+
+        async def observed_receive() -> Message:
+            receiving = perf_counter()
+            try:
+                return await receive()
+            finally:
+                record("request_receive", receiving)
 
         runtime = getattr(scope["app"].state, "trace_runtime", None)
         request_tracer = tracer if runtime is None else runtime.tracer
@@ -105,7 +129,7 @@ class RequestTelemetry:
         with (
             slow_requests.capture(slow_enabled) as slow_trace,
             measuring(
-                scope["app"].state.settings.performance_diagnostics or slow_enabled
+                scope["app"].state.settings.performance_diagnostics or slow_enabled, start
             ) as phases,
             using(runtime),
             request_tracer.start_as_current_span(
@@ -116,9 +140,10 @@ class RequestTelemetry:
             ) as span,
         ):
             try:
-                await self.app(scope, receive, observed_send)
+                await self.app(scope, observed_receive, observed_send)
             finally:
-                elapsed = (perf_counter() - start) * 1000
+                completed = framework_step("response_complete")
+                elapsed = ((perf_counter() if completed is None else completed) - start) * 1000
                 metrics.complete(status, elapsed)
                 route = getattr(scope.get("route"), "path", "/unmatched")
                 method = (
@@ -139,12 +164,13 @@ class RequestTelemetry:
                     }
                 )
                 logger.info(
-                    "http_request request_id=%s route=%s method=%s status=%s duration_ms=%.3f",
+                    "http_request request_id=%s route=%s method=%s status=%s duration_ms=%.3f worker_pid=%s",
                     request_id,
                     route,
                     method,
                     status,
                     elapsed,
+                    os.getpid(),
                 )
                 if slow_trace is not None and elapsed >= threshold:
                     slow_event = {
@@ -164,7 +190,14 @@ class RequestTelemetry:
                 if (
                     scope["app"].state.settings.performance_diagnostics
                     and phases is not None
-                    and route in ("/v1/search", "/v1/search/cursors/release")
+                    and route
+                    in (
+                        "/v1/search",
+                        "/v1/search/cursors/release",
+                        "/v2/search",
+                        "/v2/search/facets/more",
+                        "/v2/search/contexts/release",
+                    )
                 ):
                     logger.info(
                         "search_phases %s",
@@ -174,6 +207,16 @@ class RequestTelemetry:
                                 "route": route,
                                 "status": status,
                                 "http_ms": elapsed,
+                                "started_utc_ns": started_utc_ns,
+                                "worker_pid": os.getpid(),
+                                "partition": partition(
+                                    timeline.get() or [],
+                                    elapsed,
+                                    int(phases.get("timeline_dropped", 0)),
+                                ),
+                                "loop_samples": list(scope["app"].state.slow_requests.lag_samples),
+                                "pressure": slow_requests.pressure(),
+                                "timeline": timeline.get(),
                                 **phases,
                             }
                         ),

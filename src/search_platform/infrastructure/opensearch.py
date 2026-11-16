@@ -142,6 +142,15 @@ class OpenSearch:
     def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         started = time.monotonic()
         performance_started = time.perf_counter()
+        operation = (
+            "pit_create"
+            if path.endswith("/_search/point_in_time") and method == "POST"
+            else "pit_close"
+            if path == "/_search/point_in_time"
+            else "search"
+            if path == "/_search"
+            else "control"
+        )
         try:
             # Cluster-state operations otherwise keep the server's 30s default
             # after this adapter's 5s client wait has expired. Bound server waits
@@ -201,6 +210,8 @@ class OpenSearch:
             )
             raise EngineFailure("ENGINE_UNAVAILABLE") from exc
         finally:
+            record("engine." + operation, performance_started)
+            record("opensearch_transport." + operation, performance_started)
             values = current.get()
             if values is not None and values.get("db_connections_active", 0):
                 record("opensearch_with_connection", performance_started)

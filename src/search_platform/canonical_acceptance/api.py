@@ -8,7 +8,6 @@ from opentelemetry import trace
 
 from search_platform.canonical_acceptance.recovery import read_entity, read_owned_scope, read_scope
 from search_platform.canonical_acceptance.service import accept_item, read_receipt
-from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import (
     AcceptanceResponse,
     ErrorResponse,
@@ -21,7 +20,9 @@ from search_platform.contracts.canonical_recovery import (
     CanonicalScopeCheckpoint,
 )
 from search_platform.contracts.errors import AcceptanceError
-from search_platform.tenancy.authentication import Claims, verify_bearer
+from search_platform.infrastructure.performance import dispatched
+from search_platform.tenancy.authentication import Claims
+from search_platform.tenancy.request_authentication import authenticate_request
 
 router = APIRouter()
 logger = logging.getLogger("search_platform.audit")
@@ -31,13 +32,14 @@ bearer = HTTPBearer(auto_error=False)
 def authenticate(
     request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 ) -> Claims:
-    authorization = (
-        None if credentials is None else f"{credentials.scheme} {credentials.credentials}"
-    )
-    settings = getattr(request.app.state, "settings", None)
-    claims = verify_bearer(authorization, settings if settings is not None else Settings())
-    request.state.claims = claims
-    return claims
+    return authenticate_request(request)
+
+
+async def observed_authenticate(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> Claims:
+    return await dispatched("authentication", authenticate, request, credentials)
 
 
 errors: dict[int | str, dict[str, Any]] = {

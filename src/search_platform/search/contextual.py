@@ -29,6 +29,7 @@ from search_platform.contracts.contextual_facets import (
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.indexing.document import canonical_json, index_name
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+from search_platform.infrastructure.performance import span, timed
 from search_platform.search import indexed
 from search_platform.search.admission import execution_deadline
 from search_platform.search.candidates import complete_shards, freeze_time, order_before
@@ -85,6 +86,7 @@ def decode(value: str, purpose: Purpose, settings: Settings) -> tuple[str, str, 
     return hashlib.sha256(nonce.encode()).hexdigest(), nonce, page, slot
 
 
+@timed("contextual_serialize")
 def serialize(value: dict[str, Any], settings: Settings) -> bytes:
     raw = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
     maximum = min(settings.search_batch_bytes, settings.search_memory_bytes // 64)
@@ -102,6 +104,7 @@ def state_limit() -> AcceptanceError:
     )
 
 
+@timed("contextual_release")
 def release(
     engine: Engine, adapter: OpenSearch, settings: Settings, claims: Claims, value: str
 ) -> None:
@@ -117,6 +120,7 @@ def release(
         indexed._close(adapter, pit)
 
 
+@timed("contextual_run")
 def run(
     engine: Engine,
     adapter: OpenSearch,
@@ -165,163 +169,170 @@ def run(
                         ),
                     },
                 ).scalar_one()
-                if not prepared["valid"]:
-                    raise AcceptanceError(
-                        401, "AUTHENTICATION_FAILED", "Source credentials are invalid."
-                    )
-                if prepared.get("group_limit"):
-                    raise AcceptanceError(
-                        429,
-                        "SEARCH_GROUP_LIMIT",
-                        "Exact grouped continuation exceeds its group or query byte budget.",
-                    )
-                row = prepared.get("session")
-                previous_groups = prepared.get("groups", [])
-                boundaries = []
-                after = replay = None
-                used = 0
-                if continuation:
-                    if row is None:
-                        raise invalid("INVALID_SEARCH_CURSOR")
-                    if not row["live"]:
+                with span("contextual_validation"):
+                    if not prepared["valid"]:
                         raise AcceptanceError(
-                            410, "SEARCH_CURSOR_EXPIRED", "Search context expired."
+                            401, "AUTHENTICATION_FAILED", "Source credentials are invalid."
                         )
-                    for name in ("frozen_at", "expires_at"):
-                        row[name] = datetime.fromisoformat(row[name])
-                    boundaries = row["facet_boundaries"]
-                    used = row["facet_bytes"]
-                generation = prepared["generation"]
-                if generation is not None:
-                    generation["generation_id"] = UUID(generation["generation_id"])
-                suppressed = sorted(set(prepared["suppressed"]))
-                now = datetime.fromisoformat(prepared["now"])
-                admitted = prepared["admitted"]
-                if admitted is False:
-                    raise AcceptanceError(
-                        403, "TRAFFIC_NOT_ADMITTED", "This source is outside the serving rollout."
-                    )
-                if (
-                    generation is None
-                    or generation["generation_plan_id"] is None
-                    or generation["policy_row"] is None
-                ):
-                    raise AcceptanceError(
-                        409,
-                        "CONTEXTUAL_FACETS_UNAVAILABLE",
-                        "A compatible managed generation and policy are required.",
-                    )
-                if generation["physical_index"] != index_name(generation["generation_id"]):
-                    raise EngineFailure("ENGINE_GENERATION_IDENTITY_INVALID")
-                compiled_index_construction.verify_plan_binding(generation, generation["plan_row"])
-                compilation = generation["compilation_row"]
-                verify_registry_row(compilation, generation["registry_row"])
-                artifact = compiled_index_construction.verify_artifact_binding(
-                    generation, compilation, _response(compilation).compiled_artifact
-                )
-                policy = generation["policy_row"]
-                bundle = verified(policy, artifact)
-                if policy["compiled_semantic_digest"] != generation["compiled_semantic_digest"]:
-                    raise EngineFailure("ENGINE_POLICY_BINDING_INVALID")
-                original = (
-                    ContextualFirst.model_validate(row["contextual_request"]) if row else request
-                )
-                assert isinstance(original, ContextualFirst)
-                profile, normalized, binding, groups = resolve(artifact, bundle, original)
-                body = scoped_query(artifact, profile, claims.tenant_id, bundle, normalized)
-                fingerprint = indexed._digest(
-                    {
-                        "request": normalized,
-                        "binding": binding,
-                        "policy": policy["policy_digest"],
-                        "body": body,
-                    }
-                )
-                expiry = now + timedelta(seconds=min(120, settings.search_cursor_seconds))
-                if row:
-                    if row["compiled_semantic_digest"] != generation[
-                        "compiled_semantic_digest"
-                    ] or row["security_hash"] != indexed._digest(suppressed):
+                    if prepared.get("group_limit"):
                         raise AcceptanceError(
-                            409, "SEARCH_CURSOR_STALE", "Search suppression changed."
+                            429,
+                            "SEARCH_GROUP_LIMIT",
+                            "Exact grouped continuation exceeds its group or query byte budget.",
+                        )
+                    row = prepared.get("session")
+                    previous_groups = prepared.get("groups", [])
+                    boundaries = []
+                    after = replay = None
+                    used = 0
+                    if continuation:
+                        if row is None:
+                            raise invalid("INVALID_SEARCH_CURSOR")
+                        if not row["live"]:
+                            raise AcceptanceError(
+                                410, "SEARCH_CURSOR_EXPIRED", "Search context expired."
+                            )
+                        for name in ("frozen_at", "expires_at"):
+                            row[name] = datetime.fromisoformat(row[name])
+                        boundaries = row["facet_boundaries"]
+                        used = row["facet_bytes"]
+                    generation = prepared["generation"]
+                    if generation is not None:
+                        generation["generation_id"] = UUID(generation["generation_id"])
+                    suppressed = sorted(set(prepared["suppressed"]))
+                    now = datetime.fromisoformat(prepared["now"])
+                    admitted = prepared["admitted"]
+                    if admitted is False:
+                        raise AcceptanceError(
+                            403,
+                            "TRAFFIC_NOT_ADMITTED",
+                            "This source is outside the serving rollout.",
                         )
                     if (
-                        row["request_hash"] != fingerprint
-                        or row["contextual_policy_binding"] != binding
-                        or row["contextual_policy_digest"] != policy["policy_digest"]
+                        generation is None
+                        or generation["generation_plan_id"] is None
+                        or generation["policy_row"] is None
                     ):
-                        raise invalid("INVALID_SEARCH_CURSOR")
-                    pit, now, expiry = row["pit_id"], row["frozen_at"], row["expires_at"]
-                    if facet:
-                        if slot >= len(groups):
-                            raise invalid("INVALID_SEARCH_CURSOR")
-                        group = groups[slot]
-                        previous = next(
-                            (
-                                b["payload"]
-                                for b in boundaries
-                                if b["facet"] == group["id"] and b["page"] == page - 1
-                            ),
-                            None,
+                        raise AcceptanceError(
+                            409,
+                            "CONTEXTUAL_FACETS_UNAVAILABLE",
+                            "A compatible managed generation and policy are required.",
                         )
-                        replay = next(
-                            (
-                                b["payload"]
-                                for b in boundaries
-                                if b["facet"] == group["id"] and b["page"] == page
-                            ),
-                            None,
-                        )
+                    if generation["physical_index"] != index_name(generation["generation_id"]):
+                        raise EngineFailure("ENGINE_GENERATION_IDENTITY_INVALID")
+                    compiled_index_construction.verify_plan_binding(
+                        generation, generation["plan_row"]
+                    )
+                    compilation = generation["compilation_row"]
+                    verify_registry_row(compilation, generation["registry_row"])
+                    artifact = compiled_index_construction.verify_artifact_binding(
+                        generation, compilation, _response(compilation).compiled_artifact
+                    )
+                    policy = generation["policy_row"]
+                    bundle = verified(policy, artifact)
+                    if policy["compiled_semantic_digest"] != generation["compiled_semantic_digest"]:
+                        raise EngineFailure("ENGINE_POLICY_BINDING_INVALID")
+                    original = (
+                        ContextualFirst.model_validate(row["contextual_request"])
+                        if row
+                        else request
+                    )
+                    assert isinstance(original, ContextualFirst)
+                    profile, normalized, binding, groups = resolve(artifact, bundle, original)
+                    body = scoped_query(artifact, profile, claims.tenant_id, bundle, normalized)
+                    fingerprint = indexed._digest(
+                        {
+                            "request": normalized,
+                            "binding": binding,
+                            "policy": policy["policy_digest"],
+                            "body": body,
+                        }
+                    )
+                    expiry = now + timedelta(seconds=min(120, settings.search_cursor_seconds))
+                    if row:
+                        if row["compiled_semantic_digest"] != generation[
+                            "compiled_semantic_digest"
+                        ] or row["security_hash"] != indexed._digest(suppressed):
+                            raise AcceptanceError(
+                                409, "SEARCH_CURSOR_STALE", "Search suppression changed."
+                            )
                         if (
-                            previous is None
-                            or not previous["metadata"]["next"]
-                            or group["domain"]["kind"] != "open_keyword"
+                            row["request_hash"] != fingerprint
+                            or row["contextual_policy_binding"] != binding
+                            or row["contextual_policy_digest"] != policy["policy_digest"]
                         ):
                             raise invalid("INVALID_SEARCH_CURSOR")
-                        after = previous["output"]
-                        if replay is None and used + 2144 > 65536:
-                            raise state_limit()
-                    else:
-                        after = row["boundary"]
-                        if after is None:
-                            raise invalid("INVALID_SEARCH_CURSOR")
-                operation = {
-                    "kind": "contextual_facet"
-                    if facet
-                    else "contextual_hits"
-                    if row
-                    else "contextual_first",
-                    "binding": budget["binding"],
-                    "token": token_hash,
-                    "page": page,
-                    "request": fingerprint,
-                    "suppressed": suppressed,
-                    "security": indexed._digest(suppressed),
-                    "digest": generation["compiled_semantic_digest"],
-                    "version": generation["version"],
-                    "epoch": generation["epoch"],
-                    "pit": pit,
-                    "now": now.isoformat(),
-                    "expiry": expiry.isoformat(),
-                    "size": normalized["size"],
-                    "grouped": profile.grouping == "canonical_group",
-                    "limit": settings.search_cursor_limit,
-                    "compilation": generation["compilation_id"],
-                    "policy_revision": policy["revision"],
-                    "policy_digest": policy["policy_digest"],
-                    "normalized": normalized,
-                    "policy_binding": binding,
-                    "after": after,
-                }
-                if facet:
-                    assert previous is not None
-                    operation.update(
-                        facet=groups[slot]["id"],
-                        browse_size=groups[slot]["browse_size"],
-                        input_digest=previous["digest"],
-                    )
-                bound(operation, 1048576, "session_state")
-                body, source_fields, winner_sorts = retrieval(artifact, profile, body)
+                        pit, now, expiry = row["pit_id"], row["frozen_at"], row["expires_at"]
+                        if facet:
+                            if slot >= len(groups):
+                                raise invalid("INVALID_SEARCH_CURSOR")
+                            group = groups[slot]
+                            previous = next(
+                                (
+                                    b["payload"]
+                                    for b in boundaries
+                                    if b["facet"] == group["id"] and b["page"] == page - 1
+                                ),
+                                None,
+                            )
+                            replay = next(
+                                (
+                                    b["payload"]
+                                    for b in boundaries
+                                    if b["facet"] == group["id"] and b["page"] == page
+                                ),
+                                None,
+                            )
+                            if (
+                                previous is None
+                                or not previous["metadata"]["next"]
+                                or group["domain"]["kind"] != "open_keyword"
+                            ):
+                                raise invalid("INVALID_SEARCH_CURSOR")
+                            after = previous["output"]
+                            if replay is None and used + 2144 > 65536:
+                                raise state_limit()
+                        else:
+                            after = row["boundary"]
+                            if after is None:
+                                raise invalid("INVALID_SEARCH_CURSOR")
+                    operation = {
+                        "kind": "contextual_facet"
+                        if facet
+                        else "contextual_hits"
+                        if row
+                        else "contextual_first",
+                        "binding": budget["binding"],
+                        "token": token_hash,
+                        "page": page,
+                        "request": fingerprint,
+                        "suppressed": suppressed,
+                        "security": indexed._digest(suppressed),
+                        "digest": generation["compiled_semantic_digest"],
+                        "version": generation["version"],
+                        "epoch": generation["epoch"],
+                        "pit": pit,
+                        "now": now.isoformat(),
+                        "expiry": expiry.isoformat(),
+                        "size": normalized["size"],
+                        "grouped": profile.grouping == "canonical_group",
+                        "limit": settings.search_cursor_limit,
+                        "compilation": generation["compilation_id"],
+                        "policy_revision": policy["revision"],
+                        "policy_digest": policy["policy_digest"],
+                        "normalized": normalized,
+                        "policy_binding": binding,
+                        "after": after,
+                    }
+                    if facet:
+                        assert previous is not None
+                        operation.update(
+                            facet=groups[slot]["id"],
+                            browse_size=groups[slot]["browse_size"],
+                            input_digest=previous["digest"],
+                        )
+                    bound(operation, 1048576, "session_state")
+                    body, source_fields, winner_sorts = retrieval(artifact, profile, body)
                 budget["lease"] = connection.execute(
                     text(
                         "SELECT platform.acquire_indexed_budget(CAST(:generation AS uuid),CAST(:operation AS jsonb))"
@@ -356,7 +367,8 @@ def run(
                 )
                 if response.status_code != 200:
                     raise EngineFailure("ENGINE_PIT_UNAVAILABLE")
-                payload = response.json()
+                with span("pit_decode"):
+                    payload = response.json()
                 if (
                     not isinstance(payload, dict)
                     or not isinstance(payload.get("pit_id"), str)
@@ -544,70 +556,83 @@ def run(
                         )
                     snapshot = {"facets": results, "availability": availability}
                     bound(snapshot, min(65536, settings.search_aggregate_bytes), "facet_snapshot")
-            public_response: dict[str, Any]
-            if facet:
-                public_response = {
-                    "contract": "contextual-facets-v1",
-                    "policy": {"revision": policy["revision"], "digest": policy["policy_digest"]},
-                    "context": context,
-                    "facet": results[0],
-                }
-            else:
-                selected = {}
-                definition = next(
-                    (
-                        f
-                        for f in artifact.sort_contract.fields
-                        if profile.sort and f.name == profile.sort.field
-                    ),
-                    None,
-                )
-                for hit in hits[:size]:
-                    chosen = (
-                        hit["selected_offer_id"]
-                        if winner_sorts
-                        else selected_offer(
-                            hit, qualifying_offers(hit, artifact, profile, now), definition, profile
-                        )
+            with span("contextual_response"):
+                public_response: dict[str, Any]
+                if facet:
+                    public_response = {
+                        "contract": "contextual-facets-v1",
+                        "policy": {
+                            "revision": policy["revision"],
+                            "digest": policy["policy_digest"],
+                        },
+                        "context": context,
+                        "facet": results[0],
+                    }
+                else:
+                    selected = {}
+                    definition = next(
+                        (
+                            f
+                            for f in artifact.sort_contract.fields
+                            if profile.sort and f.name == profile.sort.field
+                        ),
+                        None,
                     )
-                    if chosen is not None:
-                        selected[hit["item_id"]] = chosen
-                assert snapshot is not None
-                public_response = {
-                    "contract": "contextual-facets-v1",
-                    "items": [{"item_id": h["item_id"], "title": h["title"]} for h in hits[:size]],
-                    "selected_offers": selected,
-                    "item_total": item_total,
-                    "group_total": group_total,
-                    "total_relation": "exact",
-                    "total_scope": "indexed_pit_matches",
-                    "total_unit": "item",
-                    "compiled_semantic_digest": generation["compiled_semantic_digest"],
-                    "generation_id": str(generation["generation_id"]),
-                    "policy": {
-                        "revision": policy["revision"],
-                        "digest": policy["policy_digest"],
-                        "taxonomy_revision": binding["taxonomy"]["revision"]
-                        if binding["taxonomy"]
+                    for hit in hits[:size]:
+                        chosen = (
+                            hit["selected_offer_id"]
+                            if winner_sorts
+                            else selected_offer(
+                                hit,
+                                qualifying_offers(hit, artifact, profile, now),
+                                definition,
+                                profile,
+                            )
+                        )
+                        if chosen is not None:
+                            selected[hit["item_id"]] = chosen
+                    assert snapshot is not None
+                    public_response = {
+                        "contract": "contextual-facets-v1",
+                        "items": [
+                            {"item_id": h["item_id"], "title": h["title"]} for h in hits[:size]
+                        ],
+                        "selected_offers": selected,
+                        "item_total": item_total,
+                        "group_total": group_total,
+                        "total_relation": "exact",
+                        "total_scope": "indexed_pit_matches",
+                        "total_unit": "item",
+                        "compiled_semantic_digest": generation["compiled_semantic_digest"],
+                        "generation_id": str(generation["generation_id"]),
+                        "policy": {
+                            "revision": policy["revision"],
+                            "digest": policy["policy_digest"],
+                            "taxonomy_revision": binding["taxonomy"]["revision"]
+                            if binding["taxonomy"]
+                            else None,
+                        },
+                        "category_scopes": original.category_scopes,
+                        "profile_id": binding["profile"],
+                        **snapshot,
+                        "next_cursor": token(nonce, "hits", page + 1, 0, settings)
+                        if more
                         else None,
-                    },
-                    "category_scopes": original.category_scopes,
-                    "profile_id": binding["profile"],
-                    **snapshot,
-                    "next_cursor": token(nonce, "hits", page + 1, 0, settings) if more else None,
-                    "context": context if will_retain else None,
-                }
-            response_model = ContextualMoreResponse if facet else ContextualSearchResponse
-            public_response = response_model.model_validate(public_response).model_dump(mode="json")
-            worst_public = deepcopy(public_response)
-            for group_result in [worst_public["facet"]] if facet else worst_public["facets"]:
-                group_result.update(
-                    complete=False,
-                    completion_reason="exploration_not_requested",
-                    more_cursor="x" * 128,
+                        "context": context if will_retain else None,
+                    }
+                response_model = ContextualMoreResponse if facet else ContextualSearchResponse
+                public_response = response_model.model_validate(public_response).model_dump(
+                    mode="json"
                 )
-            serialize(worst_public, settings)
-            raw = serialize(public_response, settings)
+                worst_public = deepcopy(public_response)
+                for group_result in [worst_public["facet"]] if facet else worst_public["facets"]:
+                    group_result.update(
+                        complete=False,
+                        completion_reason="exploration_not_requested",
+                        more_cursor="x" * 128,
+                    )
+                serialize(worst_public, settings)
+                raw = serialize(public_response, settings)
             committed = indexed._finalize(
                 engine,
                 budget,

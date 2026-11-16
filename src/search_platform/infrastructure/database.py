@@ -16,10 +16,11 @@ from sqlalchemy.pool import QueuePool
 from search_platform.configuration.settings import Settings
 from search_platform.infrastructure import slow_requests
 from search_platform.infrastructure.performance import current, record, sql_category, timed
+from search_platform.infrastructure.performance import event as performance_event
 from search_platform.infrastructure.tracing import active
 from search_platform.tenancy.context import TenantContext
 
-SCHEMA_REVISION = "0088"
+SCHEMA_REVISION = "0092"
 Result = TypeVar("Result")
 
 
@@ -82,10 +83,15 @@ def build_engine(settings: Settings) -> Engine:
         creator=connect,
     )
 
+    setattr(engine.dialect, "do_ping", timed("pool_pre_ping")(engine.dialect.do_ping))
+
     @event.listens_for(engine, "checkout")
     def checked_out(dbapi_connection: Any, entry: Any, proxy: Any) -> None:
         values = current.get()
         if values is not None:
+            performance_event(
+                "sql_backend", perf_counter(), backend_pid=dbapi_connection.info.backend_pid
+            )
             entry.record_info["search_performance_hold"] = (perf_counter(), values)
             values["db_connections_active"] = values.get("db_connections_active", 0) + 1
             pool = cast(QueuePool, engine.pool)

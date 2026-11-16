@@ -32,6 +32,9 @@ class HttpBoundary:
                         "/v1/wallet",
                         "/v1/financial/",
                         "/v1/onboarding",
+                        "/v1/api-keys",
+                        "/v1/search-configuration",
+                        "/v1/catalog-collections",
                     )
                 ):
                     message["headers"] = [
@@ -59,7 +62,7 @@ class HttpBoundary:
             1048576 if is_bulk_records else MAX_SNAPSHOT_CHUNK_BYTES if is_chunk else MAX_BODY_BYTES
         )
         customer = scope["path"].startswith(
-            ("/v1/auth/", "/v1/contracts", "/v1/payments", "/v1/billing/")
+            ("/v1/auth/", "/v1/contracts", "/v1/payments", "/v1/billing/", "/v1/api-keys", "/v1/search-configuration")
         )
         bounded = (
             customer

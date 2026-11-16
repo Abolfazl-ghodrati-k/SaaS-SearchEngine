@@ -9,7 +9,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Lock
-from time import monotonic, perf_counter
+from time import monotonic, perf_counter, time_ns
 from typing import Any
 
 
@@ -68,6 +68,7 @@ class SlowRequests:
         self.lock = Lock()
         self.events: deque[tuple[float, dict[str, Any]]] = deque(maxlen=64)
         self.loop_lag_ms = 0.0
+        self.lag_samples: deque[dict[str, float | int]] = deque(maxlen=16)
 
     def _expire(self, now: float) -> None:
         while self.events and self.events[0][0] <= now - 600:
@@ -92,5 +93,8 @@ class SlowRequests:
             started = perf_counter()
             await asyncio.sleep(1)
             self.loop_lag_ms = max(0, (perf_counter() - started - 1) * 1000)
+            self.lag_samples.append(
+                {"utc_ns": time_ns(), "monotonic": perf_counter(), "lag_ms": self.loop_lag_ms}
+            )
             with self.lock:
                 self._expire(monotonic())
