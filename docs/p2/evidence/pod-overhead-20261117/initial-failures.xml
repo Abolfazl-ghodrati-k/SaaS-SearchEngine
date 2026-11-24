@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="1" skipped="0" tests="2" time="16.794" timestamp="2026-11-17T14:14:09.879369+03:30" hostname="babi-IdeaPad-L340"><testcase classname="tests.test_contextual_facet_journeys" name="test_real_journeys_and_driver_budgets" time="13.668"><failure message="AssertionError: assert {'sql': 7, 't...: 1, 'pit': 1} == {'sql': 3, 't...: 1, 'pit': 1}&#10;  &#10;  Omitting 2 identical items, use -vv to show&#10;  Differing items:&#10;  {'transactions': 3} != {'transactions': 2}&#10;  {'sql': 7} != {'sql': 3}&#10;  &#10;  Full diff:...&#10;  &#10;  ...Full output truncated (12 lines hidden), use '-vv' to show">contextual_fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@127.0.0.1:5432/search), 'runtime': Engine(postgresql+psycopg://...'tenants': ['acceptance-ac86f4d1-21e9-4d49-8b81-d5fa450ff00b', 'acceptance-a51f6786-458d-4245-ab88-5142189d0768'], ...}
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7cc2e54008c0&gt;
+
+    def test_real_journeys_and_driver_budgets(contextual_fixture, monkeypatch):
+        f = contextual_fixture
+        engine = f["client"].app.state.engine
+        adapter = f["client"].app.state.search_engine
+        original = adapter.request
+        serial = True
+        metrics = {"paths": {}, "engine": [], "control_sql_jsonb": [], "lease_jsonb": []}
+        captured_control = []
+        counts = {"sql": 0, "transactions": 0, "search": 0, "pit": 0}
+    
+        def sql(*args):
+            counts["sql"] += 1
+            if "prepare_contextual_request" in args[2]:
+                captured_control.append((args[2], args[3]))
+    
+        def begin(*args):
+            counts["transactions"] += 1
+    
+        def request(method, path, **kwargs):
+            if serial:
+                assert engine.pool.checkedout() == 0
+            if path == "/_search":
+                counts["search"] += 1
+            if path.endswith("/_search/point_in_time") and method == "POST":
+                counts["pit"] += 1
+            response = original(method, path, **kwargs)
+            if path == "/_search":
+                from test_indexed_compact_live import partition
+    
+                metrics["engine"].append(
+                    {
+                        "decoded_bytes": len(response.content),
+                        "partitions": partition(response.json()),
+                        "nested_within_hits": sum(
+                            len(
+                                __import__("json")
+                                .dumps(
+                                    h.get("inner_hits", {}), ensure_ascii=False, separators=(",", ":")
+                                )
+                                .encode()
+                            )
+                            for h in response.json().get("hits", {}).get("hits", [])
+                            if "inner_hits" in h
+                        ),
+                    }
+                )
+            elif path.endswith("/_search/point_in_time") and method == "POST":
+                metrics["pit_control_bytes"] = len(response.content)
+                with f["admin"].connect() as c:
+                    metrics["lease_jsonb"].append(
+                        dict(
+                            c.execute(
+                                text(
+                                    "SELECT octet_length(indexed_operation::text) AS operation,octet_length((indexed_operation-&gt;'normalized')::text) AS request,octet_length((indexed_operation-&gt;'policy_binding')::text) AS binding FROM platform.search_request_lease WHERE tenant_id=:t"
+                                ),
+                                {"t": f["tenants"][0]},
+                            )
+                            .mappings()
+                            .one()
+                        )
+                    )
+            return response
+    
+        monkeypatch.setattr(adapter, "request", request)
+        event.listen(engine, "before_cursor_execute", sql)
+        event.listen(engine, "begin", begin)
+    
+        def database_error(context):
+            raise RuntimeError(context.original_exception.diag.message_primary)
+    
+        event.listen(engine, "handle_error", database_error)
+        try:
+            first = call(f, "/v2/search", {"q": "shared", "size": 1, "explore_facets": True})
+            assert first.status_code == 200, first.text
+&gt;           assert counts == {"sql": 3, "transactions": 2, "search": 1, "pit": 1}
+E           AssertionError: assert {'sql': 7, 't...: 1, 'pit': 1} == {'sql': 3, 't...: 1, 'pit': 1}
+E             
+E             Omitting 2 identical items, use -vv to show
+E             Differing items:
+E             {'transactions': 3} != {'transactions': 2}
+E             {'sql': 7} != {'sql': 3}
+E             
+E             Full diff:...
+E             
+E             ...Full output truncated (12 lines hidden), use '-vv' to show
+
+tests/test_contextual_facet_journeys.py:156: AssertionError</failure></testcase><testcase classname="tests.test_contextual_facet_journeys" name="test_real_journeys_and_driver_budgets" time="0.928"><error message="failed on teardown with &quot;AssertionError: ('Surviving fixture children', [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...])&#10;assert not [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...]&quot;">@pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+&gt;       assert not children, ("Surviving fixture children", children)
+E       AssertionError: ('Surviving fixture children', [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...])
+E       assert not [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...]
+
+tests/conftest.py:114: AssertionError</error></testcase></testsuite></testsuites>

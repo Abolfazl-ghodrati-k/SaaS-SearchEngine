@@ -1,0 +1,3490 @@
+{
+  "fixed_mappings": {
+    "1.0": {
+      "body": {
+        "mappings": {
+          "_meta": {
+            "generation_id": "12345678-1234-5678-1234-567812345678",
+            "mapping_hash": "51b3ff85ea499a423fff7208630f757270f283a6f041107b2036164d71e2d9c4",
+            "schema_version": "title-index-v1"
+          },
+          "dynamic": "strict",
+          "properties": {
+            "canonical_revision": {
+              "coerce": false,
+              "type": "long"
+            },
+            "incarnation": {
+              "type": "keyword"
+            },
+            "item_id": {
+              "type": "keyword"
+            },
+            "lifecycle": {
+              "type": "keyword"
+            },
+            "projection_hash": {
+              "type": "keyword"
+            },
+            "projection_revision": {
+              "coerce": false,
+              "type": "long"
+            },
+            "schema_version": {
+              "type": "keyword"
+            },
+            "searchable": {
+              "type": "boolean"
+            },
+            "tenant_id": {
+              "type": "keyword"
+            },
+            "title": {
+              "analyzer": "catalog_text_v1",
+              "type": "text"
+            }
+          }
+        },
+        "settings": {
+          "analysis": {
+            "analyzer": {
+              "catalog_text_v1": {
+                "char_filter": [
+                  "zwnj_space"
+                ],
+                "filter": [
+                  "lowercase",
+                  "decimal_digit",
+                  "arabic_normalization",
+                  "persian_normalization"
+                ],
+                "tokenizer": "standard",
+                "type": "custom"
+              }
+            },
+            "char_filter": {
+              "zwnj_space": {
+                "mappings": [
+                  "‌=> "
+                ],
+                "type": "mapping"
+              }
+            }
+          },
+          "number_of_replicas": 0,
+          "number_of_shards": 1
+        }
+      },
+      "body_hash": "sha256:a067942653365391babb7eb5d3250d18a893b0db22c8138598ba4c8d5e07c942",
+      "mapping_hash_meta": "51b3ff85ea499a423fff7208630f757270f283a6f041107b2036164d71e2d9c4"
+    },
+    "1.1": {
+      "body": {
+        "mappings": {
+          "_meta": {
+            "generation_id": "12345678-1234-5678-1234-567812345678",
+            "mapping_hash": "c0a67ab99f5199caf6e6f7b73ab1805a426df9d55ab5b45fa69d75e5abfc5fd0",
+            "schema_version": "title-index-v1"
+          },
+          "dynamic": "strict",
+          "properties": {
+            "canonical_revision": {
+              "coerce": false,
+              "type": "long"
+            },
+            "incarnation": {
+              "type": "keyword"
+            },
+            "item_id": {
+              "type": "keyword"
+            },
+            "lifecycle": {
+              "type": "keyword"
+            },
+            "projection_hash": {
+              "type": "keyword"
+            },
+            "projection_revision": {
+              "coerce": false,
+              "type": "long"
+            },
+            "schema_version": {
+              "type": "keyword"
+            },
+            "searchable": {
+              "type": "boolean"
+            },
+            "tenant_id": {
+              "type": "keyword"
+            },
+            "title": {
+              "analyzer": "catalog_text_v2",
+              "type": "text"
+            }
+          }
+        },
+        "settings": {
+          "analysis": {
+            "analyzer": {
+              "catalog_text_v2": {
+                "char_filter": [
+                  "zwnj_space"
+                ],
+                "filter": [
+                  "lowercase",
+                  "decimal_digit",
+                  "arabic_normalization",
+                  "persian_normalization"
+                ],
+                "tokenizer": "standard",
+                "type": "custom"
+              }
+            },
+            "char_filter": {
+              "zwnj_space": {
+                "mappings": [
+                  "\\u200c=>\\u0020"
+                ],
+                "type": "mapping"
+              }
+            }
+          },
+          "number_of_replicas": 0,
+          "number_of_shards": 1
+        }
+      },
+      "body_hash": "sha256:2f8960276a44068ebb3cbfaddffd7a37427857bf9e8c150255c6b4161d83571d",
+      "mapping_hash_meta": "c0a67ab99f5199caf6e6f7b73ab1805a426df9d55ab5b45fa69d75e5abfc5fd0"
+    }
+  },
+  "fixtures": {
+    "rich_with_attribute_text": {
+      "candidate": {
+        "fields": [
+          {
+            "name": "title",
+            "path": "title",
+            "searchable": true,
+            "type": "text",
+            "weight": 1.0
+          },
+          {
+            "facetable": true,
+            "filterable": true,
+            "name": "identifier",
+            "path": "item_id",
+            "searchable": true,
+            "sortable": true,
+            "type": "keyword",
+            "weight": 3.0
+          },
+          {
+            "name": "description",
+            "path": "description",
+            "searchable": true,
+            "type": "text",
+            "weight": 0.5
+          },
+          {
+            "attribute_key": "material",
+            "name": "attribute_text",
+            "path": "attributes.text",
+            "searchable": true,
+            "type": "text",
+            "weight": 0.75
+          }
+        ],
+        "pagination": {
+          "default_size": 20,
+          "maximum_size": 100,
+          "mode": "cursor"
+        },
+        "registry_id": "normalization-baseline",
+        "revision": 1,
+        "schema_version": "1.0",
+        "surface": "catalog"
+      },
+      "normalized": {
+        "deterministic_tie_break": "item_id:asc",
+        "fields": [
+          {
+            "attribute_key": "material",
+            "facet_bucket_limit": null,
+            "facetable": false,
+            "filter_operators": [],
+            "filterable": false,
+            "lexical_mode": "analyzed",
+            "name": "attribute_text",
+            "path": "attributes.text",
+            "searchable": true,
+            "sort_directions": [],
+            "sortable": false,
+            "type": "text",
+            "weight": 0.75
+          },
+          {
+            "facet_bucket_limit": null,
+            "facetable": false,
+            "filter_operators": [],
+            "filterable": false,
+            "lexical_mode": "analyzed",
+            "name": "description",
+            "path": "description",
+            "searchable": true,
+            "sort_directions": [],
+            "sortable": false,
+            "type": "text",
+            "weight": 0.5
+          },
+          {
+            "facet_bucket_limit": 10,
+            "facetable": true,
+            "filter_operators": [
+              "equals",
+              "in",
+              "exists"
+            ],
+            "filterable": true,
+            "lexical_mode": "exact",
+            "name": "identifier",
+            "path": "item_id",
+            "searchable": true,
+            "sort_directions": [
+              "asc",
+              "desc"
+            ],
+            "sortable": true,
+            "type": "keyword",
+            "weight": 3.0
+          },
+          {
+            "facet_bucket_limit": null,
+            "facetable": false,
+            "filter_operators": [],
+            "filterable": false,
+            "lexical_mode": "analyzed",
+            "name": "title",
+            "path": "title",
+            "searchable": true,
+            "sort_directions": [],
+            "sortable": false,
+            "type": "text",
+            "weight": 1.0
+          }
+        ],
+        "pagination": {
+          "default_size": 20,
+          "maximum_size": 100,
+          "mode": "cursor"
+        },
+        "registry_id": "normalization-baseline",
+        "revision": 1,
+        "schema_version": "1.0",
+        "surface": "catalog"
+      },
+      "versions": {
+        "1.0": {
+          "error": {
+            "code": "COMPILER_INPUT_UNSUPPORTED",
+            "details": {},
+            "field_errors": [],
+            "message": "Rich catalog profiles require compiler 1.1.",
+            "operation_id": null,
+            "receipt_id": null,
+            "retry_after_ms": null,
+            "retryable": false
+          }
+        },
+        "1.1": {
+          "artifact": {
+            "artifact_schema_version": "1.0",
+            "facet_contract": [
+              {
+                "bucket_limit": 10,
+                "name": "identifier",
+                "path": "item_id"
+              }
+            ],
+            "filter_contract": [
+              {
+                "name": "identifier",
+                "operators": [
+                  "equals",
+                  "in",
+                  "exists"
+                ],
+                "path": "item_id"
+              }
+            ],
+            "index_contract": {
+              "dynamic": "strict",
+              "properties": [
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "canonical_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "incarnation"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "item_id"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "lifecycle"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "projection_hash"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "projection_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "schema_version"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "boolean",
+                  "path": "searchable"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "tenant_id"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "text",
+                  "path": "title"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "brand_id"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "text",
+                  "path": "brand_name"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "business_score"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "catalog_offer_set_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "category_direct_ids"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "category_ids"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "created_at"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "text",
+                  "path": "description"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "group_id"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "group_key"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "identifiers"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "model_id"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "text",
+                  "path": "model_name"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "popularity"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "sales"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "source_id"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "source_priority"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "taxonomy_ids"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "views"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "nested",
+                  "path": "offers"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": false,
+                  "indexed": false,
+                  "indexed_type": "object",
+                  "path": "catalog_dependencies"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "nested",
+                  "path": "attributes"
+                }
+              ],
+              "schema_version": "catalog-index-v2",
+              "settings": {
+                "analyzers": [
+                  {
+                    "char_filters": [
+                      "zwnj_space_v2"
+                    ],
+                    "name": "catalog_text_v2",
+                    "token_filters": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard"
+                  }
+                ],
+                "number_of_replicas": 0,
+                "number_of_shards": 1
+              }
+            },
+            "pagination_contract": {
+              "default_size": 20,
+              "maximum_size": 100,
+              "mechanism": "pit_search_after",
+              "mode": "cursor"
+            },
+            "platform_fields": [
+              {
+                "indexed_type": "long",
+                "path": "canonical_revision",
+                "responsibility": "canonical_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "incarnation",
+                "responsibility": "incarnation_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "item_id",
+                "responsibility": "item_identity"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "lifecycle",
+                "responsibility": "lifecycle_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "projection_hash",
+                "responsibility": "projection_integrity"
+              },
+              {
+                "indexed_type": "long",
+                "path": "projection_revision",
+                "responsibility": "projection_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "schema_version",
+                "responsibility": "schema_marker"
+              },
+              {
+                "indexed_type": "boolean",
+                "path": "searchable",
+                "responsibility": "search_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "tenant_id",
+                "responsibility": "tenant_isolation"
+              }
+            ],
+            "registry_fields": [
+              {
+                "analyzer": "catalog_text_v2",
+                "attribute_key": "material",
+                "boost": 0.75,
+                "facet_bucket_limit": null,
+                "facetable": false,
+                "filter_operators": [],
+                "filterable": false,
+                "indexed_type": "text",
+                "lexical_mode": "analyzed",
+                "name": "attribute_text",
+                "path": "attributes.text",
+                "searchable": true,
+                "sort_directions": [],
+                "sortable": false
+              },
+              {
+                "analyzer": "catalog_text_v2",
+                "boost": 0.5,
+                "facet_bucket_limit": null,
+                "facetable": false,
+                "filter_operators": [],
+                "filterable": false,
+                "indexed_type": "text",
+                "lexical_mode": "analyzed",
+                "name": "description",
+                "path": "description",
+                "searchable": true,
+                "sort_directions": [],
+                "sortable": false
+              },
+              {
+                "analyzer": null,
+                "boost": 3.0,
+                "facet_bucket_limit": 10,
+                "facetable": true,
+                "filter_operators": [
+                  "equals",
+                  "in",
+                  "exists"
+                ],
+                "filterable": true,
+                "indexed_type": "keyword",
+                "lexical_mode": "exact",
+                "name": "identifier",
+                "path": "item_id",
+                "searchable": true,
+                "sort_directions": [
+                  "asc",
+                  "desc"
+                ],
+                "sortable": true
+              },
+              {
+                "analyzer": "catalog_text_v2",
+                "boost": 1.0,
+                "facet_bucket_limit": null,
+                "facetable": false,
+                "filter_operators": [],
+                "filterable": false,
+                "indexed_type": "text",
+                "lexical_mode": "analyzed",
+                "name": "title",
+                "path": "title",
+                "searchable": true,
+                "sort_directions": [],
+                "sortable": false
+              }
+            ],
+            "registry_schema_version": "1.0",
+            "search_contract": {
+              "fields": [
+                {
+                  "analyzer": "catalog_text_v2",
+                  "attribute_key": "material",
+                  "boost": 0.75,
+                  "name": "attribute_text",
+                  "path": "attributes.text",
+                  "query_mode": "match"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "boost": 0.5,
+                  "name": "description",
+                  "path": "description",
+                  "query_mode": "match"
+                },
+                {
+                  "analyzer": null,
+                  "boost": 3.0,
+                  "name": "identifier",
+                  "path": "item_id",
+                  "query_mode": "term"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "boost": 1.0,
+                  "name": "title",
+                  "path": "title",
+                  "query_mode": "match"
+                }
+              ],
+              "mandatory_filters": [
+                {
+                  "operator": "term",
+                  "path": "lifecycle",
+                  "value": "active"
+                },
+                {
+                  "operator": "term",
+                  "path": "searchable",
+                  "value": true
+                },
+                {
+                  "operator": "term",
+                  "path": "tenant_id",
+                  "value": "authenticated_tenant"
+                }
+              ]
+            },
+            "sort_contract": {
+              "deterministic_tie_break": "item_id:asc",
+              "fields": [
+                {
+                  "directions": [
+                    "asc",
+                    "desc"
+                  ],
+                  "name": "identifier",
+                  "path": "item_id"
+                }
+              ],
+              "primary": "_score:desc"
+            },
+            "surface": "catalog"
+          },
+          "artifact_digest": "sha256:33938c10c014079b1bf57f9b1c5b74a0b3a612f11aee2d10d327c1e662488466",
+          "constructed_body": {
+            "mappings": {
+              "_meta": {
+                "compiled_semantic_digest": "sha256:33938c10c014079b1bf57f9b1c5b74a0b3a612f11aee2d10d327c1e662488466",
+                "compiler_version": "1.1",
+                "generation_id": "12345678-1234-5678-1234-567812345678",
+                "index_contract_digest": "sha256:307a4759340af57aafed1bc0d87e2816e0d73e044a9d14b0b091dca68dd99b6e",
+                "ownership_schema_version": "compiled-index-ownership/1.0",
+                "tenant_id": "normalization-baseline-tenant"
+              },
+              "dynamic": "strict",
+              "properties": {
+                "attributes": {
+                  "dynamic": "strict",
+                  "properties": {
+                    "boolean_value": {
+                      "type": "boolean"
+                    },
+                    "key": {
+                      "type": "keyword"
+                    },
+                    "kind": {
+                      "type": "keyword"
+                    },
+                    "labels": {
+                      "analyzer": "catalog_text_v2",
+                      "type": "text"
+                    },
+                    "numeric_scale": {
+                      "coerce": false,
+                      "type": "long"
+                    },
+                    "numeric_scaled": {
+                      "coerce": false,
+                      "type": "long"
+                    },
+                    "text": {
+                      "analyzer": "catalog_text_v2",
+                      "type": "text"
+                    },
+                    "unit": {
+                      "type": "keyword"
+                    },
+                    "value_ids": {
+                      "type": "keyword"
+                    }
+                  },
+                  "type": "nested"
+                },
+                "brand_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "brand_name": {
+                  "analyzer": "catalog_text_v2",
+                  "index": true,
+                  "type": "text"
+                },
+                "business_score": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "canonical_revision": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "catalog_dependencies": {
+                  "enabled": false,
+                  "type": "object"
+                },
+                "catalog_offer_set_revision": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "category_direct_ids": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "category_ids": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "created_at": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "description": {
+                  "analyzer": "catalog_text_v2",
+                  "index": true,
+                  "type": "text"
+                },
+                "group_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "group_key": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "identifiers": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "incarnation": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "item_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "lifecycle": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "model_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "model_name": {
+                  "analyzer": "catalog_text_v2",
+                  "index": true,
+                  "type": "text"
+                },
+                "offers": {
+                  "dynamic": "strict",
+                  "properties": {
+                    "amount_scale": {
+                      "coerce": false,
+                      "type": "long"
+                    },
+                    "commercial_valid_from": {
+                      "type": "date"
+                    },
+                    "commercial_verified_until": {
+                      "type": "date"
+                    },
+                    "condition": {
+                      "type": "keyword"
+                    },
+                    "currency": {
+                      "type": "keyword"
+                    },
+                    "delivery_days": {
+                      "coerce": false,
+                      "type": "long"
+                    },
+                    "delivery_methods": {
+                      "type": "keyword"
+                    },
+                    "delivery_minutes": {
+                      "coerce": false,
+                      "type": "long"
+                    },
+                    "discount_amount": {
+                      "coerce": false,
+                      "type": "long"
+                    },
+                    "discount_bps": {
+                      "coerce": false,
+                      "type": "long"
+                    },
+                    "eligible": {
+                      "type": "boolean"
+                    },
+                    "incarnation": {
+                      "type": "keyword"
+                    },
+                    "inventory_id": {
+                      "type": "keyword"
+                    },
+                    "market": {
+                      "type": "keyword"
+                    },
+                    "offer_id": {
+                      "type": "keyword"
+                    },
+                    "payment_methods": {
+                      "type": "keyword"
+                    },
+                    "price_amount": {
+                      "coerce": false,
+                      "type": "long"
+                    },
+                    "quantity": {
+                      "type": "keyword"
+                    },
+                    "quantity_unit": {
+                      "type": "keyword"
+                    },
+                    "seller_id": {
+                      "type": "keyword"
+                    },
+                    "service_area_ids": {
+                      "type": "keyword"
+                    },
+                    "stock_state": {
+                      "type": "keyword"
+                    },
+                    "stock_verified_until": {
+                      "type": "date"
+                    },
+                    "valid_until": {
+                      "type": "date"
+                    }
+                  },
+                  "type": "nested"
+                },
+                "popularity": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "projection_hash": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_revision": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "sales": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "schema_version": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "searchable": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "boolean"
+                },
+                "source_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "source_priority": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "taxonomy_ids": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "tenant_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "title": {
+                  "analyzer": "catalog_text_v2",
+                  "index": true,
+                  "type": "text"
+                },
+                "views": {
+                  "coerce": false,
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                }
+              }
+            },
+            "settings": {
+              "analysis": {
+                "analyzer": {
+                  "catalog_text_v2": {
+                    "char_filter": [
+                      "zwnj_space_v2"
+                    ],
+                    "filter": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard",
+                    "type": "custom"
+                  }
+                },
+                "char_filter": {
+                  "zwnj_space_v2": {
+                    "mappings": [
+                      "\\u200c=>\\u0020"
+                    ],
+                    "type": "mapping"
+                  }
+                }
+              },
+              "number_of_replicas": 0,
+              "number_of_shards": 1
+            }
+          },
+          "constructed_mapping_hash": "sha256:936a15ad8c38c14a9eec7f7b44cf09d1e01d2ba08bf41abc348ee140eabb76f3",
+          "index_contract_digest": "sha256:307a4759340af57aafed1bc0d87e2816e0d73e044a9d14b0b091dca68dd99b6e",
+          "ownership": {
+            "compiled_semantic_digest": "sha256:33938c10c014079b1bf57f9b1c5b74a0b3a612f11aee2d10d327c1e662488466",
+            "compiler_version": "1.1",
+            "generation_id": "12345678-1234-5678-1234-567812345678",
+            "index_contract_digest": "sha256:307a4759340af57aafed1bc0d87e2816e0d73e044a9d14b0b091dca68dd99b6e",
+            "tenant_id": "normalization-baseline-tenant"
+          },
+          "queries": [
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "nested": {
+                          "path": "attributes",
+                          "query": {
+                            "bool": {
+                              "filter": [
+                                {
+                                  "term": {
+                                    "attributes.key": "material"
+                                  }
+                                },
+                                {
+                                  "term": {
+                                    "attributes.kind": "text"
+                                  }
+                                }
+                              ],
+                              "must": [
+                                {
+                                  "match": {
+                                    "attributes.text": {
+                                      "boost": 0.75,
+                                      "query": "كابل‌۱۲٣"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "score_mode": "max"
+                        }
+                      },
+                      {
+                        "match": {
+                          "description": {
+                            "boost": 0.5,
+                            "query": "كابل‌۱۲٣"
+                          }
+                        }
+                      },
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "كابل‌۱۲٣"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "كابل‌۱۲٣"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "830076e1ced6993c5edc8f8ae2dc823d89b93abc2be2aaf84e6e75b9940c29aa",
+              "q": "  كابل‌۱۲٣  ",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "nested": {
+                          "path": "attributes",
+                          "query": {
+                            "bool": {
+                              "filter": [
+                                {
+                                  "term": {
+                                    "attributes.key": "material"
+                                  }
+                                },
+                                {
+                                  "term": {
+                                    "attributes.kind": "text"
+                                  }
+                                }
+                              ],
+                              "must": [
+                                {
+                                  "match": {
+                                    "attributes.text": {
+                                      "boost": 0.75,
+                                      "query": "‌"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "score_mode": "max"
+                        }
+                      },
+                      {
+                        "match": {
+                          "description": {
+                            "boost": 0.5,
+                            "query": "‌"
+                          }
+                        }
+                      },
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "‌"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "‌"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "f42c5590b911f1b76a6933b01432f06ad57fbe0c8a7f09d2c654069c43bf27a4",
+              "q": "‌",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "nested": {
+                          "path": "attributes",
+                          "query": {
+                            "bool": {
+                              "filter": [
+                                {
+                                  "term": {
+                                    "attributes.key": "material"
+                                  }
+                                },
+                                {
+                                  "term": {
+                                    "attributes.kind": "text"
+                                  }
+                                }
+                              ],
+                              "must": [
+                                {
+                                  "match": {
+                                    "attributes.text": {
+                                      "boost": 0.75,
+                                      "query": "Café"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "score_mode": "max"
+                        }
+                      },
+                      {
+                        "match": {
+                          "description": {
+                            "boost": 0.5,
+                            "query": "Café"
+                          }
+                        }
+                      },
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "Café"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "Café"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "e9a9a71ecb1f7d28197c5ac62525c36e89d9db575dae96483bf04d2b5b521c24",
+              "q": "  Café  ",
+              "size": 20
+            }
+          ]
+        }
+      }
+    },
+    "title_and_exact_id": {
+      "candidate": {
+        "fields": [
+          {
+            "name": "title",
+            "path": "title",
+            "searchable": true,
+            "type": "text",
+            "weight": 1.0
+          },
+          {
+            "facetable": true,
+            "filterable": true,
+            "name": "identifier",
+            "path": "item_id",
+            "searchable": true,
+            "sortable": true,
+            "type": "keyword",
+            "weight": 3.0
+          }
+        ],
+        "pagination": {
+          "default_size": 20,
+          "maximum_size": 100,
+          "mode": "cursor"
+        },
+        "registry_id": "normalization-baseline",
+        "revision": 1,
+        "schema_version": "1.0",
+        "surface": "catalog"
+      },
+      "normalized": {
+        "deterministic_tie_break": "item_id:asc",
+        "fields": [
+          {
+            "facet_bucket_limit": 10,
+            "facetable": true,
+            "filter_operators": [
+              "equals",
+              "in",
+              "exists"
+            ],
+            "filterable": true,
+            "lexical_mode": "exact",
+            "name": "identifier",
+            "path": "item_id",
+            "searchable": true,
+            "sort_directions": [
+              "asc",
+              "desc"
+            ],
+            "sortable": true,
+            "type": "keyword",
+            "weight": 3.0
+          },
+          {
+            "facet_bucket_limit": null,
+            "facetable": false,
+            "filter_operators": [],
+            "filterable": false,
+            "lexical_mode": "analyzed",
+            "name": "title",
+            "path": "title",
+            "searchable": true,
+            "sort_directions": [],
+            "sortable": false,
+            "type": "text",
+            "weight": 1.0
+          }
+        ],
+        "pagination": {
+          "default_size": 20,
+          "maximum_size": 100,
+          "mode": "cursor"
+        },
+        "registry_id": "normalization-baseline",
+        "revision": 1,
+        "schema_version": "1.0",
+        "surface": "catalog"
+      },
+      "versions": {
+        "1.0": {
+          "artifact": {
+            "artifact_schema_version": "1.0",
+            "facet_contract": [
+              {
+                "bucket_limit": 10,
+                "name": "identifier",
+                "path": "item_id"
+              }
+            ],
+            "filter_contract": [
+              {
+                "name": "identifier",
+                "operators": [
+                  "equals",
+                  "in",
+                  "exists"
+                ],
+                "path": "item_id"
+              }
+            ],
+            "index_contract": {
+              "dynamic": "strict",
+              "properties": [
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "canonical_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "incarnation"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "item_id"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "lifecycle"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "projection_hash"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "projection_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "schema_version"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "boolean",
+                  "path": "searchable"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "tenant_id"
+                },
+                {
+                  "analyzer": "catalog_text_v1",
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "text",
+                  "path": "title"
+                }
+              ],
+              "schema_version": "title-index-v1",
+              "settings": {
+                "analyzers": [
+                  {
+                    "char_filters": [
+                      "zwnj_space"
+                    ],
+                    "name": "catalog_text_v1",
+                    "token_filters": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard"
+                  }
+                ],
+                "number_of_replicas": 0,
+                "number_of_shards": 1
+              }
+            },
+            "pagination_contract": {
+              "default_size": 20,
+              "maximum_size": 100,
+              "mechanism": "pit_search_after",
+              "mode": "cursor"
+            },
+            "platform_fields": [
+              {
+                "indexed_type": "long",
+                "path": "canonical_revision",
+                "responsibility": "canonical_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "incarnation",
+                "responsibility": "incarnation_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "item_id",
+                "responsibility": "item_identity"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "lifecycle",
+                "responsibility": "lifecycle_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "projection_hash",
+                "responsibility": "projection_integrity"
+              },
+              {
+                "indexed_type": "long",
+                "path": "projection_revision",
+                "responsibility": "projection_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "schema_version",
+                "responsibility": "schema_marker"
+              },
+              {
+                "indexed_type": "boolean",
+                "path": "searchable",
+                "responsibility": "search_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "tenant_id",
+                "responsibility": "tenant_isolation"
+              }
+            ],
+            "registry_fields": [
+              {
+                "analyzer": null,
+                "boost": 3.0,
+                "facet_bucket_limit": 10,
+                "facetable": true,
+                "filter_operators": [
+                  "equals",
+                  "in",
+                  "exists"
+                ],
+                "filterable": true,
+                "indexed_type": "keyword",
+                "lexical_mode": "exact",
+                "name": "identifier",
+                "path": "item_id",
+                "searchable": true,
+                "sort_directions": [
+                  "asc",
+                  "desc"
+                ],
+                "sortable": true
+              },
+              {
+                "analyzer": "catalog_text_v1",
+                "boost": 1.0,
+                "facet_bucket_limit": null,
+                "facetable": false,
+                "filter_operators": [],
+                "filterable": false,
+                "indexed_type": "text",
+                "lexical_mode": "analyzed",
+                "name": "title",
+                "path": "title",
+                "searchable": true,
+                "sort_directions": [],
+                "sortable": false
+              }
+            ],
+            "registry_schema_version": "1.0",
+            "search_contract": {
+              "fields": [
+                {
+                  "analyzer": null,
+                  "boost": 3.0,
+                  "name": "identifier",
+                  "path": "item_id",
+                  "query_mode": "term"
+                },
+                {
+                  "analyzer": "catalog_text_v1",
+                  "boost": 1.0,
+                  "name": "title",
+                  "path": "title",
+                  "query_mode": "match"
+                }
+              ],
+              "mandatory_filters": [
+                {
+                  "operator": "term",
+                  "path": "lifecycle",
+                  "value": "active"
+                },
+                {
+                  "operator": "term",
+                  "path": "searchable",
+                  "value": true
+                },
+                {
+                  "operator": "term",
+                  "path": "tenant_id",
+                  "value": "authenticated_tenant"
+                }
+              ]
+            },
+            "sort_contract": {
+              "deterministic_tie_break": "item_id:asc",
+              "fields": [
+                {
+                  "directions": [
+                    "asc",
+                    "desc"
+                  ],
+                  "name": "identifier",
+                  "path": "item_id"
+                }
+              ],
+              "primary": "_score:desc"
+            },
+            "surface": "catalog"
+          },
+          "artifact_digest": "sha256:d5b40b59fb89a31d15f4c0e00a2108b55041b447a4034f267243e07687792f2a",
+          "constructed_body": {
+            "mappings": {
+              "_meta": {
+                "compiled_semantic_digest": "sha256:d5b40b59fb89a31d15f4c0e00a2108b55041b447a4034f267243e07687792f2a",
+                "compiler_version": "1.0",
+                "generation_id": "12345678-1234-5678-1234-567812345678",
+                "index_contract_digest": "sha256:6531e02c6fb1ca742182fe35619a8fc0eb5bd766ba535f1b203626deac9ec660",
+                "ownership_schema_version": "compiled-index-ownership/1.0",
+                "tenant_id": "normalization-baseline-tenant"
+              },
+              "dynamic": "strict",
+              "properties": {
+                "canonical_revision": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "incarnation": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "item_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "lifecycle": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_hash": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_revision": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "schema_version": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "searchable": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "boolean"
+                },
+                "tenant_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "title": {
+                  "analyzer": "catalog_text_v1",
+                  "index": true,
+                  "type": "text"
+                }
+              }
+            },
+            "settings": {
+              "analysis": {
+                "analyzer": {
+                  "catalog_text_v1": {
+                    "char_filter": [
+                      "zwnj_space"
+                    ],
+                    "filter": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard",
+                    "type": "custom"
+                  }
+                },
+                "char_filter": {
+                  "zwnj_space": {
+                    "mappings": [
+                      "‌=> "
+                    ],
+                    "type": "mapping"
+                  }
+                }
+              },
+              "number_of_replicas": 0,
+              "number_of_shards": 1
+            }
+          },
+          "constructed_mapping_hash": "sha256:9d939f9bcb2b80408923b687869bc686bbcd77acf1f219c0b8ed7c9c7d6c117e",
+          "index_contract_digest": "sha256:6531e02c6fb1ca742182fe35619a8fc0eb5bd766ba535f1b203626deac9ec660",
+          "ownership": {
+            "compiled_semantic_digest": "sha256:d5b40b59fb89a31d15f4c0e00a2108b55041b447a4034f267243e07687792f2a",
+            "compiler_version": "1.0",
+            "generation_id": "12345678-1234-5678-1234-567812345678",
+            "index_contract_digest": "sha256:6531e02c6fb1ca742182fe35619a8fc0eb5bd766ba535f1b203626deac9ec660",
+            "tenant_id": "normalization-baseline-tenant"
+          },
+          "queries": [
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "كابل‌۱۲٣"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "كابل‌۱۲٣"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "bcc40be5d9294bd9048744fb9d99db6d328424e224b20dc241baaa2cc8ee1dfd",
+              "q": "  كابل‌۱۲٣  ",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "‌"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "‌"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "b400eb7fb7b0030be460137e94e22672851f8dcef4cca99cc3bab0e986af974d",
+              "q": "‌",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "Café"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "Café"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "8012babd3b7de126384cb3fe43988ee8176b52a840184223649ab1992e378982",
+              "q": "  Café  ",
+              "size": 20
+            }
+          ]
+        },
+        "1.1": {
+          "artifact": {
+            "artifact_schema_version": "1.0",
+            "facet_contract": [
+              {
+                "bucket_limit": 10,
+                "name": "identifier",
+                "path": "item_id"
+              }
+            ],
+            "filter_contract": [
+              {
+                "name": "identifier",
+                "operators": [
+                  "equals",
+                  "in",
+                  "exists"
+                ],
+                "path": "item_id"
+              }
+            ],
+            "index_contract": {
+              "dynamic": "strict",
+              "properties": [
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "canonical_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "incarnation"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "item_id"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "lifecycle"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "projection_hash"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "projection_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "schema_version"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "boolean",
+                  "path": "searchable"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "tenant_id"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "text",
+                  "path": "title"
+                }
+              ],
+              "schema_version": "title-index-v1",
+              "settings": {
+                "analyzers": [
+                  {
+                    "char_filters": [
+                      "zwnj_space_v2"
+                    ],
+                    "name": "catalog_text_v2",
+                    "token_filters": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard"
+                  }
+                ],
+                "number_of_replicas": 0,
+                "number_of_shards": 1
+              }
+            },
+            "pagination_contract": {
+              "default_size": 20,
+              "maximum_size": 100,
+              "mechanism": "pit_search_after",
+              "mode": "cursor"
+            },
+            "platform_fields": [
+              {
+                "indexed_type": "long",
+                "path": "canonical_revision",
+                "responsibility": "canonical_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "incarnation",
+                "responsibility": "incarnation_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "item_id",
+                "responsibility": "item_identity"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "lifecycle",
+                "responsibility": "lifecycle_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "projection_hash",
+                "responsibility": "projection_integrity"
+              },
+              {
+                "indexed_type": "long",
+                "path": "projection_revision",
+                "responsibility": "projection_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "schema_version",
+                "responsibility": "schema_marker"
+              },
+              {
+                "indexed_type": "boolean",
+                "path": "searchable",
+                "responsibility": "search_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "tenant_id",
+                "responsibility": "tenant_isolation"
+              }
+            ],
+            "registry_fields": [
+              {
+                "analyzer": null,
+                "boost": 3.0,
+                "facet_bucket_limit": 10,
+                "facetable": true,
+                "filter_operators": [
+                  "equals",
+                  "in",
+                  "exists"
+                ],
+                "filterable": true,
+                "indexed_type": "keyword",
+                "lexical_mode": "exact",
+                "name": "identifier",
+                "path": "item_id",
+                "searchable": true,
+                "sort_directions": [
+                  "asc",
+                  "desc"
+                ],
+                "sortable": true
+              },
+              {
+                "analyzer": "catalog_text_v2",
+                "boost": 1.0,
+                "facet_bucket_limit": null,
+                "facetable": false,
+                "filter_operators": [],
+                "filterable": false,
+                "indexed_type": "text",
+                "lexical_mode": "analyzed",
+                "name": "title",
+                "path": "title",
+                "searchable": true,
+                "sort_directions": [],
+                "sortable": false
+              }
+            ],
+            "registry_schema_version": "1.0",
+            "search_contract": {
+              "fields": [
+                {
+                  "analyzer": null,
+                  "boost": 3.0,
+                  "name": "identifier",
+                  "path": "item_id",
+                  "query_mode": "term"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "boost": 1.0,
+                  "name": "title",
+                  "path": "title",
+                  "query_mode": "match"
+                }
+              ],
+              "mandatory_filters": [
+                {
+                  "operator": "term",
+                  "path": "lifecycle",
+                  "value": "active"
+                },
+                {
+                  "operator": "term",
+                  "path": "searchable",
+                  "value": true
+                },
+                {
+                  "operator": "term",
+                  "path": "tenant_id",
+                  "value": "authenticated_tenant"
+                }
+              ]
+            },
+            "sort_contract": {
+              "deterministic_tie_break": "item_id:asc",
+              "fields": [
+                {
+                  "directions": [
+                    "asc",
+                    "desc"
+                  ],
+                  "name": "identifier",
+                  "path": "item_id"
+                }
+              ],
+              "primary": "_score:desc"
+            },
+            "surface": "catalog"
+          },
+          "artifact_digest": "sha256:8783a504042e8701e25b0fc186183392a425b8d200f6e22968f6a563ef670481",
+          "constructed_body": {
+            "mappings": {
+              "_meta": {
+                "compiled_semantic_digest": "sha256:8783a504042e8701e25b0fc186183392a425b8d200f6e22968f6a563ef670481",
+                "compiler_version": "1.1",
+                "generation_id": "12345678-1234-5678-1234-567812345678",
+                "index_contract_digest": "sha256:4ca53534078617422e439b12ffe72cdabf76592b7edb5df29d5f98e15a7c5cb1",
+                "ownership_schema_version": "compiled-index-ownership/1.0",
+                "tenant_id": "normalization-baseline-tenant"
+              },
+              "dynamic": "strict",
+              "properties": {
+                "canonical_revision": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "incarnation": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "item_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "lifecycle": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_hash": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_revision": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "schema_version": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "searchable": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "boolean"
+                },
+                "tenant_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "title": {
+                  "analyzer": "catalog_text_v2",
+                  "index": true,
+                  "type": "text"
+                }
+              }
+            },
+            "settings": {
+              "analysis": {
+                "analyzer": {
+                  "catalog_text_v2": {
+                    "char_filter": [
+                      "zwnj_space_v2"
+                    ],
+                    "filter": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard",
+                    "type": "custom"
+                  }
+                },
+                "char_filter": {
+                  "zwnj_space_v2": {
+                    "mappings": [
+                      "\\u200c=>\\u0020"
+                    ],
+                    "type": "mapping"
+                  }
+                }
+              },
+              "number_of_replicas": 0,
+              "number_of_shards": 1
+            }
+          },
+          "constructed_mapping_hash": "sha256:5f968782933245d7c1c4b6546d68e09d5cfa0a2e1379cacd75852cfe78a82deb",
+          "index_contract_digest": "sha256:4ca53534078617422e439b12ffe72cdabf76592b7edb5df29d5f98e15a7c5cb1",
+          "ownership": {
+            "compiled_semantic_digest": "sha256:8783a504042e8701e25b0fc186183392a425b8d200f6e22968f6a563ef670481",
+            "compiler_version": "1.1",
+            "generation_id": "12345678-1234-5678-1234-567812345678",
+            "index_contract_digest": "sha256:4ca53534078617422e439b12ffe72cdabf76592b7edb5df29d5f98e15a7c5cb1",
+            "tenant_id": "normalization-baseline-tenant"
+          },
+          "queries": [
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "كابل‌۱۲٣"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "كابل‌۱۲٣"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "bcc40be5d9294bd9048744fb9d99db6d328424e224b20dc241baaa2cc8ee1dfd",
+              "q": "  كابل‌۱۲٣  ",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "‌"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "‌"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "b400eb7fb7b0030be460137e94e22672851f8dcef4cca99cc3bab0e986af974d",
+              "q": "‌",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "term": {
+                          "item_id": {
+                            "boost": 3.0,
+                            "value": "Café"
+                          }
+                        }
+                      },
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "Café"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "8012babd3b7de126384cb3fe43988ee8176b52a840184223649ab1992e378982",
+              "q": "  Café  ",
+              "size": 20
+            }
+          ]
+        }
+      }
+    },
+    "title_only": {
+      "candidate": {
+        "fields": [
+          {
+            "name": "title",
+            "path": "title",
+            "searchable": true,
+            "type": "text",
+            "weight": 1.0
+          }
+        ],
+        "pagination": {
+          "default_size": 20,
+          "maximum_size": 100,
+          "mode": "cursor"
+        },
+        "registry_id": "normalization-baseline",
+        "revision": 1,
+        "schema_version": "1.0",
+        "surface": "catalog"
+      },
+      "normalized": {
+        "deterministic_tie_break": "item_id:asc",
+        "fields": [
+          {
+            "facet_bucket_limit": null,
+            "facetable": false,
+            "filter_operators": [],
+            "filterable": false,
+            "lexical_mode": "analyzed",
+            "name": "title",
+            "path": "title",
+            "searchable": true,
+            "sort_directions": [],
+            "sortable": false,
+            "type": "text",
+            "weight": 1.0
+          }
+        ],
+        "pagination": {
+          "default_size": 20,
+          "maximum_size": 100,
+          "mode": "cursor"
+        },
+        "registry_id": "normalization-baseline",
+        "revision": 1,
+        "schema_version": "1.0",
+        "surface": "catalog"
+      },
+      "versions": {
+        "1.0": {
+          "artifact": {
+            "artifact_schema_version": "1.0",
+            "facet_contract": [],
+            "filter_contract": [],
+            "index_contract": {
+              "dynamic": "strict",
+              "properties": [
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "canonical_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "incarnation"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "item_id"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "lifecycle"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "projection_hash"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "projection_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "schema_version"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "boolean",
+                  "path": "searchable"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "tenant_id"
+                },
+                {
+                  "analyzer": "catalog_text_v1",
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "text",
+                  "path": "title"
+                }
+              ],
+              "schema_version": "title-index-v1",
+              "settings": {
+                "analyzers": [
+                  {
+                    "char_filters": [
+                      "zwnj_space"
+                    ],
+                    "name": "catalog_text_v1",
+                    "token_filters": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard"
+                  }
+                ],
+                "number_of_replicas": 0,
+                "number_of_shards": 1
+              }
+            },
+            "pagination_contract": {
+              "default_size": 20,
+              "maximum_size": 100,
+              "mechanism": "pit_search_after",
+              "mode": "cursor"
+            },
+            "platform_fields": [
+              {
+                "indexed_type": "long",
+                "path": "canonical_revision",
+                "responsibility": "canonical_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "incarnation",
+                "responsibility": "incarnation_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "item_id",
+                "responsibility": "item_identity"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "lifecycle",
+                "responsibility": "lifecycle_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "projection_hash",
+                "responsibility": "projection_integrity"
+              },
+              {
+                "indexed_type": "long",
+                "path": "projection_revision",
+                "responsibility": "projection_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "schema_version",
+                "responsibility": "schema_marker"
+              },
+              {
+                "indexed_type": "boolean",
+                "path": "searchable",
+                "responsibility": "search_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "tenant_id",
+                "responsibility": "tenant_isolation"
+              }
+            ],
+            "registry_fields": [
+              {
+                "analyzer": "catalog_text_v1",
+                "boost": 1.0,
+                "facet_bucket_limit": null,
+                "facetable": false,
+                "filter_operators": [],
+                "filterable": false,
+                "indexed_type": "text",
+                "lexical_mode": "analyzed",
+                "name": "title",
+                "path": "title",
+                "searchable": true,
+                "sort_directions": [],
+                "sortable": false
+              }
+            ],
+            "registry_schema_version": "1.0",
+            "search_contract": {
+              "fields": [
+                {
+                  "analyzer": "catalog_text_v1",
+                  "boost": 1.0,
+                  "name": "title",
+                  "path": "title",
+                  "query_mode": "match"
+                }
+              ],
+              "mandatory_filters": [
+                {
+                  "operator": "term",
+                  "path": "lifecycle",
+                  "value": "active"
+                },
+                {
+                  "operator": "term",
+                  "path": "searchable",
+                  "value": true
+                },
+                {
+                  "operator": "term",
+                  "path": "tenant_id",
+                  "value": "authenticated_tenant"
+                }
+              ]
+            },
+            "sort_contract": {
+              "deterministic_tie_break": "item_id:asc",
+              "fields": [],
+              "primary": "_score:desc"
+            },
+            "surface": "catalog"
+          },
+          "artifact_digest": "sha256:5c6405cfdc7a9c5c2e733d4fe51b5b86a4aceb7a72dee1a54c63da1cbdbbea69",
+          "constructed_body": {
+            "mappings": {
+              "_meta": {
+                "compiled_semantic_digest": "sha256:5c6405cfdc7a9c5c2e733d4fe51b5b86a4aceb7a72dee1a54c63da1cbdbbea69",
+                "compiler_version": "1.0",
+                "generation_id": "12345678-1234-5678-1234-567812345678",
+                "index_contract_digest": "sha256:6531e02c6fb1ca742182fe35619a8fc0eb5bd766ba535f1b203626deac9ec660",
+                "ownership_schema_version": "compiled-index-ownership/1.0",
+                "tenant_id": "normalization-baseline-tenant"
+              },
+              "dynamic": "strict",
+              "properties": {
+                "canonical_revision": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "incarnation": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "item_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "lifecycle": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_hash": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_revision": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "schema_version": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "searchable": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "boolean"
+                },
+                "tenant_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "title": {
+                  "analyzer": "catalog_text_v1",
+                  "index": true,
+                  "type": "text"
+                }
+              }
+            },
+            "settings": {
+              "analysis": {
+                "analyzer": {
+                  "catalog_text_v1": {
+                    "char_filter": [
+                      "zwnj_space"
+                    ],
+                    "filter": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard",
+                    "type": "custom"
+                  }
+                },
+                "char_filter": {
+                  "zwnj_space": {
+                    "mappings": [
+                      "‌=> "
+                    ],
+                    "type": "mapping"
+                  }
+                }
+              },
+              "number_of_replicas": 0,
+              "number_of_shards": 1
+            }
+          },
+          "constructed_mapping_hash": "sha256:715d80a147d064b12571e64d64f3949d0148d82521a0eec03ca9a223ee58c306",
+          "index_contract_digest": "sha256:6531e02c6fb1ca742182fe35619a8fc0eb5bd766ba535f1b203626deac9ec660",
+          "ownership": {
+            "compiled_semantic_digest": "sha256:5c6405cfdc7a9c5c2e733d4fe51b5b86a4aceb7a72dee1a54c63da1cbdbbea69",
+            "compiler_version": "1.0",
+            "generation_id": "12345678-1234-5678-1234-567812345678",
+            "index_contract_digest": "sha256:6531e02c6fb1ca742182fe35619a8fc0eb5bd766ba535f1b203626deac9ec660",
+            "tenant_id": "normalization-baseline-tenant"
+          },
+          "queries": [
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "كابل‌۱۲٣"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "b138ceefab9092165f456e5d2e5ff1ad9479bb92ab992650714169cb09d8d835",
+              "q": "  كابل‌۱۲٣  ",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "‌"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "92b2fb6d412a79b9db3c5733e8081c84a612c1d9d8ed0d5a7e8033538fef1248",
+              "q": "‌",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "Café"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "833a9b3cdb1683d4638109e209e66d441e81b408e03fb913b36ddb40e0ccb9ab",
+              "q": "  Café  ",
+              "size": 20
+            }
+          ]
+        },
+        "1.1": {
+          "artifact": {
+            "artifact_schema_version": "1.0",
+            "facet_contract": [],
+            "filter_contract": [],
+            "index_contract": {
+              "dynamic": "strict",
+              "properties": [
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "canonical_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "incarnation"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "item_id"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "lifecycle"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "projection_hash"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "long",
+                  "path": "projection_revision"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "schema_version"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "boolean",
+                  "path": "searchable"
+                },
+                {
+                  "analyzer": null,
+                  "doc_values": true,
+                  "indexed": true,
+                  "indexed_type": "keyword",
+                  "path": "tenant_id"
+                },
+                {
+                  "analyzer": "catalog_text_v2",
+                  "doc_values": false,
+                  "indexed": true,
+                  "indexed_type": "text",
+                  "path": "title"
+                }
+              ],
+              "schema_version": "title-index-v1",
+              "settings": {
+                "analyzers": [
+                  {
+                    "char_filters": [
+                      "zwnj_space_v2"
+                    ],
+                    "name": "catalog_text_v2",
+                    "token_filters": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard"
+                  }
+                ],
+                "number_of_replicas": 0,
+                "number_of_shards": 1
+              }
+            },
+            "pagination_contract": {
+              "default_size": 20,
+              "maximum_size": 100,
+              "mechanism": "pit_search_after",
+              "mode": "cursor"
+            },
+            "platform_fields": [
+              {
+                "indexed_type": "long",
+                "path": "canonical_revision",
+                "responsibility": "canonical_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "incarnation",
+                "responsibility": "incarnation_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "item_id",
+                "responsibility": "item_identity"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "lifecycle",
+                "responsibility": "lifecycle_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "projection_hash",
+                "responsibility": "projection_integrity"
+              },
+              {
+                "indexed_type": "long",
+                "path": "projection_revision",
+                "responsibility": "projection_revision_fence"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "schema_version",
+                "responsibility": "schema_marker"
+              },
+              {
+                "indexed_type": "boolean",
+                "path": "searchable",
+                "responsibility": "search_eligibility"
+              },
+              {
+                "indexed_type": "keyword",
+                "path": "tenant_id",
+                "responsibility": "tenant_isolation"
+              }
+            ],
+            "registry_fields": [
+              {
+                "analyzer": "catalog_text_v2",
+                "boost": 1.0,
+                "facet_bucket_limit": null,
+                "facetable": false,
+                "filter_operators": [],
+                "filterable": false,
+                "indexed_type": "text",
+                "lexical_mode": "analyzed",
+                "name": "title",
+                "path": "title",
+                "searchable": true,
+                "sort_directions": [],
+                "sortable": false
+              }
+            ],
+            "registry_schema_version": "1.0",
+            "search_contract": {
+              "fields": [
+                {
+                  "analyzer": "catalog_text_v2",
+                  "boost": 1.0,
+                  "name": "title",
+                  "path": "title",
+                  "query_mode": "match"
+                }
+              ],
+              "mandatory_filters": [
+                {
+                  "operator": "term",
+                  "path": "lifecycle",
+                  "value": "active"
+                },
+                {
+                  "operator": "term",
+                  "path": "searchable",
+                  "value": true
+                },
+                {
+                  "operator": "term",
+                  "path": "tenant_id",
+                  "value": "authenticated_tenant"
+                }
+              ]
+            },
+            "sort_contract": {
+              "deterministic_tie_break": "item_id:asc",
+              "fields": [],
+              "primary": "_score:desc"
+            },
+            "surface": "catalog"
+          },
+          "artifact_digest": "sha256:b0f3dfb1299bdb645326aadfc583fefdfef53534163c73447b15bc93dfb8a374",
+          "constructed_body": {
+            "mappings": {
+              "_meta": {
+                "compiled_semantic_digest": "sha256:b0f3dfb1299bdb645326aadfc583fefdfef53534163c73447b15bc93dfb8a374",
+                "compiler_version": "1.1",
+                "generation_id": "12345678-1234-5678-1234-567812345678",
+                "index_contract_digest": "sha256:4ca53534078617422e439b12ffe72cdabf76592b7edb5df29d5f98e15a7c5cb1",
+                "ownership_schema_version": "compiled-index-ownership/1.0",
+                "tenant_id": "normalization-baseline-tenant"
+              },
+              "dynamic": "strict",
+              "properties": {
+                "canonical_revision": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "incarnation": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "item_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "lifecycle": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_hash": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "projection_revision": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "long"
+                },
+                "schema_version": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "searchable": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "boolean"
+                },
+                "tenant_id": {
+                  "doc_values": true,
+                  "index": true,
+                  "type": "keyword"
+                },
+                "title": {
+                  "analyzer": "catalog_text_v2",
+                  "index": true,
+                  "type": "text"
+                }
+              }
+            },
+            "settings": {
+              "analysis": {
+                "analyzer": {
+                  "catalog_text_v2": {
+                    "char_filter": [
+                      "zwnj_space_v2"
+                    ],
+                    "filter": [
+                      "lowercase",
+                      "decimal_digit",
+                      "arabic_normalization",
+                      "persian_normalization"
+                    ],
+                    "tokenizer": "standard",
+                    "type": "custom"
+                  }
+                },
+                "char_filter": {
+                  "zwnj_space_v2": {
+                    "mappings": [
+                      "\\u200c=>\\u0020"
+                    ],
+                    "type": "mapping"
+                  }
+                }
+              },
+              "number_of_replicas": 0,
+              "number_of_shards": 1
+            }
+          },
+          "constructed_mapping_hash": "sha256:7d2b5e6ffb7ee590757a99abdc7e89fdc43277404b87cead607ffdc5a99704d1",
+          "index_contract_digest": "sha256:4ca53534078617422e439b12ffe72cdabf76592b7edb5df29d5f98e15a7c5cb1",
+          "ownership": {
+            "compiled_semantic_digest": "sha256:b0f3dfb1299bdb645326aadfc583fefdfef53534163c73447b15bc93dfb8a374",
+            "compiler_version": "1.1",
+            "generation_id": "12345678-1234-5678-1234-567812345678",
+            "index_contract_digest": "sha256:4ca53534078617422e439b12ffe72cdabf76592b7edb5df29d5f98e15a7c5cb1",
+            "tenant_id": "normalization-baseline-tenant"
+          },
+          "queries": [
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "كابل‌۱۲٣"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "b138ceefab9092165f456e5d2e5ff1ad9479bb92ab992650714169cb09d8d835",
+              "q": "  كابل‌۱۲٣  ",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "‌"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "92b2fb6d412a79b9db3c5733e8081c84a612c1d9d8ed0d5a7e8033538fef1248",
+              "q": "‌",
+              "size": 20
+            },
+            {
+              "body": {
+                "query": {
+                  "bool": {
+                    "filter": [
+                      {
+                        "term": {
+                          "lifecycle": "active"
+                        }
+                      },
+                      {
+                        "term": {
+                          "searchable": true
+                        }
+                      },
+                      {
+                        "term": {
+                          "tenant_id": "normalization-baseline-tenant"
+                        }
+                      }
+                    ],
+                    "minimum_should_match": 1,
+                    "should": [
+                      {
+                        "match": {
+                          "title": {
+                            "boost": 1.0,
+                            "query": "Café"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "sort": [
+                  {
+                    "_score": "desc"
+                  },
+                  {
+                    "item_id": "asc"
+                  }
+                ]
+              },
+              "fingerprint": "833a9b3cdb1683d4638109e209e66d441e81b408e03fb913b36ddb40e0ccb9ab",
+              "q": "  Café  ",
+              "size": 20
+            }
+          ]
+        }
+      }
+    }
+  },
+  "generation": "12345678-1234-5678-1234-567812345678"
+}

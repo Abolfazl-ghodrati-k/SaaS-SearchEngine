@@ -483,6 +483,10 @@ def accept(
         )
         if payload:
             values = payload.model_dump(mode="json", exclude={"type"})
+            if request.entity_type == "brand":
+                # Empty aliases stay absent from historical request hashes, but
+                # replacement and patch-to-empty must still clear stored values.
+                values["aliases"] = payload.aliases
             columns = list(values)
             args = {**params}
             for key, value in values.items():

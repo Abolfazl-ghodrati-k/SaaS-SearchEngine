@@ -5,7 +5,6 @@ import json
 
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.lexical_registry import (
-    CompiledAnalyzer,
     CompiledFacetField,
     CompiledFilterField,
     CompiledIndexContract,
@@ -24,6 +23,7 @@ from search_platform.contracts.lexical_registry import (
     NormalizedLexicalRegistry,
     PaginationPolicy,
 )
+from search_platform.search.normalization import analyzer_spec
 
 COMPILER_VERSION = "1.1"
 ARTIFACT_SCHEMA_VERSION = "1.0"
@@ -211,23 +211,7 @@ def compile_registry(
     analyzer_required = any(
         field.lexical_mode == "analyzed" for field in fields if field.searchable
     )
-    analyzers = (
-        [
-            CompiledAnalyzer(
-                name="catalog_text_v1",
-                char_filters=["zwnj_space"],
-                tokenizer="standard",
-                token_filters=[
-                    "lowercase",
-                    "decimal_digit",
-                    "arabic_normalization",
-                    "persian_normalization",
-                ],
-            )
-        ]
-        if analyzer_required
-        else []
-    )
+    analyzers = [analyzer_spec("1.0")] if analyzer_required else []
     artifact = CompiledLexicalRegistry(
         registry_schema_version=registry.schema_version,
         grouping=registry.grouping,
@@ -300,18 +284,19 @@ def compile_registry(
             )
 
     if compiler_version == "1.1":
+        policy = analyzer_spec(compiler_version)
         for registry_field in artifact.registry_fields:
             if registry_field.analyzer is not None:
-                registry_field.analyzer = "catalog_text_v2"
+                registry_field.analyzer = policy.name
         for search_field in artifact.search_contract.fields:
             if search_field.analyzer is not None:
-                search_field.analyzer = "catalog_text_v2"
+                search_field.analyzer = policy.name
         for property_field in artifact.index_contract.properties:
             if property_field.analyzer is not None:
-                property_field.analyzer = "catalog_text_v2"
+                property_field.analyzer = policy.name
         for analyzer in artifact.index_contract.settings.analyzers:
-            analyzer.name = "catalog_text_v2"
-            analyzer.char_filters = ["zwnj_space_v2"]
+            analyzer.name = policy.name
+            analyzer.char_filters = policy.char_filters.copy()
         return artifact
     if compiler_version != "1.0":
         raise _unsupported("Unsupported compiler version.")

@@ -25,6 +25,20 @@ class Reference(Contract):
 class Brand(Contract):
     type: Literal["brand"] = "brand"
     name: Annotated[str, Field(min_length=1, max_length=256)]
+    aliases: Annotated[list[OpaqueId], Field(max_length=16)] = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
+
+    @model_validator(mode="after")
+    def explicit_aliases(self) -> "Brand":
+        if len(set(self.aliases)) != len(self.aliases):
+            raise ValueError("Brand aliases must be unique")
+        try:
+            for value in self.aliases:
+                value.encode("utf-8")
+        except UnicodeError as exc:
+            raise ValueError("Brand aliases must be valid Unicode") from exc
+        return self
 
 
 class Model(Contract):

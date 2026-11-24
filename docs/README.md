@@ -14,6 +14,15 @@ Start with the [project status](STATUS.md) and [architecture overview](ARCHITECT
 
 ## Current guidance and reference material
 
+- [Phase 2 relevance evaluation](p2/RELEVANCE_EVALUATION.md): offline scoring, synthetic Persian starter collection and human review workflow; [investigations](p2/INVESTIGATIONS.md) records the outstanding real-data and product questions.
+- [Phase 2 Persian normalization](p2/PERSIAN_NORMALIZATION.md): shared versioned text-analysis rules, exact-value boundaries and compatibility/engine verification.
+- [Phase 2 exact identifiers](p2/EXACT_IDENTIFIERS.md): caller-declared SKU/model protection, typed size/unit constraints and schema 0091 compatibility.
+- [Protected customer billing verification](p2/CUSTOMER_BILLING_VERIFICATION.md): real customer wallet/search journeys and malformed-input correction for Phase 2 Step 3.
+- [Database diagnostics engineering fixes](p2/DATABASE_DIAGNOSTICS_FIXES.md): billed-route query accounting, real HTTP load tooling and verification limits for Phase 2 Step 3.
+- [Reviewed phrase aliases](p2/REVIEWED_ALIASES.md): Phase 2 Step 4 customer tuning, V2 migration, preview limits and remaining investigation.
+- [Conservative spelling alternatives](p2/CONSERVATIVE_CORRECTION.md): Phase 2 Step 5 opt-in empty-result assistance, safety limits, costs and explicit customer selection.
+- [Explicit text matching](p2/TEXT_MATCHING.md): Phase 2 Step 6 any/all-word, phrase, final-prefix and bounded fuzzy controls, pinned V2 requests, customer UX and unchanged ordinary pricing.
+
 - [Account and prepaid IRR API flow](p1/ACCOUNT_BILLING.md): signup, agreements, mock payments, wallets and paid search.
 
 - [Status](STATUS.md): current direction, implementation baseline and readiness limits.

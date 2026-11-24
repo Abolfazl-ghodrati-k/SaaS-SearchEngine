@@ -6,9 +6,8 @@ import hmac
 import math
 import re
 import secrets
-import unicodedata
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from sqlalchemy import Connection, Engine, text
@@ -24,12 +23,16 @@ from search_platform.contracts.profile_search import (
     ProfileSearchResponse,
 )
 from search_platform.contracts.search import SearchItem
+from search_platform.contracts.text_matching import TextMode, validate_text_mode
 from search_platform.indexing.document import canonical_json
 from search_platform.indexing.store import lock_resource
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
 from search_platform.infrastructure.performance import current, timed
 from search_platform.search.admission import check_deadline
+from search_platform.search.normalization import normalize_query_text
+from search_platform.search.protected_identifiers import identifier_constraints
 from search_platform.search.service import _matches_candidate
+from search_platform.search.text_matching import clause as text_clause
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 
@@ -39,14 +42,26 @@ def invalid(code: str = "INVALID_SEARCH_REQUEST") -> AcceptanceError:
 
 @timed("query_construction")
 def compile_query(
-    artifact: CompiledLexicalRegistry, request: ProfileSearchRequest, tenant: str
+    artifact: CompiledLexicalRegistry,
+    request: ProfileSearchRequest,
+    tenant: str,
+    *,
+    analyzed_alternatives: Sequence[str] = (),
+    text_mode: TextMode = "any_words",
 ) -> tuple[dict[str, Any], int, str]:
-    query = unicodedata.normalize("NFC", request.q).strip()
+    query = normalize_query_text(request.q)
     if not query:
+        raise invalid()
+    try:
+        validate_text_mode(query, text_mode, bool(request.protected_identifiers))
+    except ValueError as exc:
+        raise invalid() from exc
+    if text_mode not in ("any_words", "all_words") and analyzed_alternatives:
         raise invalid()
     from search_platform.search.catalog_profile import clauses, offer_scope_required
 
     root, offer = clauses(artifact, request)
+    root.extend(identifier_constraints(artifact, request.protected_identifiers))
     rich = artifact.index_contract.schema_version.startswith("catalog-index-")
     if (
         request.grouping != "none"
@@ -94,17 +109,18 @@ def compile_query(
     size = request.size or artifact.pagination_contract.default_size
     if size > artifact.pagination_contract.maximum_size:
         raise invalid()
-    lexical: list[dict[str, Any]] = [
-        {
-            field.query_mode: {
-                field.path: {
-                    "value" if field.query_mode == "term" else "query": query,
-                    "boost": field.boost,
-                }
-            }
-        }
+    analyzed_queries = tuple(dict.fromkeys((query, *analyzed_alternatives)))
+    if len(analyzed_queries) > 3 or any(
+        not value or len(value) > 256 or normalize_query_text(value) != value
+        for value in analyzed_queries
+    ):
+        raise invalid()
+    lexical_fields = [
+        (field, value)
         for field in artifact.search_contract.fields
+        for value in (analyzed_queries if field.query_mode == "match" else (query,))
     ]
+    lexical = [text_clause(field, value, text_mode) for field, value in lexical_fields]
     lexical = [
         {
             "nested": {
@@ -115,7 +131,7 @@ def compile_query(
         }
         if field.path.startswith("offers.")
         else clause
-        for field, clause in zip(artifact.search_contract.fields, lexical, strict=True)
+        for (field, _), clause in zip(lexical_fields, lexical, strict=True)
     ]
     from search_platform.search.catalog_profile import attribute_selector
 
@@ -129,7 +145,7 @@ def compile_query(
         }
         if field.path.startswith("attributes.")
         else clause
-        for field, clause in zip(artifact.search_contract.fields, lexical, strict=True)
+        for (field, _), clause in zip(lexical_fields, lexical, strict=True)
     ]
     mandatory = [
         {
@@ -143,7 +159,7 @@ def compile_query(
         "query": {
             "bool": {
                 "should": lexical,
-                "minimum_should_match": 1,
+                "minimum_should_match": 0 if request.protected_identifiers else 1,
                 "filter": mandatory + sorted(root, key=canonical_json),
             }
         },

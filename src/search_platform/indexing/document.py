@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from search_platform.contracts.acceptance import ItemMetadata
+from search_platform.search.normalization import analyzer_spec, legacy_analysis
 
 
 class MaterializedItem(BaseModel):
@@ -96,10 +97,7 @@ def convert(
 
 
 def mapping(generation: UUID, analyzer_version: str = "1.0") -> dict[str, Any]:
-    if analyzer_version not in ("1.0", "1.1"):
-        raise ValueError("Unsupported analyzer version")
-    analyzer = "catalog_text_v1" if analyzer_version == "1.0" else "catalog_text_v2"
-    rule = "\u200c=>\u0020" if analyzer_version == "1.0" else r"\u200c=>\u0020"
+    analyzer = analyzer_spec(analyzer_version).name
     properties: dict[str, Any] = {
         key: {"type": "keyword"}
         for key in (
@@ -121,22 +119,7 @@ def mapping(generation: UUID, analyzer_version: str = "1.0") -> dict[str, Any]:
         "settings": {
             "number_of_shards": 1,
             "number_of_replicas": 0,
-            "analysis": {
-                "char_filter": {"zwnj_space": {"type": "mapping", "mappings": [rule]}},
-                "analyzer": {
-                    analyzer: {
-                        "type": "custom",
-                        "char_filter": ["zwnj_space"],
-                        "tokenizer": "standard",
-                        "filter": [
-                            "lowercase",
-                            "decimal_digit",
-                            "arabic_normalization",
-                            "persian_normalization",
-                        ],
-                    }
-                },
-            },
+            "analysis": legacy_analysis(analyzer_version),
         },
         "mappings": {"dynamic": "strict", "properties": properties},
     }

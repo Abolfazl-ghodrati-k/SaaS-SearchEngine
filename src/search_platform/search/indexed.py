@@ -39,6 +39,7 @@ from search_platform.search.admission import check_deadline, execution_deadline
 from search_platform.search.candidates import complete_shards, freeze_time, order_before
 from search_platform.search.catalog_profile import attribute_selector, clauses, qualifying_offers
 from search_platform.search.indexed_fields import hit_fields
+from search_platform.search.normalization import normalize_query_text
 from search_platform.search.profile import _parse_page, compile_query, invalid
 from search_platform.search.scalable import selected_offer
 from search_platform.tenancy.authentication import (
@@ -945,9 +946,8 @@ def lexical(
     engine: Engine, adapter: OpenSearch, settings: Settings, claims: Claims, query: str
 ) -> SearchResponse:
     """Preserve GET's title-only response while serving one scoped engine snapshot."""
-    import unicodedata
 
-    normalized = unicodedata.normalize("NFC", query).strip()
+    normalized = normalize_query_text(query)
     if not normalized:
         raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Search query must not be blank.")
 

@@ -29,7 +29,7 @@ from search_platform.contracts.contextual_facets import (
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.indexing.document import canonical_json, index_name
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
-from search_platform.search import indexed
+from search_platform.search import indexed, query_correction
 from search_platform.search.admission import execution_deadline
 from search_platform.search.candidates import complete_shards, freeze_time, order_before
 from search_platform.search.catalog_profile import qualifying_offers
@@ -41,9 +41,11 @@ from search_platform.search.contextual_facets import (
     resolve,
     scoped_query,
 )
+from search_platform.search.normalization import normalize_query_text
 from search_platform.search.offer_retrieval import parse_page, retrieval
 from search_platform.search.profile import invalid
 from search_platform.search.scalable import selected_offer
+from search_platform.search.text_matching import expansion as text_expansion
 from search_platform.tenancy.authentication import (
     Claims,
     _engine_transaction,
@@ -321,6 +323,12 @@ def run(
                         input_digest=previous["digest"],
                     )
                 bound(operation, 1048576, "session_state")
+                correction_tokens, correction_reason = (
+                    query_correction.plan(artifact, original)
+                    if original.suggest_corrections and not continuation
+                    else ([], "unsupported_query")
+                )
+                correction_scope = deepcopy(body) if correction_tokens else None
                 body, source_fields, winner_sorts = retrieval(artifact, profile, body)
                 budget["lease"] = connection.execute(
                     text(
@@ -343,6 +351,12 @@ def run(
                 body["query"]["bool"].setdefault("must_not", []).append(
                     {"terms": {"item_id": suppressed}}
                 )
+            if correction_scope is not None:
+                correction_scope = freeze_time(correction_scope, now.isoformat())
+                if suppressed:
+                    correction_scope["query"]["bool"].setdefault("must_not", []).append(
+                        {"terms": {"item_id": suppressed}}
+                    )
             if pit is None:
                 engine_limit = 32768
                 response = adapter.request(
@@ -390,6 +404,10 @@ def run(
                 query["aggs"] = {
                     f"g{i}": aggregation(g, bundle["members"]) for i, g in enumerate(groups)
                 }
+                if correction_scope is not None:
+                    query["aggs"][query_correction.AGGREGATION] = query_correction.aggregation(
+                        correction_scope, normalize_query_text(original.q), correction_tokens
+                    )
             if after is not None and not facet:
                 query["search_after"] = after
             hits = []
@@ -597,6 +615,35 @@ def run(
                     "next_cursor": token(nonce, "hits", page + 1, 0, settings) if more else None,
                     "context": context if will_retain else None,
                 }
+                expansion = text_expansion(
+                    profile.q,
+                    bundle["normalized"].get("query_aliases", []),
+                    profile.protected_identifiers,
+                    original.text_mode,
+                )
+                interpretation = expansion.interpretation()
+                if interpretation is not None:
+                    public_response["query_interpretation"] = interpretation
+                if original.text_mode != "any_words":
+                    public_response["text_matching"] = {
+                        "mode": original.text_mode,
+                        "aliases_applied": bool(expansion.rule_ids),
+                        "text_role": "ranking" if original.protected_identifiers else "eligibility",
+                    }
+                if original.suggest_corrections and not continuation:
+                    public_response["query_correction"] = (
+                        query_correction.result("unsupported_query")
+                        if original.text_mode != "any_words"
+                        else query_correction.parse(
+                            adapter,
+                            payload,
+                            claims.tenant_id,
+                            normalize_query_text(original.q),
+                            correction_tokens,
+                            correction_reason,
+                            item_total,
+                        )
+                    )
             response_model = ContextualMoreResponse if facet else ContextualSearchResponse
             public_response = response_model.model_validate(public_response).model_dump(mode="json")
             worst_public = deepcopy(public_response)

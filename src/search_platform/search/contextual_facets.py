@@ -10,9 +10,11 @@ from search_platform.contracts.lexical_registry import (
     CompiledRegistryField,
 )
 from search_platform.contracts.profile_search import ProfileSearchRequest
+from search_platform.contracts.text_matching import TextMode
 from search_platform.infrastructure.opensearch import EngineFailure
 from search_platform.search.catalog_profile import attribute_selector
 from search_platform.search.profile import compile_query
+from search_platform.search.text_matching import expansion as text_expansion
 
 
 def fail(code: str) -> AcceptanceError:
@@ -140,7 +142,17 @@ def resolve(
         **{
             k: v
             for k, v in request_values.items()
-            if k in ("q", "filters", "sort", "size", "grouping", "currency", "amount_scale")
+            if k
+            in (
+                "q",
+                "protected_identifiers",
+                "filters",
+                "sort",
+                "size",
+                "grouping",
+                "currency",
+                "amount_scale",
+            )
         }
     )
     # Full query validation/construction occurs once in scoped_query before acquire.
@@ -175,7 +187,16 @@ def scoped_query(
     bundle: dict[str, Any],
     normalized: dict[str, Any],
 ) -> dict[str, Any]:
-    body, _, _ = compile_query(artifact, request, tenant)
+    mode: TextMode = normalized.get("text_mode", "any_words")
+    expansion = text_expansion(
+        request.q,
+        bundle["normalized"].get("query_aliases", []),
+        request.protected_identifiers,
+        mode,
+    )
+    body, _, _ = compile_query(
+        artifact, request, tenant, analyzed_alternatives=expansion.queries[1:], text_mode=mode
+    )
     if normalized["category_scopes"]:
         members = sorted({v for s in normalized["category_scopes"] for v in bundle["members"][s]})
         body["query"]["bool"]["filter"].append({"terms": {"category_direct_ids": members}})

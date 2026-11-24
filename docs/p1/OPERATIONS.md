@@ -62,6 +62,12 @@ in [trace export](#trace-export) is enabled only with an explicit collector endp
 Actual OTLP protobuf, receipt correlation, sampling/privacy and collector-failure
 isolation are qualified locally; the regional operator must verify its own backend.
 
+For opt-in per-query SQL timing, use the [database diagnostics guide](../p2/DATABASE_DIAGNOSTICS_FIXES.md).
+Diagnostics default to OFF. Supply `PERFORMANCE_DIAGNOSTICS=true` explicitly to
+the API and use an existing API-owned mode-0700 `QUERY_DIAGNOSTIC_DIRECTORY` for
+private per-worker JSONL output. Retain protected metrics, raw HTTP samples and
+capture-loss counters with each run before interpreting the query tables.
+
 Whole admitted snapshot publication is atomic; legacy batch apply remains historical
 and refuses rich scopes. Downgrades refuse durable histories that would be erased.
 No migration at or before 0041 is rewritten. Local single-node development services
