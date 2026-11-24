@@ -22,6 +22,7 @@ Start with the [project status](STATUS.md) and [architecture overview](ARCHITECT
 - [Reviewed phrase aliases](p2/REVIEWED_ALIASES.md): Phase 2 Step 4 customer tuning, V2 migration, preview limits and remaining investigation.
 - [Conservative spelling alternatives](p2/CONSERVATIVE_CORRECTION.md): Phase 2 Step 5 opt-in empty-result assistance, safety limits, costs and explicit customer selection.
 - [Explicit text matching](p2/TEXT_MATCHING.md): Phase 2 Step 6 any/all-word, phrase, final-prefix and bounded fuzzy controls, pinned V2 requests, customer UX and unchanged ordinary pricing.
+- [Search explanations and diagnostics](p2/SEARCH_EXPLANATIONS.md) covers Phase 2 Step 7 first-search feedback and redacted operator traces.
 
 - [Account and prepaid IRR API flow](p1/ACCOUNT_BILLING.md): signup, agreements, mock payments, wallets and paid search.
 

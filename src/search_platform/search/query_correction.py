@@ -9,7 +9,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
-from search_platform.contracts.contextual_facets import ContextualFirst
+from search_platform.contracts.contextual_facets import ContextualFirst, CorrectionReason
 from search_platform.contracts.lexical_registry import CompiledLexicalRegistry
 from search_platform.contracts.word_safety import word_script as script
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
@@ -37,7 +37,9 @@ class Token:
     script: str
 
 
-def plan(artifact: CompiledLexicalRegistry, request: ContextualFirst) -> tuple[list[Token], str]:
+def plan(
+    artifact: CompiledLexicalRegistry, request: ContextualFirst
+) -> tuple[list[Token], CorrectionReason]:
     if request.text_mode != "any_words":
         return [], "unsupported_query"
     if request.protected_identifiers:
@@ -109,7 +111,9 @@ def one_edit(left: str, right: str) -> bool:
     return shorter[offset:] == longer[offset + 1 :]
 
 
-def result(reason: str, suggestions: list[dict[str, str]] | None = None) -> dict[str, Any]:
+def result(
+    reason: CorrectionReason, suggestions: list[dict[str, str]] | None = None
+) -> dict[str, Any]:
     return {
         "status": "suggested" if suggestions else "abstained",
         "reason": "unique_single_edit" if suggestions else reason,
@@ -124,7 +128,7 @@ def parse(
     tenant: str,
     query: str,
     tokens: list[Token],
-    reason: str,
+    reason: CorrectionReason,
     item_total: int,
 ) -> dict[str, Any]:
     if item_total:

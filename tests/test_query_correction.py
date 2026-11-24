@@ -135,6 +135,29 @@ def test_ambiguous_and_overflow_abstain():
     assert correction("sharxd", ["other"])["reason"] == "no_candidate"
 
 
+def test_independent_alternatives_abstain_if_one_target_is_ambiguous():
+    query = "sharxd phonx"
+    tokens, reason = plan(artifact(), ContextualFirst(q=query))
+    value = payload(["shared phonx"])
+    correction = value["aggregations"]["query_correction"]
+    correction["t1"] = payload(["sharxd phone"])["aggregations"]["query_correction"]["t0"]
+    result = parse(OpenSearch, value, "tenant", query, tokens, reason, 0)
+
+    assert result["reason"] == "unique_single_edit"
+    assert [suggestion["q"] for suggestion in result["suggestions"]] == [
+        "shared phonx",
+        "sharxd phone",
+    ]
+
+    correction["t1"] = payload(["sharxd phone", "sharxd phono"])["aggregations"][
+        "query_correction"
+    ]["t0"]
+    result = parse(OpenSearch, value, "tenant", query, tokens, reason, 0)
+
+    assert result["reason"] == "ambiguous"
+    assert result["suggestions"] == []
+
+
 def test_scope_is_copied_and_only_lexical_selection_changes():
     scope = {
         "query": {

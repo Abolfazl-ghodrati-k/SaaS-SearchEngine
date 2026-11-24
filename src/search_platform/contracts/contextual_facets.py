@@ -237,17 +237,20 @@ class QueryCorrectionSuggestion(Contract):
     replacement: Annotated[str, Field(strict=True, min_length=4, max_length=32)]
 
 
+CorrectionReason = Literal[
+    "unique_single_edit",
+    "results_present",
+    "protected_query",
+    "unsupported_query",
+    "candidate_limit",
+    "ambiguous",
+    "no_candidate",
+]
+
+
 class QueryCorrection(Contract):
     status: Literal["suggested", "abstained"]
-    reason: Literal[
-        "unique_single_edit",
-        "results_present",
-        "protected_query",
-        "unsupported_query",
-        "candidate_limit",
-        "ambiguous",
-        "no_candidate",
-    ]
+    reason: CorrectionReason
     automatic: Literal[False] = False
     suggestions: Annotated[list[QueryCorrectionSuggestion], Field(max_length=2)]
 
@@ -263,6 +266,21 @@ class QueryCorrection(Contract):
         if any(suggestion.original == suggestion.replacement for suggestion in self.suggestions):
             raise ValueError("Correction must change its original word")
         return self
+
+
+class SearchExplanation(Contract):
+    """Bounded evidence about the accepted first search and its exact total."""
+
+    version: Literal["1.0"] = "1.0"
+    text_mode: TextMode
+    text_role: Literal["eligibility", "ranking"]
+    analyzed_matching: StrictBool
+    aliases_applied: StrictBool
+    protected_identifiers: StrictBool
+    structured_filters: StrictBool
+    category_scope: StrictBool
+    outcome: Literal["matches", "empty"]
+    correction_reason: Literal["not_requested"] | CorrectionReason
 
 
 class ContextualSearchResponse(Contract):
@@ -290,6 +308,9 @@ class ContextualSearchResponse(Contract):
         default=None, exclude_if=lambda value: value is None
     )
     text_matching: TextMatching | None = Field(default=None, exclude_if=lambda value: value is None)
+    search_explanation: SearchExplanation | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ContextualMoreResponse(Contract):

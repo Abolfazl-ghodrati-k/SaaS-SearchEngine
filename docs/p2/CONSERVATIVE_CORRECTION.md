@@ -54,8 +54,10 @@ The API returns optional `query_correction` with `automatic: false`, a
 `suggested` or `abstained` status, a reason and bounded `{q, original,
 replacement}` suggestions. Reasons distinguish protected/unsupported queries,
 positive results, no candidates, ambiguity and candidate overflow. The reason
-`unique_single_edit` means one qualifying replacement in the bounded candidate
-set; the expansion bound prevents a claim of global vocabulary uniqueness.
+`unique_single_edit` means each offered alternative has one qualifying
+replacement for its target word within the bounded candidate set. Two
+different target words can each have an alternative. The expansion bound
+prevents a claim of global vocabulary uniqueness.
 There is no calibrated probability or percentage confidence.
 
 ## Cost and compatibility

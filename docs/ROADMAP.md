@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated: 2026-11-24.
+Updated: 2026-11-25.
 
 ## Phase 2 development assignment — 2026-11-16
 
@@ -42,6 +42,11 @@ customer workflow. All 180 selected backend cases passed across verified runs,
 including 64 new cases, plus 108 customer tests and static/build/browser checks.
 Migration 0097 is required before deployment. Representative relevance, engine
 CPU/capacity and rollout remain separate qualification work.
+
+**Step 7 — search explanations and diagnostics.** The first implementation
+adds [search explanations](p2/SEARCH_EXPLANATIONS.md) for V2 matching, reviewed
+aliases, scoped empty results and spelling assistance, with redacted trace
+attributes for operators.
 
 ## Current priority: approved Kafka/OpenSearch migration
 
