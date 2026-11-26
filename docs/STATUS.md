@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-12.
+Updated: 2026-11-24.
 
 ## Active work
 
@@ -16,7 +16,44 @@ Self-service account signup, email verification, login and recovery, versioned a
 
 The repository contains authenticated catalog ingestion, durable receipts and background processing, rich catalog references, snapshot and bulk ingestion, lexical search, immutable configuration, and managed index generation lifecycles. See the [implementation guide index](p1/README.md).
 
-The current database adapter expects schema revision **0088**, matching the latest migration in the working tree. Isolated fresh schema construction and focused regression evidence are recorded in the migration ledger. Earlier reports describe older revisions.
+The current source expects schema revision **0097**, including the optional [protected identifier request contract](p2/EXACT_IDENTIFIERS.md), reviewed query aliases, tenant-wide preview quota, durable review history, explicit catalog brand aliases, opt-in spelling alternatives and explicit V2 text matching. Migrations through 0097 were verified on an isolated test database; the earlier local admin QA database remains on 0091. Environments need a planned migration before running the new source. Earlier migration and feature reports describe their own revisions.
+
+The [protected customer billing follow-up](p2/CUSTOMER_BILLING_VERIFICATION.md)
+passes its focused correctness gate and fixes malformed-Unicode billing input.
+This continues Phase 2 Step 3; Step 5 spelling alternatives are described below.
+
+**Phase 2 Step 4 development is complete.** It includes reviewed phrase aliases,
+catalog-supported suggestions, persistent dismiss/reopen/reset, positive and
+negative previews with exact constraints, revision history and aliases-only
+restore, and reviewed JSON import/export. The customer playground uses V2 search;
+the V1 API remains available for existing integrations. Verification passed all
+157 selected backend cases across verified runs, plus 87 customer tests and the
+complete customer build/static/browser gate. Resource audits and task-owned
+cleanup passed. See the [completion report](p2/REVIEWED_ALIASES.md) for evidence
+and the separate real-catalog relevance and release validation scope.
+
+**Phase 2 Step 5 development is complete.** Optional, conservative spelling
+alternatives use eligible titles from the same filtered snapshot and preserve
+original results and exact constraints. Persian/English customer controls require
+explicit selection and a separate search; ordinary prices are unchanged. All 142
+selected backend cases passed across verified runs, plus 97 customer tests and
+build/static/browser checks. No new service or second engine search is required.
+See [the feature and completion guide](p2/CONSERVATIVE_CORRECTION.md). Real-catalog
+relevance, representative load and deployment remain separate qualification work.
+
+**Phase 2 Step 6 development is complete.** V2 searches now offer any-word,
+all-word, analyzed phrase, final-word prefix and bounded fuzzy matching, with
+Persian/English customer controls and accepted-mode feedback. Defaults, V1,
+exact constraints and prices remain unchanged. All 180 selected backend cases
+passed across the main run and a corrected runner-mode continuation, including
+64 new Step 6 cases. The customer panel passed 108 tests and static/build/browser
+checks. See [the feature and completion guide](p2/TEXT_MATCHING.md). Real-catalog
+relevance, engine CPU/capacity and deployment remain separate qualification work.
+
+The [database diagnostics follow-up](p2/DATABASE_DIAGNOSTICS_FIXES.md) adds complete
+billed V2 query capture and repairs the fixture, credential renewal and load
+measurement tools. Focused engineering checks pass; full-size performance
+qualification remains outstanding.
 
 ## Readiness and evidence
 

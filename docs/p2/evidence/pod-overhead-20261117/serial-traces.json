@@ -1,0 +1,2519 @@
+{
+  "created_at_utc": "2026-11-17T12:28:51.613541+00:00",
+  "journeys": {
+    "operator_ordinary": {
+      "first_page": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "q": "shared",
+          "size": 1,
+          "explore_facets": true
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:ee56e60bacf45ab0578354ee2ddbb09c7d94bc10c79f6532a29e04e1443d0e16]",
+            "duration_ms": 2.78
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:8b27d91c3905334d8911eac3c819ce90df17575ecf958d58a3eeb067aeedcbf7]",
+            "duration_ms": 4.073
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:7f0080f2f8755dfdd8062ed9f08f91af2eaac79170c701c12c0f8a5a86c0ebcb]",
+            "duration_ms": 3.727
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 2.22
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:155c87fcca8a1b96eb00cdbccd599ce7aeec6750c73df9daa4c6b1958ac4bbea]",
+            "duration_ms": 31.883
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:0f7d7c6518ac5ecd1eabffe9cff265d67b604e4948e56c82d3db7109e93c5b5c]",
+            "duration_ms": 19.847
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:7a2b8139564384dabca078c6f75d9425dbb6277afb96b3eb52e6f09ca0d91b14]",
+            "duration_ms": 18.68
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920739.496902201
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.512462007
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.525978526
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.58730876
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.62104226
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.640908568
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/sp-title-v1-3e4aef666b754220bb8dd8bf68bd7f10/_search/point_in_time",
+            "status_code": 200,
+            "duration_ms": 5.994,
+            "payload_bytes": 311
+          },
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 18.259,
+            "payload_bytes": 2130
+          }
+        ],
+        "counts": {
+          "sql": 7,
+          "transactions": 3,
+          "search": 1,
+          "pit": 1,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 428.149,
+        "response_bytes": 1451,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "shared",
+              "title": "shared item alpha 2"
+            }
+          ],
+          "selected_offers": {
+            "shared": "OFFER-shared-1"
+          },
+          "item_total": 100,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "3e4aef66-6b75-4220-bb8d-d8bf68bd7f10",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "order": "native_key_asc",
+              "state": "values",
+              "buckets": [
+                {
+                  "count": 5,
+                  "value": "brand-00"
+                }
+              ],
+              "complete": false,
+              "selected": [],
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "more_cursor": "[REDACTED sha256:ebe14ffeb988063575c5de5d75facf65fe9db70baa1f9b4e99fadd841c34602a]",
+              "domain_scope": "matching_indexed_values",
+              "count_relation": "eq",
+              "filter_semantics": "all_selected",
+              "completion_reason": "window"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "reason": "single_category_required",
+              "status": "not_applicable"
+            }
+          ],
+          "next_cursor": "[REDACTED sha256:bc4eac9af29eafba30ac9bebfca5ea97ab74d3bd8fcda623b4b40e2789641d9f]",
+          "context": {
+            "token": "[REDACTED sha256:98b6e21e4e8af01f479d06e5f8d252d9216c381dbfd9bddb3f5f04203fc96304]",
+            "expires_at": "2026-11-17T12:30:51.980504+00:00"
+          }
+        },
+        "headers": {
+          "content-length": "1451",
+          "content-type": "application/json",
+          "x-request-id": "565ee38b-667a-4fb8-9b71-09918f9cba97"
+        }
+      },
+      "hit_continuation": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "cursor": "[REDACTED sha256:bc4eac9af29eafba30ac9bebfca5ea97ab74d3bd8fcda623b4b40e2789641d9f]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:ee56e60bacf45ab0578354ee2ddbb09c7d94bc10c79f6532a29e04e1443d0e16]",
+            "duration_ms": 4.363
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:8b27d91c3905334d8911eac3c819ce90df17575ecf958d58a3eeb067aeedcbf7]",
+            "duration_ms": 2.301
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:7f0080f2f8755dfdd8062ed9f08f91af2eaac79170c701c12c0f8a5a86c0ebcb]",
+            "duration_ms": 3.249
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 2.02
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:1f3499083dc78be092410a83ea791cb2370e78aaad51628f7d7b1e7e44cc1ccd]",
+            "duration_ms": 10.45
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:d2273cc9d1b48fca9d4e7454d0db678db74795954ae5eb6664b3e724b41e4941]",
+            "duration_ms": 5.699
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:661615084736135c7ab72d32878243f53b42d8c7d312a52eb9f69dde9550e9e8]",
+            "duration_ms": 9.089
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920739.652952475
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.666923313
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.676557544
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.698456593
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.718882681
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.728586126
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 13.457,
+            "payload_bytes": 1984
+          }
+        ],
+        "counts": {
+          "sql": 7,
+          "transactions": 3,
+          "search": 1,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 86.717,
+        "response_bytes": 1475,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "PRD-ALPHA-0004",
+              "title": "shared item alpha 3"
+            }
+          ],
+          "selected_offers": {
+            "PRD-ALPHA-0004": "OFFER-PRD-ALPHA-0004-1"
+          },
+          "item_total": 100,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "3e4aef66-6b75-4220-bb8d-d8bf68bd7f10",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "state": "values",
+              "buckets": [
+                {
+                  "value": "brand-00",
+                  "count": 5
+                }
+              ],
+              "selected": [],
+              "count_relation": "eq",
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "filter_semantics": "all_selected",
+              "domain_scope": "matching_indexed_values",
+              "order": "native_key_asc",
+              "complete": false,
+              "completion_reason": "window",
+              "more_cursor": "[REDACTED sha256:ebe14ffeb988063575c5de5d75facf65fe9db70baa1f9b4e99fadd841c34602a]"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "status": "not_applicable",
+              "reason": "single_category_required"
+            }
+          ],
+          "next_cursor": "[REDACTED sha256:23887dd894582697cd7f3c294f5d3a4cb8824665d637b8f846e2746179e05487]",
+          "context": {
+            "token": "[REDACTED sha256:98b6e21e4e8af01f479d06e5f8d252d9216c381dbfd9bddb3f5f04203fc96304]",
+            "expires_at": "2026-11-17T12:30:51.980504+00:00"
+          }
+        },
+        "headers": {
+          "content-length": "1475",
+          "content-type": "application/json",
+          "x-request-id": "dc2c62c8-e18c-45f9-bea3-28d2be0183a7"
+        }
+      },
+      "facet_continuation": {
+        "method": "POST",
+        "path": "/v2/search/facets/more",
+        "request_body": {
+          "cursor": "[REDACTED sha256:ebe14ffeb988063575c5de5d75facf65fe9db70baa1f9b4e99fadd841c34602a]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:ee56e60bacf45ab0578354ee2ddbb09c7d94bc10c79f6532a29e04e1443d0e16]",
+            "duration_ms": 2.563
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:8b27d91c3905334d8911eac3c819ce90df17575ecf958d58a3eeb067aeedcbf7]",
+            "duration_ms": 2.473
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:7f0080f2f8755dfdd8062ed9f08f91af2eaac79170c701c12c0f8a5a86c0ebcb]",
+            "duration_ms": 1.739
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 1.448
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:f1b567f9fcfe48fa11fcb0d10aeba75cf1f7d81116f0c155b4a414d090367304]",
+            "duration_ms": 8.175
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:ae1f39485898262604bd9e814ad81591989d17eb689780b792023c710eb99a27]",
+            "duration_ms": 7.108
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:fb50509e7b835d97284e531919aef0eccb615348f916d3294741cf3ea47c8c1e]",
+            "duration_ms": 10.666
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920739.739186267
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.749178717
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.754030264
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.77542771
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.798826048
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.810176987
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 16.628,
+            "payload_bytes": 507
+          }
+        ],
+        "counts": {
+          "sql": 7,
+          "transactions": 3,
+          "search": 1,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 82.517,
+        "response_bytes": 778,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "context": {
+            "token": "[REDACTED sha256:98b6e21e4e8af01f479d06e5f8d252d9216c381dbfd9bddb3f5f04203fc96304]",
+            "expires_at": "2026-11-17T12:30:51.980504+00:00"
+          },
+          "facet": {
+            "id": "brand",
+            "state": "values",
+            "buckets": [
+              {
+                "value": "brand-01",
+                "count": 5
+              }
+            ],
+            "selected": [],
+            "count_relation": "eq",
+            "count_unit": "item",
+            "count_scope": "indexed_pit_matches",
+            "filter_semantics": "all_selected",
+            "domain_scope": "matching_indexed_values",
+            "order": "native_key_asc",
+            "complete": false,
+            "completion_reason": "window",
+            "more_cursor": "[REDACTED sha256:1032cfcb40b9f36eae6be7fefbb5d59a4762b310e7c22ca46bbae09c9592bd16]"
+          }
+        },
+        "headers": {
+          "content-length": "778",
+          "content-type": "application/json",
+          "x-request-id": "da97fb38-08e2-48c2-9f03-8b5c489187cf"
+        }
+      },
+      "context_release": {
+        "method": "POST",
+        "path": "/v2/search/contexts/release",
+        "request_body": {
+          "context": "[REDACTED sha256:98b6e21e4e8af01f479d06e5f8d252d9216c381dbfd9bddb3f5f04203fc96304]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+            "parameters": "[REDACTED sha256:ee56e60bacf45ab0578354ee2ddbb09c7d94bc10c79f6532a29e04e1443d0e16]",
+            "duration_ms": 3.02
+          },
+          {
+            "statement": "DELETE FROM platform.indexed_search_session WHERE token_hash=%(token)s AND search_contract='contextual-facets-v1' RETURNING pit_id",
+            "parameters": "[REDACTED sha256:40d09676bfb3bac8f0086ce81cb7aa74de0f0154c713e4b91270cacf91c53157]",
+            "duration_ms": 2.867
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920739.823078409
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.830130806
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "DELETE",
+            "path": "/_search/point_in_time",
+            "status_code": 200,
+            "duration_ms": 5.379,
+            "payload_bytes": 250
+          }
+        ],
+        "counts": {
+          "sql": 2,
+          "transactions": 1,
+          "search": 0,
+          "pit": 0,
+          "pit_delete": 1
+        },
+        "status_code": 204,
+        "total_duration_ms": 26.813,
+        "response_bytes": 0,
+        "response_text": "",
+        "headers": {
+          "x-request-id": "bd5bbc8b-7c1f-4a8d-b9f1-93fd2c58a599"
+        }
+      }
+    },
+    "operator_protected": {
+      "first_page": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "q": "shared",
+          "protected_identifiers": [
+            {
+              "field": "sku",
+              "value": "MODEL-SHARED-ALPHA-001"
+            }
+          ],
+          "size": 1,
+          "explore_facets": true
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:ee56e60bacf45ab0578354ee2ddbb09c7d94bc10c79f6532a29e04e1443d0e16]",
+            "duration_ms": 2.703
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:8b27d91c3905334d8911eac3c819ce90df17575ecf958d58a3eeb067aeedcbf7]",
+            "duration_ms": 1.865
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:7f0080f2f8755dfdd8062ed9f08f91af2eaac79170c701c12c0f8a5a86c0ebcb]",
+            "duration_ms": 2.164
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 1.482
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:8b4ca0d20a1537a605209052bac60bad6a964cbe5f2d9657a1199ae55c429d3f]",
+            "duration_ms": 8.35
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:98a8f9735a9f7d28ab61d91e63ccf4cbf7259a67019b896d516c6e98f95b21b0]",
+            "duration_ms": 5.17
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:f4d3e12878c4369f069a76179bff70bf4c97dd026518dc8c0e755d92e5a60f67]",
+            "duration_ms": 7.991
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920739.848333836
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.858543912
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.862532078
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.882050155
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.909044778
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.917701646
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/sp-title-v1-3e4aef666b754220bb8dd8bf68bd7f10/_search/point_in_time",
+            "status_code": 200,
+            "duration_ms": 6.024,
+            "payload_bytes": 311
+          },
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 14.105,
+            "payload_bytes": 2053
+          }
+        ],
+        "counts": {
+          "sql": 7,
+          "transactions": 3,
+          "search": 1,
+          "pit": 1,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 80.088,
+        "response_bytes": 1434,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "a",
+              "title": "shared item alpha 0"
+            }
+          ],
+          "selected_offers": {
+            "a": "OFFER-a-1"
+          },
+          "item_total": 2,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "3e4aef66-6b75-4220-bb8d-d8bf68bd7f10",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "order": "native_key_asc",
+              "state": "values",
+              "buckets": [
+                {
+                  "count": 1,
+                  "value": "brand-00"
+                }
+              ],
+              "complete": false,
+              "selected": [],
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "more_cursor": "[REDACTED sha256:a5e06b57924f0dba3f5816578a8c872dde0865ed0943f27f0eda94b4659def1b]",
+              "domain_scope": "matching_indexed_values",
+              "count_relation": "eq",
+              "filter_semantics": "all_selected",
+              "completion_reason": "window"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "reason": "single_category_required",
+              "status": "not_applicable"
+            }
+          ],
+          "next_cursor": "[REDACTED sha256:131419d6cedb08286d217cf8832d7e7509a5aff913a56863887a95d230721133]",
+          "context": {
+            "token": "[REDACTED sha256:bf6b0056e9457192322ca46781961bf68925c9284d31e508a6ce6512f01403c8]",
+            "expires_at": "2026-11-17T12:30:52.296051+00:00"
+          }
+        },
+        "headers": {
+          "content-length": "1434",
+          "content-type": "application/json",
+          "x-request-id": "284ccda3-7a05-4a5d-b789-a05e751d68e6"
+        }
+      },
+      "hit_continuation": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "cursor": "[REDACTED sha256:131419d6cedb08286d217cf8832d7e7509a5aff913a56863887a95d230721133]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:ee56e60bacf45ab0578354ee2ddbb09c7d94bc10c79f6532a29e04e1443d0e16]",
+            "duration_ms": 2.26
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:8b27d91c3905334d8911eac3c819ce90df17575ecf958d58a3eeb067aeedcbf7]",
+            "duration_ms": 1.473
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:7f0080f2f8755dfdd8062ed9f08f91af2eaac79170c701c12c0f8a5a86c0ebcb]",
+            "duration_ms": 1.547
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 1.693
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:fc0f8c98709a308be2150804341257c06ec7fce0ff3dffe9e12e9217c910d2f2]",
+            "duration_ms": 7.341
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:34c22207b3fae8c0597ee791c8c4e29ea55883a39f1bb4422fbf81d2c102547b]",
+            "duration_ms": 5.836
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:e3c83edfafdd77adc59411ece13182aae2b6cf0972c1a417ee15663aaf4588b4]",
+            "duration_ms": 7.27
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920739.927990643
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.936472278
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.942164719
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.96182262
+          },
+          {
+            "event": "begin",
+            "timestamp": 920739.984145606
+          },
+          {
+            "event": "commit",
+            "timestamp": 920739.992232637
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 11.302,
+            "payload_bytes": 1114
+          }
+        ],
+        "counts": {
+          "sql": 7,
+          "transactions": 3,
+          "search": 1,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 73.198,
+        "response_bytes": 1337,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "b",
+              "title": "shared item alpha 1"
+            }
+          ],
+          "selected_offers": {
+            "b": "OFFER-b-1"
+          },
+          "item_total": 2,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "3e4aef66-6b75-4220-bb8d-d8bf68bd7f10",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "state": "values",
+              "buckets": [
+                {
+                  "value": "brand-00",
+                  "count": 1
+                }
+              ],
+              "selected": [],
+              "count_relation": "eq",
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "filter_semantics": "all_selected",
+              "domain_scope": "matching_indexed_values",
+              "order": "native_key_asc",
+              "complete": false,
+              "completion_reason": "window",
+              "more_cursor": "[REDACTED sha256:a5e06b57924f0dba3f5816578a8c872dde0865ed0943f27f0eda94b4659def1b]"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "status": "not_applicable",
+              "reason": "single_category_required"
+            }
+          ],
+          "next_cursor": null,
+          "context": {
+            "token": "[REDACTED sha256:bf6b0056e9457192322ca46781961bf68925c9284d31e508a6ce6512f01403c8]",
+            "expires_at": "2026-11-17T12:30:52.296051+00:00"
+          }
+        },
+        "headers": {
+          "content-length": "1337",
+          "content-type": "application/json",
+          "x-request-id": "944c9248-f65b-4304-911b-35b6c41d2f95"
+        }
+      },
+      "facet_continuation": {
+        "method": "POST",
+        "path": "/v2/search/facets/more",
+        "request_body": {
+          "cursor": "[REDACTED sha256:a5e06b57924f0dba3f5816578a8c872dde0865ed0943f27f0eda94b4659def1b]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:ee56e60bacf45ab0578354ee2ddbb09c7d94bc10c79f6532a29e04e1443d0e16]",
+            "duration_ms": 4.813
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:8b27d91c3905334d8911eac3c819ce90df17575ecf958d58a3eeb067aeedcbf7]",
+            "duration_ms": 3.059
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:7f0080f2f8755dfdd8062ed9f08f91af2eaac79170c701c12c0f8a5a86c0ebcb]",
+            "duration_ms": 2.709
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 2.531
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:1f8270f2d0ea2586c9ad409eec930c377c9bcf9b075f2fb4db0e3609c5fa4425]",
+            "duration_ms": 10.589
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:fbeb059fd4fbcc8f544aeb33aeb35367e468d49bb9e5dbf50347af0d5225f520]",
+            "duration_ms": 5.942
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:58ab05b6819751c3763d31a19652467ff90de3c90867a5caa75702c51733a880]",
+            "duration_ms": 9.479
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.001674106
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.016854111
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.021283117
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.0495168
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.069490105
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.079534866
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 13.806,
+            "payload_bytes": 504
+          }
+        ],
+        "counts": {
+          "sql": 7,
+          "transactions": 3,
+          "search": 1,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 87.077,
+        "response_bytes": 778,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "context": {
+            "token": "[REDACTED sha256:bf6b0056e9457192322ca46781961bf68925c9284d31e508a6ce6512f01403c8]",
+            "expires_at": "2026-11-17T12:30:52.296051+00:00"
+          },
+          "facet": {
+            "id": "brand",
+            "state": "values",
+            "buckets": [
+              {
+                "value": "brand-01",
+                "count": 1
+              }
+            ],
+            "selected": [],
+            "count_relation": "eq",
+            "count_unit": "item",
+            "count_scope": "indexed_pit_matches",
+            "filter_semantics": "all_selected",
+            "domain_scope": "matching_indexed_values",
+            "order": "native_key_asc",
+            "complete": false,
+            "completion_reason": "window",
+            "more_cursor": "[REDACTED sha256:eab61f0e693c898f2ebd8ce0c2cfb0b22161520532bd1ab1a5aaf1aa706c648f]"
+          }
+        },
+        "headers": {
+          "content-length": "778",
+          "content-type": "application/json",
+          "x-request-id": "2fbb2c56-ea54-48fd-9c75-7ed62138f7e9"
+        }
+      },
+      "context_release": {
+        "method": "POST",
+        "path": "/v2/search/contexts/release",
+        "request_body": {
+          "context": "[REDACTED sha256:bf6b0056e9457192322ca46781961bf68925c9284d31e508a6ce6512f01403c8]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+            "parameters": "[REDACTED sha256:ee56e60bacf45ab0578354ee2ddbb09c7d94bc10c79f6532a29e04e1443d0e16]",
+            "duration_ms": 2.925
+          },
+          {
+            "statement": "DELETE FROM platform.indexed_search_session WHERE token_hash=%(token)s AND search_contract='contextual-facets-v1' RETURNING pit_id",
+            "parameters": "[REDACTED sha256:585d0475bff3db42541890787ca06a32cb4d4b104b3c00d127014d25f0f47b62]",
+            "duration_ms": 1.734
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.090674743
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.096193209
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "DELETE",
+            "path": "/_search/point_in_time",
+            "status_code": 200,
+            "duration_ms": 5.275,
+            "payload_bytes": 250
+          }
+        ],
+        "counts": {
+          "sql": 2,
+          "transactions": 1,
+          "search": 0,
+          "pit": 0,
+          "pit_delete": 1
+        },
+        "status_code": 204,
+        "total_duration_ms": 21.612,
+        "response_bytes": 0,
+        "response_text": "",
+        "headers": {
+          "x-request-id": "c30eb706-b66a-4686-bf3c-0ebc3a4a2080"
+        }
+      }
+    },
+    "customer_ordinary": {
+      "first_page": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "q": "shared",
+          "size": 1,
+          "explore_facets": true
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 3.187
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:d1c602454e92952592b0b7591b84c0489875bc87ea994cebcb001070c95215ad]",
+            "duration_ms": 2.547
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:c7c01e129df07c7dc26f63c1463d3f8824c5f730301e0290bb5f5beb0e1af602]",
+            "duration_ms": 2.045
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 2.567
+          },
+          {
+            "statement": "SELECT quote FROM platform.billed_search WHERE tenant_id=%(t)s AND source_id=%(s)s AND idempotency_key=%(k)s",
+            "parameters": "[REDACTED sha256:ddf480220b7785dbaa4c8c9d7396a546ae9967293d263aafd71b1a74e50fe6a8]",
+            "duration_ms": 2.275
+          },
+          {
+            "statement": "SELECT platform.customer_reserve_search(%(key)s,%(hash)s,CAST(%(quote)s AS jsonb),%(agreement)s)",
+            "parameters": "[REDACTED sha256:fb94f01b4eec761f000a8a75bde8aa037a307f266725cc5a61dba58d277710a5]",
+            "duration_ms": 5.181
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:76c0391a50570541d8718711cdcc63a20d2e7af1c7619c3efef21ec3be3da1a9]",
+            "duration_ms": 5.653
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:2264c1fdcf23b1bc88384d7d7b294bbab90894d73791295d7058784a1a769c93]",
+            "duration_ms": 4.839
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:dd83fec0a7c3c06656e2ac35f39ee8314f5b6745905ff617d4b09e0164ad1ccf]",
+            "duration_ms": 7.913
+          },
+          {
+            "statement": "SELECT set_config('app.tenant_id',%(t)s,true),set_config('app.source_id',%(s)s,true),set_config('app.principal_id',%(p)s,true)",
+            "parameters": "[REDACTED sha256:fe15ef69dd65988f2368b51ac854f4c90d42d25c32d9a9d5971ad5bbd5753931]",
+            "duration_ms": 3.302
+          },
+          {
+            "statement": "SELECT platform.customer_finish_search(CAST(%(id)s AS uuid),%(ok)s,%(body)s,%(status)s,%(mime)s,CAST(%(cursors)s AS jsonb))",
+            "parameters": "[REDACTED sha256:d65ea6e2f19d903fe123bbab779c58cca6517736a77101b113980bfcf21f6f79]",
+            "duration_ms": 3.773
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.111704752
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.132747053
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.14113119
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.159122809
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.186605205
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.195389185
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.201930551
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.210458841
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/sp-title-v1-4689f0b47dba4471b5cd5c1a9901c0e2/_search/point_in_time",
+            "status_code": 200,
+            "duration_ms": 5.71,
+            "payload_bytes": 311
+          },
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 14.741,
+            "payload_bytes": 2215
+          }
+        ],
+        "counts": {
+          "sql": 11,
+          "transactions": 4,
+          "search": 1,
+          "pit": 1,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 108.117,
+        "response_bytes": 1455,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "shared",
+              "title": "shared item custalpha 2"
+            }
+          ],
+          "selected_offers": {
+            "shared": "OFFER-shared-1"
+          },
+          "item_total": 100,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "4689f0b4-7dba-4471-b5cd-5c1a9901c0e2",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "order": "native_key_asc",
+              "state": "values",
+              "buckets": [
+                {
+                  "count": 5,
+                  "value": "brand-00"
+                }
+              ],
+              "complete": false,
+              "selected": [],
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "more_cursor": "[REDACTED sha256:fd1257143332b521d561ae565f88982e8665a0b743bb9863596f43ca518f36d0]",
+              "domain_scope": "matching_indexed_values",
+              "count_relation": "eq",
+              "filter_semantics": "all_selected",
+              "completion_reason": "window"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "reason": "single_category_required",
+              "status": "not_applicable"
+            }
+          ],
+          "next_cursor": "[REDACTED sha256:c641b596dbceb227e16dcdd9c0ccbbbbc2f0ad5e68119e4f49467b3d77751988]",
+          "context": {
+            "token": "[REDACTED sha256:7e121486d3540e7ad1864f5cd5df0a049177974d4bc2393664be702edc9ef81b]",
+            "expires_at": "2026-11-17T12:30:52.572327+00:00"
+          }
+        },
+        "headers": {
+          "content-length": "1455",
+          "content-type": "application/json",
+          "x-search-cost-rial": "13",
+          "x-billing-operation-id": "6e5a07e6-194f-4227-be36-8412344baec5",
+          "x-idempotent-replay": "false",
+          "cache-control": "no-store",
+          "x-request-id": "294d8915-8d0d-41b5-9faf-d47a10fde7ea"
+        }
+      },
+      "hit_continuation": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "cursor": "[REDACTED sha256:c641b596dbceb227e16dcdd9c0ccbbbbc2f0ad5e68119e4f49467b3d77751988]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 4.453
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:d1c602454e92952592b0b7591b84c0489875bc87ea994cebcb001070c95215ad]",
+            "duration_ms": 1.434
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:c7c01e129df07c7dc26f63c1463d3f8824c5f730301e0290bb5f5beb0e1af602]",
+            "duration_ms": 1.51
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 1.952
+          },
+          {
+            "statement": "SELECT quote FROM platform.billed_search WHERE tenant_id=%(t)s AND source_id=%(s)s AND idempotency_key=%(k)s",
+            "parameters": "[REDACTED sha256:44ce785408a9d82241da0616967b086e6e1d4d86bb6497f2607aaed7ae773f61]",
+            "duration_ms": 1.815
+          },
+          {
+            "statement": "SELECT quote FROM platform.billing_cursor WHERE tenant_id=%(t)s AND source_id=%(s)s AND token_hash=%(h)s AND expires_at>clock_timestamp()",
+            "parameters": "[REDACTED sha256:53c708da6619b9e0741b8beb742f72738ef0c171236e530faa70a6277425100d]",
+            "duration_ms": 1.848
+          },
+          {
+            "statement": "SELECT platform.customer_reserve_search(%(key)s,%(hash)s,CAST(%(quote)s AS jsonb),%(agreement)s)",
+            "parameters": "[REDACTED sha256:47ec0b9e373299c29b47de0345f6226e2cc2c79eb2c208db33d8bb7ae95e52e7]",
+            "duration_ms": 3.471
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:9e5740c03c49dfb4611d03b479fe388dacd7899f1de537861072d9d0d4f2d4cd]",
+            "duration_ms": 7.8
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:38abe9826d1d56382b5a74a75c011a22f89b05a2194cdd68956945f11e5bda2c]",
+            "duration_ms": 4.626
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:b5789525612ef49c52295aa495aa4f4c3ce93ae58927329ecfa8bbea1c982ab1]",
+            "duration_ms": 5.818
+          },
+          {
+            "statement": "SELECT set_config('app.tenant_id',%(t)s,true),set_config('app.source_id',%(s)s,true),set_config('app.principal_id',%(p)s,true)",
+            "parameters": "[REDACTED sha256:fe15ef69dd65988f2368b51ac854f4c90d42d25c32d9a9d5971ad5bbd5753931]",
+            "duration_ms": 2.478
+          },
+          {
+            "statement": "SELECT platform.customer_finish_search(CAST(%(id)s AS uuid),%(ok)s,%(body)s,%(status)s,%(mime)s,CAST(%(cursors)s AS jsonb))",
+            "parameters": "[REDACTED sha256:b521aa8b14b1998915ac025c7c510d7aa4c085df153c889b59473a39a29e2170]",
+            "duration_ms": 2.96
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.219702029
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.239239802
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.246418263
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.264697211
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.284590408
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.29095263
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.297793546
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.304229102
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 13.116,
+            "payload_bytes": 2086
+          }
+        ],
+        "counts": {
+          "sql": 12,
+          "transactions": 4,
+          "search": 1,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 94.802,
+        "response_bytes": 1491,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "PRD-CUSTALPHA-0004",
+              "title": "shared item custalpha 3"
+            }
+          ],
+          "selected_offers": {
+            "PRD-CUSTALPHA-0004": "OFFER-PRD-CUSTALPHA-0004-1"
+          },
+          "item_total": 100,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "4689f0b4-7dba-4471-b5cd-5c1a9901c0e2",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "state": "values",
+              "buckets": [
+                {
+                  "value": "brand-00",
+                  "count": 5
+                }
+              ],
+              "selected": [],
+              "count_relation": "eq",
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "filter_semantics": "all_selected",
+              "domain_scope": "matching_indexed_values",
+              "order": "native_key_asc",
+              "complete": false,
+              "completion_reason": "window",
+              "more_cursor": "[REDACTED sha256:fd1257143332b521d561ae565f88982e8665a0b743bb9863596f43ca518f36d0]"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "status": "not_applicable",
+              "reason": "single_category_required"
+            }
+          ],
+          "next_cursor": "[REDACTED sha256:5c0f38fcbf1bcf7c88253250122aec1866379b7db07448a02badfbfaaf8df7b8]",
+          "context": {
+            "token": "[REDACTED sha256:7e121486d3540e7ad1864f5cd5df0a049177974d4bc2393664be702edc9ef81b]",
+            "expires_at": "2026-11-17T12:30:52.572327+00:00"
+          }
+        },
+        "headers": {
+          "content-length": "1491",
+          "content-type": "application/json",
+          "x-search-cost-rial": "13",
+          "x-billing-operation-id": "30187bf1-759d-4116-872e-4447177d1118",
+          "x-idempotent-replay": "false",
+          "cache-control": "no-store",
+          "x-request-id": "730c075c-0f6b-460d-8cb4-15982ba14743"
+        }
+      },
+      "facet_continuation": {
+        "method": "POST",
+        "path": "/v2/search/facets/more",
+        "request_body": {
+          "cursor": "[REDACTED sha256:fd1257143332b521d561ae565f88982e8665a0b743bb9863596f43ca518f36d0]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 2.424
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:d1c602454e92952592b0b7591b84c0489875bc87ea994cebcb001070c95215ad]",
+            "duration_ms": 1.727
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:c7c01e129df07c7dc26f63c1463d3f8824c5f730301e0290bb5f5beb0e1af602]",
+            "duration_ms": 2.396
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 2.436
+          },
+          {
+            "statement": "SELECT quote FROM platform.billed_search WHERE tenant_id=%(t)s AND source_id=%(s)s AND idempotency_key=%(k)s",
+            "parameters": "[REDACTED sha256:e2e9556e69e4d1c50adb8eb88b2d86f8b7a8b6832f6c8d3cc88c96cb70a2611d]",
+            "duration_ms": 1.634
+          },
+          {
+            "statement": "SELECT quote FROM platform.billing_cursor WHERE tenant_id=%(t)s AND source_id=%(s)s AND token_hash=%(h)s AND expires_at>clock_timestamp()",
+            "parameters": "[REDACTED sha256:2ae4b8a4a67912aae6eb87875f3f8e1bd5413adcdaa7e14b7f085c739c0ce955]",
+            "duration_ms": 1.669
+          },
+          {
+            "statement": "SELECT platform.customer_reserve_search(%(key)s,%(hash)s,CAST(%(quote)s AS jsonb),%(agreement)s)",
+            "parameters": "[REDACTED sha256:df8d3acfd8d1bbd54c5ed83bd2d0600b54b1931222e6f6d613194750866c8706]",
+            "duration_ms": 4.59
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:8fc241f5876da4f81b44c63dd961652372f55023dbd60ec8557ff122cb8501b8]",
+            "duration_ms": 6.206
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:a2fce22b9f15140a8410fe942cb2605bcaaa7422e7811d43f28a776156cee98f]",
+            "duration_ms": 5.543
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:7bd24aae19b9442c8d5ae2199eb66ae946b3fb9136f86bf9c9b00683114b7725]",
+            "duration_ms": 10.704
+          },
+          {
+            "statement": "SELECT set_config('app.tenant_id',%(t)s,true),set_config('app.source_id',%(s)s,true),set_config('app.principal_id',%(p)s,true)",
+            "parameters": "[REDACTED sha256:fe15ef69dd65988f2368b51ac854f4c90d42d25c32d9a9d5971ad5bbd5753931]",
+            "duration_ms": 4.053
+          },
+          {
+            "statement": "SELECT platform.customer_finish_search(CAST(%(id)s AS uuid),%(ok)s,%(body)s,%(status)s,%(mime)s,CAST(%(cursors)s AS jsonb))",
+            "parameters": "[REDACTED sha256:826351eb9acacafbd5a518d1c8b95d30a4499323ccaba1f4c82fd225588ed736]",
+            "duration_ms": 3.169
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.314577464
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.334412134
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.34232917
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.359490093
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.382888291
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.394159261
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.400856024
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.409221932
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 17.065,
+            "payload_bytes": 507
+          }
+        ],
+        "counts": {
+          "sql": 12,
+          "transactions": 4,
+          "search": 1,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 109.134,
+        "response_bytes": 778,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "context": {
+            "token": "[REDACTED sha256:7e121486d3540e7ad1864f5cd5df0a049177974d4bc2393664be702edc9ef81b]",
+            "expires_at": "2026-11-17T12:30:52.572327+00:00"
+          },
+          "facet": {
+            "id": "brand",
+            "state": "values",
+            "buckets": [
+              {
+                "value": "brand-01",
+                "count": 5
+              }
+            ],
+            "selected": [],
+            "count_relation": "eq",
+            "count_unit": "item",
+            "count_scope": "indexed_pit_matches",
+            "filter_semantics": "all_selected",
+            "domain_scope": "matching_indexed_values",
+            "order": "native_key_asc",
+            "complete": false,
+            "completion_reason": "window",
+            "more_cursor": "[REDACTED sha256:cd1f7c893fb384d975e230f3a51cd0f52b92e1748d5cfee29acb267cfbc03793]"
+          }
+        },
+        "headers": {
+          "content-length": "778",
+          "content-type": "application/json",
+          "x-search-cost-rial": "62",
+          "x-billing-operation-id": "911b3fbe-89d2-4828-8b9b-4c26e496976c",
+          "x-idempotent-replay": "false",
+          "cache-control": "no-store",
+          "x-request-id": "c3cc09a9-86b8-4831-a35b-a9302216fe7f"
+        }
+      },
+      "context_release": {
+        "method": "POST",
+        "path": "/v2/search/contexts/release",
+        "request_body": {
+          "context": "[REDACTED sha256:7e121486d3540e7ad1864f5cd5df0a049177974d4bc2393664be702edc9ef81b]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 2.816
+          },
+          {
+            "statement": "DELETE FROM platform.indexed_search_session WHERE token_hash=%(token)s AND search_contract='contextual-facets-v1' RETURNING pit_id",
+            "parameters": "[REDACTED sha256:e836e89b0db73f7d9bcec8548d32475ffe91f7f11f516965877afa37cadd4af2]",
+            "duration_ms": 2.047
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.426457796
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.432200173
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "DELETE",
+            "path": "/_search/point_in_time",
+            "status_code": 200,
+            "duration_ms": 5.693,
+            "payload_bytes": 250
+          }
+        ],
+        "counts": {
+          "sql": 2,
+          "transactions": 1,
+          "search": 0,
+          "pit": 0,
+          "pit_delete": 1
+        },
+        "status_code": 204,
+        "total_duration_ms": 22.683,
+        "response_bytes": 0,
+        "response_text": "",
+        "headers": {
+          "x-request-id": "a827061e-a238-489d-9ca2-bb8dea561648"
+        }
+      }
+    },
+    "customer_protected": {
+      "first_page": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "q": "shared",
+          "protected_identifiers": [
+            {
+              "field": "sku",
+              "value": "MODEL-SHARED-CUSTALPHA-001"
+            }
+          ],
+          "size": 1,
+          "explore_facets": true
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 2.159
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:d1c602454e92952592b0b7591b84c0489875bc87ea994cebcb001070c95215ad]",
+            "duration_ms": 1.493
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:c7c01e129df07c7dc26f63c1463d3f8824c5f730301e0290bb5f5beb0e1af602]",
+            "duration_ms": 1.379
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 2.348
+          },
+          {
+            "statement": "SELECT quote FROM platform.billed_search WHERE tenant_id=%(t)s AND source_id=%(s)s AND idempotency_key=%(k)s",
+            "parameters": "[REDACTED sha256:c7bf6ce40b48522f0d7a550a0075e0dea8afed3abfb799e10fe392a3cf3bd975]",
+            "duration_ms": 2.058
+          },
+          {
+            "statement": "SELECT platform.customer_reserve_search(%(key)s,%(hash)s,CAST(%(quote)s AS jsonb),%(agreement)s)",
+            "parameters": "[REDACTED sha256:51f6be981048aca4116b37bf6dd02683af454e8a11363fd5f84b7e26c63e90cf]",
+            "duration_ms": 2.86
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:1e363e434cf3207626b7bb18a44f914e72ebcee48acda825d9b63421dc347537]",
+            "duration_ms": 6.69
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:7ddb1b6df1288b0ff99bbf10928c36ad3901c8a3fa465f601c5a53ae02e94564]",
+            "duration_ms": 4.13
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:22e6f6edc5d61e00115a826ea3b64675372d69e4803d413f872dcf99b1dc1efc]",
+            "duration_ms": 6.513
+          },
+          {
+            "statement": "SELECT set_config('app.tenant_id',%(t)s,true),set_config('app.source_id',%(s)s,true),set_config('app.principal_id',%(p)s,true)",
+            "parameters": "[REDACTED sha256:fe15ef69dd65988f2368b51ac854f4c90d42d25c32d9a9d5971ad5bbd5753931]",
+            "duration_ms": 2.225
+          },
+          {
+            "statement": "SELECT platform.customer_finish_search(CAST(%(id)s AS uuid),%(ok)s,%(body)s,%(status)s,%(mime)s,CAST(%(cursors)s AS jsonb))",
+            "parameters": "[REDACTED sha256:75dd6c774f01eb5b8a38522956b5bdaf8191601a54ed4c053305af10db7c22a0]",
+            "duration_ms": 2.566
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.446611013
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.461583379
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.468368701
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.484390158
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.511224634
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.518387381
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.525435796
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.53114919
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/sp-title-v1-4689f0b47dba4471b5cd5c1a9901c0e2/_search/point_in_time",
+            "status_code": 200,
+            "duration_ms": 5.45,
+            "payload_bytes": 311
+          },
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 13.979,
+            "payload_bytes": 2123
+          }
+        ],
+        "counts": {
+          "sql": 11,
+          "transactions": 4,
+          "search": 1,
+          "pit": 1,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 92.907,
+        "response_bytes": 1438,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "a",
+              "title": "shared item custalpha 0"
+            }
+          ],
+          "selected_offers": {
+            "a": "OFFER-a-1"
+          },
+          "item_total": 2,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "4689f0b4-7dba-4471-b5cd-5c1a9901c0e2",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "order": "native_key_asc",
+              "state": "values",
+              "buckets": [
+                {
+                  "count": 1,
+                  "value": "brand-00"
+                }
+              ],
+              "complete": false,
+              "selected": [],
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "more_cursor": "[REDACTED sha256:a52480d0a8f4687475961ed5f97bc29c0a6e8b8fd04f4335da6123ab4abf84fb]",
+              "domain_scope": "matching_indexed_values",
+              "count_relation": "eq",
+              "filter_semantics": "all_selected",
+              "completion_reason": "window"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "reason": "single_category_required",
+              "status": "not_applicable"
+            }
+          ],
+          "next_cursor": "[REDACTED sha256:ed673415bc455630d8953a07fe955d66a046279bf3b6faf0a2e42468ecf86ca7]",
+          "context": {
+            "token": "[REDACTED sha256:f4a40ed7c9b538e8794d48c5b898deb239c3142102c42a4f59413917e0a3c720]",
+            "expires_at": "2026-11-17T12:30:52.900409+00:00"
+          }
+        },
+        "headers": {
+          "content-length": "1438",
+          "content-type": "application/json",
+          "x-search-cost-rial": "13",
+          "x-billing-operation-id": "154e6ace-91be-47db-a79d-3fa637244d04",
+          "x-idempotent-replay": "false",
+          "cache-control": "no-store",
+          "x-request-id": "2765901f-7f0e-4732-8f24-0e0a22202106"
+        }
+      },
+      "hit_continuation": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "cursor": "[REDACTED sha256:ed673415bc455630d8953a07fe955d66a046279bf3b6faf0a2e42468ecf86ca7]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 2.365
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:d1c602454e92952592b0b7591b84c0489875bc87ea994cebcb001070c95215ad]",
+            "duration_ms": 1.5
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:c7c01e129df07c7dc26f63c1463d3f8824c5f730301e0290bb5f5beb0e1af602]",
+            "duration_ms": 1.663
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 2.676
+          },
+          {
+            "statement": "SELECT quote FROM platform.billed_search WHERE tenant_id=%(t)s AND source_id=%(s)s AND idempotency_key=%(k)s",
+            "parameters": "[REDACTED sha256:a412d89fbf95ce5462d9424b88adafdc5f196e33ff7cd9a553e27ab6320e298c]",
+            "duration_ms": 2.072
+          },
+          {
+            "statement": "SELECT quote FROM platform.billing_cursor WHERE tenant_id=%(t)s AND source_id=%(s)s AND token_hash=%(h)s AND expires_at>clock_timestamp()",
+            "parameters": "[REDACTED sha256:2b658398e600ad3ac13ba733dc55e1c99a2ec3ed1dcb4fdc8583ce6f5b9c3711]",
+            "duration_ms": 2.639
+          },
+          {
+            "statement": "SELECT platform.customer_reserve_search(%(key)s,%(hash)s,CAST(%(quote)s AS jsonb),%(agreement)s)",
+            "parameters": "[REDACTED sha256:659a21f841bc0b3a3dbbe3618caea0be3a4a91ea322796213b6c04a4d1c58510]",
+            "duration_ms": 4.752
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:edab13df445909360fd6caf319d4a2a2004d8148276ef81b30930813a81fdd54]",
+            "duration_ms": 8.098
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:441e69a878f6c8b68ab4a9c25f3887b6c74c63d7c19faf8c779b9b858fe8e8df]",
+            "duration_ms": 4.209
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:442f9f0c5024a32a8cdf2508ee8f3488424d9773cf94a57bc1fb56cfe8570df9]",
+            "duration_ms": 5.489
+          },
+          {
+            "statement": "SELECT set_config('app.tenant_id',%(t)s,true),set_config('app.source_id',%(s)s,true),set_config('app.principal_id',%(p)s,true)",
+            "parameters": "[REDACTED sha256:fe15ef69dd65988f2368b51ac854f4c90d42d25c32d9a9d5971ad5bbd5753931]",
+            "duration_ms": 3.617
+          },
+          {
+            "statement": "SELECT platform.customer_finish_search(CAST(%(id)s AS uuid),%(ok)s,%(body)s,%(status)s,%(mime)s,CAST(%(cursors)s AS jsonb))",
+            "parameters": "[REDACTED sha256:842608b3111181ab851e5b1e32c93680978b55762379f84f125f1602f1782236]",
+            "duration_ms": 2.528
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.54120303
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.562420983
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.570930485
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.587963596
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.606486707
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.612563486
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.618926196
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.626119532
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 10.48,
+            "payload_bytes": 1149
+          }
+        ],
+        "counts": {
+          "sql": 12,
+          "transactions": 4,
+          "search": 1,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 94.252,
+        "response_bytes": 1341,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "b",
+              "title": "shared item custalpha 1"
+            }
+          ],
+          "selected_offers": {
+            "b": "OFFER-b-1"
+          },
+          "item_total": 2,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "4689f0b4-7dba-4471-b5cd-5c1a9901c0e2",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "state": "values",
+              "buckets": [
+                {
+                  "value": "brand-00",
+                  "count": 1
+                }
+              ],
+              "selected": [],
+              "count_relation": "eq",
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "filter_semantics": "all_selected",
+              "domain_scope": "matching_indexed_values",
+              "order": "native_key_asc",
+              "complete": false,
+              "completion_reason": "window",
+              "more_cursor": "[REDACTED sha256:a52480d0a8f4687475961ed5f97bc29c0a6e8b8fd04f4335da6123ab4abf84fb]"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "status": "not_applicable",
+              "reason": "single_category_required"
+            }
+          ],
+          "next_cursor": null,
+          "context": {
+            "token": "[REDACTED sha256:f4a40ed7c9b538e8794d48c5b898deb239c3142102c42a4f59413917e0a3c720]",
+            "expires_at": "2026-11-17T12:30:52.900409+00:00"
+          }
+        },
+        "headers": {
+          "content-length": "1341",
+          "content-type": "application/json",
+          "x-search-cost-rial": "13",
+          "x-billing-operation-id": "1d11ee1d-5fed-4616-a73b-a976a1362a86",
+          "x-idempotent-replay": "false",
+          "cache-control": "no-store",
+          "x-request-id": "734df1ac-0b6d-464e-b86b-626e1b26168f"
+        }
+      },
+      "facet_continuation": {
+        "method": "POST",
+        "path": "/v2/search/facets/more",
+        "request_body": {
+          "cursor": "[REDACTED sha256:a52480d0a8f4687475961ed5f97bc29c0a6e8b8fd04f4335da6123ab4abf84fb]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 3.658
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:d1c602454e92952592b0b7591b84c0489875bc87ea994cebcb001070c95215ad]",
+            "duration_ms": 1.57
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:c7c01e129df07c7dc26f63c1463d3f8824c5f730301e0290bb5f5beb0e1af602]",
+            "duration_ms": 1.505
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 1.609
+          },
+          {
+            "statement": "SELECT quote FROM platform.billed_search WHERE tenant_id=%(t)s AND source_id=%(s)s AND idempotency_key=%(k)s",
+            "parameters": "[REDACTED sha256:a48d577afd1b0263181fef27a2653c2feb280d90b1515dd4d9a41ea6de06c388]",
+            "duration_ms": 2.437
+          },
+          {
+            "statement": "SELECT quote FROM platform.billing_cursor WHERE tenant_id=%(t)s AND source_id=%(s)s AND token_hash=%(h)s AND expires_at>clock_timestamp()",
+            "parameters": "[REDACTED sha256:03a48861fe17b0be50d67591e43c8dc6f3d19f28cbc4f925c711c9aa36b4728e]",
+            "duration_ms": 1.582
+          },
+          {
+            "statement": "SELECT platform.customer_reserve_search(%(key)s,%(hash)s,CAST(%(quote)s AS jsonb),%(agreement)s)",
+            "parameters": "[REDACTED sha256:9e624f0d244462f67ac402c2905053c11992b3cb47e4ae1310880beec89be30d]",
+            "duration_ms": 5.33
+          },
+          {
+            "statement": "SELECT platform.prepare_contextual_request(%(tenant)s,%(source)s,%(principal)s,%(version)s,%(token)s,%(page)s,%(continuation)s,%(hit_page)s,%(maximum)s)",
+            "parameters": "[REDACTED sha256:5a5a9d92920dcb696c1d68072507d16b60194fc42a8dcaf864441b8db14cd6db]",
+            "duration_ms": 6.506
+          },
+          {
+            "statement": "SELECT platform.acquire_indexed_budget(CAST(%(generation)s AS uuid),CAST(%(operation)s AS jsonb))",
+            "parameters": "[REDACTED sha256:eb57cd1c2b9b45b55b155fb9381e1fcf62e34acbe4f3af5560b3b332287ba797]",
+            "duration_ms": 4.13
+          },
+          {
+            "statement": "SELECT platform.finalize_indexed_request( CAST(%(lease)s AS uuid),%(binding)s,CAST(%(result)s AS jsonb))",
+            "parameters": "[REDACTED sha256:aa542fe1edfad7c6ad03d0b0691a3b98f13926ebc8120b16bbc27b0597f54633]",
+            "duration_ms": 10.865
+          },
+          {
+            "statement": "SELECT set_config('app.tenant_id',%(t)s,true),set_config('app.source_id',%(s)s,true),set_config('app.principal_id',%(p)s,true)",
+            "parameters": "[REDACTED sha256:fe15ef69dd65988f2368b51ac854f4c90d42d25c32d9a9d5971ad5bbd5753931]",
+            "duration_ms": 5.277
+          },
+          {
+            "statement": "SELECT platform.customer_finish_search(CAST(%(id)s AS uuid),%(ok)s,%(body)s,%(status)s,%(mime)s,CAST(%(cursors)s AS jsonb))",
+            "parameters": "[REDACTED sha256:7755f342ae2e4a9053172ca7afc4915e5c9b27a0160c7e311bc480f118cf4581]",
+            "duration_ms": 3.49
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.63608991
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.656871489
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.664333017
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.683409274
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.702447398
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.713916367
+          },
+          {
+            "event": "begin",
+            "timestamp": 920740.723097884
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.733132098
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "POST",
+            "path": "/_search",
+            "status_code": 200,
+            "duration_ms": 11.955,
+            "payload_bytes": 504
+          }
+        ],
+        "counts": {
+          "sql": 12,
+          "transactions": 4,
+          "search": 1,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 107.719,
+        "response_bytes": 778,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "context": {
+            "token": "[REDACTED sha256:f4a40ed7c9b538e8794d48c5b898deb239c3142102c42a4f59413917e0a3c720]",
+            "expires_at": "2026-11-17T12:30:52.900409+00:00"
+          },
+          "facet": {
+            "id": "brand",
+            "state": "values",
+            "buckets": [
+              {
+                "value": "brand-01",
+                "count": 1
+              }
+            ],
+            "selected": [],
+            "count_relation": "eq",
+            "count_unit": "item",
+            "count_scope": "indexed_pit_matches",
+            "filter_semantics": "all_selected",
+            "domain_scope": "matching_indexed_values",
+            "order": "native_key_asc",
+            "complete": false,
+            "completion_reason": "window",
+            "more_cursor": "[REDACTED sha256:2f675346369d1eeef95cfdd38fea5c4b7eda658e3d0493c613250a78b3b7ef31]"
+          }
+        },
+        "headers": {
+          "content-length": "778",
+          "content-type": "application/json",
+          "x-search-cost-rial": "62",
+          "x-billing-operation-id": "231f1f15-ac21-41d5-bd80-3c3d51b4e2b3",
+          "x-idempotent-replay": "false",
+          "cache-control": "no-store",
+          "x-request-id": "991b0b2e-c144-47c8-b99d-4bf7ba2b1d49"
+        }
+      },
+      "context_release": {
+        "method": "POST",
+        "path": "/v2/search/contexts/release",
+        "request_body": {
+          "context": "[REDACTED sha256:f4a40ed7c9b538e8794d48c5b898deb239c3142102c42a4f59413917e0a3c720]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT platform.authenticate_source_context(%(tenant)s,%(source)s,%(principal)s,%(credential)s)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 3.359
+          },
+          {
+            "statement": "DELETE FROM platform.indexed_search_session WHERE token_hash=%(token)s AND search_contract='contextual-facets-v1' RETURNING pit_id",
+            "parameters": "[REDACTED sha256:89ade1a0db074847ee2702619ee19913ce234898d0896cf8ec67addc6f6eaabb]",
+            "duration_ms": 2.895
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.744138297
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.751398192
+          }
+        ],
+        "engine_calls": [
+          {
+            "method": "DELETE",
+            "path": "/_search/point_in_time",
+            "status_code": 200,
+            "duration_ms": 5.054,
+            "payload_bytes": 250
+          }
+        ],
+        "counts": {
+          "sql": 2,
+          "transactions": 1,
+          "search": 0,
+          "pit": 0,
+          "pit_delete": 1
+        },
+        "status_code": 204,
+        "total_duration_ms": 22.754,
+        "response_bytes": 0,
+        "response_text": "",
+        "headers": {
+          "x-request-id": "beff8ae8-ab33-46ef-af50-f6a68f904859"
+        }
+      }
+    },
+    "customer_idempotent_replay": {
+      "first_page_replay": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "q": "shared",
+          "size": 1,
+          "explore_facets": true
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 2.402
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:d1c602454e92952592b0b7591b84c0489875bc87ea994cebcb001070c95215ad]",
+            "duration_ms": 2.165
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:c7c01e129df07c7dc26f63c1463d3f8824c5f730301e0290bb5f5beb0e1af602]",
+            "duration_ms": 2.181
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 1.987
+          },
+          {
+            "statement": "SELECT quote FROM platform.billed_search WHERE tenant_id=%(t)s AND source_id=%(s)s AND idempotency_key=%(k)s",
+            "parameters": "[REDACTED sha256:ddf480220b7785dbaa4c8c9d7396a546ae9967293d263aafd71b1a74e50fe6a8]",
+            "duration_ms": 1.704
+          },
+          {
+            "statement": "SELECT platform.customer_reserve_search(%(key)s,%(hash)s,CAST(%(quote)s AS jsonb),%(agreement)s)",
+            "parameters": "[REDACTED sha256:1d65b0578860ab86ff6d95581eec23f5f9dd3c838f446752995ba7b1b5c7c829]",
+            "duration_ms": 2.193
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.766138333
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.781706935
+          }
+        ],
+        "engine_calls": [],
+        "counts": {
+          "sql": 6,
+          "transactions": 1,
+          "search": 0,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 24.566,
+        "response_bytes": 1455,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "shared",
+              "title": "shared item custalpha 2"
+            }
+          ],
+          "selected_offers": {
+            "shared": "OFFER-shared-1"
+          },
+          "item_total": 100,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "4689f0b4-7dba-4471-b5cd-5c1a9901c0e2",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "order": "native_key_asc",
+              "state": "values",
+              "buckets": [
+                {
+                  "count": 5,
+                  "value": "brand-00"
+                }
+              ],
+              "complete": false,
+              "selected": [],
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "more_cursor": "[REDACTED sha256:fd1257143332b521d561ae565f88982e8665a0b743bb9863596f43ca518f36d0]",
+              "domain_scope": "matching_indexed_values",
+              "count_relation": "eq",
+              "filter_semantics": "all_selected",
+              "completion_reason": "window"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "reason": "single_category_required",
+              "status": "not_applicable"
+            }
+          ],
+          "next_cursor": "[REDACTED sha256:c641b596dbceb227e16dcdd9c0ccbbbbc2f0ad5e68119e4f49467b3d77751988]",
+          "context": {
+            "token": "[REDACTED sha256:7e121486d3540e7ad1864f5cd5df0a049177974d4bc2393664be702edc9ef81b]",
+            "expires_at": "2026-11-17T12:30:52.572327+00:00"
+          }
+        },
+        "headers": {
+          "content-type": "application/json",
+          "content-length": "1455",
+          "x-search-cost-rial": "13",
+          "x-billing-operation-id": "6e5a07e6-194f-4227-be36-8412344baec5",
+          "x-idempotent-replay": "true",
+          "cache-control": "no-store",
+          "x-request-id": "b7996fe4-1e71-42ae-9609-ee27a4eca05d"
+        }
+      },
+      "hit_continuation_replay": {
+        "method": "POST",
+        "path": "/v2/search",
+        "request_body": {
+          "cursor": "[REDACTED sha256:c641b596dbceb227e16dcdd9c0ccbbbbc2f0ad5e68119e4f49467b3d77751988]"
+        },
+        "sql_statements": [
+          {
+            "statement": "SELECT set_config('app.tenant_id', %(tenant)s, true), set_config('app.source_id', %(source)s, true), set_config('app.principal_id', %(principal)s, true), set_config('app.credential_version', CAST(%(credential)s AS text), true)",
+            "parameters": "[REDACTED sha256:d0c86e01261146d7792cd566c6d25d8a64c0376dce2a162906892e5864585209]",
+            "duration_ms": 2.058
+          },
+          {
+            "statement": "SELECT principal_id,active,credential_version FROM platform.source_registration WHERE tenant_id=%(tenant)s AND source_id=%(source)s",
+            "parameters": "[REDACTED sha256:d1c602454e92952592b0b7591b84c0489875bc87ea994cebcb001070c95215ad]",
+            "duration_ms": 1.269
+          },
+          {
+            "statement": "SELECT account_id FROM platform.customer_account WHERE tenant_id=%(t)s AND principal_id=%(p)s AND source_id=%(s)s",
+            "parameters": "[REDACTED sha256:c7c01e129df07c7dc26f63c1463d3f8824c5f730301e0290bb5f5beb0e1af602]",
+            "duration_ms": 1.215
+          },
+          {
+            "statement": "SELECT platform.customer_billed_tenant()",
+            "parameters": "[REDACTED sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a]",
+            "duration_ms": 1.525
+          },
+          {
+            "statement": "SELECT quote FROM platform.billed_search WHERE tenant_id=%(t)s AND source_id=%(s)s AND idempotency_key=%(k)s",
+            "parameters": "[REDACTED sha256:44ce785408a9d82241da0616967b086e6e1d4d86bb6497f2607aaed7ae773f61]",
+            "duration_ms": 1.388
+          },
+          {
+            "statement": "SELECT platform.customer_reserve_search(%(key)s,%(hash)s,CAST(%(quote)s AS jsonb),%(agreement)s)",
+            "parameters": "[REDACTED sha256:47ec0b9e373299c29b47de0345f6226e2cc2c79eb2c208db33d8bb7ae95e52e7]",
+            "duration_ms": 2.211
+          }
+        ],
+        "transactions": [
+          {
+            "event": "begin",
+            "timestamp": 920740.792325234
+          },
+          {
+            "event": "commit",
+            "timestamp": 920740.804347279
+          }
+        ],
+        "engine_calls": [],
+        "counts": {
+          "sql": 6,
+          "transactions": 1,
+          "search": 0,
+          "pit": 0,
+          "pit_delete": 0
+        },
+        "status_code": 200,
+        "total_duration_ms": 24.46,
+        "response_bytes": 1491,
+        "response_json": {
+          "contract": "contextual-facets-v1",
+          "items": [
+            {
+              "item_id": "PRD-CUSTALPHA-0004",
+              "title": "shared item custalpha 3"
+            }
+          ],
+          "selected_offers": {
+            "PRD-CUSTALPHA-0004": "OFFER-PRD-CUSTALPHA-0004-1"
+          },
+          "item_total": 100,
+          "group_total": null,
+          "total_relation": "exact",
+          "total_scope": "indexed_pit_matches",
+          "total_unit": "item",
+          "compiled_semantic_digest": "sha256:075ac0f3523c0bae95b21b83e246e15eda815b0b979ccb4677906106d3f5f689",
+          "generation_id": "4689f0b4-7dba-4471-b5cd-5c1a9901c0e2",
+          "policy": {
+            "revision": 1,
+            "digest": "sha256:c1c078000d30c748b2c69dbbe57c957cf822c0487eb8bc092630f46a99daccdf",
+            "taxonomy_revision": null
+          },
+          "category_scopes": [],
+          "profile_id": null,
+          "facets": [
+            {
+              "id": "brand",
+              "state": "values",
+              "buckets": [
+                {
+                  "value": "brand-00",
+                  "count": 5
+                }
+              ],
+              "selected": [],
+              "count_relation": "eq",
+              "count_unit": "item",
+              "count_scope": "indexed_pit_matches",
+              "filter_semantics": "all_selected",
+              "domain_scope": "matching_indexed_values",
+              "order": "native_key_asc",
+              "complete": false,
+              "completion_reason": "window",
+              "more_cursor": "[REDACTED sha256:fd1257143332b521d561ae565f88982e8665a0b743bb9863596f43ca518f36d0]"
+            }
+          ],
+          "availability": [
+            {
+              "id": "brand",
+              "status": "available"
+            },
+            {
+              "id": "attributes",
+              "status": "not_applicable",
+              "reason": "single_category_required"
+            }
+          ],
+          "next_cursor": "[REDACTED sha256:5c0f38fcbf1bcf7c88253250122aec1866379b7db07448a02badfbfaaf8df7b8]",
+          "context": {
+            "token": "[REDACTED sha256:7e121486d3540e7ad1864f5cd5df0a049177974d4bc2393664be702edc9ef81b]",
+            "expires_at": "2026-11-17T12:30:52.572327+00:00"
+          }
+        },
+        "headers": {
+          "content-type": "application/json",
+          "content-length": "1491",
+          "x-search-cost-rial": "13",
+          "x-billing-operation-id": "30187bf1-759d-4116-872e-4447177d1118",
+          "x-idempotent-replay": "true",
+          "cache-control": "no-store",
+          "x-request-id": "38a493e3-e699-4f52-b9c9-7389bbda0e58"
+        }
+      }
+    }
+  }
+}

@@ -11,6 +11,31 @@ FilterString = Annotated[str, Field(strict=True, min_length=1, max_length=128)]
 FieldName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 
 
+class ProtectedIdentifier(Contract):
+    """A caller-declared exact identity value; never normalize or infer its spelling."""
+
+    field: FieldName
+    value: Annotated[
+        str, Field(strict=True, min_length=1, max_length=128, pattern=r"^[^\x00-\x1f\x7f]+$")
+    ]
+
+    @model_validator(mode="after")
+    def valid_unicode(self) -> "ProtectedIdentifier":
+        try:
+            self.value.encode("utf-8")
+        except UnicodeError as exc:
+            raise ValueError("Identifier must be valid Unicode") from exc
+        return self
+
+
+ProtectedIdentifiers = Annotated[list[ProtectedIdentifier], Field(max_length=8)]
+
+
+def unique_identifier_fields(values: list[ProtectedIdentifier]) -> None:
+    if len({value.field for value in values}) != len(values):
+        raise ValueError("Protected identifier fields must be unique")
+
+
 Number = Annotated[int, Field(strict=True, ge=-9007199254740991, le=9007199254740991)]
 
 
@@ -75,6 +100,9 @@ class ProfileSort(Contract):
 
 class ProfileSearchRequest(Contract):
     q: Annotated[str, Field(strict=True, min_length=1, max_length=256)]
+    protected_identifiers: ProtectedIdentifiers = Field(
+        default_factory=list, exclude_if=lambda value: not value
+    )
     filters: Annotated[list[ProfileFilter], Field(max_length=16)] = Field(default_factory=list)
     facets: Annotated[list[FieldName], Field(max_length=16)] = Field(default_factory=list)
     sort: ProfileSort | None = None
@@ -86,6 +114,7 @@ class ProfileSearchRequest(Contract):
 
     @model_validator(mode="after")
     def distinct_facets(self) -> "ProfileSearchRequest":
+        unique_identifier_fields(self.protected_identifiers)
         if len(self.facets) != len(set(self.facets)):
             raise ValueError("Facet names must be unique")
         return self

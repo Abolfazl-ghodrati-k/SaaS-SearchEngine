@@ -2,6 +2,7 @@
 
 import os
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar
 
 import pytest
 from sqlalchemy import event, text
@@ -9,6 +10,8 @@ from test_acceptance import setup as setup
 from test_indexing import indexing as indexing
 from test_projection import projection as projection
 from test_rich_profile_search import rich
+
+from search_platform.accounts import search_billing
 
 pytestmark = pytest.mark.skipif(
     "TEST_ADMIN_URL" not in os.environ, reason="real dependencies required"
@@ -88,14 +91,46 @@ def test_real_journeys_and_driver_budgets(contextual_fixture, monkeypatch):
     metrics = {"paths": {}, "engine": [], "control_sql_jsonb": [], "lease_jsonb": []}
     captured_control = []
     counts = {"sql": 0, "transactions": 0, "search": 0, "pit": 0}
+    billing_counts = {"sql": 0, "transactions": 0}
+    preparing_billing = ContextVar("budget_preparing_billing", default=False)
+    original_prepare = search_billing._prepare
+
+    def prepare(*args, **kwargs):
+        token = preparing_billing.set(True)
+        try:
+            return original_prepare(*args, **kwargs)
+        finally:
+            preparing_billing.reset(token)
+
+    monkeypatch.setattr(search_billing, "_prepare", prepare)
+
+    def reset_counts():
+        counts.update(dict.fromkeys(counts, 0))
+        billing_counts.update(dict.fromkeys(billing_counts, 0))
+
+    def assert_search_budget(pit):
+        # Retain the contextual operation's original budget, and independently
+        # bound the complete HTTP route's committed billing eligibility checks.
+        assert billing_counts == {"sql": 4, "transactions": 1}
+        core = {name: value - billing_counts.get(name, 0) for name, value in counts.items()}
+        assert core == {"sql": 3, "transactions": 2, "search": 1, "pit": pit}
+        assert counts == {"sql": 7, "transactions": 3, "search": 1, "pit": pit}
+        return {
+            "billing_preparation": dict(billing_counts),
+            "contextual_operation": core,
+        }
 
     def sql(*args):
         counts["sql"] += 1
+        if preparing_billing.get():
+            billing_counts["sql"] += 1
         if "prepare_contextual_request" in args[2]:
             captured_control.append((args[2], args[3]))
 
     def begin(*args):
         counts["transactions"] += 1
+        if preparing_billing.get():
+            billing_counts["transactions"] += 1
 
     def request(method, path, **kwargs):
         if serial:
@@ -153,8 +188,8 @@ def test_real_journeys_and_driver_budgets(contextual_fixture, monkeypatch):
     try:
         first = call(f, "/v2/search", {"q": "shared", "size": 1, "explore_facets": True})
         assert first.status_code == 200, first.text
-        assert counts == {"sql": 3, "transactions": 2, "search": 1, "pit": 1}
-        metrics["paths"]["first"] = {**counts, "public_bytes": len(first.content)}
+        budget = assert_search_budget(1)
+        metrics["paths"]["first"] = {**counts, **budget, "public_bytes": len(first.content)}
         with f["admin"].connect() as c:
             for stmt, params in captured_control:
                 metrics["control_sql_jsonb"].append(
@@ -185,28 +220,36 @@ def test_real_journeys_and_driver_budgets(contextual_fixture, monkeypatch):
         assert result["facets"][0]["buckets"] == [{"value": "brand", "count": 2}]
         cursor = result["facets"][0]["more_cursor"]
         assert cursor
-        counts.update(dict.fromkeys(counts, 0))
+        reset_counts()
         next_page = call(f, "/v2/search", {"cursor": result["next_cursor"]})
         assert next_page.status_code == 200, next_page.text
-        metrics["paths"]["continuation"] = {**counts, "public_bytes": len(next_page.content)}
+        budget = assert_search_budget(0)
+        metrics["paths"]["continuation"] = {
+            **counts,
+            **budget,
+            "public_bytes": len(next_page.content),
+        }
         assert next_page.json()["facets"] == result["facets"]
-        assert counts == {"sql": 3, "transactions": 2, "search": 1, "pit": 0}
-        counts.update(dict.fromkeys(counts, 0))
+        reset_counts()
         more = call(f, "/v2/search/facets/more", {"cursor": cursor})
         assert more.status_code == 200, more.text
-        metrics["paths"]["facet"] = {**counts, "public_bytes": len(more.content)}
+        budget = assert_search_budget(0)
+        metrics["paths"]["facet"] = {**counts, **budget, "public_bytes": len(more.content)}
         assert more.json()["facet"]["complete"] and more.json()["facet"]["buckets"] == []
-        assert counts == {"sql": 3, "transactions": 2, "search": 1, "pit": 0}
-        counts.update(dict.fromkeys(counts, 0))
+        reset_counts()
         replay = call(f, "/v2/search/facets/more", {"cursor": cursor})
         assert replay.content == more.content, replay.text
-        assert counts == {"sql": 3, "transactions": 2, "search": 1, "pit": 0}
-        metrics["paths"]["facet_replay"] = {**counts, "public_bytes": len(replay.content)}
-        counts.update(dict.fromkeys(counts, 0))
+        budget = assert_search_budget(0)
+        metrics["paths"]["facet_replay"] = {**counts, **budget, "public_bytes": len(replay.content)}
+        reset_counts()
         hit_replay = call(f, "/v2/search", {"cursor": result["next_cursor"]})
         assert hit_replay.content == next_page.content, hit_replay.text
-        assert counts == {"sql": 3, "transactions": 2, "search": 1, "pit": 0}
-        metrics["paths"]["hit_replay"] = {**counts, "public_bytes": len(hit_replay.content)}
+        budget = assert_search_budget(0)
+        metrics["paths"]["hit_replay"] = {
+            **counts,
+            **budget,
+            "public_bytes": len(hit_replay.content),
+        }
         serial = False
         with ThreadPoolExecutor(max_workers=2) as pool:
             copies = list(
@@ -237,7 +280,7 @@ def test_real_journeys_and_driver_budgets(contextual_fixture, monkeypatch):
             == 204
         )
         assert call(f, "/v2/search/facets/more", {"cursor": cursor}).status_code == 200
-        counts.update(dict.fromkeys(counts, 0))
+        reset_counts()
         assert (
             call(
                 f, "/v2/search/contexts/release", {"context": result["context"]["token"]}
@@ -245,6 +288,7 @@ def test_real_journeys_and_driver_budgets(contextual_fixture, monkeypatch):
             == 204
         )
         assert counts["sql"] == 2 and counts["transactions"] == 1
+        assert billing_counts == {"sql": 0, "transactions": 0}
         metrics["paths"]["release"] = {**counts, "public_bytes": 0}
         directory = os.environ.get("IMPL02B_EVIDENCE_DIR")
         if directory:
@@ -402,10 +446,11 @@ def test_direct_sql_failure_commit_is_atomic(contextual_fixture, monkeypatch, mu
 
 
 def test_capability_substitution_and_history_refusal(contextual_fixture, monkeypatch):
+    import importlib
     from copy import deepcopy
 
-    from alembic import command
-    from alembic.config import Config
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
     from sqlalchemy.exc import DBAPIError
 
     from search_platform.indexing.document import canonical_json
@@ -458,17 +503,28 @@ def test_capability_substitution_and_history_refusal(contextual_fixture, monkeyp
     monkeypatch.setattr(indexed, "_finalize", guarded)
     response = call(f, "/v2/search", {"q": "shared", "size": 1, "explore_facets": True})
     assert response.status_code == 200, response.text
-    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_ADMIN_URL"])
-    with pytest.raises(DBAPIError, match="Drain v2 sessions/leases and archive policy history"):
-        command.downgrade(Config("alembic.ini"), "0084")
+    migration = importlib.import_module("migrations.versions.0085_contextual_facets")
+
+    def refuses_downgrade(message):
+        # Later migrations are intentionally irreversible. Exercise the actual
+        # 0085 guard in place without traversing them or changing Alembic state.
+        with f["admin"].connect() as connection:
+            transaction = connection.begin()
+            try:
+                with Operations.context(MigrationContext.configure(connection)):
+                    with pytest.raises(DBAPIError, match=message):
+                        migration.downgrade()
+            finally:
+                transaction.rollback()
+
+    refuses_downgrade("Drain v2 sessions/leases and archive policy history")
     assert (
         call(
             f, "/v2/search/contexts/release", {"context": response.json()["context"]["token"]}
         ).status_code
         == 204
     )
-    with pytest.raises(DBAPIError, match="archive policy history"):
-        command.downgrade(Config("alembic.ini"), "0084")
+    refuses_downgrade("archive policy history")
 
 
 def test_replay_resolves_committed_metadata_before_digest(contextual_fixture, monkeypatch):

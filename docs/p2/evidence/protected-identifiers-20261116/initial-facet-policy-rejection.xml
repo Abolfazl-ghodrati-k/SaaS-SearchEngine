@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="21.449" timestamp="2026-11-16T09:12:54.565319+00:00" hostname="24347e84c184"><testcase classname="tests.test_protected_identifier_journeys" name="test_v2_inherits_raw_exact_intent_from_durable_context" time="13.868"><failure message="AssertionError: {&quot;request_id&quot;:&quot;004f527a-4d75-4cb9-9c32-e107d745dfcd&quot;,&quot;error&quot;:{&quot;code&quot;:&quot;INVALID_CONTEXTUAL_POLICY&quot;,&quot;message&quot;:&quot;Only direct category and brand may be global.&quot;,&quot;retryable&quot;:false,&quot;retry_after_ms&quot;:null,&quot;field_errors&quot;:[],&quot;details&quot;:{},&quot;operation_id&quot;:null,&quot;receipt_id&quot;:null}}&#10;assert 422 == 201&#10; +  where 422 = &lt;Response [422 Unprocessable Entity]&gt;.status_code">protected_catalog = {'admin': Engine(postgresql+psycopg://postgres:[REDACTED]@172.17.0.2:5432/p2_protected_test), 'runtime': Engine(postgresql+ps...'tenants': ['acceptance-f1ccb1a8-2a14-471a-8009-3f2a7ab6deec', 'acceptance-1695e10d-6948-4b3d-8b36-296ddb947a90'], ...}
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7f237ac7b350&gt;
+
+    def test_v2_inherits_raw_exact_intent_from_durable_context(protected_catalog, monkeypatch):
+        f = protected_catalog
+        with f["admin"].connect() as connection:
+            generation = (
+                connection.execute(
+                    text(
+                        "SELECT * FROM platform.search_generation WHERE tenant_id=:tenant AND state='active'"
+                    ),
+                    {"tenant": f["tenants"][0]},
+                )
+                .mappings()
+                .one()
+            )
+        candidate = {
+            "schema_version": "1.0",
+            "compilation_id": generation["compilation_id"],
+            "compiled_semantic_digest": generation["compiled_semantic_digest"],
+            "revision": 1,
+            "global_facets": [
+                {
+                    "id": "identifier",
+                    "field": "identifier",
+                    "priority": 1,
+                    "domain": {"kind": "open_keyword"},
+                    "initial_limit": 1,
+                    "browse_size": 1,
+                }
+            ],
+            "default_global_facets": ["identifier"],
+        }
+        published = _call(
+            f,
+            "/v1/contextual-facet-policies/revisions",
+            {
+                "publication_id": "protected-policy",
+                "expected_head_revision": None,
+                "candidate": candidate,
+            },
+        )
+&gt;       assert published.status_code == 201, published.text
+E       AssertionError: {"request_id":"004f527a-4d75-4cb9-9c32-e107d745dfcd","error":{"code":"INVALID_CONTEXTUAL_POLICY","message":"Only direct category and brand may be global.","retryable":false,"retry_after_ms":null,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 422 == 201
+E        +  where 422 = &lt;Response [422 Unprocessable Entity]&gt;.status_code
+
+tests/test_protected_identifier_journeys.py:214: AssertionError</failure></testcase></testsuite></testsuites>

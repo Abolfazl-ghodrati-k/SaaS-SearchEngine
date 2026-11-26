@@ -1,0 +1,260 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0 -- /home/babi/Documents/Codes/SaasSearchEngine/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/babi/Documents/Codes/SaasSearchEngine
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 1 item
+
+tests/test_contextual_facet_journeys.py::test_real_journeys_and_driver_budgets FAILED [100%]
+Failure captured immediately: tests/test_contextual_facet_journeys.py::test_real_journeys_and_driver_budgets
+contextual_fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@127.0.0.1:5432/search), 'runtime': Engine(postgresql+psycopg://...'tenants': ['acceptance-ac86f4d1-21e9-4d49-8b81-d5fa450ff00b', 'acceptance-a51f6786-458d-4245-ab88-5142189d0768'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7cc2e54008c0>
+
+    def test_real_journeys_and_driver_budgets(contextual_fixture, monkeypatch):
+        f = contextual_fixture
+        engine = f["client"].app.state.engine
+        adapter = f["client"].app.state.search_engine
+        original = adapter.request
+        serial = True
+        metrics = {"paths": {}, "engine": [], "control_sql_jsonb": [], "lease_jsonb": []}
+        captured_control = []
+        counts = {"sql": 0, "transactions": 0, "search": 0, "pit": 0}
+    
+        def sql(*args):
+            counts["sql"] += 1
+            if "prepare_contextual_request" in args[2]:
+                captured_control.append((args[2], args[3]))
+    
+        def begin(*args):
+            counts["transactions"] += 1
+    
+        def request(method, path, **kwargs):
+            if serial:
+                assert engine.pool.checkedout() == 0
+            if path == "/_search":
+                counts["search"] += 1
+            if path.endswith("/_search/point_in_time") and method == "POST":
+                counts["pit"] += 1
+            response = original(method, path, **kwargs)
+            if path == "/_search":
+                from test_indexed_compact_live import partition
+    
+                metrics["engine"].append(
+                    {
+                        "decoded_bytes": len(response.content),
+                        "partitions": partition(response.json()),
+                        "nested_within_hits": sum(
+                            len(
+                                __import__("json")
+                                .dumps(
+                                    h.get("inner_hits", {}), ensure_ascii=False, separators=(",", ":")
+                                )
+                                .encode()
+                            )
+                            for h in response.json().get("hits", {}).get("hits", [])
+                            if "inner_hits" in h
+                        ),
+                    }
+                )
+            elif path.endswith("/_search/point_in_time") and method == "POST":
+                metrics["pit_control_bytes"] = len(response.content)
+                with f["admin"].connect() as c:
+                    metrics["lease_jsonb"].append(
+                        dict(
+                            c.execute(
+                                text(
+                                    "SELECT octet_length(indexed_operation::text) AS operation,octet_length((indexed_operation->'normalized')::text) AS request,octet_length((indexed_operation->'policy_binding')::text) AS binding FROM platform.search_request_lease WHERE tenant_id=:t"
+                                ),
+                                {"t": f["tenants"][0]},
+                            )
+                            .mappings()
+                            .one()
+                        )
+                    )
+            return response
+    
+        monkeypatch.setattr(adapter, "request", request)
+        event.listen(engine, "before_cursor_execute", sql)
+        event.listen(engine, "begin", begin)
+    
+        def database_error(context):
+            raise RuntimeError(context.original_exception.diag.message_primary)
+    
+        event.listen(engine, "handle_error", database_error)
+        try:
+            first = call(f, "/v2/search", {"q": "shared", "size": 1, "explore_facets": True})
+            assert first.status_code == 200, first.text
+>           assert counts == {"sql": 3, "transactions": 2, "search": 1, "pit": 1}
+E           AssertionError: assert {'sql': 7, 't...: 1, 'pit': 1} == {'sql': 3, 't...: 1, 'pit': 1}
+E             
+E             Omitting 2 identical items, use -vv to show
+E             Differing items:
+E             {'transactions': 3} != {'transactions': 2}
+E             {'sql': 7} != {'sql': 3}
+E             
+E             Full diff:...
+E             
+E             ...Full output truncated (12 lines hidden), use '-vv' to show
+
+tests/test_contextual_facet_journeys.py:156: AssertionError
+
+tests/test_contextual_facet_journeys.py::test_real_journeys_and_driver_budgets ERROR [100%]
+Failure captured immediately: tests/test_contextual_facet_journeys.py::test_real_journeys_and_driver_budgets
+@pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+>       assert not children, ("Surviving fixture children", children)
+E       AssertionError: ('Surviving fixture children', [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...])
+E       assert not [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...]
+
+tests/conftest.py:114: AssertionError
+
+
+==================================== ERRORS ====================================
+__________ ERROR at teardown of test_real_journeys_and_driver_budgets __________
+
+    @pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+>       assert not children, ("Surviving fixture children", children)
+E       AssertionError: ('Surviving fixture children', [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...])
+E       assert not [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...]
+
+tests/conftest.py:114: AssertionError
+=================================== FAILURES ===================================
+____________________ test_real_journeys_and_driver_budgets _____________________
+
+contextual_fixture = {'admin': Engine(postgresql+psycopg://search_admin:***@127.0.0.1:5432/search), 'runtime': Engine(postgresql+psycopg://...'tenants': ['acceptance-ac86f4d1-21e9-4d49-8b81-d5fa450ff00b', 'acceptance-a51f6786-458d-4245-ab88-5142189d0768'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7cc2e54008c0>
+
+    def test_real_journeys_and_driver_budgets(contextual_fixture, monkeypatch):
+        f = contextual_fixture
+        engine = f["client"].app.state.engine
+        adapter = f["client"].app.state.search_engine
+        original = adapter.request
+        serial = True
+        metrics = {"paths": {}, "engine": [], "control_sql_jsonb": [], "lease_jsonb": []}
+        captured_control = []
+        counts = {"sql": 0, "transactions": 0, "search": 0, "pit": 0}
+    
+        def sql(*args):
+            counts["sql"] += 1
+            if "prepare_contextual_request" in args[2]:
+                captured_control.append((args[2], args[3]))
+    
+        def begin(*args):
+            counts["transactions"] += 1
+    
+        def request(method, path, **kwargs):
+            if serial:
+                assert engine.pool.checkedout() == 0
+            if path == "/_search":
+                counts["search"] += 1
+            if path.endswith("/_search/point_in_time") and method == "POST":
+                counts["pit"] += 1
+            response = original(method, path, **kwargs)
+            if path == "/_search":
+                from test_indexed_compact_live import partition
+    
+                metrics["engine"].append(
+                    {
+                        "decoded_bytes": len(response.content),
+                        "partitions": partition(response.json()),
+                        "nested_within_hits": sum(
+                            len(
+                                __import__("json")
+                                .dumps(
+                                    h.get("inner_hits", {}), ensure_ascii=False, separators=(",", ":")
+                                )
+                                .encode()
+                            )
+                            for h in response.json().get("hits", {}).get("hits", [])
+                            if "inner_hits" in h
+                        ),
+                    }
+                )
+            elif path.endswith("/_search/point_in_time") and method == "POST":
+                metrics["pit_control_bytes"] = len(response.content)
+                with f["admin"].connect() as c:
+                    metrics["lease_jsonb"].append(
+                        dict(
+                            c.execute(
+                                text(
+                                    "SELECT octet_length(indexed_operation::text) AS operation,octet_length((indexed_operation->'normalized')::text) AS request,octet_length((indexed_operation->'policy_binding')::text) AS binding FROM platform.search_request_lease WHERE tenant_id=:t"
+                                ),
+                                {"t": f["tenants"][0]},
+                            )
+                            .mappings()
+                            .one()
+                        )
+                    )
+            return response
+    
+        monkeypatch.setattr(adapter, "request", request)
+        event.listen(engine, "before_cursor_execute", sql)
+        event.listen(engine, "begin", begin)
+    
+        def database_error(context):
+            raise RuntimeError(context.original_exception.diag.message_primary)
+    
+        event.listen(engine, "handle_error", database_error)
+        try:
+            first = call(f, "/v2/search", {"q": "shared", "size": 1, "explore_facets": True})
+            assert first.status_code == 200, first.text
+>           assert counts == {"sql": 3, "transactions": 2, "search": 1, "pit": 1}
+E           AssertionError: assert {'sql': 7, 't...: 1, 'pit': 1} == {'sql': 3, 't...: 1, 'pit': 1}
+E             
+E             Omitting 2 identical items, use -vv to show
+E             Differing items:
+E             {'transactions': 3} != {'transactions': 2}
+E             {'sql': 7} != {'sql': 3}
+E             
+E             Full diff:...
+E             
+E             ...Full output truncated (12 lines hidden), use '-vv' to show
+
+tests/test_contextual_facet_journeys.py:156: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/babi/Documents/Codes/SaasSearchEngine/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /home/babi/Documents/Codes/SaasSearchEngine/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /home/babi/Documents/Codes/SaasSearchEngine/docs/p2/evidence/pod-overhead-20261117/initial-failures.xml -
+=========================== short test summary info ============================
+FAILED tests/test_contextual_facet_journeys.py::test_real_journeys_and_driver_budgets
+ERROR tests/test_contextual_facet_journeys.py::test_real_journeys_and_driver_budgets
+=================== 1 failed, 2 warnings, 1 error in 16.84s ====================

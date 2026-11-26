@@ -1,6 +1,5 @@
 """Tenant-bound search over one PostgreSQL-selected concrete generation."""
 
-import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -14,6 +13,7 @@ from search_platform.indexing.document import index_name
 from search_platform.indexing.store import lock_resource
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
 from search_platform.search.admission import check_deadline
+from search_platform.search.normalization import normalize_query_text
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
 
 
@@ -105,7 +105,7 @@ def search(
     *,
     after_resolve: Callable[[UUID], None] | None = None,
 ) -> SearchResponse:
-    normalized = unicodedata.normalize("NFC", query).strip()
+    normalized = normalize_query_text(query)
     if not normalized:
         raise AcceptanceError(400, "INVALID_SEARCH_QUERY", "Search query must not be blank.")
     # Pin one concrete index for the whole request, including a concurrent serving

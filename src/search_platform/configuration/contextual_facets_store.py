@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy import Engine, RowMapping, text
 
 from search_platform.configuration.contextual_facets import compile_policy, digest
@@ -23,17 +24,23 @@ def verified(
     row: Mapping[str, Any] | RowMapping, artifact: CompiledLexicalRegistry
 ) -> dict[str, Any]:
     bundle = row["bundle"]
-    if (
-        row["compiler_version"] != "1.0"
-        or row["schema_version"] != "1.0"
-        or row["compiled_semantic_digest"] != compiled_digest(artifact)
-        or digest(bundle) != row["policy_digest"]
-        or compile_policy(ContextualFacetPolicy.model_validate(bundle["normalized"]), artifact)
-        != bundle
-        or bundle["normalized"]["compilation_id"] != row["compilation_id"]
-        or bundle["normalized"]["compiled_semantic_digest"] != row["compiled_semantic_digest"]
-        or bundle["normalized"]["revision"] != row["revision"]
-    ):
+    try:
+        valid = (
+            row["compiler_version"] in ("1.0", "1.1")
+            and row["schema_version"] == row["compiler_version"]
+            and bundle["compiler_version"] == row["compiler_version"]
+            and bundle["normalized"]["schema_version"] == row["schema_version"]
+            and row["compiled_semantic_digest"] == compiled_digest(artifact)
+            and digest(bundle) == row["policy_digest"]
+            and compile_policy(ContextualFacetPolicy.model_validate(bundle["normalized"]), artifact)
+            == bundle
+            and bundle["normalized"]["compilation_id"] == row["compilation_id"]
+            and bundle["normalized"]["compiled_semantic_digest"] == row["compiled_semantic_digest"]
+            and bundle["normalized"]["revision"] == row["revision"]
+        )
+    except (AcceptanceError, ValidationError, KeyError, TypeError, UnicodeError):
+        valid = False
+    if not valid:
         raise AcceptanceError(
             500,
             "CONTEXTUAL_POLICY_INTEGRITY_FAILURE",
@@ -75,6 +82,7 @@ def publish(
             "principal": claims.sub,
             "source": claims.source_id,
             "request": request_id,
+            "schema": candidate.schema_version,
         }
         identity = f"contextual:{len(context.tenant_id)}:{context.tenant_id}{len(candidate.compilation_id)}:{candidate.compilation_id}"
         connection.execute(
@@ -92,6 +100,12 @@ def publish(
             .one_or_none()
         )
         if existing is not None:
+            if existing.get("restored_from_revision") is not None:
+                raise AcceptanceError(
+                    409,
+                    "IDEMPOTENCY_CONFLICT",
+                    "Publication identifier belongs to an alias restoration.",
+                )
             if (
                 existing["policy_digest"] != params["digest"]
                 or existing["expected_head_revision"] != publication.expected_head_revision
@@ -122,7 +136,7 @@ def publish(
             connection.execute(
                 text("""INSERT INTO platform.contextual_facet_policy_revision
           (tenant_id,compilation_id,revision,compiled_semantic_digest,schema_version,compiler_version,bundle,policy_digest,publication_id,expected_head_revision,principal_id,source_id,request_id)
-          VALUES(:tenant,:compilation,:revision,:compiled,'1.0','1.0',CAST(:bundle AS jsonb),:digest,:publication,:expected,:principal,:source,:request) RETURNING *"""),
+          VALUES(:tenant,:compilation,:revision,:compiled,:schema,:schema,CAST(:bundle AS jsonb),:digest,:publication,:expected,:principal,:source,:request) RETURNING *"""),
                 params,
             )
             .mappings()

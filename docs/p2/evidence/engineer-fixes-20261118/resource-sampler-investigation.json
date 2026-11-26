@@ -1,0 +1,78 @@
+{
+  "recorded_at_utc": "2026-11-18T12:05:42.197161+00:00",
+  "status": "environmental_failure_resolved_by_parent_runtime_restoration",
+  "evidence": [
+    {
+      "path": "resources-on.jsonl.initial",
+      "sha256": "15390c5fb24cf7ba61c406eb3a1d40ca3659a0932b24102127a4e4b3a595e138",
+      "summary": {
+        "kind": "resource_summary",
+        "samples": 58,
+        "incomplete_samples": 3,
+        "missed_slots_before_last_sample": 2,
+        "elapsed_seconds": 60.00370572891552,
+        "all_configured_probes_complete": false
+      },
+      "errors": {
+        "opensearch:engine_probe_failed": 2,
+        "postgres:probe_timeout": 1
+      }
+    },
+    {
+      "path": "resources-on.jsonl",
+      "sha256": "4ea94c14f6aa625b4de399f070ac465f18c0ae228bc38aa24a9a2656ade89606",
+      "summary": {
+        "kind": "resource_summary",
+        "samples": 20,
+        "incomplete_samples": 20,
+        "missed_slots_before_last_sample": 38,
+        "elapsed_seconds": 60.01481674099341,
+        "all_configured_probes_complete": false
+      },
+      "errors": {
+        "postgres:probe_timeout": 20
+      }
+    }
+  ],
+  "diagnosis": [
+    "The latest failed collection had successful host, all configured container stats, and OpenSearch probes; all 20 PostgreSQL subprocess probes timed out at the unchanged 2.0-second limit.",
+    "A separate Docker exec of the trivial true command and psql SELECT 1 each timed out at 8 seconds before runtime restoration, so the failure was not specific to the aggregate SQL.",
+    "The parent reported Docker Desktop inactive at resume and restored its service and prior exact containers. Subsequent bounded checks succeeded without changing the sampler or its timeout."
+  ],
+  "after_runtime_restoration": [
+    {
+      "probe": "exec-true",
+      "elapsed_seconds": 0.5088,
+      "ok": true,
+      "error": null,
+      "exit_code": null
+    },
+    {
+      "probe": "psql-trivial",
+      "elapsed_seconds": 0.7673,
+      "ok": true,
+      "error": null,
+      "exit_code": null
+    },
+    {
+      "probe": "sampler-postgres-aggregate",
+      "elapsed_seconds": 0.797,
+      "ok": true,
+      "error": null,
+      "read_only": "on"
+    }
+  ],
+  "verification": {
+    "resource_sampler_unit_tests": {
+      "passed": 8,
+      "failed": 0,
+      "command": ".venv/bin/python -m pytest -q tests/test_diagnostic_resource_capture.py"
+    },
+    "code_changes": false
+  },
+  "limits": [
+    "Prior failed evidence is retained and remains incomplete.",
+    "Successful single probes do not qualify a capacity result or prove an entire one-second resource collection window.",
+    "PostgreSQL timings here include the Docker exec process and client startup, not just database query execution."
+  ]
+}

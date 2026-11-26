@@ -25,11 +25,12 @@ from search_platform.contracts.contextual_facets import (
     ContextualFirst,
     ContextualMoreResponse,
     ContextualSearchResponse,
+    SearchExplanation,
 )
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.indexing.document import canonical_json, index_name
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
-from search_platform.search import indexed
+from search_platform.search import explanation_diagnostics, indexed, query_correction
 from search_platform.search.admission import execution_deadline
 from search_platform.search.candidates import complete_shards, freeze_time, order_before
 from search_platform.search.catalog_profile import qualifying_offers
@@ -41,9 +42,11 @@ from search_platform.search.contextual_facets import (
     resolve,
     scoped_query,
 )
+from search_platform.search.normalization import normalize_query_text
 from search_platform.search.offer_retrieval import parse_page, retrieval
 from search_platform.search.profile import invalid
 from search_platform.search.scalable import selected_offer
+from search_platform.search.text_matching import expansion as text_expansion
 from search_platform.tenancy.authentication import (
     Claims,
     _engine_transaction,
@@ -321,6 +324,12 @@ def run(
                         input_digest=previous["digest"],
                     )
                 bound(operation, 1048576, "session_state")
+                correction_tokens, correction_reason = (
+                    query_correction.plan(artifact, original)
+                    if original.suggest_corrections and not continuation
+                    else ([], "unsupported_query")
+                )
+                correction_scope = deepcopy(body) if correction_tokens else None
                 body, source_fields, winner_sorts = retrieval(artifact, profile, body)
                 budget["lease"] = connection.execute(
                     text(
@@ -343,6 +352,12 @@ def run(
                 body["query"]["bool"].setdefault("must_not", []).append(
                     {"terms": {"item_id": suppressed}}
                 )
+            if correction_scope is not None:
+                correction_scope = freeze_time(correction_scope, now.isoformat())
+                if suppressed:
+                    correction_scope["query"]["bool"].setdefault("must_not", []).append(
+                        {"terms": {"item_id": suppressed}}
+                    )
             if pit is None:
                 engine_limit = 32768
                 response = adapter.request(
@@ -390,6 +405,10 @@ def run(
                 query["aggs"] = {
                     f"g{i}": aggregation(g, bundle["members"]) for i, g in enumerate(groups)
                 }
+                if correction_scope is not None:
+                    query["aggs"][query_correction.AGGREGATION] = query_correction.aggregation(
+                        correction_scope, normalize_query_text(original.q), correction_tokens
+                    )
             if after is not None and not facet:
                 query["search_after"] = after
             hits = []
@@ -545,6 +564,7 @@ def run(
                     snapshot = {"facets": results, "availability": availability}
                     bound(snapshot, min(65536, settings.search_aggregate_bytes), "facet_snapshot")
             public_response: dict[str, Any]
+            explanation = None
             if facet:
                 public_response = {
                     "contract": "contextual-facets-v1",
@@ -597,6 +617,59 @@ def run(
                     "next_cursor": token(nonce, "hits", page + 1, 0, settings) if more else None,
                     "context": context if will_retain else None,
                 }
+                expansion = text_expansion(
+                    profile.q,
+                    bundle["normalized"].get("query_aliases", []),
+                    profile.protected_identifiers,
+                    original.text_mode,
+                )
+                interpretation = expansion.interpretation()
+                if interpretation is not None:
+                    public_response["query_interpretation"] = interpretation
+                protected = bool(original.protected_identifiers)
+                text_role: Literal["eligibility", "ranking"] = (
+                    "ranking" if protected else "eligibility"
+                )
+                if original.text_mode != "any_words":
+                    public_response["text_matching"] = {
+                        "mode": original.text_mode,
+                        "aliases_applied": bool(expansion.rule_ids),
+                        "text_role": text_role,
+                    }
+                if not continuation:
+                    correction = None
+                    if original.suggest_corrections:
+                        correction = (
+                            query_correction.result("unsupported_query")
+                            if original.text_mode != "any_words"
+                            else query_correction.parse(
+                                adapter,
+                                payload,
+                                claims.tenant_id,
+                                normalize_query_text(original.q),
+                                correction_tokens,
+                                correction_reason,
+                                item_total,
+                            )
+                        )
+                        public_response["query_correction"] = correction
+                    analyzed_matching = any(
+                        field.query_mode == "match" for field in artifact.search_contract.fields
+                    )
+                    explanation = SearchExplanation(
+                        text_mode=original.text_mode,
+                        text_role=text_role,
+                        analyzed_matching=analyzed_matching,
+                        aliases_applied=analyzed_matching and bool(expansion.rule_ids),
+                        protected_identifiers=protected,
+                        structured_filters=bool(original.filters),
+                        category_scope=bool(original.category_scopes),
+                        outcome="matches" if item_total else "empty",
+                        correction_reason=correction["reason"]
+                        if correction is not None
+                        else "not_requested",
+                    )
+                    public_response["search_explanation"] = explanation
             response_model = ContextualMoreResponse if facet else ContextualSearchResponse
             public_response = response_model.model_validate(public_response).model_dump(mode="json")
             worst_public = deepcopy(public_response)
@@ -640,7 +713,9 @@ def run(
                 elif committed["snapshot"] is not None:
                     public_response.update(committed["snapshot"])
                 raw = serialize(public_response, settings)
-            return raw
+        if explanation is not None:
+            explanation_diagnostics.record(explanation)
+        return raw
     except EngineFailure as exc:
         if str(exc) == "ENGINE_RESPONSE_BYTE_LIMIT":
             raise limit("engine_decoded", engine_limit) from exc
