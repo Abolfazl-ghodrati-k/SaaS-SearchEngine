@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from pydantic import ValidationError
 from sqlalchemy import Connection, text
+from starlette.concurrency import run_in_threadpool
 
 from search_platform.accounts.api import call, financial_result
 from search_platform.accounts.pricing import AGREEMENT_VERSION, DEFAULT_SIZE, quote

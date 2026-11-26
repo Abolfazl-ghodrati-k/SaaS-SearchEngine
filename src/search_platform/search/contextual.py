@@ -125,9 +125,6 @@ def release(
         indexed._close(adapter, pit)
 
 
-<<<<<<< Updated upstream
-@timed("contextual_run")
-=======
 def discard_undelivered_context(
     engine: Engine, adapter: OpenSearch, settings: Settings, claims: Claims, value: str
 ) -> None:
@@ -139,7 +136,7 @@ def discard_undelivered_context(
         logger.warning("undelivered_search_context_cleanup_deferred")
 
 
->>>>>>> Stashed changes
+@timed("contextual_run")
 def run(
     engine: Engine,
     adapter: OpenSearch,

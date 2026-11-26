@@ -665,6 +665,7 @@ def test_endpoint_only_signup_to_published_search_with_real_workers(customer_env
     import time
     from pathlib import Path
 
+    from pydantic import SecretStr
     from test_acceptance import body
     from test_indexing import cleanup_indexes
     from test_mutation_lifecycle import mutation
@@ -680,6 +681,8 @@ def test_endpoint_only_signup_to_published_search_with_real_workers(customer_env
     client = env["client"]
     settings = client.app.state.settings
     settings.opensearch_url = os.environ["ACCOUNT_TEST_OPENSEARCH_URL"]
+    if "ACCOUNT_TEST_OPENSEARCH_PASSWORD" in os.environ:
+        settings.opensearch_password = SecretStr(os.environ["ACCOUNT_TEST_OPENSEARCH_PASSWORD"])
     client.app.state.search_engine.close()
     adapter = client.app.state.search_engine = OpenSearch(settings)
     adapter.ready()
@@ -690,6 +693,7 @@ def test_endpoint_only_signup_to_published_search_with_real_workers(customer_env
         os.environ,
         PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
         OPENSEARCH_URL=settings.opensearch_url,
+        OPENSEARCH_PASSWORD=settings.opensearch_password.get_secret_value(),
         WORKER_DATABASE_URL=os.environ["ACCOUNT_TEST_WORKER_URL"],
         WORKER_POLL_SECONDS="0.1",
         WORKER_IDLE_POLL_SECONDS="0.1",

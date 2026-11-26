@@ -20,11 +20,7 @@ from search_platform.infrastructure.performance import event as performance_even
 from search_platform.infrastructure.tracing import active
 from search_platform.tenancy.context import TenantContext
 
-<<<<<<< Updated upstream
 SCHEMA_REVISION = "0101"
-=======
-SCHEMA_REVISION = "0099"
->>>>>>> Stashed changes
 Result = TypeVar("Result")
 
 
