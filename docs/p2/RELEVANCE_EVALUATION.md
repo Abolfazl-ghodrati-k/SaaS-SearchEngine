@@ -35,8 +35,9 @@ PYTHONPATH=src .venv/bin/python -m search_platform.evaluation validate \
 Export candidates for an assessor. Query and candidate order are deterministically
 shuffled; proposed grades, expected outcomes, label notes and engine identities are
 withheld. Keep the full seed dataset separate from assessors during blind review.
-The pack covers the current judged pool, not the entire catalog. Add newly pooled
-engine/manual candidates before reviewing them, or submit additional catalog pairs.
+By default the pack contains the collection's existing label pairs. Use the
+[Step 8 workflow](#step-8-real-catalog-review) to add candidates from captures and
+manual nominations.
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m search_platform.evaluation review-pack \
@@ -71,7 +72,7 @@ PYTHONPATH=src .venv/bin/python -m search_platform.evaluation apply-review \
   --output /tmp/persian-reviewed.json
 ```
 
-Imported pairs become `reviewed`; other pairs retain their status. Preserve the
+Imported pairs become `reviewed` and other pairs retain their status. Preserve the
 original pack and each assessor's raw submission. A differing previously reviewed
 label is rejected: adjudication must produce a separately documented collection,
 rather than silently replacing an assessor. If review changes whether a query has
@@ -121,6 +122,51 @@ PYTHONPATH=src .venv/bin/python -m search_platform.evaluation evaluate \
   --baseline /tmp/persian-baseline.json \
   --output /tmp/persian-comparison.json
 ```
+
+## Step 8 real-catalog review
+
+Use dataset schema `1.1` for an approved catalog snapshot and a privacy-filtered
+Persian query sample. Freeze the product IDs, catalog revision, evaluation time,
+query text and filters before capturing results. Each query can start with
+`expected_outcome: "unreviewed"` and empty `judgments`. Use `validate` to obtain
+the retrieval-context fingerprint and see how many outcomes are pending.
+
+Capture incumbent and candidate rankings using the same snapshot, eligibility
+rules, and retrieval depth. Complete one ranked-result file per engine using the
+template above. Record actual engine, configuration and index revisions. Ranked
+captures continue to use schema `1.0`.
+
+```bash
+PYTHONPATH=src .venv/bin/python -m search_platform.evaluation review-pack \
+  catalog.json --run incumbent.json --run candidate.json \
+  --pool-depth 20 --nominations nominated-pairs.json --output assessor-pack.json
+```
+
+Each `--run` adds the top 20 returned products per query by default. Set
+`--pool-depth` between 1 and 200. The pack deduplicates results across engines,
+existing labels and optional manual nominations, then shuffles each query's
+candidates deterministically. Assessors receive query text, filters and product
+details. Keep engine identities, ranks, capture failures and the source labels
+with the evaluation owner. The nominations file contains `context_sha256` from
+`validate` and a `pairs` array of `{ "query_id": "…", "item_id": "…" }` from the
+frozen collection. Use nominations to add manually identified products and
+contrast cases, including queries whose captures returned no products.
+
+Import labels with `apply-review`. A submission can also include an `outcomes`
+array with entries such as `{ "query_id": "q1", "outcome": "relevant", "assessor":
+"reviewer-pseudonym" }`. The assessor resolves a query as `relevant` or `no_relevant`
+using the catalog and its constraints. A zero-result capture by itself leaves that
+outcome pending. Outcomes can accompany a label submission or be imported in a
+later version. Keep each original reviewer submission to preserve who made the
+decision and to support adjudication.
+
+Comparison requires resolved outcomes for every query and human-reviewed labels
+for an approved schema `1.1` collection in the default scoring path. Mark automated
+labels and outcome decisions using `assessor_kind: "automated"` in the submission
+and pass `--allow-automated-review` to score them as pilot evidence. The report
+counts the automated labels and outcomes. Review updates preserve the retrieval
+fingerprint, so the original captures can be scored together after review. Check
+judged coverage and critical exact-intent slices before tuning.
 
 ## Judgment and metric specification 1.0
 

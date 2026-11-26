@@ -48,6 +48,23 @@ adds [search explanations](p2/SEARCH_EXPLANATIONS.md) for V2 matching, reviewed
 aliases, scoped empty results and spelling assistance, with redacted trace
 attributes for operators.
 
+**Step 8 — public-catalog relevance pilot completed, 2026-11-25.** The
+[comparison](p2/PUBLIC_CATALOG_PILOT.md) used 655 real Digikala listings,
+36 Persian queries and 736 automated judgments. The current any-words default
+led the strict all-words candidate and the independent SQLite reference. Keep
+the current default and the explicit precision controls.
+
+**Step 9 — paid-search benchmark implemented and run, 2026-11-25.** The
+[benchmark report](p2/PUBLIC_CATALOG_PILOT.md#step-9-paid-search-load) records
+one passing 60-second window at 50 offered QPS across two prepaid tenants.
+Other attempts saturated at 50 QPS, so the two-window acceptance gate remains
+open. Migration 0098 adds the pending-reservation index used in the benchmark.
+
+The paid-search functionality follow-up adds worker recovery for expired
+reservations and immediate cleanup of new V2 contexts on known failures.
+It preserves same-key replay of a settled response. Apply migration 0099 for
+background recovery. See the [billing and recovery guide](p1/ACCOUNT_BILLING.md#search-charging-and-recovery).
+
 ## Current priority: approved Kafka/OpenSearch migration
 
 The architecture is approved and implementation/qualification is authorized. Follow

@@ -2,7 +2,8 @@
 
 import os
 from concurrent.futures import ThreadPoolExecutor
-from uuid import uuid4
+from contextlib import closing
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -316,35 +317,199 @@ def test_search_debits_replay_errors_and_concurrent_overspend(customer_env, monk
         assert ledger == 8
 
 
-def test_expired_reservation_is_recovered_exactly_once(customer_env):
+def test_successful_search_replays_exactly_after_response_delivery_fails(customer_env, monkeypatch):
+    import search_platform.search.api as search_api
+
     env = customer_env
     account = env["register"]()
     charge(env, account)
+    retrievals = []
+    emitted = []
+
+    def search(*args, **kwargs):
+        retrievals.append(1)
+        return SearchResponse(items=[])
+
+    monkeypatch.setattr(search_api, "search", search)
+    client = env["client"]
+
+    async def drop_response(scope, receive, send):
+        async def interrupted_send(message):
+            if message["type"] == "http.response.body":
+                emitted.append(message["body"])
+                raise OSError("simulated client disconnect")
+            await send(message)
+
+        await client.app(scope, receive, interrupted_send)
+
+    key = str(uuid4())
+    with closing(TestClient(drop_response)) as interrupted:
+        with pytest.raises(OSError, match="simulated client disconnect"):
+            interrupted.get("/v1/search?q=shoes", headers=headers(account, key))
+
+    with env["admin"].connect() as c:
+        operation_id, state, stored = c.execute(
+            text("""SELECT operation_id,state,response_body FROM platform.billed_search
+              WHERE tenant_id=:tenant AND idempotency_key=:key"""),
+            {"tenant": account["account"]["tenant_id"], "key": key},
+        ).one()
+    assert state == "succeeded" and emitted == [stored.encode("utf-8")]
+    replay = client.get("/v1/search?q=shoes", headers=headers(account, key))
+    assert replay.status_code == 200 and replay.content == emitted[0]
+    assert replay.headers["x-idempotent-replay"] == "true"
+    assert replay.headers["x-billing-operation-id"] == str(operation_id)
+    assert replay.headers["x-search-cost-rial"] == "32"
+    assert retrievals == [1] and balance(env, account) == 968
+    with env["admin"].connect() as c:
+        entries = c.execute(
+            text("""SELECT kind,amount FROM platform.wallet_transaction
+              WHERE tenant_id=:tenant AND reference_id=:operation"""),
+            {"tenant": account["account"]["tenant_id"], "operation": operation_id},
+        ).all()
+    assert entries == [("search", -32)]
+
+
+def reserve_searches(env, account, count):
+    import json
+
     from search_platform.accounts.api import call
     from search_platform.tenancy.authentication import authenticated_transaction, verify_bearer
 
     claims = verify_bearer(headers(account)["Authorization"], env["client"].app.state.settings)
     with authenticated_transaction(env["client"].app.state.engine, claims) as (c, _):
-        import json
+        return [
+            UUID(
+                call(
+                    c,
+                    "customer_reserve_search(:key,:hash,CAST(:q AS jsonb),:agreement)",
+                    key=str(uuid4()),
+                    hash="a" * 64,
+                    q=json.dumps(quote("x", 20, 0, 0)),
+                    agreement=AGREEMENT_VERSION,
+                )["operation_id"]
+            )
+            for _ in range(count)
+        ]
 
-        result = call(
-            c,
-            "customer_reserve_search(:key,:hash,CAST(:q AS jsonb),:agreement)",
-            key=str(uuid4()),
-            hash="a" * 64,
-            q=json.dumps(quote("x", 20, 0, 0)),
-            agreement=AGREEMENT_VERSION,
-        )
+
+def test_expired_reservation_is_recovered_exactly_once(customer_env):
+    env = customer_env
+    account = env["register"]()
+    charge(env, account)
+    (operation_id,) = reserve_searches(env, account, 1)
     assert balance(env, account) == 968
     with env["admin"].begin() as c:
         c.execute(
             text(
                 "UPDATE platform.billed_search SET expires_at=clock_timestamp()-interval '1 second' WHERE operation_id=:id"
             ),
-            {"id": result["operation_id"]},
+            {"id": operation_id},
         )
     assert balance(env, account) == 1000
     assert balance(env, account) == 1000
+
+
+def test_worker_recovers_expired_searches_in_tenant_batches(customer_env, monkeypatch):
+    import search_platform.search.api as search_api
+    from search_platform.projection.store import worker_transaction
+    from search_platform.search.expiry import recover_search_billing
+
+    env = customer_env
+    if "ACCOUNT_TEST_WORKER_URL" not in os.environ:
+        pytest.skip("Isolated customer PostgreSQL worker URL not configured")
+    account, other = env["register"](), env["register"]()
+    tenant, foreign = (value["account"]["tenant_id"] for value in (account, other))
+    charge(env, account)
+    charge(env, other)
+    monkeypatch.setattr(search_api, "search", lambda *args, **kwargs: SearchResponse(items=[]))
+    succeeded_response = env["client"].get(
+        "/v1/search?q=shoes", headers=headers(account, str(uuid4()))
+    )
+    assert succeeded_response.status_code == 200, succeeded_response.text
+    succeeded = UUID(succeeded_response.headers["x-billing-operation-id"])
+    expired_first, expired_second, future = reserve_searches(env, account, 3)
+    (foreign_expired,) = reserve_searches(env, other, 1)
+    with env["admin"].begin() as c:
+        c.execute(
+            text("""UPDATE platform.billed_search SET expires_at=clock_timestamp()-interval '1 minute'
+              WHERE operation_id=ANY(CAST(:ids AS uuid[]))"""),
+            {"ids": [expired_first, expired_second, succeeded, foreign_expired]},
+        )
+        c.execute(
+            text("""UPDATE platform.billed_search SET expires_at=clock_timestamp()+interval '10 minutes'
+              WHERE operation_id=:id"""),
+            {"id": future},
+        )
+
+    recovery = text("SELECT platform.customer_recover_expired_searches(:tenant,:limit)")
+    worker = create_engine(os.environ["ACCOUNT_TEST_WORKER_URL"])
+    try:
+        runtime = env["client"].app.state.engine
+        with pytest.raises(DBAPIError) as denied, runtime.begin() as c:
+            c.execute(recovery, {"tenant": tenant, "limit": 1})
+        assert denied.value.orig.sqlstate == "42501"
+        with pytest.raises(DBAPIError) as denied, worker_transaction(worker, foreign) as c:
+            c.execute(recovery, {"tenant": tenant, "limit": 1})
+        assert denied.value.orig.sqlstate == "42501"
+        with pytest.raises(DBAPIError) as invalid, worker_transaction(worker, tenant) as c:
+            c.execute(recovery, {"tenant": tenant, "limit": 0})
+        assert invalid.value.orig.sqlstate == "22023"
+
+        # Keep the wallet locked by another transaction to prove nonblocking recovery.
+        with env["admin"].begin() as lock:
+            lock.execute(
+                text(
+                    "SELECT balance FROM platform.customer_wallet WHERE tenant_id=:tenant FOR UPDATE"
+                ),
+                {"tenant": tenant},
+            ).one()
+            with worker_transaction(worker, tenant) as c:
+                c.execute(text("SET LOCAL lock_timeout = '1s'"))
+                assert c.execute(recovery, {"tenant": tenant, "limit": 1}).scalar_one() == 0
+
+        assert recover_search_billing(worker, tenant, limit=1) == 1
+        with env["admin"].connect() as c:
+            pending_after_batch = c.execute(
+                text("""SELECT count(*) FROM platform.billed_search
+                  WHERE tenant_id=:tenant AND state='pending' AND expires_at<=clock_timestamp()"""),
+                {"tenant": tenant},
+            ).scalar_one()
+        assert pending_after_batch == 1
+        assert recover_search_billing(worker, tenant, limit=1) == 1
+        assert recover_search_billing(worker, tenant, limit=1) == 0
+        assert recover_search_billing(worker, foreign, limit=1) == 1
+        assert recover_search_billing(worker, foreign, limit=1) == 0
+    finally:
+        worker.dispose()
+
+    with env["admin"].connect() as c:
+        owners = {"tenant": tenant, "foreign": foreign}
+        states = dict(
+            c.execute(
+                text("""SELECT operation_id,state FROM platform.billed_search
+                  WHERE tenant_id IN (:tenant,:foreign)"""),
+                owners,
+            ).all()
+        )
+        refunds = c.execute(
+            text("""SELECT tenant_id,reference_id,amount FROM platform.wallet_transaction
+              WHERE tenant_id IN (:tenant,:foreign) AND kind='search_refund'"""),
+            owners,
+        ).all()
+    assert states == {
+        succeeded: "succeeded",
+        expired_first: "refunded",
+        expired_second: "refunded",
+        future: "pending",
+        foreign_expired: "refunded",
+    }
+    assert len(refunds) == 3
+    assert set(refunds) == {
+        (tenant, expired_first, 32),
+        (tenant, expired_second, 32),
+        (foreign, foreign_expired, 32),
+    }
+    assert balance(env, account) == 936 and balance(env, other) == 1000
 
 
 def test_application_cannot_forge_balances_or_read_other_customer_rows(customer_env):

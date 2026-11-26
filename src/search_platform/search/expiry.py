@@ -6,6 +6,17 @@ from search_platform.infrastructure.opensearch import OpenSearch
 from search_platform.projection.store import worker_transaction
 
 
+def recover_search_billing(engine: Engine, tenant: str, limit: int = 100) -> int:
+    """Refund expired reservations even when the customer makes no further request."""
+    with worker_transaction(engine, tenant) as connection:
+        return int(
+            connection.execute(
+                text("SELECT platform.customer_recover_expired_searches(:tenant,:limit)"),
+                {"tenant": tenant, "limit": limit},
+            ).scalar_one()
+        )
+
+
 def expire_sessions(engine: Engine, adapter: OpenSearch, tenant: str, limit: int = 100) -> int:
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("Expiry batch must be 1..100")

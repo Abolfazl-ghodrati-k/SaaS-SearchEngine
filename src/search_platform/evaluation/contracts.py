@@ -11,6 +11,8 @@ Text = Annotated[str, Field(min_length=1, max_length=4096, pattern=r"\S")]
 Identifier = Annotated[str, Field(min_length=1, max_length=256, pattern=r"\S")]
 Digest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
 Grade = Annotated[int, Field(strict=True, ge=0, le=3)]
+CompletedOutcome = Literal["relevant", "no_relevant"]
+AssessorKind = Literal["human", "automated"]
 
 
 class Contract(BaseModel):
@@ -29,6 +31,7 @@ class Judgment(Contract):
     constraint_violation: bool = False
     review_status: Literal["draft", "reviewed"]
     assessor: Identifier | None = None
+    assessor_kind: AssessorKind | None = Field(default=None, exclude_if=lambda value: value is None)
     notes: Text | None = None
 
     @model_validator(mode="after")
@@ -49,15 +52,24 @@ class Query(Contract):
     split: Literal["dev", "test"]
     slices: list[Identifier] = Field(min_length=1)
     intent: Literal["discovery", "exact"]
-    expected_outcome: Literal["relevant", "no_relevant"]
+    expected_outcome: CompletedOutcome | Literal["unreviewed"]
+    outcome_assessor_kind: AssessorKind | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     traffic_weight: Annotated[float, Field(gt=0, allow_inf_nan=False)] = 1.0
     filters: dict[Identifier, Text] = Field(default_factory=dict)
-    judgments: list[Judgment] = Field(min_length=1)
+    judgments: list[Judgment]
 
     @model_validator(mode="after")
     def coherent_judgments(self) -> Self:
         unique([j.item_id for j in self.judgments], "judgment item IDs")
         unique(self.slices, "query slices")
+        if self.expected_outcome == "unreviewed":
+            if self.outcome_assessor_kind is not None:
+                raise ValueError("only completed outcomes can have an assessor kind")
+            return self
+        if not self.judgments:
+            raise ValueError("completed outcomes require at least one judgment")
         has_relevant = any(j.effective_grade >= 2 for j in self.judgments)
         if has_relevant != (self.expected_outcome == "relevant"):
             raise ValueError("expected_outcome must agree with judged relevant items (grade >=2)")
@@ -68,7 +80,7 @@ class Query(Contract):
 
 
 class Dataset(Contract):
-    schema_version: Literal["1.0"]
+    schema_version: Literal["1.0", "1.1"]
     dataset_id: Identifier
     version: Identifier
     description: Text
@@ -89,6 +101,13 @@ class Dataset(Contract):
         catalog = {p.item_id for p in self.products}
         families: dict[str, str] = {}
         for query in self.queries:
+            if self.schema_version == "1.0" and query.expected_outcome == "unreviewed":
+                raise ValueError("unreviewed query outcomes require dataset schema 1.1")
+            if self.schema_version == "1.0" and (
+                query.outcome_assessor_kind is not None
+                or any(j.assessor_kind is not None for j in query.judgments)
+            ):
+                raise ValueError("explicit assessor provenance requires dataset schema 1.1")
             if any(j.item_id not in catalog for j in query.judgments):
                 raise ValueError("judgments must refer to the frozen catalog")
             previous = families.setdefault(query.family_id, query.split)

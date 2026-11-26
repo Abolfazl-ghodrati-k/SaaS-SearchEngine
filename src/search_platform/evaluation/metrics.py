@@ -88,7 +88,18 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def evaluate(dataset: Dataset, run: Run) -> dict[str, Any]:
+def evaluate(dataset: Dataset, run: Run, *, allow_automated: bool = False) -> dict[str, Any]:
+    if any(q.expected_outcome == "unreviewed" for q in dataset.queries):
+        raise ValueError("cannot score a collection with unreviewed query outcomes")
+    automated_judgments = sum(
+        j.assessor_kind == "automated" for q in dataset.queries for j in q.judgments
+    )
+    automated_outcomes = sum(q.outcome_assessor_kind == "automated" for q in dataset.queries)
+    if (automated_judgments or automated_outcomes) and not allow_automated:
+        raise ValueError("automated assessments require explicit pilot scoring")
+    if dataset.schema_version == "1.1" and dataset.origin == "approved_catalog":
+        if any(j.review_status != "reviewed" for q in dataset.queries for j in q.judgments):
+            raise ValueError("approved catalog scoring requires human-reviewed judgments")
     validate_run(dataset, run)
     results = {q.query_id: q for q in run.queries}
     rows: list[dict[str, Any]] = [
@@ -122,6 +133,8 @@ def evaluate(dataset: Dataset, run: Run) -> dict[str, Any]:
         limitations.append("Synthetic collection; not representative customer relevance evidence.")
     if reviewed < total_labels:
         limitations.append("Draft judgments remain; human review is incomplete.")
+    if automated_judgments or automated_outcomes:
+        limitations.append("Automated assessments are included in this pilot comparison.")
     return {
         "schema_version": "1.0",
         "metric_specification": "persian-commerce-relevance-1.0",
@@ -140,6 +153,16 @@ def evaluate(dataset: Dataset, run: Run) -> dict[str, Any]:
         "index_generation": run.index_generation,
         "depth": run.depth,
         "release_ready": False,
+        **(
+            {
+                "review_provenance": {
+                    "automated_judgments": automated_judgments,
+                    "automated_outcomes": automated_outcomes,
+                }
+            }
+            if automated_judgments or automated_outcomes
+            else {}
+        ),
         "counts": {
             "queries": len(rows),
             "failed_queries": sum(q.status == "error" for q in run.queries),
@@ -169,8 +192,11 @@ def evaluate(dataset: Dataset, run: Run) -> dict[str, Any]:
     }
 
 
-def compare(dataset: Dataset, baseline: Run, candidate: Run) -> dict[str, Any]:
-    before, after = evaluate(dataset, baseline), evaluate(dataset, candidate)
+def compare(
+    dataset: Dataset, baseline: Run, candidate: Run, *, allow_automated: bool = False
+) -> dict[str, Any]:
+    before = evaluate(dataset, baseline, allow_automated=allow_automated)
+    after = evaluate(dataset, candidate, allow_automated=allow_automated)
 
     def delta(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
         return {

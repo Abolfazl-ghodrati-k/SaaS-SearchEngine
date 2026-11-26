@@ -146,10 +146,16 @@ Before executing a search, PostgreSQL locks the wallet briefly, subtracts the
 quoted amount and appends the debit atomically. It releases the lock before engine
 I/O, so searches do not hold wallet locks during retrieval. Success stores the
 response and cursor quotes before returning it. Errors append a compensating
-credit. A process crash leaves a durable reservation; expired reservations are
-credited exactly once on the next wallet read or search after 120 seconds. A lost
-settlement response can be resolved by retrying the original key. Successful
-response replays retain original cursor expiry; replay does not renew a cursor.
+credit. A process crash leaves a durable reservation. After its 120-second
+expiry, the reconciliation worker credits it exactly once, even if the customer
+never makes another request. Wallet reads and new searches also recover expired
+reservations. This worker behavior requires migration 0099.
+
+Retry a lost settlement response with the original key to recover the stored
+result. Successful replays retain the original cursor expiry. If an initial V2
+request fails after creating a context and the result cannot be replayed, the
+API attempts to release that context immediately. The expiry worker handles
+cleanup if the immediate release fails.
 
 Successful responses include `X-Search-Cost-Rial`, `X-Billing-Operation-Id`,
 `X-Idempotent-Replay`, and `Cache-Control: no-store`. Insufficient balance returns

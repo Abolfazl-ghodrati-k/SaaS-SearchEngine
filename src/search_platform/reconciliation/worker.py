@@ -16,6 +16,7 @@ from search_platform.infrastructure.opensearch import OpenSearch
 from search_platform.infrastructure.tracing import active, configure
 from search_platform.projection.store import tenants_after, worker_transaction
 from search_platform.reconciliation.store import claim, discover_batch, evaluate
+from search_platform.search.expiry import expire_sessions, recover_search_billing
 
 HEARTBEAT = Path("/tmp/search-reconciler-heartbeat")
 logger = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ def main() -> None:
                     continue
                 for tenant in tenants:
                     cursor = tenant
+                    recover_search_billing(engine, tenant)
                     drained = False
                     for _ in range(settings.worker_reconciliation_batch_size):
                         if stop.is_set():
@@ -81,7 +83,6 @@ def main() -> None:
                     # One bounded reverse page and expiry batch per tenant turn.
                     # Both return database connections before engine operations.
                     from search_platform.reconciliation.reverse import scan_next
-                    from search_platform.search.expiry import expire_sessions
 
                     scan_next(engine, adapter, tenant)
                     expire_sessions(engine, adapter, tenant)

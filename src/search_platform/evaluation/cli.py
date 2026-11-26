@@ -10,7 +10,13 @@ from pydantic import BaseModel, ValidationError
 
 from search_platform.evaluation.contracts import Dataset, RankedQuery, Run, context_digest, digest
 from search_platform.evaluation.metrics import compare, evaluate
-from search_platform.evaluation.review import ReviewSubmission, apply_review, review_pack
+from search_platform.evaluation.review import (
+    DEFAULT_POOL_DEPTH,
+    CandidateNominations,
+    ReviewSubmission,
+    apply_review,
+    review_pack,
+)
 
 Model = TypeVar("Model", bound=BaseModel)
 
@@ -57,10 +63,16 @@ def main(argv: list[str] | None = None) -> int:
     score.add_argument("run")
     score.add_argument("--output", required=True)
     score.add_argument("--baseline")
+    score.add_argument(
+        "--allow-automated-review", action="store_true", help="score a labeled pilot"
+    )
     review = commands.add_parser("review-pack", help="export seed-blind assessor candidates")
     review.add_argument("dataset")
     review.add_argument("--output", required=True)
-    imported = commands.add_parser("apply-review", help="import reviewed labels into a new version")
+    review.add_argument("--run", action="append", default=[], help="ranked capture, repeatable")
+    review.add_argument("--nominations", help="additional frozen query and item pairs")
+    review.add_argument("--pool-depth", type=int, default=DEFAULT_POOL_DEPTH, help="ranks per run")
+    imported = commands.add_parser("apply-review", help="import assessments into a new version")
     imported.add_argument("dataset")
     imported.add_argument("submission")
     imported.add_argument("--version", required=True)
@@ -80,6 +92,15 @@ def main(argv: list[str] | None = None) -> int:
                         "queries": len(dataset.queries),
                         "draft_judgments": sum(
                             j.review_status == "draft" for q in dataset.queries for j in q.judgments
+                        ),
+                        **(
+                            {
+                                "unreviewed_queries": sum(
+                                    q.expected_outcome == "unreviewed" for q in dataset.queries
+                                )
+                            }
+                            if dataset.schema_version == "1.1"
+                            else {}
                         ),
                     },
                     ensure_ascii=False,
@@ -104,12 +125,24 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "evaluate":
             run = read(args.run, Run)
             output = (
-                compare(dataset, read(args.baseline, Run), run)
+                compare(
+                    dataset,
+                    read(args.baseline, Run),
+                    run,
+                    allow_automated=args.allow_automated_review,
+                )
                 if args.baseline
-                else evaluate(dataset, run)
+                else evaluate(dataset, run, allow_automated=args.allow_automated_review)
             )
         elif args.command == "review-pack":
-            output = review_pack(dataset)
+            output = review_pack(
+                dataset,
+                runs=[read(path, Run) for path in args.run],
+                nominations=read(args.nominations, CandidateNominations)
+                if args.nominations
+                else None,
+                pool_depth=args.pool_depth,
+            )
         else:
             output = apply_review(
                 dataset, read(args.submission, ReviewSubmission), args.version

@@ -92,9 +92,8 @@ def _prepare(
         ).scalar_one_or_none()
         # Operator-provisioned workload credentials keep their existing contract.
         # Public signup always creates a billed customer account and cannot select a tenant.
-        billed_tenant = call(connection, "customer_billed_tenant()")
         if account is None:
-            if billed_tenant:
+            if call(connection, "customer_billed_tenant()"):
                 raise AcceptanceError(
                     403,
                     "CUSTOMER_OWNER_REQUIRED",
@@ -257,6 +256,20 @@ class BilledSearchRoute(APIRoute):
                 "billing_settle", _settle, request, claims, reservation, response
             )
             if 200 <= response.status_code < 300 and not committed:
+                if route == "POST /v2/search" and "cursor" not in payload:
+                    from search_platform.search.contextual import discard_undelivered_context
+
+                    context = json.loads(bytes(response.body)).get("context")
+                    if context is not None:
+                        state = request.app.state
+                        await run_in_threadpool(
+                            discard_undelivered_context,
+                            state.engine,
+                            state.search_engine,
+                            state.settings,
+                            claims,
+                            context["token"],
+                        )
                 raise AcceptanceError(
                     503,
                     "SEARCH_BILLING_EXPIRED",

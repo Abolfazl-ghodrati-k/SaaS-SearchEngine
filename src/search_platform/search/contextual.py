@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import re
 import secrets
 from copy import deepcopy
@@ -55,6 +56,7 @@ from search_platform.tenancy.authentication import (
 )
 
 Purpose = Literal["context", "hits", "facet"]
+logger = logging.getLogger(__name__)
 
 
 def token(nonce: str, purpose: Purpose, page: int, slot: int, settings: Settings) -> str:
@@ -123,7 +125,21 @@ def release(
         indexed._close(adapter, pit)
 
 
+<<<<<<< Updated upstream
 @timed("contextual_run")
+=======
+def discard_undelivered_context(
+    engine: Engine, adapter: OpenSearch, settings: Settings, claims: Claims, value: str
+) -> None:
+    try:
+        release(engine, adapter, settings, claims, value)
+    except Exception:
+        # Expiry still bounds the undelivered context if cleanup cannot authenticate
+        # or reach its dependencies. Preserve the original response failure.
+        logger.warning("undelivered_search_context_cleanup_deferred")
+
+
+>>>>>>> Stashed changes
 def run(
     engine: Engine,
     adapter: OpenSearch,
@@ -147,6 +163,7 @@ def run(
         )
     pit = None
     retained = continuation
+    undelivered_context = None
     engine_limit = min(settings.search_batch_bytes, settings.search_memory_bytes // 64)
     try:
         with (
@@ -722,6 +739,8 @@ def run(
             )
             budget["released"] = True
             retained = bool(will_retain)
+            if retained and not continuation:
+                undelivered_context = context["token"]
             if committed:
                 if facet:
                     stored = committed["boundaries"][0]["payload"]
@@ -740,6 +759,7 @@ def run(
                 raw = serialize(public_response, settings)
         if explanation is not None:
             explanation_diagnostics.record(explanation)
+        undelivered_context = None
         return raw
     except EngineFailure as exc:
         if str(exc) == "ENGINE_RESPONSE_BYTE_LIMIT":
@@ -748,5 +768,7 @@ def run(
             503, "SEARCH_UNAVAILABLE", "Search is temporarily unavailable.", retryable=True
         ) from exc
     finally:
-        if pit is not None and not retained:
+        if undelivered_context is not None:
+            discard_undelivered_context(engine, adapter, settings, claims, undelivered_context)
+        elif pit is not None and not retained:
             indexed._close(adapter, pit)

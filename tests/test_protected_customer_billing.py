@@ -20,7 +20,9 @@ from test_customer_accounts import (
 from test_indexing import cleanup_indexes
 from test_mutation_lifecycle import mutation
 
+from search_platform.accounts import search_billing
 from search_platform.infrastructure.opensearch import EngineFailure, OpenSearch
+from search_platform.search import admission, indexed
 
 RAW_ALIAS = "  MODEL-A15/Cafe\u0301-۰۰۱  "
 TOPUP = 10000
@@ -469,6 +471,76 @@ def _protected_payload():
         "sort": {"field": "identifier", "direction": "asc"},
         "protected_identifiers": [{"field": "sku", "value": RAW_ALIAS}],
     }
+
+
+def _session_count(env, account):
+    with env["admin"].connect() as connection:
+        return connection.execute(
+            text("SELECT count(*) FROM platform.indexed_search_session WHERE tenant_id=:tenant"),
+            {"tenant": account["account"]["tenant_id"]},
+        ).scalar_one()
+
+
+def test_expired_billing_releases_fresh_v2_context_only(protected_customer, monkeypatch):
+    env = protected_customer
+    account = env["account"]
+    route = "/v2/search"
+    payload = _protected_payload()
+    settle = search_billing._settle
+
+    def expire_and_settle(request, claims, reservation, response):
+        assert response.status_code == 200
+        assert json.loads(response.body)["context"]
+        assert _session_count(env, account) == 1
+        with env["admin"].begin() as connection:
+            connection.execute(
+                text("""UPDATE platform.billed_search SET expires_at=clock_timestamp()-interval '1 second'
+                  WHERE tenant_id=:tenant AND operation_id=:operation"""),
+                {"tenant": claims.tenant_id, "operation": reservation["operation_id"]},
+            )
+        return settle(request, claims, reservation, response)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(search_billing, "_settle", expire_and_settle)
+        _rejected(env, account, route, payload, status=503, code="SEARCH_BILLING_EXPIRED")
+    assert _session_count(env, account) == 0
+
+    first, _ = _paid(env, account, route, payload, 15)
+    continuation = {"cursor": first.json()["next_cursor"]}
+    with monkeypatch.context() as patched:
+        patched.setattr(search_billing, "_settle", expire_and_settle)
+        _rejected(env, account, route, continuation, status=503, code="SEARCH_BILLING_EXPIRED")
+    assert _session_count(env, account) == 1
+    page, _ = _paid(env, account, route, continuation, 15)
+    assert _items(page) == ["b"]
+    _release(
+        env, account, "/v2/search/contexts/release", {"context": first.json()["context"]["token"]}
+    )
+
+
+def test_deadline_after_v2_finalization_releases_fresh_paid_context(
+    protected_customer, monkeypatch
+):
+    env = protected_customer
+    account = env["account"]
+    finalize = indexed._finalize
+
+    def finalize_at_deadline(*args, **kwargs):
+        result = finalize(*args, **kwargs)
+        assert _session_count(env, account) == 1
+        admission._deadline.set(0.0)
+        return result
+
+    monkeypatch.setattr(indexed, "_finalize", finalize_at_deadline)
+    _rejected(
+        env,
+        account,
+        "/v2/search",
+        _protected_payload(),
+        status=503,
+        code="SEARCH_DEADLINE_EXCEEDED",
+    )
+    assert _session_count(env, account) == 0
 
 
 def test_protected_customer_real_pages_facets_wallet_and_replay(protected_customer):
