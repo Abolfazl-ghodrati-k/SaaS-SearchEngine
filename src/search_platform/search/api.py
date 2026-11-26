@@ -1,13 +1,15 @@
 """Authenticated public title search endpoint."""
 
 import logging
+import sys
 from contextlib import nullcontext
+from time import perf_counter
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from search_platform.accounts.search_billing import BilledSearchRoute, BillingKey
-from search_platform.canonical_acceptance.api import authenticate, errors
+from search_platform.canonical_acceptance.api import authenticate, errors, observed_authenticate
 from search_platform.contracts.contextual_facets import (
     ContextRelease,
     ContextualCursor,
@@ -22,7 +24,7 @@ from search_platform.contracts.profile_search import (
     ProfileSearchResponse,
 )
 from search_platform.contracts.search import SearchResponse
-from search_platform.infrastructure.performance import timed
+from search_platform.infrastructure.performance import dispatched_route, event, record, timed
 from search_platform.search.admission import budget, execution_deadline
 from search_platform.search.profile import execute, release_cursor
 from search_platform.search.scheduling import serving_slot
@@ -137,13 +139,20 @@ def lexical_search(
 
 
 @router.post("/v2/search", response_model=ContextualSearchResponse, responses=errors)
+@dispatched_route
+@timed("handler")
 def contextual_search(
     request: Request,
     body: ContextualFirst | ContextualCursor,
-    claims: Annotated[Claims, Depends(authenticate)],
+    claims: Annotated[Claims, Depends(observed_authenticate)],
     idempotency_key: BillingKey = None,
 ) -> Response:
+    import_cached = "search_platform.search.contextual" in sys.modules
+    import_started = perf_counter()
     from search_platform.search.contextual import run
+
+    record("lazy_import", import_started)
+    event("lazy_import_cache", import_started, cached=int(import_cached))
 
     if request.query_params:
         raise AcceptanceError(
@@ -168,13 +177,20 @@ def contextual_search(
 
 
 @router.post("/v2/search/facets/more", response_model=ContextualMoreResponse, responses=errors)
+@dispatched_route
+@timed("handler")
 def contextual_facet_more(
     request: Request,
     body: ContextualCursor,
-    claims: Annotated[Claims, Depends(authenticate)],
+    claims: Annotated[Claims, Depends(observed_authenticate)],
     idempotency_key: BillingKey = None,
 ) -> Response:
+    import_cached = "search_platform.search.contextual" in sys.modules
+    import_started = perf_counter()
     from search_platform.search.contextual import run
+
+    record("lazy_import", import_started)
+    event("lazy_import_cache", import_started, cached=int(import_cached))
 
     if request.query_params:
         raise AcceptanceError(400, "INVALID_SEARCH_REQUEST", "Facet cursor belongs in the body.")
@@ -192,12 +208,19 @@ def contextual_facet_more(
 
 
 @router.post("/v2/search/contexts/release", status_code=204, responses=errors)
+@dispatched_route
+@timed("handler")
 def contextual_release(
     request: Request,
     body: ContextRelease,
-    claims: Annotated[Claims, Depends(authenticate)],
+    claims: Annotated[Claims, Depends(observed_authenticate)],
 ) -> Response:
+    import_cached = "search_platform.search.contextual" in sys.modules
+    import_started = perf_counter()
     from search_platform.search.contextual import release
+
+    record("lazy_import", import_started)
+    event("lazy_import_cache", import_started, cached=int(import_cached))
 
     if request.query_params:
         raise AcceptanceError(400, "INVALID_SEARCH_REQUEST", "Context belongs in the body.")

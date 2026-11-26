@@ -1074,8 +1074,10 @@ def _process_aggregate(
     exact = (
         counts["total"] == job["expected_documents"]
         and counts["lifecycles"] == expected_lifecycle
-        and counts["tenants"] == {job["tenant_id"]: job["expected_documents"]}
-        and counts["schemas"] == {schema: job["expected_documents"]}
+        and counts["tenants"]
+        == ({job["tenant_id"]: job["expected_documents"]} if job["expected_documents"] else {})
+        and counts["schemas"]
+        == ({schema: job["expected_documents"]} if job["expected_documents"] else {})
         and counts["searchable"] == job["expected_active"]
     )
     with worker_transaction(engine, work["tenant_id"]) as connection:

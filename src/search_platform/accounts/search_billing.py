@@ -11,7 +11,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from pydantic import ValidationError
 from sqlalchemy import Connection, text
-from starlette.concurrency import run_in_threadpool
 
 from search_platform.accounts.api import call, financial_result
 from search_platform.accounts.pricing import AGREEMENT_VERSION, DEFAULT_SIZE, quote
@@ -19,7 +18,9 @@ from search_platform.accounts.security import token_hash
 from search_platform.contracts.contextual_facets import ContextualCursor, ContextualFirst
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.profile_search import ProfileSearchRequest
-from search_platform.tenancy.authentication import Claims, authenticated_transaction, verify_bearer
+from search_platform.infrastructure.performance import dispatched, measured_connect
+from search_platform.tenancy.authentication import Claims, authenticated_transaction
+from search_platform.tenancy.request_authentication import authenticate_request
 
 BillingKey = Annotated[
     str | None,
@@ -169,7 +170,7 @@ def _settle(
     ok = response is not None and 200 <= response.status_code < 300
     body = bytes(response.body).decode("utf-8") if ok and response is not None else None
     cursors = _cursor_quotes(json.loads(body), reservation["quote"]) if body else []
-    with request.app.state.engine.begin() as connection:
+    with measured_connect(request.app.state.engine) as connection, connection.begin():
         # Finalize an existing reservation even if logout/revocation raced execution.
         connection.execute(
             text(
@@ -207,8 +208,7 @@ class BilledSearchRoute(APIRoute):
             route = request.method + " " + request.url.path
             if route not in BILLED_ROUTES:
                 return await original(request)
-            claims = verify_bearer(request.headers.get("authorization"), request.app.state.settings)
-            request.state.claims = claims
+            claims = await dispatched("billing_authentication", authenticate_request, request)
             if request.method == "GET":
                 payload = dict(request.query_params)
             else:
@@ -220,8 +220,14 @@ class BilledSearchRoute(APIRoute):
                     ) from exc
                 if not isinstance(payload, dict):
                     raise AcceptanceError(400, "INVALID_REQUEST", "A JSON object is required.")
-            reservation = await run_in_threadpool(
-                _prepare, request, claims, route, payload, request.headers.get("idempotency-key")
+            reservation = await dispatched(
+                "billing_prepare",
+                _prepare,
+                request,
+                claims,
+                route,
+                payload,
+                request.headers.get("idempotency-key"),
             )
             if reservation is None:
                 return await original(request)
@@ -241,13 +247,15 @@ class BilledSearchRoute(APIRoute):
                 response = await original(request)
             except Exception:
                 try:
-                    await run_in_threadpool(_settle, request, claims, reservation, None)
+                    await dispatched("billing_settle", _settle, request, claims, reservation, None)
                 except Exception:
                     logger.warning(
                         "search_billing_refund_deferred operation=%s", reservation["operation_id"]
                     )
                 raise
-            committed = await run_in_threadpool(_settle, request, claims, reservation, response)
+            committed = await dispatched(
+                "billing_settle", _settle, request, claims, reservation, response
+            )
             if 200 <= response.status_code < 300 and not committed:
                 raise AcceptanceError(
                     503,

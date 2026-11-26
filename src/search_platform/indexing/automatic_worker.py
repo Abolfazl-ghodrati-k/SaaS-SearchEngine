@@ -19,6 +19,7 @@ if __name__ == "__main__" and "--healthcheck" in sys.argv:
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from search_platform.configuration import rollout_execution
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.indexing import automatic
@@ -32,6 +33,8 @@ logger = logging.getLogger(__name__)
 
 
 def tick(scheduler: Engine, engine: Engine, settings: Settings, tenant: str) -> bool:
+    if rollout_execution.tick(scheduler, engine, settings, tenant):
+        return True
     automatic.discover(scheduler, tenant)
     work = automatic.claim(scheduler, tenant)
     if work is None:

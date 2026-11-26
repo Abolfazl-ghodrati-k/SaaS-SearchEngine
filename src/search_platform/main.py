@@ -9,13 +9,16 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from search_platform.accounts.api import router as accounts_router
+from search_platform.accounts.api_keys import router as api_keys_router
 from search_platform.administration.api import router as admin_router
 from search_platform.administration.auth_api import router as admin_auth_router
 from search_platform.administration.invitation_api import router as admin_invitation_router
 from search_platform.administration.setup_api import router as admin_setup_router
 from search_platform.canonical_acceptance.api import router as canonical_router
 from search_platform.catalog.api import router as catalog_router
+from search_platform.catalog.customer_collections import router as customer_collections_router
 from search_platform.configuration.api import router as configuration_router
+from search_platform.configuration.customer_search_api import router as customer_search_router
 from search_platform.configuration.search_tuning_api import router as search_tuning_router
 from search_platform.configuration.search_tuning_history_api import (
     router as search_tuning_history_router,
@@ -53,7 +56,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.slow_requests = SlowRequests()
     heartbeat = (
         asyncio.create_task(app.state.slow_requests.heartbeat())
-        if settings.search_slow_request_ms
+        if settings.search_slow_request_ms or settings.performance_diagnostics
         else None
     )
     app.state.engine = engine
@@ -83,6 +86,7 @@ app.include_router(admin_invitation_router)
 app.include_router(admin_auth_router)
 app.include_router(admin_router)
 app.include_router(accounts_router)
+app.include_router(api_keys_router)
 app.include_router(canonical_router)
 app.include_router(catalog_router)
 app.include_router(ingestion_router)
@@ -92,6 +96,8 @@ app.include_router(snapshot_router)
 app.include_router(indexing_router)
 app.include_router(automatic_index_router)
 app.include_router(configuration_router)
+app.include_router(customer_search_router)
+app.include_router(customer_collections_router)
 app.include_router(search_tuning_router)
 app.include_router(search_tuning_history_router)
 app.include_router(serving_baseline_router)

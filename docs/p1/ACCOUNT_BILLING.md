@@ -10,7 +10,7 @@ per-customer database edits or local provisioning command is required.
 Use the repository's ordinary Compose environment and workers. `.env.example`
 explicitly enables local mock email delivery and payments; both defaults are false
 when not configured. Apply migrations and rebuild the API/workers together: schema
-readiness now expects 0088. See [local development](LOCAL_DEVELOPMENT.md) and
+readiness in the API-key worktree expects 0091. See [API keys](API_KEYS.md), [local development](LOCAL_DEVELOPMENT.md) and
 [automatic indexing](AUTOMATIC_INDEXING.md) for service startup.
 
 ```bash

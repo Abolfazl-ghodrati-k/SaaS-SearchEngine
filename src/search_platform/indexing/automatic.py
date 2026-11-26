@@ -89,6 +89,8 @@ def discover(engine: Engine, tenant: str) -> None:
             AND NOT EXISTS(SELECT FROM platform.search_generation
               WHERE tenant_id=:tenant AND state IN ('active','creating','building'))
             AND NOT platform.automatic_import_busy(:tenant)
+            AND NOT EXISTS(SELECT FROM platform.customer_search_rollout WHERE tenant_id=:tenant
+              AND phase NOT IN ('ready','needs_attention'))
           ORDER BY s.source_id LIMIT 1 ON CONFLICT(tenant_id) DO NOTHING"""),
             {"tenant": tenant, "setup": uuid4()},
         )
@@ -162,6 +164,14 @@ def advance(engine: Engine, claims: Claims, work: dict[str, Any]) -> None:
             {"tenant": claims.tenant_id},
         ).scalar_one_or_none()
     if active is not None:
+        if work.get("managed_rollout") and active not in (
+            work.get("baseline_generation"),
+            work["generation_id"],
+        ):
+            raise AcceptanceError(
+                409, "ROLLOUT_SERVING_CHANGED", "Serving changed during deployment."
+            )
+    if active is not None and (not work.get("managed_rollout") or active == work["generation_id"]):
         if work["generation_id"] is not None and active != work["generation_id"]:
             raise AcceptanceError(
                 409,
@@ -227,11 +237,14 @@ def advance(engine: Engine, claims: Claims, work: dict[str, Any]) -> None:
                     "expected_head_revision": None,
                     "candidate": {
                         "schema_version": "1.0",
+                        **work.get("facet_policy", {}),
                         "compilation_id": compilation_id,
                         "compiled_semantic_digest": compilation.compiled_semantic_digest,
                         "revision": 1,
-                        "global_facets": [],
-                        "default_global_facets": [],
+                        "global_facets": work.get("facet_policy", {}).get("global_facets", []),
+                        "default_global_facets": work.get("facet_policy", {}).get(
+                            "default_global_facets", []
+                        ),
                     },
                 }
             ),
@@ -239,6 +252,8 @@ def advance(engine: Engine, claims: Claims, work: dict[str, Any]) -> None:
         )
         work["phase"] = "planning"
     elif phase == "planning":
+        from search_platform.configuration.rollout_execution import baseline
+
         lexical_registry_activation_store.create(
             engine,
             claims,
@@ -255,7 +270,7 @@ def advance(engine: Engine, claims: Claims, work: dict[str, Any]) -> None:
             activation,
             ServingCompatibilityRequest(
                 analysis_id=_identity(work, "analysis"),
-                baseline_id=None,
+                baseline_id=baseline(engine, claims, work) if work.get("managed_rollout") else None,
                 compilation_id=compilation_id,
             ),
             request,

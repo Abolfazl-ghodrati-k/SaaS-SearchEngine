@@ -6,6 +6,9 @@ P1 is the implemented search foundation. These guides describe its contracts and
 
 For a first read, start with [local development](LOCAL_DEVELOPMENT.md), [public search](PUBLIC_SEARCH.md), [rich catalog](RICH_CATALOG.md) and [operations](OPERATIONS.md).
 
+Customer integrations use [API keys](API_KEYS.md); the [QA handoff](API_KEYS_QA_HANDOFF.md)
+records the new feature's remaining independent verification gates.
+
 ## Catalog and ingestion
 
 - [authenticated item acceptance](ITEM_ACCEPTANCE.md)
