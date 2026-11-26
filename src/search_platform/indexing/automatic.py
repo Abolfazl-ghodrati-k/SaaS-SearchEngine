@@ -165,9 +165,12 @@ def advance(engine: Engine, claims: Claims, work: dict[str, Any]) -> None:
         ).scalar_one_or_none()
     if active is not None:
         if work.get("managed_rollout") and active not in (
-            work.get("baseline_generation"), work["generation_id"]
+            work.get("baseline_generation"),
+            work["generation_id"],
         ):
-            raise AcceptanceError(409, "ROLLOUT_SERVING_CHANGED", "Serving changed during deployment.")
+            raise AcceptanceError(
+                409, "ROLLOUT_SERVING_CHANGED", "Serving changed during deployment."
+            )
     if active is not None and (not work.get("managed_rollout") or active == work["generation_id"]):
         if work["generation_id"] is not None and active != work["generation_id"]:
             raise AcceptanceError(
@@ -233,13 +236,15 @@ def advance(engine: Engine, claims: Claims, work: dict[str, Any]) -> None:
                     "publication_id": _identity(work, "facets"),
                     "expected_head_revision": None,
                     "candidate": {
-                        **work.get("facet_policy", {}),
                         "schema_version": "1.0",
+                        **work.get("facet_policy", {}),
                         "compilation_id": compilation_id,
                         "compiled_semantic_digest": compilation.compiled_semantic_digest,
                         "revision": 1,
                         "global_facets": work.get("facet_policy", {}).get("global_facets", []),
-                        "default_global_facets": work.get("facet_policy", {}).get("default_global_facets", []),
+                        "default_global_facets": work.get("facet_policy", {}).get(
+                            "default_global_facets", []
+                        ),
                     },
                 }
             ),

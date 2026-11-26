@@ -19,6 +19,10 @@ from search_platform.catalog.api import router as catalog_router
 from search_platform.catalog.customer_collections import router as customer_collections_router
 from search_platform.configuration.api import router as configuration_router
 from search_platform.configuration.customer_search_api import router as customer_search_router
+from search_platform.configuration.search_tuning_api import router as search_tuning_router
+from search_platform.configuration.search_tuning_history_api import (
+    router as search_tuning_history_router,
+)
 from search_platform.configuration.serving_baseline_api import router as serving_baseline_router
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse, FieldError
@@ -47,7 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = build_engine(settings)
     search_engine = None if settings.api_role == "ingestion" else OpenSearch(settings)
     app.state.trace_runtime = configure(settings, settings.api_role)
-    app.state.http_metrics = HttpMetrics()
+    app.state.http_metrics = HttpMetrics(settings.performance_diagnostics)
     app.state.settings = settings
     app.state.slow_requests = SlowRequests()
     heartbeat = (
@@ -92,10 +96,10 @@ app.include_router(snapshot_router)
 app.include_router(indexing_router)
 app.include_router(automatic_index_router)
 app.include_router(configuration_router)
-
 app.include_router(customer_search_router)
-
 app.include_router(customer_collections_router)
+app.include_router(search_tuning_router)
+app.include_router(search_tuning_history_router)
 app.include_router(serving_baseline_router)
 logger = logging.getLogger("search_platform.audit")
 

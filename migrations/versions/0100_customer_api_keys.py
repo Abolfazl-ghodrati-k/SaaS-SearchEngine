@@ -4,13 +4,15 @@ from pathlib import Path
 
 from alembic import op
 
-revision = "0091"
-down_revision = "0090"
+revision = "0100"
+down_revision = "0097"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
+    if op.get_bind().info.get("legacy_customer_revision") in ("0091", "0092"):
+        return
     op.execute(Path(__file__).with_suffix(".sql").read_text())
 
 

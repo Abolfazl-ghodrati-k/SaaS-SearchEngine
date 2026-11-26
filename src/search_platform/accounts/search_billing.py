@@ -107,18 +107,25 @@ def _prepare(
                 "IDEMPOTENCY_KEY_REQUIRED",
                 "Send an Idempotency-Key header of 8–128 letters, digits, dots, colons, underscores or hyphens.",
             )
-        fingerprint = token_hash(
-            json.dumps(
-                {
-                    "route": route,
-                    "query": list(request.query_params.multi_items()),
-                    "body": payload,
-                },
-                ensure_ascii=False,
-                sort_keys=True,
-                separators=(",", ":"),
+        try:
+            fingerprint = token_hash(
+                json.dumps(
+                    {
+                        "route": route,
+                        "query": list(request.query_params.multi_items()),
+                        "body": payload,
+                    },
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
             )
-        )
+        except UnicodeError as exc:
+            # JSON escapes can decode to lone surrogates before schema validation.
+            # Reject these before hashing can fail or a charge can be reserved.
+            raise AcceptanceError(
+                400, "INVALID_REQUEST", "Search requests must contain valid Unicode."
+            ) from exc
         saved = connection.execute(
             text(
                 "SELECT quote FROM platform.billed_search WHERE tenant_id=:t AND source_id=:s AND idempotency_key=:k"

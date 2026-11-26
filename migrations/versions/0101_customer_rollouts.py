@@ -2,13 +2,15 @@
 
 from alembic import op
 
-revision = "0092"
-down_revision = "0091"
+revision = "0101"
+down_revision = "0100"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
+    if op.get_bind().info.get("legacy_customer_revision") == "0092":
+        return
     op.execute("""CREATE TABLE platform.customer_search_rollout (
       tenant_id text NOT NULL REFERENCES platform.tenant ON DELETE CASCADE,
       rollout_id uuid NOT NULL, setup_id uuid NOT NULL,

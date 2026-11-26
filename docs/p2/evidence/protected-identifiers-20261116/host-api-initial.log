@@ -1,0 +1,73 @@
+....E
+Failure captured immediately: tests/test_protected_identifier_journeys.py::test_v2_inherits_raw_exact_intent_from_durable_context
+@pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+[Process audit reported unrelated processes; arguments omitted]
+[Process audit reported unrelated processes; arguments omitted]
+E       assert not [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...]
+
+tests/conftest.py:114: AssertionError
+Captured log call
+WARNING  search_platform.audit:main.py:97 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=031e1314-9ab1-464d-8e46-d14cba59ca85 tenant=acceptance-21c94269-1f71-4bda-ba4f-d190fea85c44 source=source
+WARNING  search_platform.audit:main.py:97 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=b931bc8b-93c0-447b-bca3-179ac8ba6003 tenant=acceptance-21c94269-1f71-4bda-ba4f-d190fea85c44 source=source
+WARNING  search_platform.audit:main.py:97 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=a42c39d6-139f-447e-9ba8-091b4bf4f370 tenant=acceptance-21c94269-1f71-4bda-ba4f-d190fea85c44 source=source
+WARNING  search_platform.audit:main.py:97 request_rejected code=INVALID_SEARCH_CURSOR request_id=02d6dba1-42cb-4364-a3a6-f0f7c978259a tenant=acceptance-21c94269-1f71-4bda-ba4f-d190fea85c44 source=source
+                                                                    [100%]
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_v2_inherits_raw_exact_intent_from_durable_context __
+
+    @pytest.fixture(scope="session", autouse=True)
+    def dependency_resource_audit():
+        # Pure unit-only invocations need no external services. The full Compose
+        # profile always provides both settings and therefore always executes this gate.
+        if "TEST_ADMIN_URL" not in os.environ or "OPENSEARCH_PASSWORD" not in os.environ:
+            yield
+            return
+        before = dependency_inventory()
+        yield
+        children = remaining_worker_children()
+        after = dependency_inventory()
+        differences = {
+            name: {"added": after[name] - values, "removed": values - after[name]}
+            for name, values in before.items()
+            if name != "sessions" and after[name] != values
+        }
+        new_sessions = after["sessions"] - before["sessions"]
+[Process audit reported unrelated processes; arguments omitted]
+[Process audit reported unrelated processes; arguments omitted]
+E       assert not [(2, ''), (3, ''), (4, ''), (5, ''), (6, ''), (7, ''), ...]
+
+tests/conftest.py:114: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:97 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=031e1314-9ab1-464d-8e46-d14cba59ca85 tenant=acceptance-21c94269-1f71-4bda-ba4f-d190fea85c44 source=source
+WARNING  search_platform.audit:main.py:97 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=b931bc8b-93c0-447b-bca3-179ac8ba6003 tenant=acceptance-21c94269-1f71-4bda-ba4f-d190fea85c44 source=source
+WARNING  search_platform.audit:main.py:97 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=a42c39d6-139f-447e-9ba8-091b4bf4f370 tenant=acceptance-21c94269-1f71-4bda-ba4f-d190fea85c44 source=source
+WARNING  search_platform.audit:main.py:97 request_rejected code=INVALID_SEARCH_CURSOR request_id=02d6dba1-42cb-4364-a3a6-f0f7c978259a tenant=acceptance-21c94269-1f71-4bda-ba4f-d190fea85c44 source=source
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/babi/Documents/Codes/SaasSearchEngine/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /home/babi/Documents/Codes/SaasSearchEngine/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_protected_identifier_journeys.py::test_v2_inherits_raw_exact_intent_from_durable_context
+4 passed, 2 warnings, 1 error in 91.15s (0:01:31)

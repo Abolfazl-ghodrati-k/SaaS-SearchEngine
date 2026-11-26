@@ -1,0 +1,119 @@
+F
+Failure captured immediately: tests/test_protected_identifier_journeys.py::test_v2_inherits_raw_exact_intent_from_durable_context
+protected_catalog = {'admin': Engine(postgresql+psycopg://postgres:[REDACTED]@172.17.0.2:5432/p2_protected_test), 'runtime': Engine(postgresql+ps...'tenants': ['acceptance-f1ccb1a8-2a14-471a-8009-3f2a7ab6deec', 'acceptance-1695e10d-6948-4b3d-8b36-296ddb947a90'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f237ac7b350>
+
+    def test_v2_inherits_raw_exact_intent_from_durable_context(protected_catalog, monkeypatch):
+        f = protected_catalog
+        with f["admin"].connect() as connection:
+            generation = (
+                connection.execute(
+                    text(
+                        "SELECT * FROM platform.search_generation WHERE tenant_id=:tenant AND state='active'"
+                    ),
+                    {"tenant": f["tenants"][0]},
+                )
+                .mappings()
+                .one()
+            )
+        candidate = {
+            "schema_version": "1.0",
+            "compilation_id": generation["compilation_id"],
+            "compiled_semantic_digest": generation["compiled_semantic_digest"],
+            "revision": 1,
+            "global_facets": [
+                {
+                    "id": "identifier",
+                    "field": "identifier",
+                    "priority": 1,
+                    "domain": {"kind": "open_keyword"},
+                    "initial_limit": 1,
+                    "browse_size": 1,
+                }
+            ],
+            "default_global_facets": ["identifier"],
+        }
+        published = _call(
+            f,
+            "/v1/contextual-facet-policies/revisions",
+            {
+                "publication_id": "protected-policy",
+                "expected_head_revision": None,
+                "candidate": candidate,
+            },
+        )
+>       assert published.status_code == 201, published.text
+E       AssertionError: {"request_id":"004f527a-4d75-4cb9-9c32-e107d745dfcd","error":{"code":"INVALID_CONTEXTUAL_POLICY","message":"Only direct category and brand may be global.","retryable":false,"retry_after_ms":null,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_protected_identifier_journeys.py:214: AssertionError
+Captured log call
+WARNING  search_platform.audit:main.py:97 request_rejected code=INVALID_CONTEXTUAL_POLICY request_id=004f527a-4d75-4cb9-9c32-e107d745dfcd tenant=acceptance-f1ccb1a8-2a14-471a-8009-3f2a7ab6deec source=source
+                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_v2_inherits_raw_exact_intent_from_durable_context ____________
+
+protected_catalog = {'admin': Engine(postgresql+psycopg://postgres:[REDACTED]@172.17.0.2:5432/p2_protected_test), 'runtime': Engine(postgresql+ps...'tenants': ['acceptance-f1ccb1a8-2a14-471a-8009-3f2a7ab6deec', 'acceptance-1695e10d-6948-4b3d-8b36-296ddb947a90'], ...}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f237ac7b350>
+
+    def test_v2_inherits_raw_exact_intent_from_durable_context(protected_catalog, monkeypatch):
+        f = protected_catalog
+        with f["admin"].connect() as connection:
+            generation = (
+                connection.execute(
+                    text(
+                        "SELECT * FROM platform.search_generation WHERE tenant_id=:tenant AND state='active'"
+                    ),
+                    {"tenant": f["tenants"][0]},
+                )
+                .mappings()
+                .one()
+            )
+        candidate = {
+            "schema_version": "1.0",
+            "compilation_id": generation["compilation_id"],
+            "compiled_semantic_digest": generation["compiled_semantic_digest"],
+            "revision": 1,
+            "global_facets": [
+                {
+                    "id": "identifier",
+                    "field": "identifier",
+                    "priority": 1,
+                    "domain": {"kind": "open_keyword"},
+                    "initial_limit": 1,
+                    "browse_size": 1,
+                }
+            ],
+            "default_global_facets": ["identifier"],
+        }
+        published = _call(
+            f,
+            "/v1/contextual-facet-policies/revisions",
+            {
+                "publication_id": "protected-policy",
+                "expected_head_revision": None,
+                "candidate": candidate,
+            },
+        )
+>       assert published.status_code == 201, published.text
+E       AssertionError: {"request_id":"004f527a-4d75-4cb9-9c32-e107d745dfcd","error":{"code":"INVALID_CONTEXTUAL_POLICY","message":"Only direct category and brand may be global.","retryable":false,"retry_after_ms":null,"field_errors":[],"details":{},"operation_id":null,"receipt_id":null}}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_protected_identifier_journeys.py:214: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:97 request_rejected code=INVALID_CONTEXTUAL_POLICY request_id=004f527a-4d75-4cb9-9c32-e107d745dfcd tenant=acceptance-f1ccb1a8-2a14-471a-8009-3f2a7ab6deec source=source
+=============================== warnings summary ===============================
+../app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+../app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_protected_identifier_journeys.py::test_v2_inherits_raw_exact_intent_from_durable_context
+1 failed, 2 warnings in 21.45s

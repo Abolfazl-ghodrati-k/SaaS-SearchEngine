@@ -1,0 +1,59 @@
+........................................................................ [ 45%]
+............................................................F
+Failure captured immediately: tests/test_alias_review_lifecycle_journeys.py::test_restore_preserves_current_facets_replays_original_and_serializes_races
+tests/test_alias_review_lifecycle_journeys.py:227: in test_restore_preserves_current_facets_replays_original_and_serializes_races
+    assert _history(f, compilation, limit=limit).status_code == 422
+E   AssertionError: assert 400 == 422
+E    +  where 400 = <Response [400 Bad Request]>.status_code
+E    +    where <Response [400 Bad Request]> = _history({'admin': Engine(postgresql+psycopg://search_admin:***@p2-alias-5cf24ef8-postgres:5432/p2_alias_5cf24ef8), 'runtime': ...'tenants': ['acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29', 'acceptance-dae9f31b-ceae-44a4-82ea-c59876a90c88'], ...}, 'compilation-1', limit=0)
+Captured log call
+WARNING  search_platform.audit:main.py:103 request_rejected code=IDEMPOTENCY_CONFLICT request_id=91ecc6bc-c1a4-4d48-a57e-9f6b784bdd89 tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=IDEMPOTENCY_CONFLICT request_id=38619e09-236f-4401-acf2-eca0ae47224f tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=IDEMPOTENCY_CONFLICT request_id=8d9d07c4-82c3-4858-8dbe-b2d066237b83 tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=CONTEXTUAL_POLICY_HEAD_CONFLICT request_id=af9d7811-6db4-4d5f-b247-7ad658d5cbee tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=INVALID_ALIAS_RESTORE request_id=88218c90-d2ea-40b1-a447-b97c044e7c09 tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=CONTEXTUAL_POLICY_HEAD_CONFLICT request_id=3247b0c6-e3f3-4b1c-99ab-042c152328b6 tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=COMPILATION_NOT_FOUND request_id=f9944ed7-cba0-4ea1-93d9-e8d8b7fe8a54 tenant=acceptance-dae9f31b-ceae-44a4-82ea-c59876a90c88 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=0713a3de-f25e-432d-a0d4-eac511a3cffc tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+
+=================================== FAILURES ===================================
+_ test_restore_preserves_current_facets_replays_original_and_serializes_races __
+tests/test_alias_review_lifecycle_journeys.py:227: in test_restore_preserves_current_facets_replays_original_and_serializes_races
+    assert _history(f, compilation, limit=limit).status_code == 422
+E   AssertionError: assert 400 == 422
+E    +  where 400 = <Response [400 Bad Request]>.status_code
+E    +    where <Response [400 Bad Request]> = _history({'admin': Engine(postgresql+psycopg://search_admin:***@p2-alias-5cf24ef8-postgres:5432/p2_alias_5cf24ef8), 'runtime': ...'tenants': ['acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29', 'acceptance-dae9f31b-ceae-44a4-82ea-c59876a90c88'], ...}, 'compilation-1', limit=0)
+------------------------------ Captured log call -------------------------------
+WARNING  search_platform.audit:main.py:103 request_rejected code=IDEMPOTENCY_CONFLICT request_id=91ecc6bc-c1a4-4d48-a57e-9f6b784bdd89 tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=IDEMPOTENCY_CONFLICT request_id=38619e09-236f-4401-acf2-eca0ae47224f tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=IDEMPOTENCY_CONFLICT request_id=8d9d07c4-82c3-4858-8dbe-b2d066237b83 tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=CONTEXTUAL_POLICY_HEAD_CONFLICT request_id=af9d7811-6db4-4d5f-b247-7ad658d5cbee tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=INVALID_ALIAS_RESTORE request_id=88218c90-d2ea-40b1-a447-b97c044e7c09 tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=CONTEXTUAL_POLICY_HEAD_CONFLICT request_id=3247b0c6-e3f3-4b1c-99ab-042c152328b6 tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=COMPILATION_NOT_FOUND request_id=f9944ed7-cba0-4ea1-93d9-e8d8b7fe8a54 tenant=acceptance-dae9f31b-ceae-44a4-82ea-c59876a90c88 source=source
+WARNING  search_platform.audit:main.py:103 request_rejected code=SCHEMA_VALIDATION_FAILED request_id=0713a3de-f25e-432d-a0d4-eac511a3cffc tenant=acceptance-63bf3a3f-8b85-406d-af72-e6785aa4fc29 source=source
+=============================== warnings summary ===============================
+../app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+../app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53
+  /app/.venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+tests/test_reviewed_query_alias_migration.py::test_0092_preserves_legacy_bytes_authority_and_roundtrips
+tests/test_reviewed_query_alias_migration.py::test_0092_preserves_legacy_bytes_authority_and_roundtrips
+tests/test_reviewed_query_alias_migration.py::test_0092_preserves_legacy_bytes_authority_and_roundtrips
+tests/test_reviewed_query_alias_migration.py::test_0092_preserves_legacy_bytes_authority_and_roundtrips
+tests/test_reviewed_query_alias_migration.py::test_0092_preserves_legacy_bytes_authority_and_roundtrips
+tests/test_reviewed_query_alias_migration.py::test_0092_preserves_legacy_bytes_authority_and_roundtrips
+tests/test_reviewed_query_alias_migration.py::test_0092_preserves_legacy_bytes_authority_and_roundtrips
+tests/test_reviewed_query_alias_migration.py::test_0092_preserves_legacy_bytes_authority_and_roundtrips
+  /app/.venv/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_alias_review_lifecycle_journeys.py::test_restore_preserves_current_facets_replays_original_and_serializes_races
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 132 passed, 10 warnings in 315.15s (0:05:15)

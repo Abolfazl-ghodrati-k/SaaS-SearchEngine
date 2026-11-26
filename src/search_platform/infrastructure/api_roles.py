@@ -27,6 +27,11 @@ class ApiRoleBoundary:
             "/v2/search",
             "/v2/search/facets/more",
             "/v2/search/contexts/release",
+            "/v1/search-tuning/aliases",
+            "/v1/search-tuning/aliases/preview",
+            "/v1/search-tuning/aliases/history",
+            "/v1/search-tuning/aliases/suggestions/decision",
+            "/v1/search-tuning/aliases/suggestions/reset",
         )
         contextual_policy = path == "/v1/contextual-facet-policies" or path.startswith(
             "/v1/contextual-facet-policies/"

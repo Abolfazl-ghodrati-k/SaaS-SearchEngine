@@ -1,10 +1,21 @@
 """Run against a separately migrated customer test database, never a retained fixture."""
 
+import os
+from uuid import uuid4
+
 import pytest
-from sqlalchemy import text
+from alembic import command
+from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from alembic.script import ScriptDirectory
+from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.pool import NullPool
 from test_customer_accounts import balance, charge, headers
 from test_customer_accounts import customer_env as customer_env
+
+from search_platform.infrastructure.database import SCHEMA_REVISION
 
 
 def make_key(env, account, **body):
@@ -94,7 +105,7 @@ def test_downgrade_refuses_to_discard_key_history(customer_env, monkeypatch):
     env = customer_env
     owner = env["register"]()
     key = make_key(env, owner)
-    path = Path(__file__).resolve().parents[1] / "migrations/versions/0091_customer_api_keys.py"
+    path = Path(__file__).resolve().parents[1] / "migrations/versions/0100_customer_api_keys.py"
     spec = importlib.util.spec_from_file_location("key_migration", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -104,6 +115,65 @@ def test_downgrade_refuses_to_discard_key_history(customer_env, monkeypatch):
             module.downgrade()
     listed = env["client"].get("/v1/api-keys", headers=headers(owner)).json()
     assert any(value["key_id"] == key["key_id"] for value in listed)
+
+
+@pytest.mark.parametrize("legacy_revision", ["0091", "0092"])
+def test_upgrade_original_customer_migration_history(legacy_revision, monkeypatch):
+    admin_url = os.environ.get("ACCOUNT_TEST_ADMIN_URL") or os.environ.get("TEST_ADMIN_URL")
+    if admin_url is None:
+        pytest.skip("Isolated PostgreSQL administrator URL not configured")
+    admin_engine = create_engine(admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    with admin_engine.connect() as admin:
+        database = "customer_migration_" + uuid4().hex
+        admin.exec_driver_sql(f'CREATE DATABASE "{database}"')
+        isolated = create_engine(admin.engine.url.set(database=database))
+        try:
+            monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
+            config = Config("alembic.ini")
+            config.set_main_option("path_separator", "os")
+            scripts = ScriptDirectory.from_config(config)
+            command.upgrade(config, "0090")
+            # Reproduce the original branch's DDL without the later main revisions.
+            with isolated.begin() as connection:
+                with Operations.context(MigrationContext.configure(connection)):
+                    scripts.get_revision("0100").module.upgrade()
+                    if legacy_revision == "0092":
+                        scripts.get_revision("0101").module.upgrade()
+                connection.execute(
+                    text("UPDATE alembic_version SET version_num = :revision"),
+                    {"revision": legacy_revision},
+                )
+                key_oid, rollout_oid = connection.exec_driver_sql("""
+                    SELECT to_regclass('platform.customer_api_key')::oid,
+                           to_regclass('platform.customer_search_rollout')::oid
+                """).one()
+
+            with pytest.raises(RuntimeError, match="Original customer-workflows schema"):
+                command.upgrade(config, "head")
+            tag = "legacy-customer-workflows"
+            with pytest.raises(RuntimeError, match="upgrade must reach head"):
+                command.stamp(config, "head", tag=tag)
+            with isolated.connect() as connection:
+                assert MigrationContext.configure(connection).get_current_heads() == (
+                    legacy_revision,
+                )
+
+            command.upgrade(config, "head", tag=tag)
+            with isolated.connect() as connection:
+                assert MigrationContext.configure(connection).get_current_heads() == (
+                    SCHEMA_REVISION,
+                )
+                key, rollout, main = connection.exec_driver_sql("""
+                    SELECT to_regclass('platform.customer_api_key')::oid,
+                           to_regclass('platform.customer_search_rollout')::oid,
+                           to_regclass('platform.protected_identifier_previous_function')::oid
+                """).one()
+                assert key == key_oid
+                assert rollout is not None and (rollout_oid is None or rollout == rollout_oid)
+                assert main is not None
+        finally:
+            isolated.dispose()
+            admin.exec_driver_sql(f'DROP DATABASE "{database}" WITH (FORCE)')
 
 
 def test_application_role_cannot_read_secret_hashes(customer_env):

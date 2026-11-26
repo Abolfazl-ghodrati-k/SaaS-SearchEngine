@@ -1,7 +1,9 @@
 # Customer integration API keys
 
-Requires migration **0091** and the matching application. This change is prepared
-in an isolated worktree; it has not been applied to the running QA environment.
+API keys are installed by migration **0100**. Use `alembic upgrade head` to
+prepare the database for the current application. The
+[customer workflows guide](CUSTOMER_SEARCH_WORKFLOWS.md) covers databases already
+running the original API-key migrations.
 
 Customers use the customer dashboard's **Developers → Integration API keys** to
 create a named key, select permissions and choose 30, 90 or 365 days of validity.
@@ -83,8 +85,8 @@ in `tests/test_customer_api_keys.py` cover create/use, secret non-disclosure,
 tenant fencing, expiry, source disablement, session independence, idempotent
 revocation, stored-hash access denial and prepaid billing preservation.
 
-Those database tests require a separate disposable database migrated through
-0091. Never point them at retained benchmark or customer databases: their shared
+Those database tests require a separate disposable database migrated to head.
+Never point them at retained benchmark or customer databases: their shared
 fixture clears test rate-limit state. Do not deploy or migrate while the current
 Antigravity campaign is running. The developer's database checks and production
 build now pass; independent QA and live engine acceptance remain rollout gates.

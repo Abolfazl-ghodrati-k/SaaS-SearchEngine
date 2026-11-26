@@ -5,6 +5,7 @@ from typing import Any
 
 from search_platform.contracts.lexical_registry import CompiledLexicalRegistry
 from search_platform.indexing.document import canonical_json
+from search_platform.search.normalization import compiled_character_filter
 
 OWNERSHIP_SCHEMA_VERSION = "compiled-index-ownership/1.0"
 
@@ -71,13 +72,7 @@ def construction_body(
         char_filter_names = {name for analyzer in analyzers for name in analyzer.char_filters}
         settings["analysis"] = {
             "char_filter": {
-                name: {
-                    "type": "mapping",
-                    "mappings": [
-                        r"\u200c=>\u0020" if name == "zwnj_space_v2" else "\u200c=>\u0020"
-                    ],
-                }
-                for name in sorted(char_filter_names)
+                name: compiled_character_filter(name) for name in sorted(char_filter_names)
             },
             "analyzer": {
                 analyzer.name: {

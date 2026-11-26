@@ -15,7 +15,7 @@ from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapProp
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from search_platform.infrastructure import slow_requests
+from search_platform.infrastructure import query_diagnostics, slow_requests
 from search_platform.infrastructure.performance import (
     framework_cursor,
     framework_step,
@@ -33,11 +33,13 @@ router = APIRouter()
 
 
 class HttpMetrics:
-    def __init__(self) -> None:
+    def __init__(self, diagnostics_enabled: bool = False) -> None:
         self.lock = Lock()
         self.requests = self.inflight = self.max_inflight = 0
         self.statuses: dict[int, int] = {}
         self.histogram = [0] * (len(BOUNDS) + 1)
+        self.diagnostics = query_diagnostics.Counters()
+        self.query_output = query_diagnostics.Output(diagnostics_enabled)
 
     def start(self) -> None:
         with self.lock:
@@ -121,16 +123,16 @@ class RequestTelemetry:
             "",
         )
         parent_context = TraceContextTextMapPropagator().extract({"traceparent": parent})
-        threshold = scope["app"].state.settings.search_slow_request_ms
-        slow_enabled = threshold > 0 and scope["path"] in (
-            "/v1/search",
-            "/v1/search/cursors/release",
-        )
+        settings = scope["app"].state.settings
+        threshold = settings.search_slow_request_ms
+        diagnostic_route = scope["path"] in query_diagnostics.ROUTES
+        slow_enabled = threshold > 0 and diagnostic_route
         with (
+            query_diagnostics.capture(
+                settings.performance_diagnostics and diagnostic_route
+            ) as queries,
             slow_requests.capture(slow_enabled) as slow_trace,
-            measuring(
-                scope["app"].state.settings.performance_diagnostics or slow_enabled, start
-            ) as phases,
+            measuring(settings.performance_diagnostics or slow_enabled, start) as phases,
             using(runtime),
             request_tracer.start_as_current_span(
                 "http.request",
@@ -139,6 +141,8 @@ class RequestTelemetry:
                 set_status_on_exception=False,
             ) as span,
         ):
+            if queries is not None:
+                queries.started = start
             try:
                 await self.app(scope, observed_receive, observed_send)
             finally:
@@ -187,17 +191,32 @@ class RequestTelemetry:
                     }
                     scope["app"].state.slow_requests.append(slow_event)
                     logger.info("slow_search %s", json.dumps(slow_event))
+                if diagnostic_route:
+                    metrics.diagnostics.complete(queries)
+                if queries is not None:
+                    query_event = {
+                        **queries.snapshot(),
+                        "request_id": request_id,
+                        "route": route,
+                        "method": method,
+                        "status": status,
+                        "http_ms": elapsed,
+                        "phases": dict(phases or {}),
+                    }
+                    if metrics.query_output.directory is None:
+                        logger.info("search_query_request %s", json.dumps(query_event))
+                    else:
+                        written = metrics.query_output.write(query_event)
+                        logger.info(
+                            "search_query_capture request_id=%s pid=%s written=%s",
+                            request_id,
+                            query_event["pid"],
+                            written,
+                        )
                 if (
-                    scope["app"].state.settings.performance_diagnostics
+                    settings.performance_diagnostics
                     and phases is not None
-                    and route
-                    in (
-                        "/v1/search",
-                        "/v1/search/cursors/release",
-                        "/v2/search",
-                        "/v2/search/facets/more",
-                        "/v2/search/contexts/release",
-                    )
+                    and route in query_diagnostics.ROUTES
                 ):
                     logger.info(
                         "search_phases %s",
@@ -235,4 +254,9 @@ def metrics(request: Request) -> JSONResponse:
         )
     ):
         return JSONResponse({"error": "NOT_FOUND"}, status_code=404)
-    return JSONResponse(request.app.state.http_metrics.snapshot())
+    value = request.app.state.http_metrics.snapshot()
+    value["diagnostics"] = request.app.state.http_metrics.diagnostics.snapshot(
+        request.app.state.settings.performance_diagnostics
+    )
+    value["diagnostics"]["output"] = request.app.state.http_metrics.query_output.snapshot()
+    return JSONResponse(value)

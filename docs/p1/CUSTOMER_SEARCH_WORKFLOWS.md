@@ -1,9 +1,12 @@
 # Customer-owned search configuration and catalog workflows
 
 Implemented 2026-11-15 against the API-key backend/customer-panel working trees.
-The backend now requires schema **0092**. Apply the normal Alembic migration only
-to the intended application database. The retained historical benchmark database
-and the previous QA database have not been migrated by this work.
+The backend requires schema **0101**. Apply `alembic upgrade head` to the intended
+application database. For databases already migrated by the original customer
+branch to **0091** or **0092**, run
+`alembic upgrade head --tag legacy-customer-workflows`. This applies the missing
+main migrations and keeps existing API keys and rollout records. Databases on
+main's migration history use the standard upgrade command.
 
 ## Public customer APIs
 

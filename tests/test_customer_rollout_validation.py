@@ -1,11 +1,55 @@
-"""Empty customer indexes are valid; unexpected or foreign documents still fail closed."""
+"""Verify customer rollout policy publication and index validation."""
 
 from contextlib import contextmanager
+from types import SimpleNamespace
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
 
-from search_platform.indexing import document, validation
+from search_platform.indexing import automatic, document, validation
+
+
+@pytest.mark.parametrize("customer_rollout", [False, True])
+def test_compilation_preserves_customer_facet_schema_and_defaults_bootstrap(
+    monkeypatch, customer_rollout
+):
+    connection = Mock()
+    connection.execute.return_value.scalar_one_or_none.return_value = None
+
+    @contextmanager
+    def transaction(*args):
+        yield connection, None
+
+    digest = "sha256:" + "a" * 64
+    publish = Mock()
+    monkeypatch.setattr(automatic, "authenticated_transaction", transaction)
+    monkeypatch.setattr(automatic.rebuild, "_require_controller", Mock())
+    monkeypatch.setattr(
+        automatic.lexical_registry_compilation_store,
+        "create",
+        Mock(return_value=SimpleNamespace(compiled_semantic_digest=digest)),
+    )
+    monkeypatch.setattr(automatic.contextual_facets_store, "publish", publish)
+    work = {
+        "phase": "compilation",
+        "setup_id": uuid4(),
+        "registry_id": "products",
+        "registry_revision": 1,
+    }
+    aliases = [{"id": "headphones", "source": "headphones", "alternatives": ["headset"]}]
+    if customer_rollout:
+        work["facet_policy"] = {"schema_version": "1.1", "query_aliases": aliases}
+
+    automatic.advance(None, SimpleNamespace(tenant_id="owner", source_id="catalog"), work)
+
+    candidate = publish.call_args.args[2].candidate
+    assert candidate.schema_version == ("1.1" if customer_rollout else "1.0")
+    assert [rule.model_dump() for rule in candidate.query_aliases] == (
+        aliases if customer_rollout else []
+    )
+    assert candidate.compiled_semantic_digest == digest
+    assert work["phase"] == "planning"
 
 
 @pytest.mark.parametrize("unexpected", [False, True])

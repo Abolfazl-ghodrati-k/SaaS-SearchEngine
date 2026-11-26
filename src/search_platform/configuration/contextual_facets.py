@@ -4,6 +4,7 @@ import hashlib
 import json
 from typing import Any
 
+from search_platform.configuration.query_aliases import compile_aliases
 from search_platform.contracts.contextual_facets import ContextualFacetPolicy
 from search_platform.contracts.errors import AcceptanceError
 from search_platform.contracts.lexical_registry import CompiledLexicalRegistry
@@ -56,6 +57,8 @@ def compile_policy(
                 strings(v)
 
     strings(raw)
+    if policy.schema_version == "1.1":
+        raw["query_aliases"] = compile_aliases(policy.query_aliases)
     registry = {f.name: f for f in artifact.registry_fields}
     filters = {f.name: f for f in artifact.filter_contract}
     facets = {f.name: f for f in artifact.facet_contract}
@@ -201,7 +204,7 @@ def compile_policy(
         if len(defaults) > 4 or any(v not in {f.id for f in applicable} for v in defaults):
             raise invalid("Invalid default facet set.")
     bundle = {
-        "compiler_version": "1.0",
+        "compiler_version": policy.schema_version,
         "normalized": raw,
         "members": members,
         "facets": descriptors,

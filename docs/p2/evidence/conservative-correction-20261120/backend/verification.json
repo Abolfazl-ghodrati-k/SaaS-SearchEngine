@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-20",
+  "timezone": "Asia/Tehran",
+  "status": "development-complete",
+  "selected_cases_passed": 142,
+  "new_cases_passed": 66,
+  "main_run": {
+    "passed": 136,
+    "failed": 1,
+    "failure": "Stale rollback test traversed irreversible0090 before the intended0085 guard",
+    "log": "pytest-main-legacy-failure.log"
+  },
+  "corrected_continuation": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "log": "pytest-continuation.log"
+  },
+  "source_reconciliation": {
+    "only_changed_file": "tests/test_contextual_facet_journeys.py",
+    "change": "Target actual0085 downgrade guard in a rolled-back transaction, preserving administrator history",
+    "application_and_migration_inputs_unchanged": true
+  },
+  "development_failures_retained": [
+    "Migration test SQLAlchemy JSONliteral bind syntax",
+    "Category-capable fixture lacked catalog-v2 commercial freshness",
+    "Multiword test expected AND behavior instead of existing OR semantics"
+  ],
+  "static_checks": "All scoped Ruff, format, whitespace and strict mypy passed",
+  "schema": "0096",
+  "engine": {
+    "distribution": "opensearch",
+    "number": "3.8.0",
+    "lucene_version": "10.5.0"
+  },
+  "correctness_runner": {
+    "cpus": 4,
+    "memory": "2GiB",
+    "postgres_memory": "1GiB",
+    "shared_engine": "Existing OpenSearch3.8; no performance qualification"
+  },
+  "observed_search_budget": {
+    "engine_search_calls": 1,
+    "sql_statements": 7,
+    "database_connections_during_engine_io": 0
+  },
+  "resource_audits": "Original fixture/session audit remained enabled; no audit failure in main or continuation",
+  "source_checks": {
+    "backend-source-manifest.json": {
+      "inputs": 497,
+      "sha256": "3d0bc4aab96a3a11d3280e1945ccc53898b29a4ecdbdf9115f3bc525ff853532",
+      "differences": []
+    },
+    "customer-source-manifest.json": {
+      "inputs": 613,
+      "sha256": "85ecaf34a8fda32d4a6b1a41d91c54a39c7c23d2b023daf5630537b382612452",
+      "differences": []
+    }
+  },
+  "not_claimed": [
+    "single uninterrupted142-case green run",
+    "production rollout",
+    "real-catalog relevance gain",
+    "representative throughput or latency"
+  ]
+}
