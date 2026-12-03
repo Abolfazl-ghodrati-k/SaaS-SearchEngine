@@ -211,7 +211,9 @@ def _settle(
                         id=reservation["operation_id"],
                         ok=False,
                     )
-                refund_outcome = refund_result["outcome"] if isinstance(refund_result, dict) else None
+                refund_outcome = (
+                    refund_result["outcome"] if isinstance(refund_result, dict) else None
+                )
                 refunded = refund_outcome == "refunded" or (
                     refund_outcome == "unchanged" and refund_result.get("state") == "refunded"
                 )

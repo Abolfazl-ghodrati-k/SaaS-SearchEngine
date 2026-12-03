@@ -124,4 +124,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("DROP FUNCTION platform.customer_settle_search(uuid,boolean,text,integer,text,jsonb)")
+    op.execute(
+        "DROP FUNCTION platform.customer_settle_search(uuid,boolean,text,integer,text,jsonb)"
+    )
