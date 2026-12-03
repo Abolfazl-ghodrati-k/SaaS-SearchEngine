@@ -709,3 +709,79 @@ def test_protected_customer_empty_invalid_and_engine_failure_refunds(
         assert operation["state"] == "refunded" and operation["price"] == 15
         _rejected(env, account, route, base, status=409, code="REQUEST_REFUNDED", key=key)
     assert _financial_state(env, account) == TOPUP - 15 * 4 - 20 * 2
+
+
+def test_null_settlement_outcome_is_rejected(protected_customer):
+    from uuid import uuid4
+
+    from sqlalchemy.exc import DBAPIError
+
+    env = protected_customer
+    account = env["account"]
+    with env["admin"].begin() as connection:
+        connection.execute(
+            text(
+                "SELECT set_config('app.tenant_id',:t,true),set_config('app.source_id','primary',true),set_config('app.principal_id',:p,true)"
+            ),
+            {"t": account["account"]["tenant_id"], "p": str(uuid4())},
+        )
+        with pytest.raises(DBAPIError, match="Settlement outcome is required"):
+            connection.execute(
+                text(
+                    "SELECT platform.customer_settle_search(CAST(:id AS uuid),NULL,NULL,NULL,NULL,CAST('[]' AS jsonb))"
+                ),
+                {"id": str(uuid4())},
+            )
+    with env["admin"].begin() as connection:
+        connection.execute(
+            text(
+                "SELECT set_config('app.tenant_id',:t,true),set_config('app.source_id','primary',true),set_config('app.principal_id',:p,true)"
+            ),
+            {"t": account["account"]["tenant_id"], "p": str(uuid4())},
+        )
+        missing = connection.execute(
+            text(
+                "SELECT platform.customer_settle_search(CAST(:id AS uuid),true,'{}',200,'application/json',CAST('[]' AS jsonb))"
+            ),
+            {"id": str(uuid4())},
+        ).scalar_one()
+        assert missing == {"outcome": "not_found"}
+
+
+def test_expired_billing_cleans_context_when_refund_fails(protected_customer, monkeypatch):
+    env = protected_customer
+    account = env["account"]
+    route = "/v2/search"
+    payload = _protected_payload()
+    settle = search_billing._settle
+
+    def expire_and_fail_refund(request, claims, reservation, response):
+        with env["admin"].begin() as connection:
+            connection.execute(
+                text("""UPDATE platform.billed_search SET expires_at=clock_timestamp()-interval '1 second'
+                  WHERE tenant_id=:tenant AND operation_id=:operation"""),
+                {"tenant": claims.tenant_id, "operation": reservation["operation_id"]},
+            )
+        original_call = search_billing.call
+
+        def fail_second_call(connection, query, **params):
+            if params.get("ok") is False:
+                raise RuntimeError("transient refund failure")
+            return original_call(connection, query, **params)
+
+        with monkeypatch.context() as patched_call:
+            patched_call.setattr(search_billing, "call", fail_second_call)
+            return settle(request, claims, reservation, response)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(search_billing, "_settle", expire_and_fail_refund)
+        rejected = _post(env, account, route, payload, key=str(uuid4()))
+    assert rejected.status_code == 503
+    assert rejected.json()["error"]["code"] == "SEARCH_BILLING_EXPIRED"
+    assert "pending recovery" in rejected.json()["error"]["message"]
+    assert "was refunded" not in rejected.json()["error"]["message"]
+    assert _session_count(env, account) == 0
+    # Reading the wallet recovers the expired pending reservation cleanly.
+    wallet = env["client"].get("/v1/wallet", headers=headers(account))
+    assert wallet.status_code == 200 and wallet.json()["balance_rial"] == TOPUP
+    assert _financial_state(env, account) == TOPUP

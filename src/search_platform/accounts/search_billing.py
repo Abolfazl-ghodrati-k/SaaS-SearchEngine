@@ -170,18 +170,18 @@ def _settle(
     ok = response is not None and 200 <= response.status_code < 300
     body = bytes(response.body).decode("utf-8") if ok and response is not None else None
     cursors = _cursor_quotes(json.loads(body), reservation["quote"]) if body else []
-    with measured_connect(request.app.state.engine) as connection, connection.begin():
-        # Finalize an existing reservation even if logout/revocation raced execution.
-        connection.execute(
-            text(
-                "SELECT set_config('app.tenant_id',:t,true),set_config('app.source_id',:s,true),set_config('app.principal_id',:p,true)"
-            ),
-            {"t": claims.tenant_id, "s": claims.source_id, "p": claims.sub},
-        )
-        return bool(
-            call(
+    with measured_connect(request.app.state.engine) as connection:
+        with connection.begin():
+            # Finalize an existing reservation even if logout/revocation raced execution.
+            connection.execute(
+                text(
+                    "SELECT set_config('app.tenant_id',:t,true),set_config('app.source_id',:s,true),set_config('app.principal_id',:p,true)"
+                ),
+                {"t": claims.tenant_id, "s": claims.source_id, "p": claims.sub},
+            )
+            result = call(
                 connection,
-                "customer_finish_search(CAST(:id AS uuid),:ok,:body,:status,:mime,CAST(:cursors AS jsonb))",
+                "customer_settle_search(CAST(:id AS uuid),:ok,:body,:status,:mime,CAST(:cursors AS jsonb))",
                 id=reservation["operation_id"],
                 ok=ok,
                 body=body,
@@ -189,7 +189,38 @@ def _settle(
                 mime=response.headers.get("content-type") if response else None,
                 cursors=json.dumps(cursors),
             )
-        )
+        outcome = result["outcome"] if isinstance(result, dict) else None
+        if outcome == "succeeded":
+            return True
+        if outcome == "refunded" or (outcome == "unchanged" and result.get("state") == "refunded"):
+            request.state.billing_refund_confirmed = True
+            return False
+        refunded = False
+        if outcome == "expired":
+            try:
+                with connection.begin():
+                    connection.execute(
+                        text(
+                            "SELECT set_config('app.tenant_id',:t,true),set_config('app.source_id',:s,true),set_config('app.principal_id',:p,true)"
+                        ),
+                        {"t": claims.tenant_id, "s": claims.source_id, "p": claims.sub},
+                    )
+                    refund_result = call(
+                        connection,
+                        "customer_settle_search(CAST(:id AS uuid),:ok,NULL,NULL,NULL,CAST('[]' AS jsonb))",
+                        id=reservation["operation_id"],
+                        ok=False,
+                    )
+                refund_outcome = refund_result["outcome"] if isinstance(refund_result, dict) else None
+                refunded = refund_outcome == "refunded" or (
+                    refund_outcome == "unchanged" and refund_result.get("state") == "refunded"
+                )
+            except Exception:
+                logger.warning(
+                    "search_billing_refund_deferred operation=%s", reservation["operation_id"]
+                )
+        request.state.billing_refund_confirmed = refunded
+        return False
 
 
 def _billing_headers(response: Response, reservation: dict[str, Any], replay: bool) -> Response:
@@ -271,11 +302,12 @@ class BilledSearchRoute(APIRoute):
                             claims,
                             context["token"],
                         )
-                raise AcceptanceError(
-                    503,
-                    "SEARCH_BILLING_EXPIRED",
-                    "Search reservation expired and was refunded. Use a new idempotency key.",
+                message = (
+                    "Search reservation expired and was refunded. Use a new idempotency key."
+                    if getattr(request.state, "billing_refund_confirmed", True)
+                    else "Search reservation expired; refund is pending recovery. Use a new idempotency key."
                 )
+                raise AcceptanceError(503, "SEARCH_BILLING_EXPIRED", message)
             return _billing_headers(response, reservation, False)
 
         return billed
