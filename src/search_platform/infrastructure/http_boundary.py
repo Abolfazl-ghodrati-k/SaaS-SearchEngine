@@ -35,6 +35,7 @@ class HttpBoundary:
                         "/v1/api-keys",
                         "/v1/search-configuration",
                         "/v1/catalog-collections",
+                        "/v1/measurements",
                     )
                 ):
                     message["headers"] = [
@@ -69,6 +70,7 @@ class HttpBoundary:
                 "/v1/billing/",
                 "/v1/api-keys",
                 "/v1/search-configuration",
+                "/v1/measurements",
             )
         )
         bounded = (

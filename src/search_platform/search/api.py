@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from search_platform.accounts.search_billing import BilledSearchRoute, BillingKey
+from search_platform.accounts.search_billing import BillingKey
 from search_platform.canonical_acceptance.api import authenticate, errors, observed_authenticate
 from search_platform.contracts.contextual_facets import (
     ContextRelease,
@@ -25,13 +25,14 @@ from search_platform.contracts.profile_search import (
 )
 from search_platform.contracts.search import SearchResponse
 from search_platform.infrastructure.performance import dispatched_route, event, record, timed
+from search_platform.measurement.search_route import MeasurementSearchRoute
 from search_platform.search.admission import budget, execution_deadline
 from search_platform.search.profile import execute, release_cursor
 from search_platform.search.scheduling import serving_slot
 from search_platform.search.service import search
 from search_platform.tenancy.authentication import Claims
 
-router = APIRouter(route_class=BilledSearchRoute)
+router = APIRouter(route_class=MeasurementSearchRoute)
 logger = logging.getLogger(__name__)
 
 

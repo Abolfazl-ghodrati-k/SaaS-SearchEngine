@@ -38,6 +38,8 @@ from search_platform.infrastructure.telemetry import HttpMetrics, RequestTelemet
 from search_platform.infrastructure.telemetry import router as telemetry_router
 from search_platform.infrastructure.tracing import configure
 from search_platform.ingestion.api import router as ingestion_router
+from search_platform.measurement.api import router as measurement_router
+from search_platform.measurement.receipts import ReceiptQueue
 from search_platform.publication.api import router as publication_router
 from search_platform.search.api import router as search_router
 from search_platform.snapshot.api import router as snapshot_router
@@ -61,9 +63,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     app.state.engine = engine
     app.state.search_engine = search_engine
+    app.state.measurement_receipts = (
+        ReceiptQueue(settings) if settings.measurement_enabled else None
+    )
     try:
         yield
     finally:
+        if app.state.measurement_receipts is not None:
+            await asyncio.to_thread(app.state.measurement_receipts.close)
         if heartbeat is not None:
             heartbeat.cancel()
             with suppress(asyncio.CancelledError):
@@ -80,6 +87,7 @@ app.add_middleware(ApiRoleBoundary)
 app.add_middleware(HttpBoundary)
 app.add_middleware(RequestTelemetry)
 app.include_router(telemetry_router)
+app.include_router(measurement_router)
 
 app.include_router(admin_setup_router)
 app.include_router(admin_invitation_router)

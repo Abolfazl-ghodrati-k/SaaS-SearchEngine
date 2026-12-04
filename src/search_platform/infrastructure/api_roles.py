@@ -17,6 +17,7 @@ class ApiRoleBoundary:
         role = scope["app"].state.settings.api_role
         path = scope["path"]
         operational = path in ("/health/live", "/health/ready", "/metrics")
+        measurement = path == "/v1/measurements" or path.startswith("/v1/measurements/")
         ingestion = any(
             path == prefix or path.startswith(prefix + "/")
             for prefix in ("/v1/canonical", "/v1/catalog", "/v1/snapshots", "/v1/publications")
@@ -40,6 +41,7 @@ class ApiRoleBoundary:
         allowed = (
             role == "all"
             or operational
+            or measurement
             or (role == "search" and search)
             or (role == "ingestion" and ingestion)
             or (role == "control" and control)
