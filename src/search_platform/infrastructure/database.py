@@ -20,7 +20,7 @@ from search_platform.infrastructure.performance import event as performance_even
 from search_platform.infrastructure.tracing import active
 from search_platform.tenancy.context import TenantContext
 
-SCHEMA_REVISION = "0102"
+SCHEMA_REVISION = "0103"
 Result = TypeVar("Result")
 
 

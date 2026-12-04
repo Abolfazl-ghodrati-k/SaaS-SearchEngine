@@ -1,7 +1,9 @@
+import json
+import re
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +28,72 @@ class Settings(BaseSettings):
         return value
 
     telemetry_sample_ratio: float = Field(default=0.1, ge=0, le=1)
+
+    measurement_enabled: bool = False
+    measurement_signing_keys: SecretStr | None = None
+    measurement_active_key_id: str = Field(default="v1", pattern=r"^[A-Za-z0-9_-]{1,32}$")
+    measurement_sources: list[str] = Field(default_factory=list, max_length=128)
+    measurement_pilot_id: str = Field(
+        default="synthetic-pilot", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9._-]+$"
+    )
+    measurement_variant: str = Field(
+        default="baseline", min_length=1, max_length=32, pattern=r"^[A-Za-z0-9._-]+$"
+    )
+    measurement_retention_days: int = Field(default=7, ge=1, le=30)
+
+    @field_validator("measurement_signing_keys")
+    @classmethod
+    def measurement_key_ring(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return None
+        raw = value.get_secret_value()
+        if len(raw.encode("utf-8")) > 8192:
+            raise ValueError("Measurement key ring exceeds its byte limit")
+        try:
+            keys = json.loads(raw)
+        except (ValueError, TypeError) as exc:
+            raise ValueError("Measurement keys must be a JSON object") from exc
+        if (
+            not isinstance(keys, dict)
+            or not 1 <= len(keys) <= 4
+            or any(
+                not isinstance(key, str)
+                or re.fullmatch(r"[A-Za-z0-9_-]{1,32}", key) is None
+                or not isinstance(secret, str)
+                or not 32 <= len(secret.encode("utf-8")) <= 512
+                for key, secret in keys.items()
+            )
+        ):
+            raise ValueError("Use one to four named measurement keys of 32 to 512 bytes")
+        return value
+
+    @field_validator("measurement_sources")
+    @classmethod
+    def measurement_source_scopes(cls, values: list[str]) -> list[str]:
+        for value in values:
+            parts = value.split("/")
+            if len(parts) != 2 or any(
+                not part
+                or len(part) > 128
+                or any(ord(char) < 33 or ord(char) == 127 for char in part)
+                for part in parts
+            ):
+                raise ValueError("Measurement sources must use exact tenant/source pairs")
+        if len(set(values)) != len(values):
+            raise ValueError("Measurement source scopes must be unique")
+        return values
+
+    @model_validator(mode="after")
+    def measurement_configuration(self) -> "Settings":
+        if self.measurement_enabled:
+            if self.measurement_signing_keys is None or not self.measurement_sources:
+                raise ValueError(
+                    "Enabled measurement requires signing keys and pilot source scopes"
+                )
+            keys = json.loads(self.measurement_signing_keys.get_secret_value())
+            if self.measurement_active_key_id not in keys:
+                raise ValueError("Active measurement key is absent from the key ring")
+        return self
 
     @field_validator("telemetry_endpoint")
     @classmethod

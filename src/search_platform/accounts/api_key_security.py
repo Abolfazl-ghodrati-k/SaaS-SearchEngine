@@ -8,7 +8,7 @@ from search_platform.accounts.security import token_hash
 from search_platform.contracts.errors import AcceptanceError
 
 KEY_PATTERN = re.compile(r"jya_([a-f0-9]{32})_([A-Za-z0-9_-]{43})", re.ASCII)
-SCOPES = frozenset({"search:read", "catalog:read", "catalog:write"})
+SCOPES = frozenset({"search:read", "catalog:read", "catalog:write", "events:read", "events:write"})
 
 
 def generate_key() -> tuple[str, str, str]:
@@ -25,6 +25,18 @@ def parse_key(credential: str) -> tuple[str, str]:
 
 
 def required_scope(method: str, path: str) -> str | None:
+    if method == "POST" and path in {
+        "/v1/measurements/searches",
+        "/v1/measurements/events",
+    }:
+        return "events:write"
+    if method == "DELETE" and re.fullmatch(r"/v1/measurements/sessions/[^/]+", path):
+        return "events:write"
+    if method == "GET" and (
+        path in {"/v1/measurements/report", "/v1/measurements/diagnostics"}
+        or re.fullmatch(r"/v1/measurements/events/[^/]+", path)
+    ):
+        return "events:read"
     if (method, path) in {
         ("GET", "/v1/search"),
         ("POST", "/v1/search"),

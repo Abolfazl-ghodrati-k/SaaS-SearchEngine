@@ -16,7 +16,7 @@ from search_platform.tenancy.authentication import Claims, authenticated_transac
 
 router = APIRouter(tags=["Integration API keys"])
 Authenticated = Annotated[Claims, Depends(authenticate)]
-Scope = Literal["search:read", "catalog:read", "catalog:write"]
+Scope = Literal["search:read", "catalog:read", "catalog:write", "events:read", "events:write"]
 COLUMNS = "key_id,name,prefix,scopes,created_at,expires_at,revoked_at"
 
 
@@ -37,7 +37,7 @@ class CreatedKey(KeyInfo):
 class CreateKey(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Annotated[str, Field(min_length=1, max_length=80)]
-    scopes: Annotated[list[Scope], Field(min_length=1, max_length=3)] = ["search:read"]
+    scopes: Annotated[list[Scope], Field(min_length=1, max_length=5)] = ["search:read"]
     expires_in_days: Annotated[int, Field(strict=True, ge=1, le=365)] = 90
 
     @field_validator("name")
