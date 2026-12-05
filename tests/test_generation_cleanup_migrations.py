@@ -6,11 +6,10 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 
 
-@pytest.mark.parametrize("initial", ["0037", "head"])
+@pytest.mark.parametrize("initial", ["0037", "0038"])
 def test_cleanup_migration_fresh_upgrade_downgrade_reupgrade(monkeypatch, initial):
     admin = create_engine(os.environ["TEST_ADMIN_URL"])
     name = "cleanup_migration_" + uuid4().hex
@@ -23,11 +22,11 @@ def test_cleanup_migration_fresh_upgrade_downgrade_reupgrade(monkeypatch, initia
             connection.execute(text(f'CREATE DATABASE "{name}"'))
         monkeypatch.setenv("DATABASE_URL", scratch_url.render_as_string(hide_password=False))
         command.upgrade(config, initial)
-        command.upgrade(config, "head")
+        command.upgrade(config, "0038")
         with scratch.connect() as connection:
             assert (
                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-                == ScriptDirectory.from_config(config).get_current_head()
+                == "0038"
             )
             assert (
                 connection.execute(

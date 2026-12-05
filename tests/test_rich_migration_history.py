@@ -1,24 +1,139 @@
-"""Populated downgrade attempts preserve new authority and version history."""
+"""Historical downgrade guards preserve authority and version evidence."""
 
 import os
-from contextlib import ExitStack, contextmanager
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
-from test_acceptance import body, post, setup
-from test_atomic_snapshot_publication import commit
-from test_bulk_object_import import prepare
 from test_release_qualification import schema_inventory
-from test_rich_catalog import send
-from test_snapshot_apply import ready
 
-from search_platform.infrastructure.database import SCHEMA_REVISION
 from search_platform.infrastructure.local_provision import provision
+
+TENANT = "rich-migration-history"
+
+
+def seed_history(engine, revision):
+    """Persist the minimum valid evidence using only the target revision's schema."""
+    principal, version = provision(engine, TENANT, "source")
+    if revision == "0055":
+        provision(engine, TENANT, "second")
+        return "ownership_scope"
+
+    params = {"tenant": TENANT, "id": uuid4(), "related": uuid4()}
+    with engine.begin() as connection:
+        if revision == "0042":
+            connection.execute(
+                text("""INSERT INTO platform.snapshot
+                  (placement_bucket,tenant_id,source_id,snapshot_id,scope_id,authority_generation,
+                   scope_epoch,create_hash,status,expected_chunk_count,expected_item_count,
+                   manifest_hash,completed_at,expected_mutation_revision)
+                  VALUES (0,:tenant,'source','snapshot','items',1,1,'sha256:'||repeat('a',64),
+                          'ready',0,0,'sha256:'||repeat('b',64),clock_timestamp(),0)"""),
+                params,
+            )
+            connection.execute(
+                text("""INSERT INTO platform.snapshot_publication
+                  (placement_bucket,tenant_id,source_id,snapshot_id,scope_id,old_epoch,new_epoch,
+                   changed_count,published_count)
+                  VALUES (0,:tenant,'source','snapshot','items',1,2,0,0)"""),
+                params,
+            )
+            return "snapshot_publication"
+        if revision in {"0043", "0044", "0056"}:
+            entity_type = "offer" if revision == "0056" else "brand"
+            connection.execute(
+                text("""INSERT INTO platform.catalog_identity
+                  (tenant_id,source_id,entity_type,entity_id,incarnation,head_revision,
+                   domain_revision,lifecycle,authority_generation,scope_epoch)
+                  VALUES (:tenant,'source',:entity,:entity,:id,1,1,'active',1,1)"""),
+                params | {"entity": entity_type},
+            )
+            if revision == "0043":
+                return "catalog_identity"
+            connection.execute(
+                text("""INSERT INTO platform.canonical_item
+                  (placement_bucket,tenant_id,source_id,item_id,incarnation,head_revision,
+                   domain_revision,metadata,scope_id,authority_generation,scope_epoch,created_at)
+                  VALUES (0,:tenant,'source','item',:related,1,1,'{}','items',1,1,clock_timestamp())"""),
+                params,
+            )
+            if revision == "0056":
+                connection.execute(
+                    text("""INSERT INTO platform.catalog_offer
+                      (tenant_id,source_id,entity_id,item,seller_id,market,condition,price_amount,
+                       currency,amount_scale,eligible,valid_until,discount_amount,delivery_minutes)
+                      VALUES (:tenant,'source','offer',jsonb_build_object('id','item','incarnation',CAST(:related AS text)),
+                              'seller','US','new',1000,'USD',2,true,'2099-01-01',0,60)"""),
+                    params,
+                )
+                return "catalog_offer"
+            connection.execute(
+                text("""INSERT INTO platform.catalog_fanout
+                  (tenant_id,source_id,work_id,root_work,entity_type,entity_id)
+                  VALUES (:tenant,'source',:id,:id,'brand','brand')"""),
+                params,
+            )
+            connection.execute(
+                text("""INSERT INTO platform.outbox
+                  (placement_bucket,tenant_id,source_id,work_id,catalog_fanout_id,kind,item_id,
+                   incarnation,target_head_revision,placement_epoch,created_at)
+                  VALUES (0,:tenant,'source',gen_random_uuid(),:id,'item_projection_requested',
+                          'item',:related,1,1,clock_timestamp())"""),
+                params,
+            )
+            return "outbox"
+        if revision == "0045":
+            connection.execute(
+                text("""INSERT INTO platform.catalog_object
+                  (tenant_id,source_id,object_id,checksum,byte_count)
+                  VALUES (:tenant,'source',:id,repeat('a',64),1)"""),
+                params,
+            )
+            return "catalog_object"
+        if revision in ("0049", "0051"):
+            table = "native_item_version" if revision == "0049" else "native_catalog_version"
+            columns = "item_id" if revision == "0049" else "entity_type,entity_id"
+            values = "'item'" if revision == "0049" else "'brand','brand'"
+            connection.execute(
+                text(f"""INSERT INTO platform.{table}
+                  (tenant_id,source_id,{columns},domain,authority_generation,scope_epoch,source_version)
+                  VALUES (:tenant,'source',{values},'metadata',1,1,7)"""),
+                params,
+            )
+            return table
+        if revision == "0053":
+            connection.execute(
+                text("""INSERT INTO platform.source_search_policy (tenant_id,source_id,admitted,reason)
+                  VALUES (:tenant,'source',false,'canary')"""),
+                params,
+            )
+            return "source_search_policy"
+        if revision == "0057":
+            connection.execute(text("UPDATE platform.search_budget_policy SET tenant_capacity=17"))
+            return "search_budget_policy"
+        assert revision == "0068"
+        connection.execute(
+            text("""INSERT INTO platform.exact_search_snapshot
+              (tenant_id,source_id,token_hash,principal_id,credential_version,reserved_bytes,
+               created_at,expires_at)
+              VALUES (:tenant,'source',repeat('a',64),:principal,:version,2097152,
+                      now(),now()+interval '600 seconds')"""),
+            params | {"principal": principal, "version": version},
+        )
+        return "exact_search_snapshot"
+
+
+def history_rows(connection, table):
+    return (
+        connection.execute(
+            text(f"SELECT to_jsonb(evidence)::text FROM platform.{table} evidence ORDER BY 1")
+        )
+        .scalars()
+        .all()
+    )
 
 
 @pytest.mark.parametrize(
@@ -39,7 +154,6 @@ from search_platform.infrastructure.local_provision import provision
 )
 def test_populated_downgrade_is_atomic_and_refuses_history_loss(monkeypatch, revision, reason):
     admin = create_engine(os.environ["TEST_ADMIN_URL"])
-    application_url = make_url(os.environ["DATABASE_URL"])
     name = "rich_migration_" + uuid4().hex
     isolated = create_engine(admin.url.set(database=name))
     config = Config("alembic.ini")
@@ -47,136 +161,39 @@ def test_populated_downgrade_is_atomic_and_refuses_history_loss(monkeypatch, rev
     try:
         with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
             c.execute(text(f'CREATE DATABASE "{name}"'))
-        for variable in ("DATABASE_URL", "TEST_ADMIN_URL", "TEST_WORKER_URL"):
-            url = make_url(os.environ[variable]).set(database=name)
-            monkeypatch.setenv(variable, url.render_as_string(hide_password=False))
+        # Test the advertised historical boundary directly. 0090 must still
+        # refuse crossing from current head into the historical migration chain.
         monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
-        command.upgrade(config, "head")
-        app_url = application_url.set(database=name)
-        monkeypatch.setenv("DATABASE_URL", app_url.render_as_string(hide_password=False))
-        with ExitStack() as stack:
-            f = stack.enter_context(contextmanager(setup.__wrapped__)())
-            from test_snapshot import snapshot_setup
-
-            stack.enter_context(contextmanager(snapshot_setup.__wrapped__)(f))
-            tenant = f["tenants"][0]
-            if revision == "0068":
-                from search_platform.search.exact_snapshot import reserve
-                from search_platform.tenancy.authentication import verify_bearer
-
-                configured = f["settings"].model_copy(
-                    update={"search_snapshot_bytes": 2097152, "search_cursor_seconds": 600}
-                )
-                own = verify_bearer("Bearer " + f["tokens"][0], configured)
-                reserve(f["runtime"], configured, own, "a" * 64)
-            elif revision == "0042":
-                ready(f, [])
-                assert commit(f).status_code == 200
-            elif revision == "0043":
-                assert send(f).status_code == 202
-            elif revision == "0044":
-                assert post(f).status_code == 202
-                # Transport capture now requires every fanout intent to have
-                # canonical ownership. Preserve the downgrade-history assertion
-                # using a valid brand rather than an orphan privileged fixture.
-                assert send(f).status_code == 202
-                work = uuid4()
-                with isolated.begin() as c:
-                    c.execute(
-                        text("""INSERT INTO platform.catalog_fanout
-                      (tenant_id,source_id,work_id,root_work,entity_type,entity_id)
-                      VALUES(:t,'source',:w,:w,'brand','brand')"""),
-                        {"t": tenant, "w": work},
-                    )
-                    c.execute(
-                        text("""UPDATE platform.outbox SET receipt_id=NULL,catalog_fanout_id=:w
-                      WHERE tenant_id=:t"""),
-                        {"t": tenant, "w": work},
-                    )
-            elif revision == "0045":
-                prepare(f, [body()])
-            elif revision in ("0049", "0051"):
-                table = "native_item_version" if revision == "0049" else "native_catalog_version"
-                columns = "item_id" if revision == "0049" else "entity_type,entity_id"
-                values = "'item'" if revision == "0049" else "'brand','brand'"
-                with isolated.begin() as c:
-                    c.execute(
-                        text(f"""INSERT INTO platform.{table}
-                      (tenant_id,source_id,{columns},domain,authority_generation,scope_epoch,source_version)
-                      VALUES(:t,'source',{values},'metadata',1,1,7)"""),
-                        {"t": tenant},
-                    )
-            elif revision == "0053":
-                with isolated.begin() as c:
-                    c.execute(
-                        text("""INSERT INTO platform.source_search_policy VALUES
-                      (:t,'source',false,'canary',clock_timestamp())"""),
-                        {"t": tenant},
-                    )
-            elif revision == "0055":
-                provision(isolated, tenant, "second")
-            elif revision == "0057":
-                with isolated.begin() as c:
-                    c.execute(text("UPDATE platform.search_budget_policy SET tenant_capacity=17"))
-            else:
-                assert post(f).status_code == 202
-                state = (
-                    f["client"]
-                    .get(
-                        "/v1/canonical/entities/item/same-item",
-                        headers={"Authorization": "Bearer " + f["tokens"][0]},
-                    )
-                    .json()
-                )
-                response = send(
-                    f,
-                    "offer",
-                    "offer",
-                    payload={
-                        "type": "offer",
-                        "item": {"id": "same-item", "incarnation": state["entity"]["incarnation"]},
-                        "seller_id": "seller",
-                        "market": "US",
-                        "price_amount": 1000,
-                        "currency": "USD",
-                        "amount_scale": 2,
-                        "valid_until": "2099-01-01T00:00:00Z",
-                        "delivery_minutes": 60,
-                    },
-                )
-                assert response.status_code == 202, response.text
-            with isolated.connect() as c:
-                before = schema_inventory(c)
-            monkeypatch.setenv("DATABASE_URL", isolated.url.render_as_string(hide_password=False))
+        command.upgrade(config, revision)
+        evidence_table = seed_history(isolated, revision)
+        with isolated.connect() as c:
+            before = schema_inventory(c)
+            evidence = history_rows(c, evidence_table)
+            assert evidence
+        previous = f"{int(revision) - 1:04d}"
+        with pytest.raises(DBAPIError, match=reason):
+            command.downgrade(config, previous)
+        with isolated.connect() as c:
+            assert (
+                c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == revision
+            )
+            assert schema_inventory(c) == before
+            assert history_rows(c, evidence_table) == evidence
+        if revision == "0068":
+            # A tighter operator policy also blocks downgrade without live snapshots.
+            with isolated.begin() as c:
+                c.execute(text("DELETE FROM platform.exact_search_snapshot"))
+                c.execute(text("UPDATE platform.exact_snapshot_policy SET max_cursor_seconds=120"))
+                policy = history_rows(c, "exact_snapshot_policy")
             with pytest.raises(DBAPIError, match=reason):
-                command.downgrade(config, f"{int(revision) - 1:04d}")
+                command.downgrade(config, previous)
             with isolated.connect() as c:
                 assert (
                     c.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-                    == SCHEMA_REVISION
+                    == revision
                 )
                 assert schema_inventory(c) == before
-            if revision == "0068":
-                # A tighter operator policy also blocks downgrade independently
-                # of live issued cursors, preserving its authoritative bound.
-                with isolated.begin() as c:
-                    c.execute(text("DELETE FROM platform.exact_search_snapshot"))
-                    c.execute(
-                        text("UPDATE platform.exact_snapshot_policy SET max_cursor_seconds=120")
-                    )
-                with pytest.raises(DBAPIError, match=reason):
-                    command.downgrade(config, "0067")
-                with isolated.connect() as c:
-                    assert (
-                        c.execute(
-                            text("SELECT max_cursor_seconds FROM platform.exact_snapshot_policy")
-                        ).scalar_one()
-                        == 120
-                    )
-                    assert (
-                        c.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-                        == SCHEMA_REVISION
-                    )
+                assert history_rows(c, "exact_snapshot_policy") == policy
     finally:
         isolated.dispose()
         with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:

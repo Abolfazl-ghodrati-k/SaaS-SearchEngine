@@ -36,18 +36,14 @@ def test_populated_outbox_identity_index_roundtrip(monkeypatch):
         )
         accept_item(app, claims, ItemCreate.model_validate(body()), "index-roundtrip")
         with scratch.connect() as c:
-            before = c.execute(
-                text("SELECT to_jsonb(o)-'kafka_replay_seed' FROM platform.outbox o")
-            ).scalar_one()
-        # Transport replay provenance is added independently of the original
-        # canonical intent; all pre-existing source fields must remain exact.
-        for revision in ("head", "0069", "head"):
+            before = c.execute(text("SELECT to_jsonb(o) FROM platform.outbox o")).scalar_one()
+        # Test the two revisions that own this index, before the later
+        # administrator-history boundary disallows crossing back to them.
+        for revision in ("0070", "0069", "0070"):
             (command.downgrade if revision == "0069" else command.upgrade)(config, revision)
             with scratch.connect() as c:
                 assert (
-                    c.execute(
-                        text("SELECT to_jsonb(o)-'kafka_replay_seed' FROM platform.outbox o")
-                    ).scalar_one()
+                    c.execute(text("SELECT to_jsonb(o) FROM platform.outbox o")).scalar_one()
                     == before
                 )
                 indexes = (
@@ -59,7 +55,7 @@ def test_populated_outbox_identity_index_roundtrip(monkeypatch):
                     .scalars()
                     .all()
                 )
-                assert bool(indexes) is (revision == "head")
+                assert bool(indexes) is (revision == "0070")
                 assert c.execute(
                     text(
                         "SELECT relforcerowsecurity FROM pg_class WHERE oid='platform.outbox'::regclass"

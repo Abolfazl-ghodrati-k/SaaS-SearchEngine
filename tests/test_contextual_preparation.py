@@ -233,6 +233,9 @@ def test_live_v2_state_and_history_survive_0086_roundtrip(contextual_fixture, mo
             )
             for table in tables
         }
+    # Migration 0094 added this nullable column after the 0085 fixture schema.
+    for policy in rows["contextual_facet_policy_revision"]:
+        assert policy.pop("restored_from_revision") is None
     database = "impl03_v2_roundtrip_" + uuid4().hex
     isolated = create_engine(f["admin"].url.set(database=database))
     config = Config("alembic.ini")

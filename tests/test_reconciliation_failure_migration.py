@@ -13,7 +13,6 @@ from test_acceptance import body
 from search_platform.canonical_acceptance.service import accept_item
 from search_platform.configuration.settings import Settings
 from search_platform.contracts.acceptance import ItemCreate
-from search_platform.infrastructure.database import SCHEMA_REVISION
 from search_platform.infrastructure.local_provision import issue_token, provision
 from search_platform.reconciliation.store import request_items
 from search_platform.tenancy.authentication import verify_bearer
@@ -63,7 +62,7 @@ def test_legacy_failure_migration_preserves_history_and_quarantines(monkeypatch)
                     text("SELECT * FROM platform.reconciliation_work")
                 ).mappings()
             }
-        command.upgrade(config, "head")
+        command.upgrade(config, "0071")
         with scratch.connect() as connection:
             after = {
                 row["item_id"]: dict(row)
@@ -88,7 +87,7 @@ def test_legacy_failure_migration_preserves_history_and_quarantines(monkeypatch)
         with scratch.connect() as connection:
             assert (
                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-                == SCHEMA_REVISION
+                == "0071"
             )
         with worker.begin() as connection:
             connection.execute(
@@ -110,7 +109,7 @@ def test_legacy_failure_migration_preserves_history_and_quarantines(monkeypatch)
         with scratch.begin() as connection:
             connection.execute(text("DELETE FROM platform.reconciliation_work"))
         command.downgrade(config, "0070")
-        command.upgrade(config, "head")
+        command.upgrade(config, "0071")
     finally:
         app.dispose()
         worker.dispose()

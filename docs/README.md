@@ -14,8 +14,10 @@ Start with the [project status](STATUS.md) and [architecture overview](ARCHITECT
 
 ## Current guidance and reference material
 
-- [Exposure and outcome measurement](p3/EXPOSURE_MEASUREMENT.md) documents the opt-in P3-03 synthetic-pilot event APIs, signed result references, attribution report, and privacy controls. Implementation awaits Gemini QA.
-- [Paired comparison and shadow preparation](p3/INCUMBENT_SHADOW.md) describes the isolated P3-04 synthetic replay tools and disabled shadow adapter. Gemini QA and real incumbent inputs remain pending.
+- [Release decision assembly](p3/RELEASE_READINESS.md) provides the provisional P3-06 evidence and decision template. Step 5 acceptance, qualification and all live-release approvals remain pending.
+- [Controlled product-search routing](p3/CONTROLLED_ROUTING.md) documents the default-off P3-05 SDK, audited operator switch, A/A analysis and pinned paid/cursor behavior. Gemini qualification is pending.
+- [Exposure and outcome measurement](p3/EXPOSURE_MEASUREMENT.md) documents the opt-in P3-03 synthetic-pilot event APIs, signed result references, attribution report, and privacy controls. Synthetic engineering checks passed; real-data rollout remains separate.
+- [Paired comparison and shadow preparation](p3/INCUMBENT_SHADOW.md) describes the P3-04 synthetic replay tools and disabled shadow adapter. Synthetic engineering preparation is accepted; real incumbent comparison and human-reviewed relevance remain open. Combined schema-0104 checks await Gemini.
 - [Phase 2 relevance evaluation](p2/RELEVANCE_EVALUATION.md): offline scoring, synthetic Persian starter collection and human review workflow; [investigations](p2/INVESTIGATIONS.md) records the outstanding real-data and product questions.
 - [Phase 2 Persian normalization](p2/PERSIAN_NORMALIZATION.md): shared versioned text-analysis rules, exact-value boundaries and compatibility/engine verification.
 - [Phase 2 exact identifiers](p2/EXACT_IDENTIFIERS.md): caller-declared SKU/model protection, typed size/unit constraints and schema 0091 compatibility.

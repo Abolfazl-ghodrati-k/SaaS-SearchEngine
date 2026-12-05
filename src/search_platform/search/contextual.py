@@ -590,15 +590,19 @@ def run(
                     snapshot = {"facets": results, "availability": availability}
                     bound(snapshot, min(65536, settings.search_aggregate_bytes), "facet_snapshot")
             with span("contextual_response"):
+                policy_identity = {
+                    "revision": policy["revision"],
+                    "digest": policy["policy_digest"],
+                    "taxonomy_revision": binding["taxonomy"]["revision"]
+                    if binding["taxonomy"]
+                    else None,
+                }
                 public_response: dict[str, Any]
                 explanation = None
                 if facet:
                     public_response = {
                         "contract": "contextual-facets-v1",
-                        "policy": {
-                            "revision": policy["revision"],
-                            "digest": policy["policy_digest"],
-                        },
+                        "policy": policy_identity,
                         "context": context,
                         "facet": results[0],
                     }
@@ -639,13 +643,7 @@ def run(
                         "total_unit": "item",
                         "compiled_semantic_digest": generation["compiled_semantic_digest"],
                         "generation_id": str(generation["generation_id"]),
-                        "policy": {
-                            "revision": policy["revision"],
-                            "digest": policy["policy_digest"],
-                            "taxonomy_revision": binding["taxonomy"]["revision"]
-                            if binding["taxonomy"]
-                            else None,
-                        },
+                        "policy": policy_identity,
                         "category_scopes": original.category_scopes,
                         "profile_id": binding["profile"],
                         **snapshot,

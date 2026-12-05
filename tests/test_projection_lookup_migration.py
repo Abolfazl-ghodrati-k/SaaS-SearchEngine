@@ -40,7 +40,7 @@ def test_populated_lookup_upgrade_roundtrip_preserves_canonical_body(monkeypatch
             before = c.execute(
                 text("SELECT to_jsonb(o) FROM platform.catalog_offer o")
             ).scalar_one()
-        command.upgrade(config, "head")
+        command.upgrade(config, "0069")
         with scratch.connect() as c:
             expected = schema_inventory(c)
             after = c.execute(text("SELECT to_jsonb(o) FROM platform.catalog_offer o")).scalar_one()
@@ -53,7 +53,7 @@ def test_populated_lookup_upgrade_roundtrip_preserves_canonical_body(monkeypatch
                 c.execute(text("SELECT to_jsonb(o) FROM platform.catalog_offer o")).scalar_one()
                 == before
             )
-        command.upgrade(config, "head")
+        command.upgrade(config, "0069")
         with scratch.connect() as c:
             assert schema_inventory(c) == expected
             assert (

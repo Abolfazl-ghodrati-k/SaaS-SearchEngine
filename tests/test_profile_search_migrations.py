@@ -5,7 +5,6 @@ from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
-from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 
 
@@ -46,7 +45,7 @@ def test_0041_populated_upgrade_preserves_generation_and_guards_active_sessions(
                 .mappings()
                 .one()
             )
-        command.upgrade(config, "head")
+        command.upgrade(config, "0041")
         with scratch.begin() as connection:
             assert (
                 dict(
@@ -75,7 +74,7 @@ def test_0041_populated_upgrade_preserves_generation_and_guards_active_sessions(
         with scratch.begin() as connection:
             assert (
                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-                == ScriptDirectory.from_config(config).get_current_head()
+                == "0041"
             )
             connection.execute(
                 text(
@@ -95,7 +94,7 @@ def test_0041_populated_upgrade_preserves_generation_and_guards_active_sessions(
                 )
                 == before
             )
-        command.upgrade(config, "head")
+        command.upgrade(config, "0041")
         with scratch.connect() as connection:
             assert (
                 connection.execute(text("SELECT count(*) FROM platform.search_cursor")).scalar_one()

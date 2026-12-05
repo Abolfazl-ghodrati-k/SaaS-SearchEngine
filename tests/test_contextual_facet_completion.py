@@ -47,10 +47,19 @@ def observed(f, monkeypatch):
     engine = f["client"].app.state.engine
     adapter = f["client"].app.state.search_engine
     original = adapter.request
-    counts = {"sql": 0, "transactions": 0, "finalizers": 0, "engine": []}
+    counts = {
+        "sql": 0,
+        "transactions": 0,
+        "billing_owner_checks": 0,
+        "finalizers": 0,
+        "engine": [],
+    }
 
     def sql(conn, cursor, statement, parameters, context, executemany):
         counts["sql"] += 1
+        counts["billing_owner_checks"] += int(
+            "SELECT platform.customer_billed_tenant()" in statement
+        )
         counts["finalizers"] += int("SELECT platform.finalize_indexed_request(" in statement)
 
     def begin(*args):
@@ -93,6 +102,8 @@ def observed(f, monkeypatch):
 @pytest.mark.parametrize("grouping", ["none", "canonical_group"])
 def test_live_path_counts_terminal_quota_fixed_expiry(contextual_fixture, monkeypatch, grouping):
     f = contextual_fixture
+    # The HTTP route adds four SQL statements in one transaction to confirm
+    # this operator-provisioned source does not belong to a billed customer.
     observations = {}
     for label, query, explore in [
         ("empty_retained", "no-match", True),
@@ -107,9 +118,10 @@ def test_live_path_counts_terminal_quota_fixed_expiry(contextual_fixture, monkey
             )
         assert response.status_code == 200, response.text
         result = response.json()
-        assert counts["sql"] == 3 and counts["transactions"] == 2 and counts["finalizers"] == 1
+        assert counts["sql"] == 7 and counts["transactions"] == 3 and counts["finalizers"] == 1
         assert result["next_cursor"] is None
         assert (result["context"] is not None) == explore
+        assert counts["billing_owner_checks"] == 1
         observations[label] = {**counts, "public_bytes": len(response.content)}
         if explore:
             with f["admin"].connect() as c:
@@ -149,14 +161,16 @@ def test_live_path_counts_terminal_quota_fixed_expiry(contextual_fixture, monkey
             response = call(f, "/v2/search", {"cursor": r["next_cursor"]})
         assert response.status_code == 200, response.text
         assert response.json()["facets"] == r["facets"]
-        assert counts["sql"] == 3
-        assert counts["transactions"] == 2 and counts["finalizers"] == 1
+        assert counts["sql"] == 7
+        assert counts["transactions"] == 3 and counts["finalizers"] == 1
+        assert counts["billing_owner_checks"] == 1
         observations[label] = {**counts, "public_bytes": len(response.content)}
     for label in ("facet_more", "facet_replay"):
         with observed(f, monkeypatch) as counts:
             response = call(f, "/v2/search/facets/more", {"cursor": r["facets"][0]["more_cursor"]})
         assert response.status_code == 200, response.text
-        assert counts["sql"] == 3 and counts["transactions"] == 2 and len(counts["engine"]) == 1
+        assert counts["sql"] == 7 and counts["transactions"] == 3 and len(counts["engine"]) == 1
+        assert counts["billing_owner_checks"] == 1
         observations[label] = {**counts, "public_bytes": len(response.content)}
     with f["admin"].connect() as c:
         assert (
@@ -177,6 +191,7 @@ def test_live_path_counts_terminal_quota_fixed_expiry(contextual_fixture, monkey
     with observed(f, monkeypatch) as counts:
         response = call(f, "/v2/search/contexts/release", {"context": r["context"]["token"]})
     assert response.status_code == 204 and counts["sql"] == 2 and counts["transactions"] == 1
+    assert counts["billing_owner_checks"] == 0
     observations["release_excluded"] = counts
     evidence("paths-" + grouping, observations)
 

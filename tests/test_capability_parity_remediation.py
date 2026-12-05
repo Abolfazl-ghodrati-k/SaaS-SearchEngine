@@ -288,7 +288,7 @@ def test_populated_0039_upgrade_preserves_generation_and_safe_downgrade(monkeypa
                 .mappings()
                 .one()
             )
-        command.upgrade(config, "head")
+        command.upgrade(config, "0040")
         with scratch.connect() as connection:
             after = dict(
                 connection.execute(
@@ -323,7 +323,7 @@ def test_populated_0039_upgrade_preserves_generation_and_safe_downgrade(monkeypa
                     ).scalar_one()
                     == expected
                 )
-        command.upgrade(config, "head")
+        command.upgrade(config, "0040")
     finally:
         scratch.dispose()
         with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:

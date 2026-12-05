@@ -46,19 +46,72 @@ from search_platform.tenancy.authentication import verify_bearer
 
 
 def test_every_public_operation_requires_authentication():
+    public_operations = {
+        ("post", "/v1/admin/auth/invitations/inspect"),
+        ("post", "/v1/admin/auth/set-password"),
+        ("post", "/v1/admin/auth/login"),
+        ("post", "/v1/admin/auth/refresh"),
+        ("post", "/v1/auth/signup"),
+        ("post", "/v1/auth/email/verification-request"),
+        ("post", "/v1/auth/email/verify"),
+        ("post", "/v1/auth/login"),
+        ("post", "/v1/auth/refresh"),
+        ("post", "/v1/auth/password/forgot"),
+        ("post", "/v1/auth/password/reset"),
+        ("get", "/v1/billing/tariff"),
+        ("get", "/v1/agreements/current"),
+    }
+    # Administrator handlers authenticate after FastAPI validates their inputs.
+    user = {"email": "qa@example.test", "display_name": "QA fixture"}
+    admin_bodies = {
+        ("post", "/v1/admin/administrators/invitations"): {**user, "access_level": "viewer"},
+        ("post", "/v1/admin/administrators/access"): {
+            "admin_id": str(uuid4()),
+            "access_level": "viewer",
+            "active": True,
+        },
+        ("post", "/v1/admin/users"): {**user, "password": "Synthetic test password"},
+        ("post", "/v1/admin/users/{tenant_id}"): {**user, "active": True},
+        ("post", "/v1/admin/users/{tenant_id}/wallet-adjustments"): {
+            "operation_id": str(uuid4()),
+            "amount_rial": 1,
+            "reason": "Synthetic test",
+        },
+    }
+    auth_headers = ({}, {"Authorization": "Bearer invalid"})
     with TestClient(app) as client:
         operations = 0
         for template, methods in app.openapi()["paths"].items():
             if not template.startswith("/v1/"):
                 continue
-            path = re.sub(r"\{[^}]+\}", str(uuid4()), template)
+            path = (
+                "/v1/admin/users"
+                if template == "/v1/admin/{collection}"
+                else re.sub(r"\{[^}]+\}", str(uuid4()), template)
+            )
+            admin = template.startswith("/v1/admin/")
             for method in methods:
-                for headers in ({}, {"Authorization": "Bearer invalid"}):
-                    response = client.request(method, path, json={}, headers=headers)
+                operation = (method, template)
+                if operation in public_operations:
+                    continue
+                for headers in auth_headers:
+                    response = client.request(
+                        method, path, json=admin_bodies.get(operation, {}), headers=headers
+                    )
                     assert response.status_code == 401, (method, template, response.text)
-                    assert response.json()["error"]["code"] == "AUTHENTICATION_FAILED"
+                    assert response.json()["error"]["code"] == (
+                        "ADMIN_AUTH_REQUIRED" if admin else "AUTHENTICATION_FAILED"
+                    )
                 operations += 1
         assert operations > 0
+        for headers in auth_headers:
+            for path, extra in [
+                ("/v1/admin/auth/invitations/inspect", {}),
+                ("/v1/admin/auth/set-password", {"password": "Synthetic test password"}),
+            ]:
+                response = client.post(path, json={"token": "x" * 64, **extra}, headers=headers)
+                assert response.status_code == 400, (path, response.text)
+                assert response.json()["error"]["code"] == "INVALID_INVITATION"
 
 
 def test_all_runtime_accessible_data_tables_have_forced_rls():
@@ -270,7 +323,10 @@ def test_privileged_functions_are_private_and_pin_search_path():
             assert functions
             for name, configuration, public_execute in functions:
                 assert not public_execute, name
-                assert "search_path=pg_catalog, platform" in configuration, name
+                assert set(configuration or ()) & {
+                    "search_path=pg_catalog, platform",
+                    "search_path=pg_catalog, pg_temp",
+                }, name
             assert connection.execute(
                 text("""SELECT has_schema_privilege('search_app','platform','CREATE'),
                   has_schema_privilege('search_worker','platform','CREATE')""")
@@ -361,9 +417,19 @@ def test_previous_canonical_state_upgrade_and_empty_roundtrip_have_no_schema_dri
         command.upgrade(config, "head")
         with engines[0].connect() as connection:
             expected = schema_inventory(connection)
-        command.downgrade(config, "0028")
+        command.downgrade(config, "0103")
         command.upgrade(config, "head")
         with engines[0].connect() as connection:
+            assert schema_inventory(connection) == expected
+        with pytest.raises(
+            RuntimeError, match="Administrator access and invitation history must be retained"
+        ):
+            command.downgrade(config, "0089")
+        with engines[0].connect() as connection:
+            assert (
+                connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                == SCHEMA_REVISION
+            )
             assert schema_inventory(connection) == expected
 
         monkeypatch.setenv("DATABASE_URL", engines[1].url.render_as_string(hide_password=False))

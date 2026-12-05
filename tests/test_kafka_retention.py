@@ -18,6 +18,7 @@ from test_acceptance import setup as setup
 from test_indexing import indexing as indexing
 from test_kafka_generation_deferral import queued
 from test_kafka_integration import events
+from test_kafka_integration import historical_transport_database as historical_transport_database
 from test_profile_search import populated
 from test_projection import projection as projection
 from test_rich_catalog import send
@@ -412,42 +413,83 @@ def test_worker_cannot_insert_forged_fanout_provenance(projection):
         )
 
 
-def test_empty_migration_round_trip_preserves_prior_prune_function(projection, monkeypatch):
+def test_empty_migration_round_trip_preserves_prior_prune_function(historical_transport_database):
     from alembic import command
-    from alembic.config import Config
 
-    f = projection
-    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_ADMIN_URL"])
-    config = Config("alembic.ini")
+    config, f = historical_transport_database
+    command.upgrade(config, "0080")
+    signature = "platform.prune_kafka_evidence(text,timestamptz,integer,jsonb)"
+    with f["admin"].connect() as c:
+        before = c.execute(
+            text("SELECT pg_get_functiondef(to_regprocedure(:signature))"), {"signature": signature}
+        ).scalar_one()
+        assert before
+    # Downgrade keeps the newer mutation timestamp as an additional age floor.
+    expected = before.replace(
+        "GREATEST(e.created_at,e.delivered_at,e.handled_at,",
+        "GREATEST(e.created_at,e.mutation_at,e.delivered_at,e.handled_at,",
+    )
+    assert expected != before
+    command.upgrade(config, "0081")
     command.downgrade(config, "0080")
     with f["admin"].connect() as c:
         assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0080"
-        assert c.execute(
-            text(
-                "SELECT to_regprocedure('platform.prune_kafka_evidence(text,timestamptz,integer,jsonb)') IS NOT NULL"
-            )
-        ).scalar_one()
-    command.upgrade(config, "head")
-    assert post(f, body()).status_code == 202
+        assert (
+            c.execute(
+                text("SELECT pg_get_functiondef(to_regprocedure(:signature))"),
+                {"signature": signature},
+            ).scalar_one()
+            == expected
+        )
+    command.upgrade(config, "0081")
+    with f["admin"].connect() as c:
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0081"
+        assert (
+            c.execute(
+                text("SELECT pg_get_functiondef(to_regprocedure(:signature))"),
+                {"signature": signature},
+            ).scalar_one()
+            != expected
+        )
 
 
 def test_redundant_seed_can_downgrade_while_original_transport_provenance_remains(
-    projection, monkeypatch
+    historical_transport_database,
 ):
     from alembic import command
-    from alembic.config import Config
 
-    f = projection
-    assert post(f, body()).status_code == 202
-    before = events(f)[0]
-    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_ADMIN_URL"])
-    config = Config("alembic.ini")
-    command.downgrade(config, "0080")
-    command.upgrade(config, "head")
-    assert CatalogEvent.from_row(events(f)[0]) == CatalogEvent.from_row(before)
-    assert process_event(
-        f["worker"], Mock(), f["settings"], CatalogEvent.from_row(before), "original"
+    from search_platform.canonical_acceptance.service import accept_item
+    from search_platform.configuration.settings import Settings
+    from search_platform.contracts.acceptance import ItemCreate
+    from search_platform.infrastructure.local_provision import issue_token, provision
+    from search_platform.tenancy.authentication import verify_bearer
+
+    config, f = historical_transport_database
+    command.upgrade(config, "0081")
+    tenant = "retained-transport"
+    principal, version = provision(f["admin"], tenant, "source")
+    f["tenants"] = [tenant]
+    settings = Settings()
+    bearer = issue_token(settings, tenant, "source", principal, version)
+    claims = verify_bearer("Bearer " + bearer, settings)
+    assert (
+        accept_item(
+            f["runtime"], claims, ItemCreate.model_validate(body()), "retention-roundtrip"
+        ).status
+        == "accepted"
     )
+    before = CatalogEvent.from_row(events(f)[0])
+    with f["admin"].connect() as c:
+        assert c.execute(
+            text("SELECT kafka_replay_seed IS NOT NULL FROM platform.outbox")
+        ).scalar_one()
+    command.downgrade(config, "0080")
+    assert CatalogEvent.from_row(events(f)[0]) == before
+    command.upgrade(config, "0081")
+    assert CatalogEvent.from_row(events(f)[0]) == before
+    command.upgrade(config, "head")
+    assert CatalogEvent.from_row(events(f)[0]) == before
+    assert process_event(f["worker"], Mock(), settings, before, "original")
 
 
 def test_replay_seed_is_stable_across_session_time_zones(projection):

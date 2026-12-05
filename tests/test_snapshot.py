@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 
 import pytest
 from sqlalchemy import text
@@ -11,13 +12,15 @@ setup = setup_fixture
 
 @pytest.fixture
 def snapshot_setup(setup):
-    yield setup
-    with setup["admin"].begin() as connection:
-        for table in ("snapshot_apply", "snapshot_item", "snapshot_chunk", "snapshot"):
-            connection.execute(
-                text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
-                {"a": setup["tenants"][0], "b": setup["tenants"][1]},
-            )
+    try:
+        yield setup
+    finally:
+        with setup["admin"].begin() as connection:
+            for table in ("snapshot_apply", "snapshot_item", "snapshot_chunk", "snapshot"):
+                connection.execute(
+                    text(f"DELETE FROM platform.{table} WHERE tenant_id IN (:a,:b)"),
+                    {"a": setup["tenants"][0], "b": setup["tenants"][1]},
+                )
 
 
 def auth(fixture, index=0):
@@ -75,6 +78,22 @@ def checkpoint(fixture, token_index=0):
     return fixture["client"].get(
         "/v1/canonical/scopes/items/checkpoint", headers=auth(fixture, token_index)
     )
+
+
+def test_snapshot_fixture_reclaims_owned_snapshot_when_body_raises(setup):
+    with pytest.raises(RuntimeError, match="fixture body failed"):
+        with contextmanager(snapshot_setup.__wrapped__)(setup) as fixture:
+            response = create(fixture)
+            assert response.status_code == 202, response.text
+            raise RuntimeError("fixture body failed")
+    with setup["admin"].connect() as connection:
+        assert (
+            connection.execute(
+                text("SELECT count(*) FROM platform.snapshot WHERE tenant_id=:tenant"),
+                {"tenant": setup["tenants"][0]},
+            ).scalar_one()
+            == 0
+        )
 
 
 def test_empty_manifest_uses_the_canonical_digest_algorithm():

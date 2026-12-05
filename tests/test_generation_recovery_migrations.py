@@ -12,7 +12,6 @@ from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
 from test_acceptance import setup
@@ -80,43 +79,49 @@ def test_upgrade_populated_0038_preserves_original_catchup_and_refuses_erasure(m
                     .mappings()
                     .one()
                 )
-            command.upgrade(config, "head")
-            with scratch.connect() as connection:
-                new = dict(
-                    connection.execute(
-                        text(
-                            "SELECT * FROM platform.generation_catchup_attempt WHERE generation_id=:generation"
-                        ),
-                        {"generation": generation["generation_id"]},
+            try:
+                command.upgrade(config, "0039")
+                with scratch.connect() as connection:
+                    new = dict(
+                        connection.execute(
+                            text(
+                                "SELECT * FROM platform.generation_catchup_attempt WHERE generation_id=:generation"
+                            ),
+                            {"generation": generation["generation_id"]},
+                        )
+                        .mappings()
+                        .one()
                     )
-                    .mappings()
-                    .one()
-                )
-                assert {key: new[key] for key in old} == old
-                assert (
-                    new["attempt_number"] == 1
-                    and new["is_current"]
-                    and new["supersedes_id"] is None
-                )
-                for table in (
-                    "generation_catchup_attempt",
-                    "generation_validation_attempt",
-                    "plan_generation_activation_attempt",
-                    "generation_abandonment",
-                ):
-                    assert connection.execute(
-                        text(
-                            "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=CAST(:table AS regclass)"
-                        ),
-                        {"table": "platform." + table},
-                    ).scalar_one()
-            with pytest.raises(DBAPIError, match="Retain recovery and abandonment evidence"):
-                command.downgrade(config, "0038")
-            with scratch.connect() as connection:
-                assert (
-                    connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-                    == ScriptDirectory.from_config(config).get_current_head()
-                )
+                    assert {key: new[key] for key in old} == old
+                    assert (
+                        new["attempt_number"] == 1
+                        and new["is_current"]
+                        and new["supersedes_id"] is None
+                    )
+                    for table in (
+                        "generation_catchup_attempt",
+                        "generation_validation_attempt",
+                        "plan_generation_activation_attempt",
+                        "generation_abandonment",
+                    ):
+                        assert connection.execute(
+                            text(
+                                "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=CAST(:table AS regclass)"
+                            ),
+                            {"table": "platform." + table},
+                        ).scalar_one()
+                with pytest.raises(DBAPIError, match="Retain recovery and abandonment evidence"):
+                    command.downgrade(config, "0038")
+                with scratch.connect() as connection:
+                    assert (
+                        connection.execute(
+                            text("SELECT version_num FROM alembic_version")
+                        ).scalar_one()
+                        == "0039"
+                    )
+            finally:
+                # The shared fixture teardown queries tables added after 0039.
+                command.upgrade(config, "head")
     finally:
         scratch.dispose()
         with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:

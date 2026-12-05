@@ -40,6 +40,8 @@ class Settings(BaseSettings):
         default="baseline", min_length=1, max_length=32, pattern=r"^[A-Za-z0-9._-]+$"
     )
     measurement_retention_days: int = Field(default=7, ge=1, le=30)
+    routing_enabled: bool = False
+    routing_assignment_key: SecretStr | None = Field(default=None, min_length=32, max_length=512)
 
     @field_validator("measurement_signing_keys")
     @classmethod
@@ -93,6 +95,10 @@ class Settings(BaseSettings):
             keys = json.loads(self.measurement_signing_keys.get_secret_value())
             if self.measurement_active_key_id not in keys:
                 raise ValueError("Active measurement key is absent from the key ring")
+        if self.routing_enabled and (
+            self.routing_assignment_key is None or not self.measurement_enabled
+        ):
+            raise ValueError("Enabled routing requires an assignment key and opted-in measurement")
         return self
 
     @field_validator("telemetry_endpoint")

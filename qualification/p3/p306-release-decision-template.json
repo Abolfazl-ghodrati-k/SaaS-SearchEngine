@@ -1,0 +1,193 @@
+{
+  "schema_version": "pilot.release-decision.v1",
+  "artifact_kind": "unapproved_decision_template",
+  "status": "provisional_preparation",
+  "engineering_readiness": "not_evaluated",
+  "customer_release_decision": "no_go",
+  "live_traffic_authorized": false,
+  "current_blocker": "Step 5 QA and Codex acceptance are pending; release scope, evidence and approvals are missing.",
+  "source_inputs": {
+    "step3_commit": "9932938d8a9cd559f24d8349f6c84a7ad33f4665",
+    "step4_packaging_commit": "21da84819dadf4aab6255ffc0ec35da3b4783f36",
+    "step4_scope": "accepted synthetic engineering preparation; real incumbent and human relevance gates remain open",
+    "provisional_step5_manifest_sha256": "45128f25521ef944abbb31abe414c41ea4b1147d3b35372e8e6cc913dbd47dd2",
+    "step5_acceptance_ref": null,
+    "preparation_base_commit": "21da84819dadf4aab6255ffc0ec35da3b4783f36",
+    "expected_schema_revision": "0104",
+    "accepted_release_candidate": null
+  },
+  "release_scope": {
+    "lexical_operations": null,
+    "compiled_customer_adapter_contract": null,
+    "selected_real_customer": null,
+    "selected_real_incumbent": null,
+    "approved_tenant_sources": null,
+    "customer_approval_ref": null,
+    "data_scope_and_catalog_manifest": null,
+    "privacy_retention_deletion_policy": null,
+    "privacy_approval_ref": null,
+    "images_and_immutable_digests": null,
+    "physical_topology_manifest": null,
+    "topology_approval_ref": null,
+    "representative_workload_manifest": null,
+    "workload_approval_ref": null,
+    "configuration_and_generation_manifest": null,
+    "primary_metric": null,
+    "metrics_and_measurement_boundaries": null,
+    "relevance_margins_and_critical_slices": null,
+    "latency_error_freshness_recovery_objectives": null,
+    "human_reviewed_judgment_manifest": null,
+    "experiment_preregistration_ref": null,
+    "sample_size_power_and_maturity": null,
+    "stop_thresholds_and_stopping_rules": null,
+    "metrics_and_margin_approval_ref": null
+  },
+  "retained_requirement_refs": [
+    "docs/p1/CUSTOMER_PILOT.md",
+    "docs/p1/PERFORMANCE_RESTORE_HA.md",
+    "docs/architecture/kafka-search-migration/README.md",
+    "docs/research/evaluation-roadmap.md"
+  ],
+  "authorization": {
+    "preparation_only": true,
+    "qualification_execution_approval_ref": null,
+    "production_deployment_approval_ref": null,
+    "live_mirroring_approval_ref": null,
+    "live_experiment_approval_ref": null,
+    "soak_24h_approval_ref": null,
+    "campaign_500qps_approval_ref": null
+  },
+  "serving_plan": {
+    "incumbent_primary_until_applicable_gates_pass": true,
+    "actual_serving_state": null,
+    "measurement_default_enabled": false,
+    "routing_default_enabled": false,
+    "native_rehearsal_environment": "SEARCH_INDEXED_ENABLED=true only in an approved isolated native rehearsal; this does not enable measurement, routing or live traffic",
+    "approved_source_admission_and_routing_plan": null
+  },
+  "applicability_rules": {
+    "allowed_states": ["required", "not_applicable", "unresolved"],
+    "reason_and_owner_required": true,
+    "not_applicable_requires_scoped_approval_ref": true,
+    "missing_authorization_or_evidence_is_not_nonapplicability": true
+  },
+  "gates": [
+    {
+      "gate_id": "step5_acceptance_and_candidate_identity",
+      "applicability": "required",
+      "reason": "An accepted exact integrated candidate is required before a release readiness verdict.",
+      "decision_owner": null,
+      "applicability_approval_ref": null,
+      "assessment": "not_evaluated",
+      "evidence_refs": []
+    },
+    {
+      "gate_id": "correctness_billing_isolation_freshness_replay",
+      "applicability": "required",
+      "reason": "Selected search operations must preserve authority, paid retries, freshness and tenant/source isolation.",
+      "decision_owner": null,
+      "applicability_approval_ref": null,
+      "assessment": "not_evaluated",
+      "evidence_refs": []
+    },
+    {
+      "gate_id": "real_incumbent_human_reviewed_offline_parity",
+      "applicability": "required",
+      "reason": "Synthetic replay preparation does not satisfy the selected real incumbent, representative judgments or approved relevance margins.",
+      "decision_owner": null,
+      "applicability_approval_ref": null,
+      "assessment": "not_evaluated",
+      "evidence_refs": []
+    },
+    {
+      "gate_id": "shadow_attribution_privacy_and_deletion",
+      "applicability": "required",
+      "reason": "The declared data scope needs approved handling, dependable event matching and separation of unpaid shadow from live metrics.",
+      "decision_owner": null,
+      "applicability_approval_ref": null,
+      "assessment": "not_evaluated",
+      "evidence_refs": []
+    },
+    {
+      "gate_id": "regional_topology_and_capacity_matrix",
+      "applicability": "unresolved",
+      "reason": "The release topology/workload is missing. Established regional, mixed-ingestion, normal/campaign, N-minus-one, fairness and soak requirements remain open; local evidence cannot waive them.",
+      "decision_owner": null,
+      "applicability_approval_ref": null,
+      "assessment": "not_evaluated",
+      "evidence_refs": []
+    },
+    {
+      "gate_id": "restore_rollback_and_resource_recovery",
+      "applicability": "required",
+      "reason": "The declared target needs verified retained configuration/generation recovery, billing reconciliation and owned resource cleanup.",
+      "decision_owner": null,
+      "applicability_approval_ref": null,
+      "assessment": "not_evaluated",
+      "evidence_refs": []
+    },
+    {
+      "gate_id": "approved_metrics_experiment_and_stage_scope",
+      "applicability": "required",
+      "reason": "A live stage needs approved independent units, sample size/power, maturity, margins, guardrails, stopping rules and explicit authorization.",
+      "decision_owner": null,
+      "applicability_approval_ref": null,
+      "assessment": "not_evaluated",
+      "evidence_refs": []
+    }
+  ],
+  "evidence_records": [],
+  "evidence_record_template": {
+    "evidence_id": null,
+    "gate_ids": [],
+    "candidate_commit_and_manifest": null,
+    "image_schema_configuration_generation": null,
+    "workload_identity_and_hash": null,
+    "topology_identity_and_hash": null,
+    "data_scope_and_approval_ref": null,
+    "raw_artifact_ref": null,
+    "artifact_sha256": null,
+    "command": null,
+    "execution_approval_ref": null,
+    "observed_outcome": null,
+    "exit_status_counts_and_skips": null,
+    "failure_refs": [],
+    "restoration_audit_ref": null,
+    "historical_reuse_match_and_limits": null,
+    "assessor_and_observed_at": null
+  },
+  "rollback": {
+    "operator": null,
+    "approver": null,
+    "trigger_and_stop_thresholds": null,
+    "traffic_switch_procedure_ref": "docs/p3/CONTROLLED_ROUTING.md",
+    "traffic_switch_semantics": "After fenced commit new first requests use incumbent; admitted/in-flight requests retain their recorded backend. Same-key paid retries stay pinned through routing retention even after session/native expiry; physical proof purge ends that guarantee. Owned continuations obey the original backend's native expiry, and releases use its recorded backend and cleanup rules. No automatic second paid backend call.",
+    "rehearsal_candidate_workload_topology": null,
+    "timing_boundary_and_measured_envelope": null,
+    "billing_context_observer_cleanup_evidence_refs": [],
+    "retained_configuration_and_generation": null,
+    "generation_recovery_procedure_and_evidence_refs": null,
+    "recovery_verification_owner": null,
+    "schema_downgrade_is_traffic_rollback": false,
+    "schema_preservation_rule": "Keep schema 0104 audit/assignment history during traffic rollback; never bypass the populated-history downgrade guard."
+  },
+  "stage_decisions": [
+    {"stage": "synthetic_integrated_qualification", "assessment": "not_evaluated", "decision": "no_go", "approval_ref": null, "evidence_refs": [], "reason": "Step 5 acceptance and separate execution scope are pending."},
+    {"stage": "bounded_shadow", "assessment": "not_evaluated", "decision": "no_go", "approval_ref": null, "evidence_refs": [], "reason": "Approved environment, data scope and current applicable evidence are missing."},
+    {"stage": "live_aa", "assessment": "not_evaluated", "decision": "no_go", "approval_ref": null, "evidence_refs": [], "reason": "Live authorization, customer scope and validity criteria are missing."},
+    {"stage": "internal_traffic", "assessment": "not_evaluated", "decision": "no_go", "approval_ref": null, "evidence_refs": [], "reason": "Stage authorization and applicable operational/customer gates are missing."},
+    {"stage": "small_canary", "assessment": "not_evaluated", "decision": "no_go", "approval_ref": null, "evidence_refs": [], "reason": "Approved canary scope, stop thresholds, rollback ownership and evidence are missing."},
+    {"stage": "powered_ab", "assessment": "not_evaluated", "decision": "no_go", "approval_ref": null, "evidence_refs": [], "reason": "Approved margins, sample size/power, maturity/stopping rules and live authorization are missing."}
+  ],
+  "final_decision": {
+    "engineering_readiness": "not_evaluated",
+    "customer_release": "no_go",
+    "decision_owner": null,
+    "decision_at": null,
+    "signoff_refs": [],
+    "last_authorized_execution_stage": null,
+    "incumbent_serving_state_evidence_ref": null,
+    "open_gate_ids": null,
+    "reason": "Preparation is not qualification or release approval. Missing inputs and pending Step 5 acceptance block advancement."
+  }
+}

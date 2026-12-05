@@ -340,57 +340,142 @@ def test_completed_pretransport_history_does_not_block_current_delivery(projecti
     assert len(events(f)) == 2  # Historical evidence remains intact.
 
 
-def test_visibility_backfill_requires_matching_incarnation(indexing, monkeypatch):
+@pytest.fixture
+def historical_transport_database(monkeypatch):
+    from uuid import uuid4
+
+    from alembic.config import Config
+    from sqlalchemy import create_engine
+    from sqlalchemy.engine import make_url
+
+    name = "historical_transport_" + uuid4().hex
+    admin = create_engine(os.environ["TEST_ADMIN_URL"])
+    historical = create_engine(admin.url.set(database=name))
+    app = create_engine(make_url(os.environ["DATABASE_URL"]).set(database=name))
+    worker = create_engine(make_url(os.environ["TEST_WORKER_URL"]).set(database=name))
+    config = Config("alembic.ini")
+    config.set_main_option("path_separator", "os")
+    try:
+        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+            c.execute(text(f'CREATE DATABASE "{name}"'))
+        monkeypatch.setenv("DATABASE_URL", historical.url.render_as_string(hide_password=False))
+        yield config, {"admin": historical, "runtime": app, "worker": worker}
+    finally:
+        for engine in (worker, app, historical):
+            engine.dispose()
+        with admin.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
+def test_visibility_backfill_requires_matching_incarnation(historical_transport_database):
     from uuid import uuid4
 
     from alembic import command
-    from alembic.config import Config
-    from test_search import searchable_generation
 
     from search_platform.events.store import health
+    from search_platform.indexing.document import index_name
+    from search_platform.infrastructure.local_provision import provision
 
-    f = indexing
-    tenant = f["tenants"][0]
-    searchable_generation(f, 0, [("item", "Visible catalog")])
-    config = Config("alembic.ini")
-    config.set_main_option("path_separator", "os")
-    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_ADMIN_URL"])
-    try:
-        command.downgrade(config, "0077")
-        with f["admin"].begin() as c:
-            c.execute(
-                text("""UPDATE platform.kafka_event SET handled_at=clock_timestamp(),
-                  searchable_at=NULL WHERE tenant_id=:t"""),
-                {"t": tenant},
-            )
-        command.upgrade(config, "head")
-        report = health(f["worker"], tenant)
-        assert report["delivery_backlog"] == report["visibility_backlog"] == 0
-        assert report["freshness_samples"] == 0
-        assert report["historical_visibility_samples"] == 1
-        assert report["mutation_to_searchable_seconds"] is None
-        assert next(e for e in events(f) if e["origin"] == "index")["searchable_at"] is not None
-        command.downgrade(config, "0077")
-        with f["admin"].begin() as c:
-            c.execute(
-                text("""UPDATE platform.kafka_event SET incarnation=:inc,searchable_at=NULL
-                  WHERE tenant_id=:t AND origin='index'"""),
-                {"t": tenant, "inc": uuid4()},
-            )
-        command.upgrade(config, "head")
-        with f["admin"].begin() as c:
-            c.execute(
-                text(
-                    "UPDATE platform.visibility_progress SET visible_at=visible_at WHERE tenant_id=:t"
-                ),
-                {"t": tenant},
-            )
-        assert next(e for e in events(f) if e["origin"] == "index")["searchable_at"] is None
-        report = health(f["worker"], tenant)
-        assert report["resolved_without_visibility"] == 1
-        assert report["visibility_backlog"] == 0
-    finally:
-        command.upgrade(config, "head")
+    config, f = historical_transport_database
+    command.upgrade(config, "0077")
+    tenant = "historical-visibility"
+    provision(f["admin"], tenant, "source")
+    f["tenants"] = [tenant]
+    generation = uuid4()
+    values = {
+        "tenant": tenant,
+        "generation": generation,
+        "physical": index_name(generation),
+        "incarnation": uuid4(),
+        "hash": "sha256:" + "a" * 64,
+    }
+    # Seed the source row, completed index work and real retained visibility
+    # proof directly in their 0077 schemas. Inserting the work captures the
+    # event via the original trigger.
+    with f["admin"].begin() as c:
+        c.execute(
+            text("""INSERT INTO platform.canonical_item
+              (placement_bucket,tenant_id,source_id,item_id,incarnation,head_revision,
+               domain_revision,lifecycle,metadata,scope_id,authority_generation,scope_epoch,created_at)
+              VALUES (0,:tenant,'source','item',:incarnation,1,1,'active','{}','items',1,1,now())"""),
+            values,
+        )
+        c.execute(
+            text("""INSERT INTO platform.item_materialization
+              (placement_bucket,tenant_id,item_id,incarnation,source_head_revision,
+               source_domain_revision,projection_revision,schema_version,placement_epoch,document,
+               content_hash,dependencies,indexing_state,materialized_at)
+              VALUES (0,:tenant,'item',:incarnation,1,1,1,'item-title-v1',1,'{}',:hash,'[]','indexed',now())"""),
+            values,
+        )
+        c.execute(
+            text("""INSERT INTO platform.search_generation
+              (placement_bucket,tenant_id,generation_id,physical_index,state)
+              VALUES (0,:tenant,:generation,:physical,'building')"""),
+            values,
+        )
+        c.execute(
+            text("""INSERT INTO platform.index_work
+              (placement_bucket,tenant_id,generation_id,item_id,projection_revision,generation_epoch,
+               incarnation,canonical_revision,materialization,materialization_hash,state,completed_at)
+              VALUES (0,:tenant,:generation,'item',1,1,:incarnation,1,'{}',:hash,'completed',now())"""),
+            values,
+        )
+        c.execute(
+            text("""INSERT INTO platform.index_progress
+              (placement_bucket,tenant_id,generation_id,item_id,projection_revision,canonical_revision,
+               incarnation,materialization_hash,indexed_at)
+              VALUES (0,:tenant,:generation,'item',1,1,:incarnation,:hash,now())"""),
+            values,
+        )
+        visible_at = c.execute(
+            text("""INSERT INTO platform.visibility_progress
+              (placement_bucket,tenant_id,generation_id,item_id,projection_revision,canonical_revision,
+               incarnation,materialization_hash,document_hash,visible_at)
+              VALUES (0,:tenant,:generation,'item',1,1,:incarnation,:hash,:hash,now())
+              RETURNING visible_at"""),
+            values,
+        ).scalar_one()
+        c.execute(
+            text("""UPDATE platform.kafka_event SET handled_at=clock_timestamp(),searchable_at=NULL
+              WHERE tenant_id=:tenant"""),
+            values,
+        )
+    command.upgrade(config, "0078")
+    assert events(f)[0]["searchable_at"] == visible_at
+    command.downgrade(config, "0077")
+    assert events(f)[0]["searchable_at"] == visible_at
+    with f["admin"].begin() as c:
+        c.execute(
+            text("""UPDATE platform.kafka_event SET incarnation=:inc,searchable_at=NULL
+              WHERE tenant_id=:tenant AND origin='index'"""),
+            {"tenant": tenant, "inc": uuid4()},
+        )
+    command.upgrade(config, "0078")
+    assert events(f)[0]["searchable_at"] is None
+    # Re-establish matching proof before running the current health assessment.
+    change_incarnation = text("""UPDATE platform.kafka_event SET incarnation=:inc,searchable_at=NULL
+      WHERE tenant_id=:tenant AND origin='index'""")
+    revisit_proof = text("""UPDATE platform.visibility_progress SET visible_at=visible_at
+      WHERE tenant_id=:tenant""")
+    with f["admin"].begin() as c:
+        c.execute(change_incarnation, {"tenant": tenant, "inc": values["incarnation"]})
+        c.execute(revisit_proof, values)
+    command.upgrade(config, "head")
+    assert events(f)[0]["searchable_at"] == visible_at
+    report = health(f["worker"], tenant)
+    assert report["historical_visibility_samples"] == 1
+    assert report["delivery_backlog"] == report["visibility_backlog"] == 0
+    assert report["freshness_samples"] == 0
+    assert report["mutation_to_searchable_seconds"] is None
+    with f["admin"].begin() as c:
+        c.execute(change_incarnation, {"tenant": tenant, "inc": uuid4()})
+        c.execute(revisit_proof, values)
+    assert events(f)[0]["searchable_at"] is None
+    report = health(f["worker"], tenant)
+    assert report["resolved_without_visibility"] == 1
+    assert report["delivery_backlog"] == report["visibility_backlog"] == 0
 
 
 def test_index_timing_inherits_mutation_scope_and_excludes_unlinked_rebuilds(indexing):

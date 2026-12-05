@@ -53,24 +53,27 @@ def test_statement_counts_pages_replay_release_and_no_engine_overlap(indexed_fix
     monkeypatch.setattr(f["client"].app.state.search_engine, "request", checked)
     event.listen(runtime, "before_cursor_execute", capture)
     try:
-        for request, count in [({"q": "shared", "size": 4}, 4), ({"q": "shared", "size": 1}, 4)]:
+        # The HTTP route adds four statements for source authentication and
+        # billing ownership before preparing the indexed request.
+        for size in (4, 1):
             statements.clear()
-            response = search(f, request)
+            response = search(f, {"q": "shared", "size": size})
             assert response.status_code == 200, response.text
-            assert len(statements) == count, statements
+            assert len(statements) == 8, statements
+            assert sum("customer_billed_tenant()" in s for s in statements) == 1
         cursor = response.json()["next_cursor"]
         request = {"q": "shared", "size": 1, "cursor": cursor}
         for _ in range(2):
             statements.clear()
             response = search(f, request)
             assert response.status_code == 200, response.text
-            assert len(statements) == 5, statements
+            assert len(statements) == 9, statements
             assert sum("authenticate_source_context" in s for s in statements) == 1
             assert not any("canonical_item" in s or "candidate_proof" in s for s in statements)
         statements.clear()
         last = search(f, {**request, "cursor": response.json()["next_cursor"]})
         assert last.status_code == 200 and last.json()["next_cursor"] is None
-        assert len(statements) == 5
+        assert len(statements) == 9
         for _ in range(2):
             statements.clear()
             assert release(f, cursor).status_code == 204
@@ -236,8 +239,8 @@ def test_slow_request_capture_has_no_query_credentials_or_cursor_payload(indexed
     assert response.status_code == 200, response.text
     events = f["client"].app.state.slow_requests.snapshot()
     assert events and events[-1]["operation"] == "search"
-    assert len(events[-1]["sql"]) == 4
-    assert events[-1]["phases"]["connection_hold_count"] == 2
+    assert len(events[-1]["sql"]) == 8
+    assert events[-1]["phases"]["connection_hold_count"] == 3
     assert events[-1]["phases"].get("opensearch_with_connection_count", 0) == 0
     serialized = json.dumps(events)
     for secret in (
