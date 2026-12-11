@@ -4,7 +4,7 @@ import logging
 import sys
 from contextlib import nullcontext
 from time import perf_counter
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated, cast
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
@@ -18,6 +18,11 @@ from search_platform.contracts.contextual_facets import (
     ContextualSearchResponse,
 )
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.contracts.hybrid_search import (
+    HYBRID_SEARCH_PATH,
+    HybridSearchRequest,
+    HybridSearchResponse,
+)
 from search_platform.contracts.profile_search import (
     CursorReleaseRequest,
     ProfileSearchRequest,
@@ -31,6 +36,9 @@ from search_platform.search.profile import execute, release_cursor
 from search_platform.search.scheduling import serving_slot
 from search_platform.search.service import search
 from search_platform.tenancy.authentication import Claims
+
+if TYPE_CHECKING:
+    from search_platform.hybrid.serving import HybridSearchService
 
 router = APIRouter(route_class=MeasurementSearchRoute)
 logger = logging.getLogger(__name__)
@@ -175,6 +183,19 @@ def contextual_search(
         ),
         media_type="application/json",
     )
+
+
+@router.post(HYBRID_SEARCH_PATH, response_model=HybridSearchResponse, responses=errors)
+def hybrid_search(
+    request: Request,
+    response: Response,
+    body: HybridSearchRequest,
+    claims: Annotated[Claims, Depends(authenticate)],
+    idempotency_key: BillingKey = None,
+) -> HybridSearchResponse:
+    service = cast("HybridSearchService", request.app.state.hybrid_search)
+    response.headers["Cache-Control"] = "no-store"
+    return service.search(claims, body)
 
 
 @router.post("/v2/search/facets/more", response_model=ContextualMoreResponse, responses=errors)

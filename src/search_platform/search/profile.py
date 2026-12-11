@@ -48,6 +48,7 @@ def compile_query(
     *,
     analyzed_alternatives: Sequence[str] = (),
     text_mode: TextMode = "any_words",
+    minimum_text_terms: int = 1,
 ) -> tuple[dict[str, Any], int, str]:
     query = normalize_query_text(request.q)
     if not query:
@@ -120,7 +121,10 @@ def compile_query(
         for field in artifact.search_contract.fields
         for value in (analyzed_queries if field.query_mode == "match" else (query,))
     ]
-    lexical = [text_clause(field, value, text_mode) for field, value in lexical_fields]
+    lexical = [
+        text_clause(field, value, text_mode, minimum_terms=minimum_text_terms)
+        for field, value in lexical_fields
+    ]
     lexical = [
         {
             "nested": {

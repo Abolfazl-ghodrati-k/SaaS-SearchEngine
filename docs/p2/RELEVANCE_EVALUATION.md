@@ -95,7 +95,7 @@ Populate it with **captured engine output**, never by copying the expected label
   time, catalog, query text and structured filters when executing searches.
 - Record product `item_id` values in returned order, after the endpoint's existing
   grouping/eligibility rules. This scorer evaluates product rankings, not offers.
-- Retrieve up to the declared `depth` (default 200, permitted 200–1000). If fewer
+- For a paginated run, retrieve up to the declared `depth` (default 200, permitted 200–1000). If fewer
   results exist, set `exhausted: true` only after verifying there are no more pages.
   A short first page with more results is not an exhausted search.
 - Set each completed entry to `status: "ok"`, with its `item_ids`. Represent a
@@ -104,6 +104,13 @@ Populate it with **captured engine output**, never by copying the expected label
 - Release any captured search cursors using the existing endpoint lifecycle.
   No live-capture adapter is provided by this step; endpoint, billing, filter and
   frozen-time mapping require the investigation described below before automation.
+
+For the [single-page hybrid API](../p4/PUBLIC_HYBRID_SEARCH.md), pass
+`--result-scope bounded_candidates --depth 100` to `template`. Request that
+page size and record the actual list, including any short or empty success.
+Leave `exhausted: false` for every query. A bounded page cannot establish that
+the catalog was exhausted. Recall cutoffs above the captured depth are reported
+as unavailable. Compare runs with the same scope and depth.
 
 Unexecuted templates, missing/duplicate queries, duplicate ranked IDs, unknown item
 IDs, mismatched catalog/context and incomplete pagination are rejected. The file
@@ -180,7 +187,7 @@ grade. Unknown pairs remain unjudged; absence of a label does not prove irreleva
 |---|---|
 | NDCG@5/10/20 | Gain `2^effective_grade - 1`, discounted by `log2(rank + 1)` at one-based rank, divided by ideal judged-pool gain. **NDCG@10 is primary.** Grade-1 partial matches retain their graded gain. |
 | Precision@10 | Effective grade ≥2 results in the first ten, divided by ten even for short lists. |
-| Judged recall@100/200 | Known effective grade ≥2 items retrieved within the cutoff, divided by all known relevant items. This is recall against judged pools. |
+| Judged recall@100/200 | Known effective grade ≥2 items retrieved within the cutoff, divided by all known relevant items. The cutoff must fit the declared retrieval depth. |
 | Exact MRR@10 / HitRate@10 | On exact-intent queries, reciprocal rank / presence of the first effective grade-3 target within ten results. A grade-2 substitute is not an exact hit. |
 | Abstention correctness | On `no_relevant` queries, one for a successful empty response and zero for returned items or a failed search. |
 | Unjudged rate@10 | Unjudged returned items divided by the number actually returned within ten; zero for no returned items. Also inspect counts and label coverage. |

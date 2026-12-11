@@ -71,6 +71,10 @@ class RefundPayment(Input):
 
 class QuoteInput(Input):
     route: Literal[
-        "GET /v1/search", "POST /v1/search", "POST /v2/search", "POST /v2/search/facets/more"
+        "GET /v1/search",
+        "POST /v1/search",
+        "POST /v2/search",
+        "POST /v2/search/facets/more",
+        "POST /v2/search/hybrid",
     ]
     request: dict[str, object]

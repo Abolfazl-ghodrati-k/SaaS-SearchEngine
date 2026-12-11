@@ -66,9 +66,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.measurement_receipts = (
         ReceiptQueue(settings) if settings.measurement_enabled else None
     )
+    app.state.hybrid_search = None
     try:
+        if settings.search_hybrid_public_enabled and settings.api_role in ("all", "search"):
+            from search_platform.hybrid.serving import HybridSearchService
+
+            app.state.hybrid_search = HybridSearchService(engine, settings)
         yield
     finally:
+        if app.state.hybrid_search is not None:
+            await app.state.hybrid_search.aclose()
         if app.state.measurement_receipts is not None:
             await asyncio.to_thread(app.state.measurement_receipts.close)
         if heartbeat is not None:

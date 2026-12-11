@@ -22,12 +22,18 @@ def expansion(
     return AliasExpansion((normalize_query_text(query),))
 
 
-def clause(field: CompiledSearchField, query: str, mode: TextMode) -> dict[str, Any]:
+def clause(
+    field: CompiledSearchField, query: str, mode: TextMode, *, minimum_terms: int = 1
+) -> dict[str, Any]:
     # Keyword identity fields always receive the unmodified complete query.
     if field.query_mode == "term":
         return {"term": {field.path: {"value": query, "boost": field.boost}}}
     value: dict[str, Any] = {"query": query, "boost": field.boost}
     if mode == "any_words":
+        if minimum_terms > 1:
+            # A single analyzed term remains searchable. Longer queries need
+            # multiple matching terms in the same analyzed field.
+            value["minimum_should_match"] = f"1<{minimum_terms}"
         return {"match": {field.path: value}}
     if mode == "all_words":
         return {"match": {field.path: {**value, "operator": "and"}}}

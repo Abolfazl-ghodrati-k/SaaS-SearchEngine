@@ -13,6 +13,7 @@ Digest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
 Grade = Annotated[int, Field(strict=True, ge=0, le=3)]
 CompletedOutcome = Literal["relevant", "no_relevant"]
 AssessorKind = Literal["human", "automated"]
+ResultScope = Literal["retrieval_depth", "bounded_candidates"]
 
 
 class Contract(BaseModel):
@@ -143,15 +144,27 @@ class Run(Contract):
     engine_revision: Identifier
     configuration_revision: Identifier
     index_generation: Identifier
-    depth: Annotated[int, Field(strict=True, ge=200, le=1000)] = 200
+    depth: Annotated[int, Field(strict=True, ge=20, le=1000)] = 200
+    result_scope: ResultScope = Field(
+        default="retrieval_depth", exclude_if=lambda value: value == "retrieval_depth"
+    )
     queries: list[RankedQuery] = Field(min_length=1)
 
     @model_validator(mode="after")
     def result_depth(self) -> Self:
         unique([q.query_id for q in self.queries], "run query IDs")
+        bounded = self.result_scope == "bounded_candidates"
+        if bounded and self.depth > 100:
+            raise ValueError("bounded candidate runs support depths from 20 to 100")
+        if not bounded and self.depth < 200:
+            raise ValueError("retrieval-depth runs require at least 200 ranks")
         for query in self.queries:
             if len(query.item_ids) > self.depth:
                 raise ValueError("ranked results exceed declared retrieval depth")
+            if bounded:
+                if query.exhausted:
+                    raise ValueError("bounded candidates cannot certify exhaustion")
+                continue
             if query.status == "ok" and len(query.item_ids) < self.depth and not query.exhausted:
                 raise ValueError("short result lists require exhausted=true; fetch remaining pages")
         return self

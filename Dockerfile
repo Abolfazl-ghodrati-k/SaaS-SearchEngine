@@ -10,6 +10,7 @@ COPY migrations ./migrations
 COPY infrastructure ./infrastructure
 COPY alembic.ini ./
 COPY tests ./tests
+COPY qualification/relevance/datasets/persian-commerce-v1.json ./qualification/relevance/datasets/
 RUN useradd --uid 10001 --create-home app
 USER app
 CMD ["uvicorn", "search_platform.main:app", "--host", "0.0.0.0", "--port", "8000"]

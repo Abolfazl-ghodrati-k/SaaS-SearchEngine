@@ -1,0 +1,41 @@
+# Optional isolated worker: compose.yaml + this overlay, --profile hybrid.
+# Bind a manifest with the jobs CLI before enabling a generation.
+services:
+  hybrid-worker:
+    profiles: [hybrid]
+    extends:
+      file: compose.yaml
+      service: worker
+    command: [python, -m, search_platform.hybrid.worker, --tenant, "${HYBRID_TENANT_ID:-}", --generation, "${HYBRID_GENERATION_ID:-}"]
+    environment:
+      SEARCH_HYBRID_ENABLED: ${SEARCH_HYBRID_ENABLED:-false}
+      SEARCH_HYBRID_WORKER_ENABLED: ${SEARCH_HYBRID_WORKER_ENABLED:-false}
+      SEARCH_HYBRID_EMBEDDING_URL: ${SEARCH_HYBRID_EMBEDDING_URL:-}
+      SEARCH_HYBRID_EMBEDDING_TIMEOUT_SECONDS: ${SEARCH_HYBRID_EMBEDDING_TIMEOUT_SECONDS:-5}
+      SEARCH_HYBRID_EMBEDDING_RESPONSE_BYTES: ${SEARCH_HYBRID_EMBEDDING_RESPONSE_BYTES:-4194304}
+      SEARCH_HYBRID_WORKER_BATCH_SIZE: ${SEARCH_HYBRID_WORKER_BATCH_SIZE:-32}
+      SEARCH_HYBRID_WORKER_LEASE_SECONDS: ${SEARCH_HYBRID_WORKER_LEASE_SECONDS:-60}
+      SEARCH_HYBRID_WORKER_RETRY_LIMIT: ${SEARCH_HYBRID_WORKER_RETRY_LIMIT:-5}
+      SEARCH_HYBRID_WORKER_POLL_SECONDS: ${SEARCH_HYBRID_WORKER_POLL_SECONDS:-1}
+    cpus: 0.5
+    mem_limit: 256m
+    healthcheck:
+      disable: true
+  hybrid-vector-worker:
+    profiles: [hybrid]
+    extends:
+      file: compose.yaml
+      service: worker
+    command: [python, -m, search_platform.hybrid.vector_worker, --tenant, "${HYBRID_TENANT_ID:-}", --generation, "${HYBRID_GENERATION_ID:-}"]
+    environment:
+      SEARCH_HYBRID_ENABLED: ${SEARCH_HYBRID_ENABLED:-false}
+      SEARCH_HYBRID_VECTOR_ENABLED: ${SEARCH_HYBRID_VECTOR_ENABLED:-false}
+      SEARCH_HYBRID_EMBEDDING_URL: ${SEARCH_HYBRID_EMBEDDING_URL:-}
+      SEARCH_HYBRID_WORKER_BATCH_SIZE: ${SEARCH_HYBRID_WORKER_BATCH_SIZE:-32}
+      SEARCH_HYBRID_WORKER_POLL_SECONDS: ${SEARCH_HYBRID_WORKER_POLL_SECONDS:-1}
+      OPENSEARCH_PASSWORD: ${OPENSEARCH_PASSWORD}
+      OPENSEARCH_VERIFY_CERTS: "false"
+    cpus: 0.5
+    mem_limit: 256m
+    healthcheck:
+      disable: true

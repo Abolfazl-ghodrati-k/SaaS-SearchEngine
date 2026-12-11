@@ -16,7 +16,7 @@ from search_platform.evaluation.contracts import (
 MetricValues = dict[str, float | None]
 
 
-def score_query(query: Query, result: RankedQuery) -> MetricValues:
+def score_query(query: Query, result: RankedQuery, *, depth: int = 200) -> MetricValues:
     judgments = {j.item_id: j for j in query.judgments}
     grades = {item_id: j.effective_grade for item_id, j in judgments.items()}
     relevant = {item_id for item_id, grade in grades.items() if grade >= 2}
@@ -35,7 +35,7 @@ def score_query(query: Query, result: RankedQuery) -> MetricValues:
     for cutoff in (100, 200):
         metrics[f"judged_recall@{cutoff}"] = (
             sum(item_id in relevant for item_id in result.item_ids[:cutoff]) / len(relevant)
-            if relevant
+            if relevant and cutoff <= depth
             else None
         )
     exact_rank = next(
@@ -110,7 +110,7 @@ def evaluate(dataset: Dataset, run: Run, *, allow_automated: bool = False) -> di
             "slices": query.slices,
             "traffic_weight": query.traffic_weight,
             "status": results[query.query_id].status,
-            "metrics": score_query(query, results[query.query_id]),
+            "metrics": score_query(query, results[query.query_id], depth=run.depth),
         }
         for query in dataset.queries
     ]
@@ -135,6 +135,10 @@ def evaluate(dataset: Dataset, run: Run, *, allow_automated: bool = False) -> di
         limitations.append("Draft judgments remain; human review is incomplete.")
     if automated_judgments or automated_outcomes:
         limitations.append("Automated assessments are included in this pilot comparison.")
+    if run.result_scope == "bounded_candidates":
+        limitations.append(
+            "Bounded candidate page; recall cutoffs deeper than the captured page are unavailable."
+        )
     return {
         "schema_version": "1.0",
         "metric_specification": "persian-commerce-relevance-1.0",
@@ -152,6 +156,7 @@ def evaluate(dataset: Dataset, run: Run, *, allow_automated: bool = False) -> di
         "configuration_revision": run.configuration_revision,
         "index_generation": run.index_generation,
         "depth": run.depth,
+        **({"result_scope": run.result_scope} if run.result_scope == "bounded_candidates" else {}),
         "release_ready": False,
         **(
             {
@@ -195,6 +200,10 @@ def evaluate(dataset: Dataset, run: Run, *, allow_automated: bool = False) -> di
 def compare(
     dataset: Dataset, baseline: Run, candidate: Run, *, allow_automated: bool = False
 ) -> dict[str, Any]:
+    if baseline.depth != candidate.depth:
+        raise ValueError("comparison runs must use the same retrieval depth")
+    if baseline.result_scope != candidate.result_scope:
+        raise ValueError("comparison runs must use the same result scope")
     before = evaluate(dataset, baseline, allow_automated=allow_automated)
     after = evaluate(dataset, candidate, allow_automated=allow_automated)
 
@@ -209,8 +218,6 @@ def compare(
             for method in ("macro", "declared_weighted")
         }
 
-    if baseline.depth != candidate.depth:
-        raise ValueError("comparison runs must use the same retrieval depth")
     return {
         "schema_version": "1.0",
         "baseline": before,

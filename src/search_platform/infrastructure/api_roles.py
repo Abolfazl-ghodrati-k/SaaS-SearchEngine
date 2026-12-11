@@ -4,6 +4,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from search_platform.contracts.acceptance import ErrorDetail, ErrorResponse
+from search_platform.contracts.hybrid_search import HYBRID_SEARCH_PATH
 
 
 class ApiRoleBoundary:
@@ -26,6 +27,7 @@ class ApiRoleBoundary:
             "/v1/search",
             "/v1/search/cursors/release",
             "/v2/search",
+            HYBRID_SEARCH_PATH,
             "/v2/search/facets/more",
             "/v2/search/contexts/release",
             "/v1/search-tuning/aliases",

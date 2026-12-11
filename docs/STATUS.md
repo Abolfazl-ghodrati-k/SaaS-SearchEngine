@@ -1,8 +1,67 @@
 # Project status
 
-Updated: 2026-11-24.
+Updated: 2026-12-11.
 
 ## Active work
+
+**Phase 5 focuses on category-aware Persian lexical search.** The 50,000-product
+Digikala baseline used standard `POST /v2/search` with no tenant-specific query
+aliases. All 36 smoke requests succeeded at 87 ms median and 119 ms p95 on
+the local stack. `کفش مشکی` ranked black shoes first, `کفش سیاه` ranked
+unrelated titles first, and `کتونی کوچیک` ranked a candleholder first.
+The benchmark fixture indexed title, identifier and available brand data.
+All 50,000 listings had a source `Category1` value, while zero indexed
+documents had a category ID. The source provided no structured shoe sizes.
+
+**Phase 4 semantic search is parked after relevance regressions.** Keep all
+five `SEARCH_HYBRID_*` enable switches false and leave the optional hybrid
+worker profile disabled. The lexical-only stack verified a 404 from
+`POST /v2/search/hybrid`, with zero embedding jobs, cached embeddings or vector
+indexes after indexing 50,000 products. Human relevance review and sustained
+hybrid capacity qualification remain open.
+
+## Phase 4 implementation history
+
+The owner assigned [P4 Step 1: hybrid search foundation](p4/HYBRID_FOUNDATION.md).
+Model-versioned embedding capture and an offline exact-cosine reference are
+implemented behind default-off `SEARCH_HYBRID_ENABLED` configuration. Public
+search is unchanged; live ANN/fusion and real CPU/model qualification remain
+subsequent work. Earlier phase and release qualification limits still apply.
+
+[P4 Step 2](p4/ASYNCHRONOUS_EMBEDDINGS.md) adds durable generation-bound product
+embedding jobs and cache with pause/resume and default-off worker settings.
+Migration **0105** stores derived vectors separately from lexical indexes.
+The corrected CLI subprocess test passed in the full 32-test Step 2 rerun
+on PostgreSQL 17.9 with SCRAM.
+
+[P4 Step 3](p4/VECTOR_RETRIEVAL.md) implements separate generation-paired vector
+index publication and private filtered ANN candidates behind a default-off
+vector switch. Source now requires schema **0106**. [Independent QA](p4/QA_FOLLOWUP.md)
+passed all 42 vector tests on PostgreSQL 17.9 and OpenSearch 3.8.0, plus an
+isolated multilingual-e5-small CLI/ANN flow.
+
+[P4 Step 4](p4/QUERY_RUNTIME.md) adds a private, default-off SDK for asynchronous
+query embedding, verified candidate fusion and lexical fallback. Independent
+QA passed the live private flow using multilingual-e5-small and OpenSearch
+3.8.0, and all 185 hybrid tests passed on rerun. The isolated dependency runner
+passed its process and resource audit.
+
+[P4 Step 5](p4/PUBLIC_HYBRID_SEARCH.md) adds a bounded, single-page public
+hybrid endpoint on schema **0107**. The public switch defaults to off.
+The endpoint uses the existing prepaid billing and shared database admission
+controls. Independent QA passed 205 tests and verified the live model flow,
+prepaid settlement and admission across two serving processes. Representative
+relevance and sustained capacity remain open.
+
+The [P4 Step 6 smoke test](p4/PUBLIC_HYBRID_SEARCH.md#persian-relevance-benchmark-preparation)
+verified the Persian evaluation pipeline and found false positives on three
+expected-empty queries. Benchmark preparation adds bounded top-100 scoring,
+exact routing for configured SKU namespaces, a configurable semantic score
+floor and private candidate diagnostics. The [Digikala pilot](p4/PUBLIC_HYBRID_SEARCH.md#digikala-pilot-results)
+passed runtime QA for all three modes on the 655-product catalog. The frozen
+94-query benchmark and blind review pack are available. Relevance qualification
+and score floor selection await human judgments and agreed thresholds.
+Sustained load testing is pending.
 
 The project owner approved Kafka-driven indexing and OpenSearch snapshot serving, and authorized implementation and qualification. Work is tracked in the [migration ledger](architecture/kafka-search-migration/README.md). The repository audit and pinned Kafka infrastructure are qualified; transactional transport and experimental indexed serving are under active regression testing. Normal serving has not been cut over.
 
@@ -16,7 +75,7 @@ Self-service account signup, email verification, login and recovery, versioned a
 
 The repository contains authenticated catalog ingestion, durable receipts and background processing, rich catalog references, snapshot and bulk ingestion, lexical search, immutable configuration, and managed index generation lifecycles. See the [implementation guide index](p1/README.md).
 
-The current source expects schema revision **0097**, including the optional [protected identifier request contract](p2/EXACT_IDENTIFIERS.md), reviewed query aliases, tenant-wide preview quota, durable review history, explicit catalog brand aliases, opt-in spelling alternatives and explicit V2 text matching. Migrations through 0097 were verified on an isolated test database; the earlier local admin QA database remains on 0091. Environments need a planned migration before running the new source. Earlier migration and feature reports describe their own revisions.
+Schema **0097** was the Phase 2 search milestone, with the optional [protected identifier request contract](p2/EXACT_IDENTIFIERS.md), reviewed query aliases, tenant-wide preview quota, durable review history, explicit catalog brand aliases, opt-in spelling alternatives and explicit V2 text matching. Migrations through 0097 were verified on an isolated test database. Environments need a planned migration to the current revision before running the new source.
 
 The [protected customer billing follow-up](p2/CUSTOMER_BILLING_VERIFICATION.md)
 passes its focused correctness gate and fixes malformed-Unicode billing input.

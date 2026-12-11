@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from search_platform.accounts.security import token_hash
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.contracts.hybrid_search import HYBRID_SEARCH_PATH
 
 KEY_PATTERN = re.compile(r"jya_([a-f0-9]{32})_([A-Za-z0-9_-]{43})", re.ASCII)
 SCOPES = frozenset({"search:read", "catalog:read", "catalog:write", "events:read", "events:write"})
@@ -41,6 +42,7 @@ def required_scope(method: str, path: str) -> str | None:
         ("GET", "/v1/search"),
         ("POST", "/v1/search"),
         ("POST", "/v2/search"),
+        ("POST", HYBRID_SEARCH_PATH),
         ("POST", "/v2/search/facets/more"),
         ("POST", "/v1/search/cursors/release"),
         ("POST", "/v2/search/contexts/release"),

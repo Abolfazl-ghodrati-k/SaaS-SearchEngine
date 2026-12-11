@@ -134,6 +134,30 @@ def test_short_results_use_fixed_precision_denominator_and_actual_unjudged_denom
     assert metrics["ndcg@10"] == pytest.approx(7 / (7 + 3 / math.log2(3) + 1 / 2))
 
 
+def test_bounded_page_scores_at_100_without_claiming_catalog_exhaustion():
+    payload = dataset_payload()
+    fillers = [f"کالا-{index}" for index in range(650)]
+    payload["products"].extend({"item_id": item, "title": item} for item in fillers)
+    catalog = Dataset.model_validate(payload)
+    bounded = {
+        **run_payload(catalog, [ranked(item_ids=["a", *fillers[:99]], exhausted=False)]),
+        "result_scope": "bounded_candidates",
+        "depth": 100,
+    }
+    capture = Run.model_validate(bounded)
+    report = evaluate(catalog, capture)
+    assert report["result_scope"] == "bounded_candidates"
+    assert query_metrics(report)["judged_recall@100"] == pytest.approx(1 / 2)
+    assert query_metrics(report)["judged_recall@200"] is None
+    with pytest.raises(ValidationError, match="cannot certify exhaustion"):
+        Run.model_validate({**bounded, "queries": [ranked()]})
+    with pytest.raises(ValidationError, match="at least 200"):
+        Run.model_validate({**bounded, "result_scope": "retrieval_depth"})
+
+    empty = Run.model_validate({**bounded, "queries": [ranked(item_ids=[], exhausted=False)]})
+    assert compare(catalog, empty, capture)["delta"]["macro"]["ndcg@10"] > 0
+
+
 def test_exact_intent_requires_grade_three_fulfillment():
     catalog = dataset([query(intent="exact")])
     metrics = query_metrics(evaluate(catalog, run(catalog, [ranked(item_ids=["b", "c", "a"])])))

@@ -98,23 +98,35 @@ class ProfileSort(Contract):
     direction: Literal["asc", "desc"]
 
 
-class ProfileSearchRequest(Contract):
+SearchSize = Annotated[int, Field(strict=True, ge=1, le=100)]
+SearchCurrency = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
+SearchAmountScale = Annotated[int, Field(strict=True, ge=0, le=6)]
+
+
+class SearchCriteria(Contract):
     q: Annotated[str, Field(strict=True, min_length=1, max_length=256)]
     protected_identifiers: ProtectedIdentifiers = Field(
         default_factory=list, exclude_if=lambda value: not value
     )
     filters: Annotated[list[ProfileFilter], Field(max_length=16)] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def distinct_identifiers(self) -> "SearchCriteria":
+        unique_identifier_fields(self.protected_identifiers)
+        return self
+
+
+class ProfileSearchRequest(SearchCriteria):
     facets: Annotated[list[FieldName], Field(max_length=16)] = Field(default_factory=list)
     sort: ProfileSort | None = None
-    size: Annotated[int, Field(strict=True, ge=1, le=100)] | None = None
+    size: SearchSize | None = None
     cursor: Annotated[str, Field(min_length=1, max_length=128)] | None = None
     grouping: Literal["none", "canonical_group"] = "none"
-    currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
-    amount_scale: Annotated[int, Field(strict=True, ge=0, le=6)] | None = None
+    currency: SearchCurrency | None = None
+    amount_scale: SearchAmountScale | None = None
 
     @model_validator(mode="after")
     def distinct_facets(self) -> "ProfileSearchRequest":
-        unique_identifier_fields(self.protected_identifiers)
         if len(self.facets) != len(set(self.facets)):
             raise ValueError("Facet names must be unique")
         return self

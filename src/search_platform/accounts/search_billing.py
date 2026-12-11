@@ -18,6 +18,7 @@ from search_platform.accounts.pricing import AGREEMENT_VERSION, DEFAULT_SIZE, qu
 from search_platform.accounts.security import token_hash
 from search_platform.contracts.contextual_facets import ContextualCursor, ContextualFirst
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.contracts.hybrid_search import HYBRID_SEARCH_ROUTE, HybridSearchRequest
 from search_platform.contracts.profile_search import ProfileSearchRequest
 from search_platform.infrastructure.performance import dispatched, measured_connect
 from search_platform.tenancy.authentication import Claims, authenticated_transaction
@@ -37,6 +38,7 @@ BILLED_ROUTES = {
     "POST /v1/search",
     "POST /v2/search",
     "POST /v2/search/facets/more",
+    HYBRID_SEARCH_ROUTE,
 }
 
 
@@ -53,6 +55,9 @@ def request_quote(
             return quote(value.q, 20, 0, 0)
         if route == "POST /v1/search":
             value = ProfileSearchRequest.model_validate(payload)
+        elif route == HYBRID_SEARCH_ROUTE:
+            hybrid = HybridSearchRequest.model_validate(payload)
+            return quote(hybrid.q, hybrid.size or DEFAULT_SIZE, len(hybrid.filters), 0)
         elif route == "POST /v2/search/facets/more" or "cursor" in payload:
             value = ContextualCursor.model_validate(payload)
         else:
@@ -241,6 +246,13 @@ class BilledSearchRoute(APIRoute):
             route = request.method + " " + request.url.path
             if route not in BILLED_ROUTES:
                 return await original(request)
+            if route == HYBRID_SEARCH_ROUTE:
+                if getattr(request.app.state, "hybrid_search", None) is None:
+                    raise AcceptanceError(404, "RESOURCE_NOT_FOUND", "Resource not found.")
+                if request.query_params:
+                    raise AcceptanceError(
+                        400, "INVALID_SEARCH_REQUEST", "Search parameters belong in the body."
+                    )
             claims = await dispatched("billing_authentication", authenticate_request, request)
             if request.method == "GET":
                 payload = dict(request.query_params)

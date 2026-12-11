@@ -3,6 +3,7 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 import pytest
@@ -14,6 +15,7 @@ from test_acceptance import cleanup_tenants
 from search_platform.accounts.pricing import AGREEMENT_DIGEST, AGREEMENT_VERSION, quote
 from search_platform.accounts.security import password_hash, password_matches
 from search_platform.contracts.errors import AcceptanceError
+from search_platform.contracts.hybrid_search import HYBRID_SEARCH_PATH, HybridSearchResponse
 from search_platform.contracts.search import SearchResponse
 from search_platform.main import app
 
@@ -315,6 +317,66 @@ def test_search_debits_replay_errors_and_concurrent_overspend(customer_env, monk
             {"t": account["account"]["tenant_id"]},
         ).scalar_one()
         assert ledger == 8
+
+
+def test_hybrid_search_bills_bounded_response_replays_and_refunds(customer_env, monkeypatch):
+    env = customer_env
+    account = env["register"]()
+    charge(env, account)
+    tenant = account["account"]["tenant_id"]
+    client = env["client"]
+    result = HybridSearchResponse(
+        generation_id=uuid4(), ranking="hybrid", items=[{"item_id": "item", "title": "Title"}]
+    )
+    body = {"q": "کفش قرمز", "size": 1}
+    key = str(uuid4())
+    with monkeypatch.context() as patch:
+        service = Mock()
+        service.search.return_value = result
+        patch.setattr(client.app.state, "hybrid_search", service)
+        priced = client.post(
+            "/v1/billing/quote",
+            json={"route": "POST " + HYBRID_SEARCH_PATH, "request": body},
+            headers=headers(account),
+        )
+        assert priced.status_code == 200 and priced.json()["total_rial"] == 15
+        first = client.post(HYBRID_SEARCH_PATH, json=body, headers=headers(account, key))
+        assert first.status_code == 200, first.text
+        assert first.headers["x-search-cost-rial"] == "15"
+        assert first.json() == result.model_dump(mode="json")
+        replay = client.post(HYBRID_SEARCH_PATH, json=body, headers=headers(account, key))
+        assert replay.content == first.content and replay.headers["x-idempotent-replay"] == "true"
+        conflict = client.post(
+            HYBRID_SEARCH_PATH, json={**body, "size": 2}, headers=headers(account, key)
+        )
+        assert conflict.status_code == 409
+        invalid = client.post(
+            HYBRID_SEARCH_PATH,
+            json={**body, "cursor": "v3.invalid"},
+            headers=headers(account, str(uuid4())),
+        )
+        assert invalid.status_code == 400
+        service.search.assert_called_once()
+
+        service.search.side_effect = AcceptanceError(
+            503, "SEARCH_UNAVAILABLE", "Search unavailable."
+        )
+        failed = client.post(HYBRID_SEARCH_PATH, json=body, headers=headers(account, str(uuid4())))
+        assert failed.status_code == 503
+        assert balance(env, account) == 985
+
+    with env["admin"].connect() as connection:
+        assert connection.execute(
+            text("SELECT state FROM platform.billed_search WHERE tenant_id=:tenant ORDER BY state"),
+            {"tenant": tenant},
+        ).scalars().all() == ["refunded", "succeeded"]
+        assert (
+            connection.execute(
+                text("SELECT count(*) FROM platform.billing_cursor WHERE tenant_id=:tenant"),
+                {"tenant": tenant},
+            ).scalar_one()
+            == 0
+        )
 
 
 def test_successful_search_replays_exactly_after_response_delivery_fails(customer_env, monkeypatch):

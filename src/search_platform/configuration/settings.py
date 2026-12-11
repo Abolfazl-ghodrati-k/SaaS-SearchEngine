@@ -4,12 +4,22 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import SettingsConfigDict
+
+from search_platform.configuration.hybrid_query import QuerySettings
 
 
-class Settings(BaseSettings):
+class Settings(QuerySettings):
     model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
     api_role: Literal["all", "search", "ingestion", "control"] = "all"
+    search_hybrid_public_enabled: bool = False
+
+    @model_validator(mode="after")
+    def public_hybrid_configuration(self) -> "Settings":
+        if self.search_hybrid_public_enabled and not self.search_hybrid_query_enabled:
+            raise ValueError("Public hybrid search requires the query switch")
+        return self
+
     database_pool_size: int = Field(default=5, ge=1, le=10)
     performance_diagnostics: bool = False
     search_slow_request_ms: float = Field(default=0, ge=0, le=30000)

@@ -58,6 +58,14 @@ def main(argv: list[str] | None = None) -> int:
     template = commands.add_parser("template", help="create an unexecuted ranked-result template")
     template.add_argument("dataset")
     template.add_argument("--output", required=True)
+    template.add_argument(
+        "--result-scope",
+        choices=("retrieval_depth", "bounded_candidates"),
+        default="retrieval_depth",
+    )
+    template.add_argument(
+        "--depth", type=int, help="Defaults to 200 ranks or 100 bounded candidates."
+    )
     score = commands.add_parser("evaluate", help="score complete captured results")
     score.add_argument("dataset")
     score.add_argument("run")
@@ -118,6 +126,10 @@ def main(argv: list[str] | None = None) -> int:
                 engine_revision="replace-with-source-revision",
                 configuration_revision="replace-with-config-revision",
                 index_generation="replace-with-index-generation",
+                result_scope=args.result_scope,
+                depth=args.depth
+                if args.depth is not None
+                else (100 if args.result_scope == "bounded_candidates" else 200),
                 queries=[
                     RankedQuery(query_id=q.query_id, status="not_run") for q in dataset.queries
                 ],

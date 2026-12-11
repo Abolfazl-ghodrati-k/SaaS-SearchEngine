@@ -14,6 +14,11 @@ Start with the [project status](STATUS.md) and [architecture overview](ARCHITECT
 
 ## Current guidance and reference material
 
+- [Hybrid search foundation](p4/HYBRID_FOUNDATION.md) starts P4 with default-off, model-versioned embedding capture and an offline exact-cosine benchmark compatible with the relevance scorer. Live hybrid retrieval and model qualification remain pending.
+- [Asynchronous product embeddings](p4/ASYNCHRONOUS_EMBEDDINGS.md) adds generation-bound, opt-in backfill and updates, durable cache/leases, pause/resume controls and schema 0105.
+- [Vector indexing and filtered ANN](p4/VECTOR_RETRIEVAL.md) adds private generation-paired indexes and bounded provisional candidates on schema 0106, with a default-off vector switch. [Independent QA and fixes](p4/QA_FOLLOWUP.md) records the deployment-version pass and Step 2 test credential correction; public serving remains pending.
+- [Private query runtime](p4/QUERY_RUNTIME.md) adds query encoding, concurrent branches, canonical proofs, RRF and lexical fallback under a separate default-off SDK flag. Independent QA passed with the real encoder and OpenSearch.
+- [Public hybrid search](p4/PUBLIC_HYBRID_SEARCH.md) adds an opt-in bounded page with prepaid billing and distributed admission on schema 0107.
 - [Release decision assembly](p3/RELEASE_READINESS.md) provides the provisional P3-06 evidence and decision template. Step 5 acceptance, qualification and all live-release approvals remain pending.
 - [Controlled product-search routing](p3/CONTROLLED_ROUTING.md) documents the default-off P3-05 SDK, audited operator switch, A/A analysis and pinned paid/cursor behavior. Gemini qualification is pending.
 - [Exposure and outcome measurement](p3/EXPOSURE_MEASUREMENT.md) documents the opt-in P3-03 synthetic-pilot event APIs, signed result references, attribution report, and privacy controls. Synthetic engineering checks passed; real-data rollout remains separate.

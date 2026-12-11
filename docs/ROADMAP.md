@@ -1,6 +1,71 @@
 # Roadmap
 
-Updated: 2026-11-25.
+Updated: 2026-12-11.
+
+## Phase 5 — product and query category intelligence
+
+Start with Persian lexical search and the existing [category intelligence
+design](research/architecture-core.md#15-category-intelligence). The first step
+is a paired lexical benchmark that preserves categories and attributes supplied
+by the source feed. Measure category coverage in the actual index before
+using the benchmark to judge query prediction.
+
+Predict query categories from shared Persian vocabulary and each tenant's
+indexed taxonomy. Use confident predictions as bounded ranking boosts and
+leave ordinary lexical retrieval available for uncertain queries or missing
+categories. Preserve explicit filters and exact identifier behavior. Rank
+color and size preferences using available product evidence. Test the same
+behavior across two differently structured catalogs with their default
+search configuration before testing optional tenant overrides.
+
+## Phase 4 — hybrid search checkpoint
+
+Semantic search is paused after the Persian pilots exposed irrelevant results
+on expected-empty and broad queries. All hybrid switches default off.
+Representative relevance review and sustained capacity remain open.
+
+**Step 1: hybrid search foundation** starts with explicit enable/disable
+settings. The [embedding evaluation foundation](p4/HYBRID_FOUNDATION.md) adds
+default-off `SEARCH_HYBRID_ENABLED`, immutable embedding-space manifests,
+bounded self-hosted encoder capture and an offline exact-cosine reference that
+uses the existing relevance scorer. Public search remains lexical. Real model
+qualification, asynchronous backfill, filtered ANN and live fusion are next work;
+this foundation does not complete P4 or the P3 release gates.
+
+**Step 2: asynchronous product embeddings** adds [generation-bound backfill and
+updates](p4/ASYNCHRONOUS_EMBEDDINGS.md), immutable model binding, reusable content
+cache, fenced retries and per-generation pause/resume. Both deployment switches
+and the generation binding must enable work. Migration 0105 is required. No
+lexical indexes, serving routes or billing behavior are changed. Vector indexing,
+filtered ANN and live fusion are subsequent work; CPU/model and capacity
+qualification remain open.
+
+**Step 3: generation-compatible vector indexing and filtered ANN** adds
+[private paired vector indexes](p4/VECTOR_RETRIEVAL.md), model/compiled-contract
+binding, monotonic placeholder/vector/tombstone publication, and a bounded
+internal ANN candidate generator. `SEARCH_HYBRID_VECTOR_ENABLED` defaults off.
+Migration 0106 is required. [Independent QA](p4/QA_FOLLOWUP.md) passed 42/42 vector
+tests on PostgreSQL 17.9/OpenSearch 3.8.0 and an isolated real-model CLI/ANN flow.
+The Step 2 credential fix passed all 32 tests on PostgreSQL 17.9 with SCRAM.
+
+**Step 4: private query runtime** adds [query encoding, RRF and lexical fallback](p4/QUERY_RUNTIME.md)
+with bounded asynchronous execution, canonical revalidation and independent
+`QuerySettings`. `SEARCH_HYBRID_QUERY_ENABLED` defaults off. Independent QA
+passed the live private SDK flow with PostgreSQL 17.9, OpenSearch 3.8.0 and
+multilingual-e5-small.
+
+**Step 5: public bounded hybrid search** adds [an opt-in endpoint](p4/PUBLIC_HYBRID_SEARCH.md)
+on schema 0107. It serves one bounded page with prepaid billing, durable replay,
+cross-instance admission and application-role canonical proofs. Independent
+functional QA passed with the real model and two API replicas. Representative
+relevance and sustained capacity remain open.
+
+**Step 6: Persian relevance qualification** completed the [Digikala pilot](p4/PUBLIC_HYBRID_SEARCH.md#digikala-pilot-results)
+on 655 products and 94 queries. Runtime QA passed. The draft judgments show
+ranking gains over lexical search and a trade-off between relevance and
+empty-result accuracy at the tested score floor. Human review and release
+thresholds are required before choosing a serving policy or moving to the
+sustained load gate.
 
 ## Phase 2 development assignment — 2026-11-16
 
