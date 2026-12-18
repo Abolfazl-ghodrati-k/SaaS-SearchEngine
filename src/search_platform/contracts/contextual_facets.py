@@ -148,6 +148,7 @@ class ContextualFirst(Contract):
     currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
     amount_scale: Annotated[int, Field(strict=True, ge=0, le=6)] | None = None
     category_scopes: Annotated[list[OpaqueId], Field(max_length=16)] = Field(default_factory=list)
+    category_choice: OpaqueId | None = Field(default=None, exclude_if=lambda value: value is None)
     profile_id: OpaqueId | None = None
     facet_groups: Annotated[list[RequestedFacet], Field(max_length=4)] | None = None
     explore_facets: StrictBool = False
@@ -157,6 +158,15 @@ class ContextualFirst(Contract):
     @model_validator(mode="after")
     def unique(self) -> "ContextualFirst":
         unique_identifier_fields(self.protected_identifiers)
+        if self.category_choice is not None and (
+            self.category_scopes
+            or self.profile_id is not None
+            or self.protected_identifiers
+            or self.sort is not None
+            or self.grouping != "none"
+            or self.text_mode != "any_words"
+        ):
+            raise ValueError("A suggested category requires the original unscoped relevance query")
         self.q.encode("utf-8")
         if "\x00" in self.q:
             raise ValueError("Query cannot contain NUL")
@@ -283,6 +293,12 @@ class SearchExplanation(Contract):
     correction_reason: Literal["not_requested"] | CorrectionReason
 
 
+class CategorySuggestion(Contract):
+    category_id: OpaqueId
+    label: Annotated[StrictStr, Field(min_length=1, max_length=515)]
+    count: Annotated[int, Field(strict=True, gt=0)]
+
+
 class ContextualSearchResponse(Contract):
     contract: Literal["contextual-facets-v1"]
     items: list["SearchItem"]
@@ -296,6 +312,10 @@ class ContextualSearchResponse(Contract):
     generation_id: str
     policy: PolicyIdentity
     category_scopes: list[str]
+    category_choice: OpaqueId | None = Field(default=None, exclude_if=lambda value: value is None)
+    category_suggestions: (
+        Annotated[list[CategorySuggestion], Field(min_length=2, max_length=3)] | None
+    ) = Field(default=None, exclude_if=lambda value: value is None)
     profile_id: str | None
     facets: Annotated[list[ComputedFacet], Field(max_length=4)]
     availability: Annotated[list[FacetAvailability], Field(max_length=16)]

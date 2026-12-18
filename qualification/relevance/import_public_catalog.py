@@ -21,6 +21,7 @@ from scripts.build_experiment_fixture import (
     WorkerPump,
     activate,
     create_customer,
+    family,
     ingest,
     verify_fixture,
     verify_owned_database,
@@ -104,7 +105,14 @@ def select(path: Path) -> list[dict]:
     return sorted(by_id.values(), key=lambda row: row["item_id"])
 
 
-def import_snapshot(products: list[dict], origin: str, database: str, private: Path) -> dict:
+def import_snapshot(
+    products: list[dict],
+    origin: str,
+    database: str,
+    private: Path,
+    *,
+    preserve_catalog: bool = False,
+) -> dict:
     endpoint = urlsplit(origin)
     if endpoint.scheme != "http" or endpoint.hostname != "127.0.0.1" or endpoint.path:
         raise ValueError("expected an isolated loopback API origin")
@@ -151,7 +159,23 @@ def import_snapshot(products: list[dict], origin: str, database: str, private: P
             ):
                 raise ValueError("API returned a different catalog owner")
             pump = WorkerPump(worker, engine, settings, api)
-            ingest(api, credential, "p2-public-eval", products, 0)
+            references, catalogs, brands = {}, None, None
+            if preserve_catalog:
+                from qualification.relevance.category_evidence import (
+                    item_catalog,
+                    prepare_references,
+                )
+
+                references = prepare_references(api, credential, products)
+                catalogs = {p["item_id"]: item_catalog(p, references) for p in products}
+                brands = {
+                    name: family(api, credential, "brand", name, {"name": name})
+                    for name in sorted({p["brand"] for p in products})
+                }
+                # Settle reference creation before items acquire dependency edges.
+                # This avoids replaying pre-item fanout over the whole anchor sample.
+                pump.drain(credential["tenant_id"])
+            ingest(api, credential, "p2-public-eval", products, 0, catalogs=catalogs, brands=brands)
             print("Catalog accepted. Projecting canonical products.", flush=True)
             pump.drain(credential["tenant_id"])
             generation = activate(api, pump, credential, "p2-public-eval")
@@ -166,6 +190,7 @@ def import_snapshot(products: list[dict], origin: str, database: str, private: P
                 "source_sha256": SOURCE_SHA256,
                 "source_url": SOURCE_URL,
                 "content_audit": audit["content_audit"],
+                **({"category_references": references} if preserve_catalog else {}),
             }
     finally:
         admin.dispose()

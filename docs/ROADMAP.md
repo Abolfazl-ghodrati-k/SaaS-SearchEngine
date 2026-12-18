@@ -1,14 +1,64 @@
 # Roadmap
 
-Updated: 2026-12-11.
+Updated 2026-12-18.
 
 ## Phase 5 — product and query category intelligence
+
+**[Revision 13](p5/CATEGORY_REV13.md)** recovered 48 more acceptable
+predictions than [revision 12](p5/CATEGORY_CONTEXT.md) on the original
+321 queries and met the coverage, recall and precision targets with no
+page losses. Keep ranking opt-in. Repeat on a second real merchant with
+fresh human judgments, verified accessory inventory and sustained load.
+Review the 82 missed predictions and six disagreements with frozen labels.
+
+**[Algorithm Step 9 evaluation](p5/CATEGORY_STEP9.md)** used the frozen 321
+queries and 24 fresh controls. Revision 10 reached 47.0% coverage, 51.6%
+family recall and 96.0% family precision. Strict first-result precision rose
+from 51.4% to 59.8% versus lexical search. Keep ranking opt-in. The
+[nine-step algorithm checklist](../TODO.md) tracks follow-up work.
+
+[Query-time combinations](p5/QUERY_CATEGORY_PREDICTION.md#query-time-category-combinations)
+now rank independently supported categories without predefined catalog groups.
+Shoppers can [choose a suggested category](p5/CATEGORY_RANKING.md#selectable-category-suggestions)
+and return to the combined results.
+Revisit [personalized category prediction](../TODO.md#future-personalized-search)
+during the personalized search phase.
 
 Start with Persian lexical search and the existing [category intelligence
 design](research/architecture-core.md#15-category-intelligence). The first step
 is a paired lexical benchmark that preserves categories and attributes supplied
 by the source feed. Measure category coverage in the actual index before
 using the benchmark to judge query prediction.
+
+**Step 1: source-backed lexical baseline — implemented and paired capture verified.**
+Adds an optional category/attribute
+import path, complete canonical/materialized/indexed evidence checks and immutable
+paired captures. See the [baseline guide](p5/CATEGORY_BASELINE.md) for reproduction
+and verification scope. Relevance outcomes remain unreviewed.
+
+**Step 2: shared category resolver contract — implemented.** The
+[resolver interface](p5/CATEGORY_RESOLVER.md) supports baseline, model and combined
+adapters with immutable tenant/generation/taxonomy/profile pins, explicit
+heuristic/calibrated confidence, ambiguity/abstention, guarded paths and bounded
+baseline fallback. It remains a private SDK; the first baseline predictor is
+implemented in Step 4 and serving integration follows.
+
+**Step 3: versioned tenant category profiles — implemented and real-fixture verified.**
+The [profile builder and loader](p5/CATEGORY_PROFILES.md) create immutable,
+scope-bound category-name/alias and product-evidence artifacts. The 50,000-product
+fixture produced and reloaded 742 profiles with 23,046 terms and 2,069 examples;
+the names-only build reloaded all 742 categories without product evidence.
+The first predictor consumes these artifacts in Step 4; serving remains subsequent
+work.
+
+**Step 4: shared Persian query-category predictor — implemented and offline captured.**
+The [private predictor](p5/QUERY_CATEGORY_PREDICTION.md) maps shared vocabulary,
+local labels/aliases and supported product terms to tenant-local category paths.
+It supports names-only cold starts, explicit ambiguity/abstention, protected-intent
+bypass and bounded inference. All 31 predictor tests pass, including two differently
+structured synthetic tenants using one engine. The real 742-category fixture
+retained 66 deterministic results with all abstention controls passing; outcomes
+remain unreviewed and broad-query coverage is conservative.
 
 Predict query categories from shared Persian vocabulary and each tenant's
 indexed taxonomy. Use confident predictions as bounded ranking boosts and
@@ -17,6 +67,30 @@ categories. Preserve explicit filters and exact identifier behavior. Rank
 color and size preferences using available product evidence. Test the same
 behavior across two differently structured catalogs with their default
 search configuration before testing optional tenant overrides.
+
+**Step 5: bounded lexical ranking integration — implemented and privately captured.**
+The [V2 integration](p5/CATEGORY_RANKING.md) gives confident categories priority
+over modifier-only matches, with protected/explicit-intent bypass, current path
+proofs and frozen cursor replay. Coherent taxonomy branches represent one type
+intent. Schema 0109 retains legacy soft plans and validates category priority.
+Schema 0110 also freezes [catalog-supported modifier preferences](p5/CATEGORY_RANKING.md#catalog-supported-modifier-forms) for replay.
+Schema 0111 freezes one [catalog-supported title spelling](p5/CATEGORY_RANKING.md#catalog-supported-spacing-in-retrieval) for retrieval and replay.
+Schema 0112 preserves the evidence order of [distinct meanings](p5/CATEGORY_RANKING.md#distinct-meanings).
+Schema 0113 binds an explicit choice to a validated meaning for cursor replay.
+The initial soft-boost qualification over the 50,000-product fixture produced 68 paired captures
+across 34 queries: six rankings changed, every exact total agreed and all bypass
+controls passed. Defaults remain off and relevance judgments remain unreviewed.
+
+**Next: review relevance and coverage across catalogs before rollout.** Evaluate
+category precision/recall and paired ranking quality, including broad type families,
+names-only tenants and missing categories. Close gaps using reviewed taxonomy or
+language evidence and measure serving capacity. Baseline, model and combined
+implementations continue to share the `CategoryResolver` result contract.
+After query prediction and product suggestions are evaluated,
+customers with reliable labeled data may use specialized models through a
+versioned training/evaluation/activation/rollback lifecycle. Model routing,
+bounded inference and baseline fallback are part of that design; a dedicated
+classifier is optional for each tenant.
 
 ## Phase 4 — hybrid search checkpoint
 

@@ -1,11 +1,138 @@
 # Project status
 
-Updated: 2026-12-11.
+Updated 2026-12-18.
 
 ## Active work
 
-**Phase 5 focuses on category-aware Persian lexical search.** The 50,000-product
-Digikala baseline used standard `POST /v2/search` with no tenant-specific query
+**[Revision 13](p5/CATEGORY_REV13.md)** met all four benchmark targets
+on the original 321 queries. The tenant title classifier and spelling
+changes reached 63.6% coverage, 70.5% family recall and 97.1% family
+precision. Gemini scored 93 page wins and zero losses against lexical
+search. Ranking remains opt-in pending another merchant, independent
+human judgments and sustained load tests. Apply migration 0114. Rebuild
+existing nested-offer indexes to pick up the OpenSearch concurrency fix.
+
+## Earlier evaluations
+
+**[Context-aware retrieval and ranking](p5/CATEGORY_CONTEXT.md)** in revision 12
+used tenant title evidence for colloquial spelling and synonyms. In the
+50,000-product replay, `گلدون` returned 11 matches and `زعفرون` returned 15.
+First-result precision reached 60.4% and family precision reached 96.8%.
+Coverage of 48.3% and recall of 53.4% fell below target. An intermittent
+[OpenSearch error](p5/CATEGORY_CONTEXT.md#verification-conditions) with
+correction suggestions prompted the revision 13 stability work.
+
+**[Persian spelling revision 11c](p5/QUERY_CATEGORY_PREDICTION.md)** passed
+Gemini's offline review on December 18. The broader suite passed 332 tests
+and skipped one live OpenSearch check. The original 50,000-product schema
+1.3 profile was rebuilt from the archived Step 6 inputs and matched the
+Step 9 artifact digest. In Gemini's [three-query replay](p5/GEMINI_REVIEW_REV11.md),
+only `زعفرون` qualified for category priority. All decisions repeated.
+Retrieval, cursor replay and default feature switches are unchanged.
+
+**[Algorithm Step 9 evaluation](p5/CATEGORY_STEP9.md)** used the frozen 321
+queries and 24 fresh controls. Revision 10 reached 47.0% coverage, 51.6%
+family recall and 96.0% family precision. Strict first-result precision rose
+from 51.4% to 59.8% versus lexical search. Keep ranking opt-in. The
+[nine-step algorithm checklist](../TODO.md) tracks the remaining coverage,
+recall and regression work before ML fallback and personalized search.
+
+**[Selectable category suggestions](p5/CATEGORY_RANKING.md#selectable-category-suggestions)**
+are available in V2 with migration 0113 and category ranking enabled. The
+[focused mobile check](p5/evidence/category-suggestions-focused-20261213.json)
+returned 149 Digikala matches for `قلم`. Choosing `قلم مو` returned 29 and
+`قلم موی ناخن` returned 10. Clearing restored the same first page. The original
+preview and default feature switch remain unchanged.
+
+**[Query-time category combinations](p5/QUERY_CATEGORY_PREDICTION.md#query-time-category-combinations)**
+are implemented in resolver revision 9. A broad jeans query prioritized all 96
+jeans in the archived Digikala catalog. The women's query prioritized the 58
+women's jeans. Separate meanings can share the first page with stable pagination.
+Migration 0112 introduced the saved multi-category ranking plan.
+
+**[Compound labels and Persian spacing](p5/QUERY_CATEGORY_PREDICTION.md#compound-labels-and-persian-spacing)**
+are supported in resolver revision 8 using the existing schema 1.3 title evidence.
+On 23 focused Digikala checks, the resolver recovered seven missed priorities and
+removed one incorrect priority. With [title spelling retrieval](p5/CATEGORY_RANKING.md#catalog-supported-spacing-in-retrieval),
+`کیسهآبگرم` now returns 22 matches in the isolated 50,000-title search.
+This requires migration 0111. The preview and default switch remain unchanged.
+
+**[Automatic product type discovery](p5/QUERY_CATEGORY_PREDICTION.md#automatic-product-type-discovery)**
+is implemented in resolver revision 7. Seven selected Digikala failures now receive
+accepted categories. Six additional checks covered product roles and abstention.
+In the isolated 50,000-title search, the catalog-supported adjective preference
+moved saffron honey from sixth to first. This change requires database migration
+0110 and rebuilt schema 1.3 profiles. The preview and default switch remain unchanged.
+
+**[Joint category and product evidence](p5/QUERY_CATEGORY_PREDICTION.md#joint-category-and-product-evidence)**
+is complete in resolver revision 6. Both forms of `چادر ۴ نفره` now select
+`تجهیزات اسکان` on the archived Digikala catalog. The 11 focused cases had seven
+correct priorities and four correct fallbacks. New schema 1.2 profiles count title
+terms alongside measurement units. The live preview and default switch are unchanged.
+
+**[Tenant brand recognition](p5/QUERY_CATEGORY_PREDICTION.md#tenant-brand-recognition)**
+is complete in resolver revision 5. The focused Digikala replay restored instrument
+priority for `پیانو` and retained the mascara and hair dye predictions. Deployments
+with schema 1.0 profiles require a new pinned bundle to use brand recognition.
+
+**[Persian category resolver revision 3](p5/QUERY_CATEGORY_PREDICTION.md#resolver-revision-3--12-december-2026)**
+increased ranking eligibility from 66 to 113 of 321 frozen queries. The replay
+covered category decisions only. A fresh blind page comparison and independent
+catalog validation remain open. No ML fallback or default switch change was made.
+
+**P5 Step 6 has a complete [blind AI evaluation](p5/CATEGORY_EVALUATION.md).**
+Of 321 paired Digikala queries, category priority changed 32 top-ten lists.
+Judges preferred category priority on 25 and lexical search on four, with three ties
+among changed lists. Held-out strict P@1 rose from 52% to 56%. The resolver predicted
+on 66 queries. Human review, broader coverage and sustained load testing remain open.
+The global switch remains off by default.
+
+**P5 Step 5 adds optional bounded category ranking to V2.** The
+[ranking guide](p5/CATEGORY_RANKING.md) covers schema **0114**, independently pinned
+profile deployment, explicit-intent bypass, current path checks and frozen cursor
+replay. The initial soft boost preserved exact totals across 34 paired queries
+on 50,000 products. Six rankings changed and all 14 bypass controls kept their
+order. New searches with ranking enabled now prioritize confident category
+matches, including related branches of a single type. The local Digikala
+preview at [127.0.0.1:28142](http://127.0.0.1:28142/) lists all 1,333 footwear
+matches ahead of 162 other results for `کفش قرمز`, preserving the total.
+Full pagination checks also passed for shampoo and ballpoint pens. The global
+feature switch still defaults off.
+Human relevance review, broader coverage and sustained capacity remain open.
+
+**P5 Step 4 implements the shared Persian query-category predictor.** The
+[predictor guide](p5/QUERY_CATEGORY_PREDICTION.md) covers tenant-local label/alias
+and product evidence, shared vocabulary, ambiguity/abstention and bounded work.
+All 31 new tests passed; the focused regression run passed 267 with 28 existing
+live OpenSearch cases skipped. The real 742-category fixture retained 66
+deterministic results across catalog and names-only modes, with all abstention
+controls passing. Query judgments remain unreviewed; V1.1 now groups supported
+broad shoe branches into one coherent family. Step 5 consumes supported
+predictions through an optional V2 ranking path.
+
+**P5 Step 3 builds and loads versioned tenant category profiles.** The
+[profile guide](p5/CATEGORY_PROFILES.md) covers category names, reviewed aliases,
+document support, bounded examples, integrity checks and private publication.
+The owned 50,000-product fixture produced 742 catalog-backed profiles with 23,046
+terms and 2,069 examples. The names-only build reloaded 742 profiles with zero
+product terms/examples. Step 4 consumes both bundles privately and Step 5 supports
+explicitly selected deployment bundles.
+
+**P5 Step 2 implements the private shared category resolver contract.** The
+[resolver guide](p5/CATEGORY_RESOLVER.md) defines immutable bindings, scoped optional
+models, explicit confidence and ambiguity, path validation and bounded fallback.
+All 59 resolver tests pass. Versioned profiles and the private query predictor now
+use this contract. Category-aware V2 serving is available behind the ranking switch.
+
+**P5 Step 1 is implemented and its isolated paired baseline is verified.** The
+[source-backed category baseline](p5/CATEGORY_BASELINE.md) preserves 742 taxonomy
+nodes and category/brand attributes across all 50,000 products. Canonical,
+materialized and indexed evidence agree for every product. All 21 paired lexical
+queries succeeded with unchanged rankings. The 106 focused tests and lint/format
+checks pass. Query relevance judgments and sustained capacity remain unqualified.
+
+**Phase 5 focuses on category-aware Persian lexical search.** The earlier
+50,000-product Digikala control used standard `POST /v2/search` with no tenant-specific query
 aliases. All 36 smoke requests succeeded at 87 ms median and 119 ms p95 on
 the local stack. `کفش مشکی` ranked black shoes first, `کفش سیاه` ranked
 unrelated titles first, and `کتونی کوچیک` ranked a candleholder first.

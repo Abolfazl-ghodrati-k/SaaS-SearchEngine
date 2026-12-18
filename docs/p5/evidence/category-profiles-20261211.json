@@ -1,0 +1,91 @@
+{
+  "scope": "P5 Step 3: versioned tenant lexical category profiles and verified local bundles",
+  "new_profile_tests": {
+    "passed": 35,
+    "skipped": 0
+  },
+  "focused_run": {
+    "passed": 236,
+    "skipped": 28,
+    "skip_reason": "Existing real OpenSearch normalization cases require PERSIAN_NORMALIZATION_OPENSEARCH_URL; it was not configured for the unit/regression run."
+  },
+  "static_checks": {
+    "ruff_lint": "passed",
+    "ruff_format": "passed",
+    "strict_mypy": "passed for all 5 category_intelligence source files",
+    "git_diff_check": "passed"
+  },
+  "live_fixture": {
+    "schema_version": "1.0",
+    "fixture_sample_sha256": "75f21ac3161ef5c4981e0a0eeb9cf81c48b0e87837b91d6427a9b390b033014b",
+    "catalog": {
+      "products": 50000,
+      "labeled_products": 50000,
+      "profiles": 742,
+      "profiles_with_product_evidence": 742,
+      "terms": 23046,
+      "examples": 2069,
+      "binding": {
+        "scope": {
+          "tenant_id": "tenant-0cc31071-6e58-4690-b44f-cd5ddc6719bb",
+          "source_ids": [
+            "primary"
+          ],
+          "generation_id": "27c7c918-e3a7-4ddc-b3f2-44ec58a2a307",
+          "generation_version": 3,
+          "generation_epoch": 1
+        },
+        "taxonomy_version": "sha256:b19ccf4fb8448e12944ec64a07b11f84b7fa9416b744e0a6ffc6d533b62ea89c",
+        "profile_version": "sha256:c6fb10b0834b9de4bd016231751103cb83a8c9b52a13d4abbdef114a87cf28e5"
+      },
+      "artifact_sha256": "sha256:a645ddc7daf73c4045dc0a02fece42f7adadf14ae84cb61f95dc08a65f0ea5ea",
+      "artifact_bytes": 2413602,
+      "loaded": true
+    },
+    "names-only": {
+      "products": 0,
+      "labeled_products": 0,
+      "profiles": 742,
+      "profiles_with_product_evidence": 0,
+      "terms": 0,
+      "examples": 0,
+      "binding": {
+        "scope": {
+          "tenant_id": "tenant-0cc31071-6e58-4690-b44f-cd5ddc6719bb",
+          "source_ids": [
+            "primary"
+          ],
+          "generation_id": "27c7c918-e3a7-4ddc-b3f2-44ec58a2a307",
+          "generation_version": 3,
+          "generation_epoch": 1
+        },
+        "taxonomy_version": "sha256:b19ccf4fb8448e12944ec64a07b11f84b7fa9416b744e0a6ffc6d533b62ea89c",
+        "profile_version": "sha256:ea1736b618a150e135aabefd13c3e7f75cab1f684047481b7cc7694fe5a4aa18"
+      },
+      "artifact_sha256": "sha256:5b09627666804355bcf8cf38c1fec586fa2a9d45d02dd042b8c9ac472d6b933d",
+      "artifact_bytes": 291464,
+      "loaded": true
+    }
+  },
+  "local_evidence_id": "profiles-a28e6c4f",
+  "intermediate_run": "An initial unbounded export was interrupted after an inefficient query plan was observed. The completed export uses 500-ID batches, the explicit owned placement bucket, current proof tuples and frozen sample checks.",
+  "source_sha256": {
+    "src/search_platform/category_intelligence/profiles.py": "47da08c4d9e62e452d8ebd46441495b85f7abe9b7efc96c57150933e3c72ed67",
+    "src/search_platform/category_intelligence/profile_store.py": "e12323b2283f4c6f52ff048f3a9b877c94b92dee02b0631d43becaf52912a54c",
+    "qualification/relevance/build_category_profiles.py": "9353b3d21878eb32f371f519e953a1cd43d1aa853be34206afe0e62b4b5bbf33",
+    "tests/test_category_profiles.py": "5d1250fc94e296dda8ca92c1f1e15070f0890b18578d941bb2f0c7969725d8b0"
+  },
+  "bundle_file_sha256": {
+    "catalog/profiles.json": "a645ddc7daf73c4045dc0a02fece42f7adadf14ae84cb61f95dc08a65f0ea5ea",
+    "catalog/taxonomy.json": "b19ccf4fb8448e12944ec64a07b11f84b7fa9416b744e0a6ffc6d533b62ea89c",
+    "catalog/manifest.json": "c6fb10b0834b9de4bd016231751103cb83a8c9b52a13d4abbdef114a87cf28e5",
+    "names-only/profiles.json": "5b09627666804355bcf8cf38c1fec586fa2a9d45d02dd042b8c9ac472d6b933d",
+    "names-only/taxonomy.json": "b19ccf4fb8448e12944ec64a07b11f84b7fa9416b744e0a6ffc6d533b62ea89c",
+    "names-only/manifest.json": "ea1736b618a150e135aabefd13c3e7f75cab1f684047481b7cc7694fe5a4aa18"
+  },
+  "limitations": [
+    "Profile evidence is not prediction accuracy or calibrated relevance.",
+    "No query prediction, serving integration, model training or active-profile selection is enabled.",
+    "Offline budgets and bounded files do not establish sustained serving/model capacity."
+  ]
+}

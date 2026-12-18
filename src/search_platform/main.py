@@ -67,13 +67,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ReceiptQueue(settings) if settings.measurement_enabled else None
     )
     app.state.hybrid_search = None
+    app.state.category_ranking = None
     try:
+        if settings.search_category_ranking_enabled and settings.api_role in ("all", "search"):
+            from search_platform.category_intelligence.ranking import CategoryRankingService
+
+            assert settings.search_category_ranking_manifest is not None
+            app.state.category_ranking = await asyncio.to_thread(
+                CategoryRankingService.load, settings.search_category_ranking_manifest
+            )
         if settings.search_hybrid_public_enabled and settings.api_role in ("all", "search"):
             from search_platform.hybrid.serving import HybridSearchService
 
             app.state.hybrid_search = HybridSearchService(engine, settings)
         yield
     finally:
+        if app.state.category_ranking is not None:
+            await app.state.category_ranking.aclose()
         if app.state.hybrid_search is not None:
             await app.state.hybrid_search.aclose()
         if app.state.measurement_receipts is not None:

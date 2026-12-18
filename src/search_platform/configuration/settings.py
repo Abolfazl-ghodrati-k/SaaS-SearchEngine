@@ -1,5 +1,6 @@
 import json
 import re
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -13,6 +14,21 @@ class Settings(QuerySettings):
     model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
     api_role: Literal["all", "search", "ingestion", "control"] = "all"
     search_hybrid_public_enabled: bool = False
+    search_category_ranking_enabled: bool = False
+    search_category_ranking_manifest: Path | None = None
+
+    @field_validator("search_category_ranking_manifest", mode="before")
+    @classmethod
+    def optional_category_manifest(cls, value: str | Path | None) -> str | Path | None:
+        return None if value == "" else value
+
+    @model_validator(mode="after")
+    def category_ranking_configuration(self) -> "Settings":
+        if self.search_category_ranking_enabled and (
+            not self.search_indexed_enabled or self.search_category_ranking_manifest is None
+        ):
+            raise ValueError("Category ranking requires indexed search and a deployment manifest")
+        return self
 
     @model_validator(mode="after")
     def public_hybrid_configuration(self) -> "Settings":

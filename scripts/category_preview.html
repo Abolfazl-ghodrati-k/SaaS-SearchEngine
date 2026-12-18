@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جستجوی دیجی‌کالا با پیش‌بینی دسته‌بندی</title>
+<style>
+:root { color-scheme:light; font: 16px system-ui, sans-serif; color:#18272a; background:#f3f6f5; }
+main { max-width:790px; margin:2rem auto; padding:0 1.15rem; }
+h1 { margin-bottom:.5rem; } p { color:#43575b; line-height:1.75; }
+form { display:flex; gap:.55rem; margin:1.5rem 0 1rem; }
+input,button { font:inherit; border-radius:.6rem; padding:.7rem .85rem; }
+input { flex:1; min-width:0; border:1px solid #8a9e9c; background:#fff; }
+button { border:1px solid #146552; background:#146552; color:white; cursor:pointer; }
+button:disabled { opacity:.55; cursor:default; }
+.examples { display:flex; gap:.5rem; flex-wrap:wrap; }
+.examples button { border-color:#cdded9; background:#e2eee9; color:#154e43; padding:.36rem .6rem;}
+#choices { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1.35rem; align-items:center; }
+#choices:empty, #choices[hidden] { display:none; }
+#choices strong { width:100%; font-size:.94rem; }
+#choices button { background:white; color:#145542; border:1px solid #8cafaa; padding:.48rem .85rem; border-radius:2rem; }
+#choices button[aria-pressed=true] { background:#105e4e; border-color:#105e4e; color:white; }
+#choices button:hover:not(:disabled) { box-shadow:0 0 0 2px #87bcb1; }
+#choices span { margin-inline-start:.55rem; font-size:.9em; }
+#result { font-size:.93rem; }
+@media(max-width:520px) { main { margin:1.2rem auto; padding:0 .6rem; } h1 { font-size:1.45rem; } }
+ol { padding:0; list-style:none; background:#fff; border-radius:.6rem; }
+li { padding:.85rem 1rem; border-bottom:1px solid #e4e9e9; line-height:1.75; }
+small { display:block; color:#52686b; } :focus-visible { outline:2px solid #197e69; outline-offset:3px; }
+</style>
+<main>
+<h1>جستجو در دیجی‌کالا</h1>
+<p id="prediction" style="color:#146552;font-weight:600"></p>
+<p id="catalog">در حال بررسی وضعیت فهرست محصولات…</p>
+<form>
+<input id="q" aria-label="عبارت جستجو" placeholder="نام محصول را بنویسید" value="قلم" required maxlength="256" dir="auto">
+<button id="search" disabled>جستجو</button>
+</form>
+<div class="examples">
+<button type="button" disabled>قلم</button>
+<button type="button" disabled>خودکار قرمز</button>
+<button type="button" disabled>کفش رسمی مردانه</button>
+<button type="button" disabled>یخچال</button>
+<button type="button" disabled>کفش مشکی</button>
+<button type="button" disabled>کفش سیاه</button>
+<button type="button" disabled>کتونی کوچیک</button>
+</div>
+<div id="choices" role="group" aria-label="انتخاب دسته‌بندی"></div>
+<p id="result" aria-live="polite"></p>
+<ol id="items"></ol>
+</main>
+<script>
+const form = document.querySelector("form"), q = document.querySelector("#q");
+const items = document.querySelector("#items"), result = document.querySelector("#result");
+const search = document.querySelector("#search"), examples = document.querySelectorAll(".examples button");
+const number = new Intl.NumberFormat("fa");
+const choices = document.querySelector("#choices");
+let current = null;
+let busy = false;
+
+function renderChoices() {
+  choices.hidden = false;
+  choices.replaceChildren();
+  if (!current || current.suggestions.length < 2) return;
+  const heading = document.createElement("strong");
+  heading.textContent = "کدام دسته را می‌خواهید؟";
+  choices.append(heading);
+  const all = {category_id:null, label:"همهٔ نتایج", count:current.total};
+  for (const option of [all, ...current.suggestions]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(current.choice === option.category_id));
+    button.textContent = option.label;
+    const count = document.createElement("span");
+    count.textContent = number.format(option.count);
+    button.append(count);
+    button.onclick = () => {
+      if (!busy && q.value.trim() === current.text && current.choice !== option.category_id) {
+        run(current.text, option.category_id);
+      }
+    };
+    choices.append(button);
+  }
+}
+async function status() {
+  try {
+    const data = await (await fetch("/demo/status", {cache:"no-store"})).json();
+    if (data.stage === "ready") {
+      document.querySelector("#prediction").textContent = (data.category_prediction ? "پیش‌بینی دسته‌بندی فعال است · " : "") + number.format(data.categories) + " دسته";
+      document.querySelector("#catalog").textContent = number.format(data.products) + " محصول آمادهٔ جستجو است.";
+      for (const button of [search, ...examples]) button.disabled = false;
+      if (new URLSearchParams(location.search).has("q")) {
+        q.value = new URLSearchParams(location.search).get("q").slice(0,256);
+        form.requestSubmit();
+      }
+      return;
+    }
+  } catch {}
+  setTimeout(status, 3500);
+}
+status();
+q.addEventListener("input", () => {
+  choices.hidden = Boolean(current && current.text !== q.value.trim());
+});
+for (const button of examples) button.onclick = () => { q.value = button.textContent; form.requestSubmit(); };
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (!search.disabled && q.value.trim()) run(q.value.trim(), null);
+};
+async function run(text, choice) {
+  if (busy) return;
+  busy = true;
+  const old = current;
+  const changing = old && old.text === text;
+  if (!changing) {
+    choices.replaceChildren();
+    items.replaceChildren();
+    current = null;
+  }
+  result.textContent = "در حال جستجو…";
+  q.readOnly = true;
+  for (const button of document.querySelectorAll("button")) button.disabled = true;
+  try {
+    const payload = {q:text};
+    if (choice !== null) payload.category_choice = choice;
+    const response = await fetch("/demo/search", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)});
+    if (!response.ok) throw new Error("Search failed");
+    const data = await response.json();
+    current = choice === null
+      ? {text, choice, total:data.item_total, suggestions:data.category_suggestions}
+      : {...old, choice:data.category_choice};
+    renderChoices();
+    items.replaceChildren();
+    result.textContent = data.items.length
+      ? number.format(data.items.length) + " از " + number.format(data.item_total) + " نتیجه · " + number.format(data.ms) + " میلی‌ثانیه"
+      : "نتیجه‌ای پیدا نشد.";
+    for (const item of data.items) {
+      const row = document.createElement("li"), id = document.createElement("small");
+      row.textContent = item.title;
+      id.textContent = item.item_id;
+      row.append(id);
+      items.append(row);
+    }
+  } catch { result.textContent = "جستجو انجام نشد. دوباره تلاش کنید."; }
+  finally {
+    busy = false;
+    q.readOnly = false;
+    for (const button of document.querySelectorAll("button")) button.disabled = false;
+    if (changing) choices.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  }
+}
+</script>
+</html>

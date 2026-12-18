@@ -129,6 +129,27 @@ def test_products_and_all_offers_submit_typed_canonical_http_mutations():
     assert api.calls[-1][0] == "/v1/publications"
 
 
+def test_prepared_references_preserve_catalog_evidence_without_recreating_brands():
+    api = SubmissionApi()
+    products = builder.fixture_products("fixture-test", 3)
+    brands = {p["brand"]: {"id": p["brand"], "incarnation": str(uuid4())} for p in products}
+    category = {"id": "source-category", "incarnation": str(uuid4())}
+    attributes = [{"key": "source_category", "kind": "text", "text": "کفش"}]
+    catalogs = {
+        p["item_id"]: {"categories": [category], "attributes": attributes} for p in products
+    }
+    builder.ingest(
+        api, {"source_id": "primary"}, "fixture-test", products, 0, catalogs=catalogs, brands=brands
+    )
+    assert not any(path == "/v1/catalog/mutations" for path, _ in api.calls)
+    for path, payload in api.calls:
+        if path == "/v1/canonical/mutations":
+            catalog = payload["payload"]["catalog"]
+            assert catalog["categories"] == [category]
+            assert catalog["attributes"] == attributes
+            assert catalog["brand"] in brands.values()
+
+
 class DatabaseResult:
     def __init__(self, value):
         self.value = value

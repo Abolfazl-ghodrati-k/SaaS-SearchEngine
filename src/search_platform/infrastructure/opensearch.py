@@ -510,6 +510,13 @@ class OpenSearch:
     def create_compiled(self, name: str, body: dict[str, Any]) -> None:
         """Create or recover one deterministic index, then prove its exact semantics."""
         self.ready()
+        # OpenSearch 3.8 can lose nested offer hits when concurrent segments
+        # run top_hits for a global suggestion aggregation. Scope the execution
+        # setting to new offer indexes and preserve the compiled contract bytes.
+        offers = body.get("mappings", {}).get("properties", {}).get("offers", {})
+        if offers.get("type") == "nested":
+            settings = {**body["settings"], "index.search.concurrent_segment_search.mode": "none"}
+            body = {**body, "settings": settings}
         try:
             response = self.request("PUT", f"/{name}", json=body)
         except EngineFailure as failure:

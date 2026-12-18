@@ -13,6 +13,12 @@ from uuid import UUID
 
 from sqlalchemy import Engine, text
 
+from search_platform.category_intelligence.ranking import (
+    CategoryRankingService,
+    apply_boost,
+    current_path,
+    replay_plan,
+)
 from search_platform.configuration import compiled_index_construction
 from search_platform.configuration.contextual_facets import jsonb_bound
 from search_platform.configuration.contextual_facets_store import verified
@@ -36,14 +42,17 @@ from search_platform.search import explanation_diagnostics, indexed, query_corre
 from search_platform.search.admission import execution_deadline
 from search_platform.search.candidates import complete_shards, freeze_time, order_before
 from search_platform.search.catalog_profile import qualifying_offers
+from search_platform.search.category_meanings import MeaningPage
 from search_platform.search.contextual_facets import (
     aggregation,
     bound,
+    fail,
     limit,
     parse,
     resolve,
     scoped_query,
 )
+from search_platform.search.indexed_fields import hit_fields
 from search_platform.search.normalization import normalize_query_text
 from search_platform.search.offer_retrieval import parse_page, retrieval
 from search_platform.search.profile import invalid
@@ -145,6 +154,7 @@ def run(
     request: ContextualFirst | ContextualCursor,
     *,
     facet: bool = False,
+    ranking: CategoryRankingService | None = None,
 ) -> bytes:
     continuation = isinstance(request, ContextualCursor)
     if not continuation and not settings.search_indexed_enabled:
@@ -257,6 +267,45 @@ def run(
                     assert isinstance(original, ContextualFirst)
                     profile, normalized, binding, groups = resolve(artifact, bundle, original)
                     body = scoped_query(artifact, profile, claims.tenant_id, bundle, normalized)
+                    lexical_body = body
+                    plan = None
+                    if row and "category_ranking" in row["contextual_policy_binding"]:
+                        try:
+                            plan = replay_plan(
+                                row["contextual_policy_binding"]["category_ranking"],
+                                claims,
+                                generation,
+                                artifact,
+                                original,
+                            )
+                        except ValueError:
+                            raise invalid("INVALID_SEARCH_CURSOR") from None
+                        binding["category_ranking"] = plan.model_dump(mode="json")
+                    elif row is None and ranking is not None:
+                        proposed = ranking.plan(claims, generation, artifact, original)
+                        if proposed is not None:
+                            ranked_binding = {
+                                **binding,
+                                "category_ranking": proposed.model_dump(mode="json"),
+                            }
+                            if jsonb_bound(ranked_binding) <= 8192 and current_path(
+                                connection, claims, proposed
+                            ):
+                                binding = ranked_binding
+                                plan = proposed
+                    choice = original.category_choice
+                    if choice is not None:
+                        if (
+                            not plan
+                            or plan.schema_version != "category-meanings-1"
+                            or choice not in plan.category_ids
+                        ):
+                            raise fail("FACET_CATEGORY_INVALID")
+                        # The same membership predicate as the count aggregation.
+                        # Keep every existing clause, including the correction scope.
+                        body["query"]["bool"]["filter"].append({"term": {"category_ids": choice}})
+                    elif plan:
+                        body = apply_boost(body, plan)
                     fingerprint = indexed._digest(
                         {
                             "request": normalized,
@@ -354,7 +403,7 @@ def run(
                         if original.suggest_corrections and not continuation
                         else ([], "unsupported_query")
                     )
-                    correction_scope = deepcopy(body) if correction_tokens else None
+                    correction_scope = deepcopy(lexical_body) if correction_tokens else None
                     body, source_fields, winner_sorts = retrieval(artifact, profile, body)
                 budget["lease"] = connection.execute(
                     text(
@@ -435,7 +484,12 @@ def run(
                     query["aggs"][query_correction.AGGREGATION] = query_correction.aggregation(
                         correction_scope, normalize_query_text(original.q), correction_tokens
                     )
-            if after is not None and not facet:
+            meanings = None
+            meaning_boundary = None
+            if not facet and not choice and plan and plan.schema_version == "category-meanings-1":
+                meanings = MeaningPage(plan.category_ids, size, page)
+                meanings.prepare(query, after, hit_fields(artifact, profile))
+            elif after is not None and not facet:
                 query["search_after"] = after
             hits = []
             if grouped and not facet:
@@ -472,7 +526,7 @@ def run(
                         size + 1,
                         winner_sorts=winner_sorts,
                     )
-                    previous = after
+                    previous = meanings.after if meanings else after
                     for hit in hits:
                         if previous is not None and not order_before(
                             previous, hit["order"], body["sort"]
@@ -489,6 +543,14 @@ def run(
                         ):
                             raise EngineFailure("ENGINE_TOTAL_INEXACT")
                         item_total = total["value"]
+                    if meanings:
+                        hits, meaning_boundary = meanings.merge(
+                            adapter, payload, body, claims.tenant_id, hits
+                        )
+                        if item_total is None or min(len(hits), size + 1) != min(
+                            size + 1, item_total - page * size
+                        ):
+                            raise EngineFailure("ENGINE_TOTAL_INEXACT")
             more = len(hits) > size
             if more and page >= 100000:
                 raise AcceptanceError(429, "SEARCH_CURSOR_PAGE_LIMIT", "Hit page limit reached.")
@@ -619,7 +681,7 @@ def run(
                     for hit in hits[:size]:
                         chosen = (
                             hit["selected_offer_id"]
-                            if winner_sorts
+                            if winner_sorts and (not meanings or "selected_offer_id" in hit)
                             else selected_offer(
                                 hit,
                                 qualifying_offers(hit, artifact, profile, now),
@@ -652,6 +714,14 @@ def run(
                         else None,
                         "context": context if will_retain else None,
                     }
+                    if choice is not None:
+                        public_response["category_choice"] = choice
+                    elif not continuation and meanings and ranking and plan:
+                        suggestions = meanings.suggestions(
+                            ranking.suggestion_labels(claims, generation, plan)
+                        )
+                        if len(suggestions) >= 2:
+                            public_response["category_suggestions"] = suggestions
                     expansion = text_expansion(
                         profile.q,
                         bundle["normalized"].get("query_aliases", []),
@@ -698,7 +768,7 @@ def run(
                             aliases_applied=analyzed_matching and bool(expansion.rule_ids),
                             protected_identifiers=protected,
                             structured_filters=bool(original.filters),
-                            category_scope=bool(original.category_scopes),
+                            category_scope=bool(original.category_scopes or choice),
                             outcome="matches" if item_total else "empty",
                             correction_reason=correction["reason"]
                             if correction is not None
@@ -716,7 +786,17 @@ def run(
                         completion_reason="exploration_not_requested",
                         more_cursor="x" * 128,
                     )
-                serialize(worst_public, settings)
+                try:
+                    serialize(worst_public, settings)
+                except AcceptanceError:
+                    # Optional labels must not displace an otherwise valid page.
+                    if "category_suggestions" not in public_response:
+                        raise
+                    del (
+                        public_response["category_suggestions"],
+                        worst_public["category_suggestions"],
+                    )
+                    serialize(worst_public, settings)
                 raw = serialize(public_response, settings)
             committed = indexed._finalize(
                 engine,
@@ -724,7 +804,7 @@ def run(
                 {
                     "pit": pit,
                     "more": more,
-                    "boundary": hits[size - 1]["order"] if more else None,
+                    "boundary": (meaning_boundary or hits[size - 1]["order"]) if more else None,
                     "groups": [h["group_key"] for h in hits[:size]] if grouped and more else None,
                     "item_total": item_total,
                     "group_total": group_total,

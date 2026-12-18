@@ -214,13 +214,23 @@ def family(api: Api, cred: dict[str, Any], kind: str, identifier: str, payload: 
     return {"id": identifier, "incarnation": created["incarnation"]}
 
 
-def ingest(api: Api, cred: dict, run_id: str, products: list[dict], offers: int) -> None:
+def ingest(
+    api: Api,
+    cred: dict,
+    run_id: str,
+    products: list[dict],
+    offers: int,
+    *,
+    catalogs: dict[str, dict] | None = None,
+    brands: dict[str, dict] | None = None,
+) -> None:
     observed = datetime.now(timezone.utc)
     until = (observed + timedelta(days=2)).isoformat()
-    brands = {
-        name: family(api, cred, "brand", name, {"name": name})
-        for name in sorted({product["brand"] for product in products})
-    }
+    if brands is None:
+        brands = {
+            name: family(api, cred, "brand", name, {"name": name})
+            for name in sorted({product["brand"] for product in products})
+        }
     inventories = [
         family(
             api,
@@ -262,6 +272,7 @@ def ingest(api: Api, cred: dict, run_id: str, products: list[dict], offers: int)
                     "catalog": {
                         "brand": brands[product["brand"]],
                         "identifiers": product["identifiers"],
+                        **((catalogs or {}).get(identifier, {})),
                     },
                 },
             },

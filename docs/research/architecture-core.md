@@ -302,7 +302,7 @@ Query-side prediction begins with phrase/alias rules and category keyword/protot
 | Setting | Initial policy |
 |---|---|
 | enabled / max candidates | true / 3 where model data exists; rules-only otherwise |
-| soft boost threshold / cap | calibrated confidence ≥0.70, bounded category contribution ≤0.10 in normalized base relevance |
+| category ranking | Medium/high baseline evidence or calibrated confidence ≥0.70; confident category matches precede modifier-only matches, with lexical relevance inside each group. Coherent taxonomy branches may represent one type intent. Legacy soft contexts retain their ≤0.10 contribution. |
 | hard predicted filter | Disabled by default; explicit user category filters always apply |
 | optional hard-filter threshold | At least 0.98 **and** validated slice precision/recall; still retain an unfiltered lexical recall branch for inferred intent |
 | ancestor expansion | Usually include the predicted subtree's parent for fallback, depth ≤1 |

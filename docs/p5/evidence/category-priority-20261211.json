@@ -1,0 +1,236 @@
+{
+  "scope": "P5 Step 5 category priority for confident product types in V2 relevance ranking",
+  "preview_capture_date": "2026-12-11",
+  "paired_verification_date": "2026-12-12",
+  "cause": [
+    "The resolver abstained when one product type spanned several age and gender branches.",
+    "The previous 0.10 score contribution could let a rare modifier outweigh a confident category match."
+  ],
+  "policy": {
+    "schema_version": "category-priority-1",
+    "membership_weight": 1.0,
+    "formula": "0.5 * lexical_score / (1 + lexical_score) + 1.0 when in a target category, with no addition otherwise",
+    "eligibility": "Preserve the complete lexical query and filters. Apply category membership once using a native terms filter in function_score.",
+    "confidence": "One candidate or one coherent family. Every member must have at least medium heuristic strength or a calibrated probability of at least 0.70.",
+    "family": "The lexical resolver groups supported local branches only for vocabulary rules declaring coherent variants. Single confident local category labels need no shared rule.",
+    "limits": {
+      "family_members": 16,
+      "category_proofs": 32,
+      "plan_bytes": 4096,
+      "combined_binding_bytes": 8192
+    },
+    "bypass": [
+      "ambiguous, abstained or low-confidence intent",
+      "unavailable profile, changed path or unsupported index",
+      "explicit category scope, explicit sort, grouping, protected identifier or nondefault text mode"
+    ],
+    "legacy": "Frozen category-soft-1 plans retain their original wire format, score script and weight."
+  },
+  "focused_run": {
+    "passed": 333,
+    "skipped": 0,
+    "modules": [
+      "test_category_baseline",
+      "test_category_profiles",
+      "test_category_lexical_resolver",
+      "test_category_resolver",
+      "test_category_ranking",
+      "test_diagnostic_fixture_builder",
+      "test_persian_normalization",
+      "test_relevance_collection",
+      "test_relevance_evaluation",
+      "test_relevance_review_pool",
+      "test_text_matching"
+    ],
+    "normalization": "The final run enabled all 28 real OpenSearch cases using the local loopback cluster and a disposable test index."
+  },
+  "real_dependency_checks": {
+    "passed": 7,
+    "skipped": 0,
+    "warnings": "15 existing framework and Alembic deprecation warnings.",
+    "tests": [
+      "test_category_ranking_engine",
+      "test_category_ranking_journeys",
+      "test_category_ranking_migration",
+      "test_category_priority_migration",
+      "test_contextual_facet_journeys::test_real_journeys_and_driver_budgets",
+      "test_search_explanation_journeys::test_paid_search_replays_explanation_bytes_without_engine_io",
+      "test_protected_customer_billing::test_protected_customer_real_pages_facets_wallet_and_replay"
+    ],
+    "host_execution": "The container audit includes unrelated host processes, so the seven dependency tests ran with --noconftest. The repository dependency inventory was compared before and after the run. Tenants, generations, databases, sessions and indexes were unchanged."
+  },
+  "static_checks": {
+    "strict_mypy_files_passed": 13,
+    "ruff_lint_files_passed": 26,
+    "ruff_format_files_passed": 26,
+    "git_diff_check": "passed"
+  },
+  "paired_v2_capture": {
+    "catalog_products": 50000,
+    "taxonomy_nodes": 742,
+    "page_size": 100,
+    "method": "Compare the unranked V2 app in TestClient and the enabled local preview API over the same fixture. Exhaust each cursor and compare unique ID sets and sequence digests. Verify category ordering against indexed category_ids for every returned ID using the accepted plan targets.",
+    "queries": [
+      {
+        "query": "کفش قرمز",
+        "total": 1495,
+        "eligible_ids_equal": true,
+        "ordered_ids_equal": false,
+        "baseline_ordered_ids_sha256": "0539f5eaace21c59286555e69871330e7bd0a57dfc24fd8dc69ff01ad2f07346",
+        "priority_ordered_ids_sha256": "661ceca576fe1289787d150820ea8598607def8662c4b5910bd32a683feb4369",
+        "eligible_sorted_ids_sha256": "6812c249849a310199355e8d44e5682ba816726759d339e84d0892279696466e",
+        "pages_per_mode": 15,
+        "priority_targets": 7,
+        "preview_matches_first_10": true,
+        "category_matches": 1333,
+        "outside_category_matches": 162,
+        "category_matches_all_first": true
+      },
+      {
+        "query": "شامپو قرمز",
+        "total": 464,
+        "eligible_ids_equal": true,
+        "ordered_ids_equal": false,
+        "baseline_ordered_ids_sha256": "4255979923abf9415203118ae6fcee62a9612453daf22740b3d1b1d658e5adcc",
+        "priority_ordered_ids_sha256": "3368be2fbfeeed9c3781809cfab8bd3f7ed23b14b2c961c0946b774dc3bd6977",
+        "eligible_sorted_ids_sha256": "e5652463068b8cac462a47ef60c37176c0b7cf302310be84caa548444565e11a",
+        "pages_per_mode": 5,
+        "priority_targets": 3,
+        "preview_matches_first_10": true,
+        "category_matches": 306,
+        "outside_category_matches": 158,
+        "category_matches_all_first": true
+      },
+      {
+        "query": "خودکار قرمز",
+        "total": 297,
+        "eligible_ids_equal": true,
+        "ordered_ids_equal": false,
+        "baseline_ordered_ids_sha256": "9020aec5e40d18a6a0320d47ec372ad9d148644cbeb9467937412dedb7457846",
+        "priority_ordered_ids_sha256": "c625db0a21de8bd61c0738c21a25af750cdcda3b3296c806d7d5f2e1166d3aa6",
+        "eligible_sorted_ids_sha256": "08298c6a35d72f436360d0f8183709c9287b7cd582b69caed6c4b3d6dd2f30e8",
+        "pages_per_mode": 3,
+        "priority_targets": 1,
+        "preview_matches_first_10": true,
+        "category_matches": 129,
+        "outside_category_matches": 168,
+        "category_matches_all_first": true
+      },
+      {
+        "query": "قرمز",
+        "total": 145,
+        "eligible_ids_equal": true,
+        "ordered_ids_equal": true,
+        "baseline_ordered_ids_sha256": "3120c04b2ecb4d4e1c16c9d3726dc54a08f7760fe219bea70778ee33f749e38f",
+        "priority_ordered_ids_sha256": "3120c04b2ecb4d4e1c16c9d3726dc54a08f7760fe219bea70778ee33f749e38f",
+        "eligible_sorted_ids_sha256": "1450ea241ce486c50d82efec714adcc21a1ab26eeee7bf36a503fa19f4ee9109",
+        "pages_per_mode": 2,
+        "priority_targets": 0,
+        "preview_matches_first_10": true
+      },
+      {
+        "query": "قلم قرمز",
+        "total": 294,
+        "eligible_ids_equal": true,
+        "ordered_ids_equal": true,
+        "baseline_ordered_ids_sha256": "4f3080db0d76e0c613dfce045ee6a4a73ba0f4cbf5ea4d6b47997d116058e826",
+        "priority_ordered_ids_sha256": "4f3080db0d76e0c613dfce045ee6a4a73ba0f4cbf5ea4d6b47997d116058e826",
+        "eligible_sorted_ids_sha256": "1287a2e03aeb35b697ffb5f11466cf1f27d2438e96456bbe43e5228cd0af9ed6",
+        "pages_per_mode": 3,
+        "priority_targets": 0,
+        "preview_matches_first_10": true
+      }
+    ],
+    "shoe_query": {
+      "binding": {
+        "scope": {
+          "tenant_id": "tenant-0cc31071-6e58-4690-b44f-cd5ddc6719bb",
+          "source_ids": [
+            "primary"
+          ],
+          "generation_id": "27c7c918-e3a7-4ddc-b3f2-44ec58a2a307",
+          "generation_epoch": 1,
+          "generation_version": 3
+        },
+        "profile_version": "sha256:c6fb10b0834b9de4bd016231751103cb83a8c9b52a13d4abbdef114a87cf28e5",
+        "taxonomy_version": "sha256:b19ccf4fb8448e12944ec64a07b11f84b7fa9416b744e0a6ffc6d533b62ea89c"
+      },
+      "resolver": {
+        "kind": "baseline",
+        "model": null,
+        "revision": "sha256:97241f67b14635178bf7b45b62abdd8ee957cd5897e3af617a784018b85e5fd4",
+        "resolver_id": "persian-category-lexical",
+        "calibration_version": null
+      },
+      "targets": [
+        "p5-category-10515f1f4427953a6c0f4890",
+        "p5-category-17dc3ff3ef2654afb55ab897",
+        "p5-category-194f656639e8d7d4b68c7d03",
+        "p5-category-2da45154a2c71a63c003d56e",
+        "p5-category-3d9e58778539493c265f1340",
+        "p5-category-be02a45a49667de0b31c4e57",
+        "p5-category-e9eb87a214c67b818b65eea7"
+      ],
+      "proof_count": 12,
+      "first_page_idempotent_replay_equal": true,
+      "observation": "Four red shoes led, followed by red slippers and sandals assigned to footwear, then other shoes."
+    }
+  },
+  "intermediate_runs": [
+    "A V2 test using scripted category field access returned an OpenSearch preloadedFields null error. The priority implementation now uses native membership filters and scripts only the lexical score. The final engine, V2, facet and full paging checks passed."
+  ],
+  "owned_resource_audit": {
+    "schema_revision": "0109",
+    "owned_source_leases": 0,
+    "owned_ranked_contexts": 0,
+    "migration_databases": 0,
+    "probe_indexes": [],
+    "fixture_indexed_documents": 50000
+  },
+  "activation": {
+    "preview_running": true,
+    "preview_category_ranking_enabled": true,
+    "global_feature_default": false,
+    "hybrid_enabled": false,
+    "production_deployment": false
+  },
+  "limitations": [
+    "One real catalog and synthetic tenant variations. Human relevance review and sustained load tests remain open.",
+    "Category priority only reorders eligible lexical matches. Results depend on the supplied taxonomy and available profile coverage."
+  ],
+  "source_sha256": {
+    "migrations/versions/0108_category_ranking_context.py": "5b06c265c8ff51ee700c9d7e6bb3cf778a3370064379a01c791a839fc922dbb6",
+    "migrations/versions/0109_category_priority.py": "36f6a9c59de6678941921ec6e931adf7c9299dd8b53605b0cdc42b24e8e12e88",
+    "qualification/relevance/compare_category_ranking.py": "c183297928a74af9934663d7eb017b25d9814be0f253de535722a5d55d4907b9",
+    "qualification/relevance/predict_categories.py": "476e3a9ad0b8939f4af744db14e8ff6baff38b0002e3cd612e7f095f2a05e9ce",
+    "src/search_platform/category_intelligence/__init__.py": "644a281017dac7dfc2c4a41e7a5e43a09b87839fba0151fb13bcee1c8031d372",
+    "src/search_platform/category_intelligence/contracts.py": "7a14df6c6863037a89b9cae051986be77aeec7114592ef580f1fb80aaf7f9bfb",
+    "src/search_platform/category_intelligence/lexical_resolver.py": "d3d96b4d4ec8aae4ede376f765ec417f014dd25882ce84a582d25ee226bdb995",
+    "src/search_platform/category_intelligence/profile_store.py": "e12323b2283f4c6f52ff048f3a9b877c94b92dee02b0631d43becaf52912a54c",
+    "src/search_platform/category_intelligence/profiles.py": "47da08c4d9e62e452d8ebd46441495b85f7abe9b7efc96c57150933e3c72ed67",
+    "src/search_platform/category_intelligence/ranking.py": "1fd150e7b95033ccd6357c19c58b2737db4de9d549145307fd447f0ef3128d09",
+    "src/search_platform/category_intelligence/resolver.py": "eb853149e4403d46cb996df6e1f0eb955d251f1e2dcd04d80f79a7c0f168bbf2",
+    "src/search_platform/category_intelligence/vocabulary.py": "4a9f1f160247b2600ef2e502c1f058dbadee2c41c8738ea8d809c0517480dc68",
+    "src/search_platform/configuration/settings.py": "cb2789ffdb73a740cb8f87933d0dd20e212ce4d84692cbef8f821cf1b9c8854c",
+    "src/search_platform/infrastructure/database.py": "7c136f46c911a8a97f224f497f8a9ddd58ea6b16fa9454d229f1e5d4bdae43a2",
+    "src/search_platform/main.py": "0d9277550c54898d4c66a8a53704eff505c6b70733062ad20e7665249307d870",
+    "src/search_platform/search/api.py": "829b7e7ae56536c280a08abd0d45b0e52e60293e6543b0fd5144097ffcb38049",
+    "src/search_platform/search/contextual.py": "ce20fe6dd2cbc625ead292c2470ea90abf76ea89ea02fa5eb9642215afc3ebc1",
+    "tests/test_category_baseline.py": "5e97cc5dc6af9cccbba29b09951aa1bd6940e16f5a17b57c6e7ff73356b6c39e",
+    "tests/test_category_lexical_resolver.py": "fb7d4e11460f04e9b823c1de4c9a71123ce92be2fd5030e1f754a55e93aa5e87",
+    "tests/test_category_priority_migration.py": "310a27660a5273b75087b06a084ffd4462cfe77c2ad394f06b7b1c793e2f69f9",
+    "tests/test_category_profiles.py": "5d1250fc94e296dda8ca92c1f1e15070f0890b18578d941bb2f0c7969725d8b0",
+    "tests/test_category_ranking.py": "66ce85d097d6d8b653e5914061240ac1e1e004166b8a998bcc8c84f95c4b5da3",
+    "tests/test_category_ranking_engine.py": "7f1086288fa2f8eb99ad8f27350c57db50a7bb2d5d7028c2cc013fe298dbf4c5",
+    "tests/test_category_ranking_journeys.py": "1df85d9065ae841079dcf4123283fee8705afa341142ca4d14a401ca8954a090",
+    "tests/test_category_ranking_migration.py": "2ec9ba444e04f7b2f41a74e201755dc7b27c0ba65c4115af60fe7deaeb47f901",
+    "tests/test_category_resolver.py": "50263a6855526e96bd5e66d28b3c63f8a20fec7bb9ccd418dd229a08accae208"
+  },
+  "local_evidence_id": "category-preview-912a6ac6",
+  "capture_file_sha256": {
+    "priority-native-regression.json": "626072d693b89e7f6ebb459960846b756a1552d2cf0dd275b03743003944c743",
+    "priority-general-smoke.json": "1f270aad2850fb0a3a93ec4759a582e0bbf26e2150177e0cb895e517793cf770",
+    "priority-controls.json": "5e4b13ec5fc6dab41e88a297998d19c4c1f765a53c1e633d2e2477fd0613382a",
+    "priority-paired.json": "b44bb464444a20497f52ae822cb0cbf2a0fc31c5c75220db52254ff73468ebbf"
+  }
+}

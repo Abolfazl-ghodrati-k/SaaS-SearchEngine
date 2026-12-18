@@ -14,6 +14,11 @@ Start with the [project status](STATUS.md) and [architecture overview](ARCHITECT
 
 ## Current guidance and reference material
 
+- [Category baseline](p5/CATEGORY_BASELINE.md) starts P5 with source-backed category/attribute preservation, full-layer coverage auditing and frozen paired lexical captures. Query prediction and optional tenant models follow this foundation.
+- [Category resolver contract](p5/CATEGORY_RESOLVER.md) adds the private shared interface for baseline/model/combined adapters, immutable tenant/artifact pins, explicit confidence, guarded candidate paths and bounded baseline fallback. The first private predictor now uses this contract.
+- [Tenant category profiles](p5/CATEGORY_PROFILES.md) builds and verifies immutable category-name, reviewed-alias and product-evidence artifacts, including names-only cold starts and a real 50,000-product fixture.
+- [Persian query-category prediction](p5/QUERY_CATEGORY_PREDICTION.md) uses shared language rules and tenant-local title evidence. See [revision 13](p5/CATEGORY_REV13.md) for the latest results and deployment constraints and [Step 9](p5/CATEGORY_STEP9.md) for the original benchmark.
+- [Category priority ranking](p5/CATEGORY_RANKING.md) supports related branches, separate meanings, tenant-specific title spellings and [selectable suggestions](p5/CATEGORY_RANKING.md#selectable-category-suggestions). Schema 0114 adds [context-aware ranking and corrected retrieval](p5/CATEGORY_CONTEXT.md).
 - [Hybrid search foundation](p4/HYBRID_FOUNDATION.md) starts P4 with default-off, model-versioned embedding capture and an offline exact-cosine benchmark compatible with the relevance scorer. Live hybrid retrieval and model qualification remain pending.
 - [Asynchronous product embeddings](p4/ASYNCHRONOUS_EMBEDDINGS.md) adds generation-bound, opt-in backfill and updates, durable cache/leases, pause/resume controls and schema 0105.
 - [Vector indexing and filtered ANN](p4/VECTOR_RETRIEVAL.md) adds private generation-paired indexes and bounded provisional candidates on schema 0106, with a default-off vector switch. [Independent QA and fixes](p4/QA_FOLLOWUP.md) records the deployment-version pass and Step 2 test credential correction; public serving remains pending.

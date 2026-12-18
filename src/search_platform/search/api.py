@@ -180,6 +180,9 @@ def contextual_search(
             request.app.state.settings,
             claims,
             body,
+            ranking=getattr(request.app.state, "category_ranking", None)
+            if request.app.state.settings.search_category_ranking_enabled
+            else None,
         ),
         media_type="application/json",
     )

@@ -1,5 +1,6 @@
 """Audit ownership at the real dependency suite boundary, before container removal."""
 
+import gc
 import os
 import sys
 from pathlib import Path
@@ -9,6 +10,15 @@ from sqlalchemy import create_engine, text
 
 from search_platform.configuration.settings import Settings
 from search_platform.infrastructure.opensearch import OpenSearch
+
+
+@pytest.fixture(scope="module", autouse=True)
+def isolate_category_deadlines(request):
+    # Each category module builds many short-lived catalogs and event loops.
+    # Collect prior modules' cycles outside the resolver's 50 ms deadline.
+    # Keep automatic collection and the real clock enabled during every test.
+    if request.node.path.name.startswith("test_category_"):
+        gc.collect()
 
 
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
@@ -72,6 +82,19 @@ def dependency_inventory():
 
 def remaining_worker_children():
     children = []
+    # On a workstation /proc includes every other application. A dedicated
+    # systemd scope retains even reparented grandchildren until they exit.
+    # In Compose the existing full PID-namespace audit remains the default.
+    scope = os.environ.get("TEST_PROCESS_SCOPE")
+    if scope:
+        group = Path("/proc/self/cgroup").read_text().strip()
+        if (
+            not group.startswith("0::/")
+            or not scope.startswith("jooya-pytest-")
+            or not scope.endswith(".scope")
+            or Path(group).name != scope
+        ):
+            raise RuntimeError("Run pytest in its dedicated systemd scope")
     ancestors = set()
     parent = os.getpid()
     while parent:
@@ -83,6 +106,10 @@ def remaining_worker_children():
         try:
             if int(process.name) in ancestors:
                 continue
+            if scope:
+                owner = process.joinpath("cgroup").read_text().strip()
+                if owner != group and not owner.startswith(group + "/"):
+                    continue
             command = process.joinpath("cmdline").read_bytes().replace(b"\x00", b" ").decode()
         except (FileNotFoundError, ProcessLookupError):
             continue

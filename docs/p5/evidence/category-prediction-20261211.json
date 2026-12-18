@@ -1,0 +1,140 @@
+{
+  "scope": "P5 Step 4: shared Persian query-category baseline and private offline capture",
+  "new_predictor_tests": {
+    "passed": 31,
+    "skipped": 0
+  },
+  "focused_run": {
+    "passed": 267,
+    "skipped": 28,
+    "skip_reason": "Existing real OpenSearch normalization cases require PERSIAN_NORMALIZATION_OPENSEARCH_URL; it was not configured for the unit/regression run.",
+    "modules": [
+      "test_category_lexical_resolver",
+      "test_category_profiles",
+      "test_category_resolver",
+      "test_category_baseline",
+      "test_diagnostic_fixture_builder",
+      "test_relevance_collection",
+      "test_relevance_evaluation",
+      "test_relevance_review_pool",
+      "test_persian_normalization"
+    ]
+  },
+  "static_checks": {
+    "ruff_lint": "passed",
+    "ruff_format": "passed",
+    "strict_mypy": "passed for all 7 category_intelligence source files",
+    "git_diff_check": "passed"
+  },
+  "offline_capture": {
+    "schema_version": "1.0",
+    "queries": 33,
+    "records": 66,
+    "queries_sha256": "sha256:dba75f276fba5f1b0311f1e0369dfc110887a1bfe90cbb956eeacf2c85091610",
+    "resolver": {
+      "schema_version": "1.0",
+      "identity": {
+        "resolver_id": "persian-category-lexical",
+        "revision": "sha256:da399b9c462977277987cab49214a4d1b04898ebec545fa78fd80b9073d063bb",
+        "kind": "baseline",
+        "model": null,
+        "calibration_version": null
+      },
+      "model_binding": null
+    },
+    "errors": [],
+    "judgments": "unreviewed",
+    "modes": {
+      "catalog": {
+        "statuses": {
+          "abstained": 20,
+          "ambiguous": 7,
+          "predicted": 6
+        },
+        "reasons": {
+          "insufficient_evidence": 7,
+          "multiple_categories": 7,
+          "matched": 6,
+          "no_evidence": 11,
+          "protected_identifier": 1,
+          "explicit_category": 1
+        },
+        "median_ms": 0.611,
+        "p95_ms": 1.8896,
+        "binding": {
+          "scope": {
+            "tenant_id": "tenant-0cc31071-6e58-4690-b44f-cd5ddc6719bb",
+            "source_ids": [
+              "primary"
+            ],
+            "generation_id": "27c7c918-e3a7-4ddc-b3f2-44ec58a2a307",
+            "generation_version": 3,
+            "generation_epoch": 1
+          },
+          "taxonomy_version": "sha256:b19ccf4fb8448e12944ec64a07b11f84b7fa9416b744e0a6ffc6d533b62ea89c",
+          "profile_version": "sha256:c6fb10b0834b9de4bd016231751103cb83a8c9b52a13d4abbdef114a87cf28e5"
+        }
+      },
+      "names-only": {
+        "statuses": {
+          "abstained": 20,
+          "ambiguous": 7,
+          "predicted": 6
+        },
+        "reasons": {
+          "insufficient_evidence": 7,
+          "multiple_categories": 7,
+          "matched": 6,
+          "no_evidence": 11,
+          "protected_identifier": 1,
+          "explicit_category": 1
+        },
+        "median_ms": 0.7611,
+        "p95_ms": 1.6375,
+        "binding": {
+          "scope": {
+            "tenant_id": "tenant-0cc31071-6e58-4690-b44f-cd5ddc6719bb",
+            "source_ids": [
+              "primary"
+            ],
+            "generation_id": "27c7c918-e3a7-4ddc-b3f2-44ec58a2a307",
+            "generation_version": 3,
+            "generation_epoch": 1
+          },
+          "taxonomy_version": "sha256:b19ccf4fb8448e12944ec64a07b11f84b7fa9416b744e0a6ffc6d533b62ea89c",
+          "profile_version": "sha256:ea1736b618a150e135aabefd13c3e7f75cab1f684047481b7cc7694fe5a4aa18"
+        }
+      }
+    }
+  },
+  "controls": {
+    "abstention_cases_per_mode": 13,
+    "reason_cases_per_mode": 2,
+    "repeated_equal_results": 66,
+    "total_inferences": 132,
+    "failed_controls": 0,
+    "out_of_catalog_controls": "Pinned to the retained Step 3 taxonomy, not universal category judgments."
+  },
+  "local_evidence_id": "predictions-4b387eb3",
+  "profile_evidence": "category-profiles-20261211.json",
+  "intermediate_run": "An initial pilot mapped the spelling ماوس to hair mousse. The final vocabulary separates computer targets from ambiguous موس, with a synthetic mixed/hair-only regression and a fixture abstention control.",
+  "source_sha256": {
+    "src/search_platform/category_intelligence/lexical_resolver.py": "c11f1ed273ccd4cac9d2a0bf0baf1a7729714c9ed97b65605bd3610c1f8fefac",
+    "src/search_platform/category_intelligence/vocabulary.py": "ac1bb8ee6e9444d55d2298af640958137d3115ce0daffc980284c4c835d2ba10",
+    "qualification/relevance/predict_categories.py": "29ca4382961195cd53bcfe7cf65077a26f9e749bb5f5baff8edac9a788c9f2a1",
+    "qualification/relevance/datasets/category-prediction-queries-v1.json": "c839d06e906acebf313675fe2659edc785383a0511d2a56621b37894837370ee",
+    "tests/test_category_lexical_resolver.py": "d944dab7efb600b491e64128f79741a413d8ff99df1723075ad7d5c296226257"
+  },
+  "capture_file_sha256": {
+    "records.json": "361d3c10d746e185b5fd72bca6e1590798b05dd0a0995b022979afabddedf583",
+    "summary.json": "6a00cbbf6657e6ae9bac63bba25af21d0db32ebce927c2974eeb1fdefb3449c4"
+  },
+  "limitations": [
+    "All query category judgments are unreviewed; no precision, recall, calibration or ranking improvement is established.",
+    "Catalog and names-only modes produced identical status counts; both added product-context probes abstained, so this sample does not demonstrate a product-evidence coverage gain.",
+    "Broad shoe queries abstain on this taxonomy with many separate branches and no supported unified shoe node.",
+    "The real fixture contains one taxonomy; differently structured tenant behavior is covered with synthetic fixtures only.",
+    "Timings describe a small sequential local run, not sustained serving capacity or an SLO.",
+    "No category-aware HTTP serving, ranking boost, product category write-back, model training or active-profile routing is enabled; hybrid switches remain off."
+  ]
+}

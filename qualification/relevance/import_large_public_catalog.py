@@ -39,10 +39,12 @@ BRAND_LIMIT = 256
 BATCH_SIZE = 500
 
 
-def select_products(path: Path, anchors: list[dict]) -> list[dict]:
+def select_products(path: Path, anchors: list[dict], count: int | None = None) -> list[dict]:
     """Use a fixed hash over source IDs while preserving all relevance anchors."""
     by_id = {row["item_id"]: row for row in anchors}
-    target = CATALOG_SIZE - len(anchors)
+    target = (CATALOG_SIZE if count is None else count) - len(anchors)
+    if target < 1:
+        raise ValueError("Catalog size must exceed the relevance anchor count")
     retained: list[tuple[int, str, str, str]] = []
     selected_ids = set()
     with path.open(encoding="utf-8-sig", newline="") as source:
@@ -215,7 +217,14 @@ def bulk_index(engine: OpenSearch, index: str, documents: dict[str, dict]) -> No
 
 
 def append_products(
-    admin, engine, fixture: dict, authority: dict, extras: list[dict], brands: dict
+    admin,
+    engine,
+    fixture: dict,
+    authority: dict,
+    extras: list[dict],
+    brands: dict,
+    *,
+    categories: dict | None = None,
 ) -> None:
     tenant, source = fixture["tenant_id"], fixture["source_id"]
     bucket, generation = authority["placement_bucket"], authority["generation_id"]
@@ -247,6 +256,10 @@ def append_products(
                     item = product["item_id"]
                     incarnation = uuid5(NAMESPACE_URL, tenant + ":" + item)
                     catalog = {"identifiers": product["identifiers"]}
+                    if categories is not None:
+                        from qualification.relevance.category_evidence import item_catalog
+
+                        catalog.update(item_catalog(product, categories))
                     if product["brand"] in brands:
                         catalog["brand"] = brands[product["brand"]]
                     metadata = {"title": product["title"], "catalog": catalog}
@@ -358,7 +371,7 @@ def copy_rows(cursor, query: str, rows: list[tuple]) -> None:
             writer.write_row(row)
 
 
-def check_counts(admin, engine, fixture: dict) -> dict:
+def check_counts(admin, engine, fixture: dict, expected_count: int | None = None) -> dict:
     index = fixture["index_name"]
     engine.refresh(index)
     with admin.connect() as connection:
@@ -394,7 +407,7 @@ def check_counts(admin, engine, fixture: dict) -> dict:
     if payload["_shards"]["failed"] != 0:
         raise RuntimeError("Owned search engine returned an incomplete count")
     counts["engine_active"] = payload["count"]
-    if set(counts.values()) != {CATALOG_SIZE}:
+    if set(counts.values()) != {CATALOG_SIZE if expected_count is None else expected_count}:
         raise RuntimeError(f"Active catalog and serving proof counts disagree: {counts}")
     return counts
 
@@ -411,7 +424,15 @@ def run(args: argparse.Namespace) -> None:
     if snapshot_path.exists():
         raise ValueError("A finished large-catalog manifest already exists")
     anchors = select(args.csv)
-    products = select_products(args.csv, anchors)
+    products = select_products(args.csv, anchors, getattr(args, "products", CATALOG_SIZE))
+    preserve_catalog = getattr(args, "preserve_catalog", False)
+    references = None
+    if preserve_catalog:
+        from qualification.relevance.category_evidence import enrich_products
+
+        products = enrich_products(args.csv, products)
+        anchor_ids = {p["item_id"] for p in anchors}
+        anchors = [p for p in products if p["item_id"] in anchor_ids]
     if args.resume:
         if json.loads(sample_path.read_bytes()) != products:
             raise ValueError("Resumed catalog selection differs from the owned sample")
@@ -421,7 +442,9 @@ def run(args: argparse.Namespace) -> None:
         print(
             f"Selected {len(products):,} listings including {len(anchors):,} anchors.", flush=True
         )
-        anchor = import_snapshot(anchors, args.api, args.database, credential_path)
+        anchor = import_snapshot(
+            anchors, args.api, args.database, credential_path, preserve_catalog=preserve_catalog
+        )
         write_json(anchor_path, anchor, private=True, initial=True)
         print(
             "Prepaid anchor catalog and its active generation passed the content audit.", flush=True
@@ -460,14 +483,21 @@ def run(args: argparse.Namespace) -> None:
                 raise ValueError("Live API does not match the owned fixture")
             pump = WorkerPump(worker, engine, settings, api)
             brands = prepare_brands(admin, api, pump, credential, products)
+            if preserve_catalog:
+                from qualification.relevance.category_evidence import prepare_references
+
+                references = prepare_references(
+                    api, credential, products, existing=anchor.get("category_references")
+                )
+                pump.drain(credential["tenant_id"])
             anchor_ids = {product["item_id"] for product in anchors}
             extras = [product for product in products if product["item_id"] not in anchor_ids]
             print(
                 f"Active brand references ready. Appending {len(extras):,} serving products.",
                 flush=True,
             )
-            append_products(admin, engine, anchor, authority, extras, brands)
-            counts = check_counts(admin, engine, anchor)
+            append_products(admin, engine, anchor, authority, extras, brands, categories=references)
+            counts = check_counts(admin, engine, anchor, len(products))
             write_json(credential_path, credential, private=True)
         with sample_path.open("rb") as sample:
             sample_sha256 = hashlib.file_digest(sample, "sha256").hexdigest()
@@ -482,6 +512,8 @@ def run(args: argparse.Namespace) -> None:
                 product["brand"] in brands for product in products
             ),
             "fixture_preparation_elapsed_seconds": time.monotonic() - started,
+            "preserve_catalog": preserve_catalog,
+            **({"category_references": references} if preserve_catalog else {}),
         }
         write_json(snapshot_path, result, private=True)
         print(json.dumps(counts, sort_keys=True), flush=True)
@@ -497,7 +529,11 @@ def main() -> None:
     parser.add_argument("--api", required=True)
     parser.add_argument("--database", required=True)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--products", type=int, default=CATALOG_SIZE)
+    parser.add_argument("--preserve-catalog", action="store_true")
     args = parser.parse_args()
+    if not 1000 <= args.products <= 200_000:
+        parser.error("--products must be between 1000 and 200000")
     args.directory.mkdir(mode=0o700, exist_ok=True)
     if args.directory.is_symlink() or args.directory.stat().st_mode & 0o077:
         raise ValueError("Use a private, owned output directory with mode 0700")
